@@ -251,6 +251,7 @@ impl Module<Client> for Purse {
         window.anchored = true;
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
         state.spotlight.offer(Source::Purse, window);
+        state.hud.credits = window.rect_of("credit_count");
         self.draw_seasonal(ctx, frame);
     }
 }

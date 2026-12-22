@@ -1,6 +1,7 @@
 mod bubble;
 mod config;
 mod dialogs;
+pub mod epic_popup;
 mod face_icon;
 mod incoming;
 pub mod new_feature;

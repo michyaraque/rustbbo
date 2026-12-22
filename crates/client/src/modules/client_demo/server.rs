@@ -235,6 +235,7 @@ async fn serve(
                 name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
                 name if super::presents::HANDLED.contains(&name) => presents.handle(&mut out, &mut room, name, &mut r)?,
                 name if super::furni_dialogs::HANDLED.contains(&name) => dialogs.handle(&mut out, &mut room, name, &mut r)?,
+                super::signals::RENT_REQUEST => DemoRoom::offer_rent(&mut out, &mut r)?,
                 name if super::furni_activities::HANDLED.contains(&name) => activities.handle(&mut out, &mut room, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_widgets::HANDLED.contains(&name) => room_widgets.handle(&mut out, name, &mut r)?,
@@ -469,7 +470,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !collectibles.command(&mut out, &text)? && !recycler.command(&text) && !messenger.command(&mut out, &text)? && !profiles.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room_widgets.command(&mut out, &text)? && !invitations.command(&mut out, &text)? && !room_owner.command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !collectibles.command(&mut out, &text)? && !recycler.command(&text) && !messenger.command(&mut out, &text)? && !profiles.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room.signal(&mut out, &text)? && !room_widgets.command(&mut out, &text)? && !invitations.command(&mut out, &text)? && !room_owner.command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

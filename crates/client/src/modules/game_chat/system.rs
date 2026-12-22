@@ -1,5 +1,5 @@
 use proto::messages::{
-    Chat as ChatMessage, PetRespectNotification, PetSupplementedNotification, RemainingMutePeriod, RespectNotification, RoomUnit, SupplementKind, UnitKind,
+    Chat as ChatMessage, HandItemReceived, SpecialSystemChat, PetRespectNotification, PetSupplementedNotification, RemainingMutePeriod, RespectNotification, RoomUnit, SupplementKind, UnitKind,
 };
 use proto::wire::Reader;
 
@@ -13,14 +13,19 @@ pub const MUTE_PACKET: &str = "RemainingMutePeriod";
 pub const MUTE_KIND: &str = "mute";
 pub const PET_RESPECT_PACKET: &str = "PetRespectNotification";
 pub const PET_SUPPLEMENT_PACKET: &str = "PetSupplementedNotification";
+pub const HAND_ITEM_PACKET: &str = "HandItemReceived";
+pub const SPECIAL_PACKET: &str = "SpecialSystemChat";
 const PET_RESPECT_KEY: &str = "widget.chatbubble.petrespect";
 const PET_TREAT_KEY: &str = "widget.chatbubble.pettreat";
 const GENERIC_STYLE: i32 = 1;
 const RESPECT_KEY: &str = "widgets.chatbubble.respect";
+const HAND_ITEM_KEY: &str = "widget.chatbubble.handitem";
+const SIX_SEVEN: i32 = 67;
+const SIX_SEVEN_TEXT: &str = "<b>6666666...  77777777777777...</b>";
 const MUTE_KEY: &str = "widget.chatbubble.mutetime";
 
 pub fn is_notification(kind: &str) -> bool {
-    matches!(kind, RESPECT_KIND | RESPECT_PACKET | MUTE_KIND | MUTE_PACKET | PET_RESPECT_PACKET | PET_SUPPLEMENT_PACKET)
+    matches!(kind, RESPECT_KIND | RESPECT_PACKET | MUTE_KIND | MUTE_PACKET | PET_RESPECT_PACKET | PET_SUPPLEMENT_PACKET | HAND_ITEM_PACKET | SPECIAL_PACKET)
 }
 
 pub fn chat_kind(name: &str) -> ChatKind {
@@ -38,6 +43,8 @@ pub fn parse(state: &State, name: &str, r: &mut Reader) -> Option<ChatMessage> {
         MUTE_PACKET => mute_remaining(state, r),
         PET_RESPECT_PACKET => pet_respected(state, r),
         PET_SUPPLEMENT_PACKET => pet_supplemented(state, r),
+        HAND_ITEM_PACKET => hand_item_received(state, r),
+        SPECIAL_PACKET => special(r),
         _ => None,
     }
 }
@@ -84,6 +91,21 @@ fn pet_supplemented(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let user = find(state, UnitKind::User, n.user_id).map_or("", |user| &user.name);
     let text = text(state, supplement_key(n.kind)).fill_param("petName", &pet.name).fill_param("userName", user);
     Some(ChatMessage { index: pet.index, text, gesture: 0, style: GENERIC_STYLE })
+}
+
+fn hand_item_received(state: &State, r: &mut Reader) -> Option<ChatMessage> {
+    let n = HandItemReceived::parse(r).ok()?;
+    let giver = &state.units.get(n.giver_index)?.info;
+    let key = format!("handitem{}", n.item);
+    let item = Some(text(state, &key)).filter(|name| !name.is_empty()).unwrap_or(key);
+    let text = text(state, HAND_ITEM_KEY).fill_param("username", &giver.name).fill_param("handitem", &item);
+    Some(ChatMessage { index: giver.index, text, gesture: 0, style: GENERIC_STYLE })
+}
+
+fn special(r: &mut Reader) -> Option<ChatMessage> {
+    let n = SpecialSystemChat::parse(r).ok()?;
+    let text = if n.kind == SIX_SEVEN { SIX_SEVEN_TEXT } else { "" };
+    Some(ChatMessage { index: n.user_index, text: text.into(), gesture: 0, style: GENERIC_STYLE })
 }
 
 fn fill(template: &str, name: &str) -> String {

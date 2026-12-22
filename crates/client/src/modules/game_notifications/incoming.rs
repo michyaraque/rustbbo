@@ -1,6 +1,6 @@
 use assets::gamedata::Gamedata;
 use proto::messages::{
-    Badge, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, PetLevelNotification, PetReceived, ProductClaimResult,
+    Badge, BanInfo, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, PetLevelNotification, PetReceived, ProductClaimResult,
     RespectNotification, RoomMessagesPosted,
     TreasureHuntProgress, TreasureHuntRefusal, TreasureHuntWinner, WiredTransactionFail, WiredTransactionSuccess, parse_achievement_level_up,
     parse_motd, parse_style_change,
@@ -8,12 +8,12 @@ use proto::messages::{
 use proto::wire::Reader;
 
 use crate::host::{Alert, AlertKind, AlertLink, ConfirmAction, FRANK, Notice};
-use crate::content::localization::fill;
+use crate::content::localization::{fill, locale_time};
 use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
-pub const PACKETS: [&str; 33] = [
+pub const PACKETS: [&str; 34] = [
     "MOTDNotification",
     "Broadcast",
     "NotificationDialog",
@@ -25,6 +25,7 @@ pub const PACKETS: [&str; 33] = [
     "ModeratorCaution",
     "Moderator",
     "UserBanned",
+    "BanInfo",
     "MaintenanceStatus",
     "InfoHotelClosing",
     "InfoHotelClosed",
@@ -58,6 +59,8 @@ const DIAMONDS: i32 = 5;
 const DIAMOND_ICON: &str = "if_icon_diamond_png";
 const ROOM_MESSAGES_ICON: &str = "if_icon_temp_png";
 const BUBBLE: &str = "BUBBLE";
+const NO_EXPIRY: i32 = -1;
+const EXPIRY_DATE: &str = "{expiryDate}";
 const EMERALD_CONVERTED: i16 = 0;
 const EMERALD_ELSEWHERE: i16 = 5;
 const EMERALD_ELSEWHERE_TEXT: &str = "To convert this Emerald furni, it needs to be in your Collector Wallet";
@@ -144,6 +147,18 @@ impl Incoming<'_> {
 
     fn with(&self, key: &str, params: &[(&str, &str)]) -> String {
         params.iter().fold(self.text(key), |t, (k, v)| fill(&t, k, v))
+    }
+
+    fn after(&self, seconds: i32) -> String {
+        locale_time(platform::clock::unix_millis() + i64::from(seconds) * 1000, &jiff::tz::TimeZone::system())
+    }
+
+    fn ban_text(&self, ban: &BanInfo, until: &str) -> String {
+        if !ban.localized_reason.is_empty() {
+            return ban.localized_reason.replacen(EXPIRY_DATE, until, 1);
+        }
+        let (when, why) = (self.text("login.banned.until"), self.text("login.banned.reason"));
+        format!("<b>{when}</b><br>{until}<br><b>{why}</b><br>{}", ban.reason)
     }
 
     fn hunt_name(&self, hunt: &str) -> String {
@@ -250,6 +265,10 @@ impl Incoming<'_> {
                     from_frank("", returns(&m.message), Notice { subtitle: "${mod.alert.title}".into(), link, on_close, ..Notice::default() })
                 })
             }
+            "BanInfo" => BanInfo::parse(r).ok().map(|ban| {
+                let until = if ban.expires_in_seconds > NO_EXPIRY { self.after(ban.expires_in_seconds) } else { String::new() };
+                simple("", "", self.ban_text(&ban, &until))
+            }),
             "MaintenanceStatus" => MaintenanceStatus::parse(r).ok().map(|m| {
                 let text = self.with("maintenance.shutdown", &[("m", &m.minutes_until.to_string()), ("d", &m.duration.to_string())]);
                 simple("", "${opening.hours.title}", text)

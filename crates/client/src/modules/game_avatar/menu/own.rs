@@ -175,7 +175,9 @@ pub fn act(ctx: &mut Ctx, button: &str, expression_67: bool) -> Outcome {
         "change_name" => ctx.emit(Event::StartNameChange),
         "effects" => ctx.emit(Event::RequestEffects),
         "decorate" => {
-            log::info!("own avatar menu: {button} opens a view that is not ported yet");
+            if let Some(room) = ctx.state.room.as_mut() {
+                room.decorating = true;
+            }
         }
         _ => return Outcome::Kept,
     }

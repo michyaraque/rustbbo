@@ -1,3 +1,4 @@
+use crate::messages::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 const NORMAL_QUEUE: &str = "d";
@@ -25,6 +26,22 @@ impl QueueTarget {
             Self::Visitor => 2,
             Self::Other(v) => v,
         }
+    }
+}
+
+impl QueueTarget {
+    pub fn other(self) -> Self {
+        if self == Self::Visitor { Self::Spectator } else { Self::Visitor }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChangeQueue(pub QueueTarget);
+
+impl Outgoing for ChangeQueue {
+    const NAME: &'static str = "ChangeQueue";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.0.to_wire());
     }
 }
 

@@ -1,0 +1,92 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${rent.confirmation.title.extend}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="30">
+  <ui-border class="border1" params="use_parent_graphic_context">
+    <canvas id="image" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </ui-border>
+  <button id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${generic.cancel}</button>
+  <ui-button-thick id="ok_button" class="skin-5" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right">${generic.ok}</ui-button-thick>
+  <ui-itemlist id="content_list" class="skin-100" params="resize_to_accommodate_children on_resize_align_middle use_parent_graphic_context" spacing="10">
+    <span id="rental_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${rent.confirmation.rental.description}</span>
+    <span id="furni_name" class="skin-100 u-bold wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">The name of the furni in question</span>
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context" spacing="3">
+      <label class="skin-100 u-regular label1" params="use_parent_graphic_context">${catalog.purchase.confirmation.dialog.cost}</label>
+      <label id="price_amount" class="skin-100 u-regular" params="use_parent_graphic_context">000</label>
+      <img id="price_type" src="toolbar_duckat_icon_0" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-itemlist-horizontal>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 370px;
+  height: 300px;
+  --color: #67a3bfff;
+}
+
+.border1 {
+  left: 20px;
+  top: 25px;
+  width: 160px;
+  height: 180px;
+}
+
+#image {
+  width: 160px;
+  height: 180px;
+}
+
+#cancel_button {
+  left: 20px;
+  top: 220px;
+  width: 99px;
+  height: 30px;
+}
+
+#ok_button {
+  left: 268px;
+  top: 220px;
+  width: 82px;
+  height: 30px;
+  --color: #00cc0000;
+}
+
+#content_list {
+  left: 200px;
+  top: 60px;
+  width: 150px;
+  height: 99px;
+}
+
+#rental_description {
+  width: 150px;
+  height: 30px;
+}
+
+#furni_name {
+  top: 40px;
+  width: 150px;
+  height: 30px;
+}
+
+.itemlist-horizontal1 {
+  top: 80px;
+  width: 150px;
+  height: 19px;
+}
+
+.label1 {
+  width: 237px;
+  height: 17px;
+}
+
+#price_amount {
+  left: 240px;
+  width: 22px;
+  height: 17px;
+}
+
+#price_type {
+  left: 265px;
+  width: 17px;
+  height: 18px;
+}
+</style>

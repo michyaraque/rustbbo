@@ -1,0 +1,48 @@
+<ui-window theme="classic" class="absolute frame1" params="mouse_dragging_target" title="${widget.furni.clothingchange.gender.title}">
+  <ui-border class="border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    ${widget.furni.clothingchange.gender.title}
+    <button id="Boy" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_bottom">${widget.furni.clothingchange.gender.male}</button>
+    <button id="Girl" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right on_resize_align_bottom">${widget.furni.clothingchange.gender.female}</button>
+    <span class="text1" params="use_parent_graphic_context" embed_fonts="true" text_color="0x0">${widget.furni.clothingchange.gender.info}</span>
+  </ui-border>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 2px;
+  width: 308px;
+  height: 151px;
+  --color: #3d3d3d00;
+}
+
+.border1 {
+  width: 296px;
+  height: 119px;
+  --color: #f0f0f000;
+}
+
+#Boy {
+  left: 19px;
+  top: 82px;
+  width: 100px;
+  height: 22px;
+  min-width: 100px;
+}
+
+#Girl {
+  left: 174px;
+  top: 82px;
+  width: 100px;
+  height: 22px;
+  min-width: 100px;
+}
+
+.text1 {
+  left: 20px;
+  top: 16px;
+  width: 254px;
+  height: 42px;
+  font-family: Volter;
+  font-size: 9px;
+}
+</style>

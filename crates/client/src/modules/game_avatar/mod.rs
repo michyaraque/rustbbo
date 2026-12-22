@@ -2,6 +2,8 @@ pub mod avatar_effects;
 mod carry;
 mod actions;
 mod additions;
+mod blocking;
+pub mod decorating;
 pub mod bot_skills;
 pub mod editor;
 pub mod effects;
@@ -28,7 +30,7 @@ use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{
-    MovePoint, MoveType, PetExperience, PetFigureUpdate, PetLevelUpdate, PetStatusUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, WornCollectibles, parse_statuses, parse_units,
+    BlockUpdate, FavoriteMembershipUpdate, MovePoint, MoveType, PetExperience, PetFigureUpdate, PetLevelUpdate, PetStatusUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, WornCollectibles, parse_statuses, parse_units,
     parse_wired_movements,
 };
 
@@ -68,6 +70,8 @@ pub struct Unit {
     pub base_y: f64,
     pub habbicon: habbicon::HabbiconState,
     pub look: look::Look,
+    pub blocked: bool,
+    concealed: Option<Box<RoomUnit>>,
     pub game: Option<game::GameLook>,
 }
 
@@ -91,6 +95,8 @@ impl Unit {
             base_y: 0.0,
             habbicon: Default::default(),
             look: Default::default(),
+            blocked: false,
+            concealed: None,
             game: None,
             info,
         }
@@ -295,6 +301,8 @@ impl ModuleDef<Client> for Avatars {
             "GuideSessionStarted",
             "GuideSessionEnded",
             "GuideSessionError",
+            "FavoriteMembershipUpdate",
+            "BlockUserUpdate",
         ])
         .layer(20);
 }
@@ -423,6 +431,12 @@ impl Units {
                     pet.object.set_experience(now_ms, m.gained);
                 }
             }
+            "FavoriteMembershipUpdate" => {
+                let m = FavoriteMembershipUpdate::parse(r)?;
+                if let Some(info) = self.map.get_mut(&m.room_index).map(Unit::info_mut) {
+                    (info.group_id, info.group_name) = (m.group_id, m.group_name);
+                }
+            }
             "UserChange" => {
                 let index = r.int()?;
                 let figure = r.string()?;
@@ -430,14 +444,15 @@ impl Units {
                 let worn = WornCollectibles::parse(r);
                 if let Some(u) = self.map.get_mut(&index) {
                     u.figure = parse_figure(&figure);
-                    u.info.figure = figure;
                     u.look.forget();
+                    let info = u.info_mut();
+                    info.figure = figure;
                     if let (Ok(_), Ok(motto), Ok(score)) = details {
-                        u.info.motto = motto;
-                        u.info.achievement_score = score;
+                        info.motto = motto;
+                        info.achievement_score = score;
                     }
                     if let Ok(worn) = worn {
-                        u.info.collectibles = worn;
+                        info.collectibles = worn;
                     }
                 }
             }
@@ -482,10 +497,21 @@ impl Module<Client> for Avatars {
                 return;
             }
             "GuideSessionEnded" | "GuideSessionError" => return self.guides.clear(),
+            "BlockUserUpdate" => {
+                match BlockUpdate::parse(r) {
+                    Ok(BlockUpdate::Blocked(id)) => state.units.block(id),
+                    Ok(BlockUpdate::Unblocked(id)) => state.units.unblock(id),
+                    _ => {}
+                }
+                return;
+            }
             _ => {}
         }
         if let Err(e) = state.units.handle(name, r, now_ms, &mut state.wired_effects) {
             log::warn!("{name}: {e}");
+        }
+        if name == "Users" {
+            state.units.mark_blocked(&state.social);
         }
     }
 

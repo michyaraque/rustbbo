@@ -11,6 +11,7 @@ mod training;
 mod user;
 mod user_view;
 mod worn_collectibles;
+pub use self::user::is_blocked;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};

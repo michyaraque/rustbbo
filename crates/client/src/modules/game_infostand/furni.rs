@@ -3,6 +3,7 @@ use proto::messages::{StuffData, StuffValues};
 use render::Quad;
 use ui::window::{Context, Window};
 
+use crate::content::localization::Params;
 use crate::content::localization::fill;
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, State};
@@ -306,7 +307,7 @@ impl FurniStand {
         let rented = data.expiration >= 0.0;
         if rented && owner == Owner::User(my_id) {
             let time = crate::modules::game_messenger::time::friendly_text(|k| boot.gamedata.texts.get(k), data.expiration, "", 3.0);
-            window.caption("expiration_text", text("infostand.rent.expiration").replace("%time%", &time));
+            window.caption("expiration_text", text("infostand.rent.expiration").fill_param("time", &time));
             window.show("expiration_text", true);
         }
         let flag = |key: &str| boot.gamedata.variables.get(key).is_some_and(|v| matches!(v.as_str(), "1" | "true"));

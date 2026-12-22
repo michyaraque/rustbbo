@@ -11,6 +11,7 @@ use super::wardrobe::{HotLooks, Membership, Nfts, Wardrobe};
 pub const SAVE_TIMEOUT: f32 = 1.5;
 const VIP: i32 = 2;
 const CLUB: i32 = 1;
+const NO_CLUB: i32 = 0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
@@ -202,6 +203,16 @@ impl Editor {
         }
         self.set_view_to_category(session, Tab::Generic);
         self.load_avatar(session, figure, gender, session.club_level);
+        self.changed = true;
+    }
+
+    pub fn open_clothes(&mut self, session: &Session, figure: &str, gender: &str) {
+        self.session_club = session.club_level;
+        self.side_enabled = false;
+        self.open = true;
+        self.view_update(session);
+        self.set_view_to_category(session, Tab::Torso);
+        self.load_avatar(session, figure, gender, NO_CLUB);
         self.changed = true;
     }
 

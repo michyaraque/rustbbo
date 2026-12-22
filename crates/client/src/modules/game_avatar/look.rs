@@ -50,7 +50,7 @@ pub struct Look {
     pub composed: Composed,
     pub parts: Vec<PartImage>,
     pub effects: Vec<EffectImage>,
-    pub is_placeholder: bool,
+    pub is_veiled: bool,
     worn: Vec<FigureEntry>,
     pose: Pose,
     scale: Scale,
@@ -70,6 +70,17 @@ fn at_rest(pose: Pose) -> Pose {
 
 fn actions(pose: Pose) -> Pose {
     Pose { body: 0, head: 0, ..at_rest(pose) }
+}
+
+fn blocked_pose(pose: Pose) -> Pose {
+    let expression = pose.expression.filter(|e| matches!(e, Expression::Wave | Expression::Blow | Expression::SixSeven));
+    Pose { gesture: None, talk: false, sleep: false, expression, ..pose }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Wearer<'a> {
+    Dressed { figure: &'a [FigureEntry], gender: &'a str },
+    Blocked,
 }
 
 impl Look {
@@ -108,8 +119,7 @@ impl Look {
         &mut self,
         composer: &mut Composer,
         painting: &mut Painting,
-        figure: &[FigureEntry],
-        gender: &str,
+        wearer: Wearer,
         mut pose: Pose,
         scale: Scale,
     ) {
@@ -117,14 +127,20 @@ impl Look {
         if self.is_current(pose, scale, painting) {
             return;
         }
-        if self.worn.is_empty() {
-            self.worn.extend_from_slice(figure);
-            painting.content.figure.complete(&mut self.worn, SetGender::parse(gender));
-        }
-        let ready = request(composer, painting, &self.worn, Pose::default());
-        self.is_placeholder = ready == Readiness::Loading;
-        let (shown, moves): (&[FigureEntry], Pose) =
-            if self.is_placeholder { (painting.placeholder, placeholder_pose(pose)) } else { (&self.worn, pose) };
+        let (ready, shown, moves): (Readiness, &[FigureEntry], Pose) = match wearer {
+            Wearer::Blocked => (Readiness::Ready, painting.placeholder, blocked_pose(pose)),
+            Wearer::Dressed { figure, gender } => {
+                if self.worn.is_empty() {
+                    self.worn.extend_from_slice(figure);
+                    painting.content.figure.complete(&mut self.worn, SetGender::parse(gender));
+                }
+                match request(composer, painting, &self.worn, Pose::default()) {
+                    Readiness::Loading => (Readiness::Loading, painting.placeholder, placeholder_pose(pose)),
+                    Readiness::Ready => (Readiness::Ready, &self.worn, pose),
+                }
+            }
+        };
+        self.is_veiled = ready == Readiness::Loading || matches!(wearer, Wearer::Blocked);
         let dressed = request(composer, painting, shown, moves);
         std::mem::swap(&mut self.composed, &mut self.previous);
         let (inputs, source) = (painting.content.inputs_with(painting.effects), StoreSource(painting.assets));

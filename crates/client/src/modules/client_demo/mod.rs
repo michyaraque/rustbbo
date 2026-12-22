@@ -51,6 +51,7 @@ mod room_settings;
 mod room_widgets;
 mod server;
 mod showcase;
+mod signals;
 mod snowstorm;
 mod special;
 mod stickies;
@@ -144,6 +145,9 @@ impl Module<Client> for Demo {
         room = room.with_presents(furnidata, if gifts { presents::Collection::Complete } else { presents::Collection::Sample });
         room = room.with_furni_dialogs(furnidata, &boot.gamedata.variables.get(furni_dialogs::DIALOGS).unwrap_or_default());
         room = room.with_furni_activities(furnidata, &boot.gamedata.variables.get(furni_activities::ACTIVITIES).unwrap_or_default());
+        if boot.gamedata.variables.get(signals::SIGNALS).is_some_and(|v| v == "true") {
+            room = room.with_signals(furnidata);
+        }
         if boot.gamedata.variables.get(garden::PETS).is_some_and(|v| v == "true") {
             room = room.with_garden(furnidata);
         }

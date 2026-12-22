@@ -1,6 +1,9 @@
+use assets::gamedata::Gamedata;
 use avatar::figure::FigureEntry;
 use ui::layout::Node;
 use ui::window::Window;
+
+use super::activity::{self, Activities};
 
 pub const TOOLS_WIDTH: i32 = 150;
 const TAB_WIDTH: i32 = 127;
@@ -26,6 +29,7 @@ pub struct BarFriend {
     pub real_name: String,
     pub allow_follow: bool,
     pub figure: Vec<FigureEntry>,
+    pub activities: Activities,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,6 +98,9 @@ fn friend_tab(template: &Node, friend: &BarFriend) -> Node {
     if let Some(n) = node.find_mut("bubble") {
         n.visible = false;
     }
+    if let Some(icons) = node.find_mut("icons") {
+        icons.children = friend.activities.icons();
+    }
     node
 }
 
@@ -131,7 +138,7 @@ impl FriendBar {
         ((width - TOOLS_WIDTH - TAB_SLACK) / (TAB_WIDTH + 3)).max(0) as usize
     }
 
-    pub fn rebuild(&mut self, friends: &[BarFriend], width: i32) {
+    pub fn rebuild(&mut self, friends: &[BarFriend], width: i32, gamedata: &Gamedata, message: &Node) {
         let max = Self::max_tabs(width);
         let total = friends.len() + 1;
         let shown = max.min(total);
@@ -170,7 +177,7 @@ impl FriendBar {
                 Tab::Friend(id) => friends.iter().find(|f| f.id == id),
                 Tab::Find(_) => None,
             };
-            self.expand(tab, friend);
+            self.expand(tab, friend, gamedata, message);
         } else {
             self.selected = None;
         }
@@ -184,7 +191,7 @@ impl FriendBar {
         self.window.show("icon_2", blink == Some(true));
     }
 
-    fn expand(&mut self, tab: Tab, friend: Option<&BarFriend>) {
+    fn expand(&mut self, tab: Tab, friend: Option<&BarFriend>, gamedata: &Gamedata, message: &Node) {
         let (controls, facebook) = (&self.templates.controls, &self.templates.facebook);
         let Some(node) = self.window.root.find_mut(&tab.node_name()) else { return };
         match (tab, friend) {
@@ -201,10 +208,11 @@ impl FriendBar {
                     }
                     pieces.children.push(piece);
                 }
+                pieces.children.extend(friend.activities.iter().map(|activity| activity::piece(message, activity, gamedata)));
                 let mut piece = controls.clone();
                 piece.name = "controls".into();
                 if let Some(n) = piece.find_mut("btn_visit") {
-                    n.visible = friend.allow_follow;
+                    n.visible = friend.allow_follow && friend.activities.game().is_none();
                 }
                 piece.rect.x = CONTROLS_X;
                 pieces.children.push(piece);
@@ -238,6 +246,14 @@ impl FriendBar {
             }
         }
         self.window.root.rect.w = x;
+    }
+
+    pub fn drop_icon(&mut self, friend: &BarFriend, now_ms: f64) {
+        let Some(icon) = friend.activities.dropping() else { return };
+        let Some(tab) = self.window.root.find_mut(&Tab::Friend(friend.id).node_name()) else { return };
+        if let Some(picture) = tab.find_mut("icons").and_then(|icons| icons.find_mut(icon)) {
+            picture.rect.y = friend.activities.offset(now_ms);
+        }
     }
 
     pub fn reserved(&self) -> i32 {

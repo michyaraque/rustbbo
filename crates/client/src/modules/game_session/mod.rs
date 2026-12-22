@@ -58,6 +58,7 @@ impl ModuleDef<Client> for Session {
         "IsFirstLoginOfDay",
         "ChangeUserNameResult",
         "AccountSafetyLockStatusChange",
+        "InClientLink",
     ]);
 }
 
@@ -99,6 +100,11 @@ impl Module<Client> for Session {
                         account_safety_locked: u.account_safety_locked,
                         pet_respect_left: u.pet_respect_left,
                     });
+                }
+            }
+            "InClientLink" => {
+                if let Some(link) = r.string().ok().filter(|link| !link.is_empty()) {
+                    ctx.emit(Event::ClientLink(link));
                 }
             }
             "PetRespectFailed" => {

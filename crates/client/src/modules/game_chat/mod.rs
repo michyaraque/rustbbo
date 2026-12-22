@@ -148,7 +148,7 @@ impl ModuleDef<Client> for Chat {
     const MANIFEST: Manifest = Manifest::new("game_chat")
         .describe("Room chat log and sending")
         .layer(86)
-        .packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET, FLOOD_CONTROL]);
+        .packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET, "HandItemReceived", "SpecialSystemChat", FLOOD_CONTROL]);
 }
 
 impl Chat {
@@ -189,6 +189,7 @@ impl Chat {
             mode::Kind::Speak => {
                 let tracking = self.tracking;
                 self.tracking += 1;
+                ctx.state.sent_lines.sent(tracking, ctx.time() * 1000.0);
                 ctx.send("Chat", |w| {
                     w.str(text).int(style).int(tracking);
                 });
@@ -213,6 +214,7 @@ impl Chat {
     fn send_plain(&mut self, ctx: &mut Ctx, text: &str) {
         let tracking = self.tracking;
         self.tracking += 1;
+        ctx.state.sent_lines.sent(tracking, ctx.time() * 1000.0);
         let text = strip_entities(text);
         ctx.send("Chat", |w| {
             w.str(&text).int(NORMAL_STYLE).int(tracking);
@@ -315,7 +317,7 @@ impl Module<Client> for Chat {
             return;
         }
         let (m, kind) = match name {
-            system::RESPECT_PACKET | system::MUTE_PACKET | system::PET_RESPECT_PACKET | system::PET_SUPPLEMENT_PACKET => match system::parse(ctx.state, name, r) {
+            _ if system::is_notification(name) => match system::parse(ctx.state, name, r) {
                 Some(m) => (m, if name == system::MUTE_PACKET { system::MUTE_KIND } else { system::RESPECT_KIND }),
                 None => return,
             },
@@ -324,6 +326,9 @@ impl Module<Client> for Chat {
                 Err(_) => return,
             },
         };
+        if crate::modules::game_infostand::is_blocked(ctx.state, m.index) {
+            return;
+        }
         log::info!("[{kind}] #{}: {}", m.index, m.text);
         if self.lines.len() == HISTORY {
             self.lines.pop_front();
@@ -406,6 +411,7 @@ impl Module<Client> for Chat {
                 self.outgoing.clear();
                 ctx.state.translation.forget();
                 self.tracking = 0;
+                ctx.state.sent_lines.clear();
                 self.lines.clear();
                 self.targets.clear();
                 self.incoming.clear();

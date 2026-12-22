@@ -1,15 +1,18 @@
+mod activity;
 mod strip;
 mod views;
 
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{Friend, FriendChange, GetExtendedProfileByName, parse_friend_fragment, parse_friend_update};
+use proto::messages::{Friend, FriendActivity, FriendChange, FriendNotification, GetExtendedProfileByName, parse_friend_fragment, parse_friend_update};
 use proto::wire::Reader;
 use render::Quad;
+use ui::layout::Node;
 
+use self::activity::{Activities, News};
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
-use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::widgets::counter;
 use crate::widgets::spotlight::Source;
@@ -17,6 +20,8 @@ use crate::windows::WindowPainter;
 
 const ALL_FRIENDS: &str = "icon_all_friends";
 const REQUESTS_ENABLED: &str = "friendbar.requests.enabled";
+const NOTIFICATIONS_ENABLED: &str = "friendbar.notifications.enabled";
+const MESSAGE_VIEW: &str = "message_piece";
 const COUNTER_CORNER: (i32, i32) = (5, 0);
 const LINK: &str = "friendbar";
 const CANVAS: i32 = 10;
@@ -35,6 +40,9 @@ pub struct FriendBarModule {
     requests: Option<usize>,
     messenger: MessengerIcon,
     blink_clock: f32,
+    message: Option<Node>,
+    viewed: Option<i32>,
+    last_event: i32,
 }
 
 impl ModuleDef<Client> for FriendBarModule {
@@ -42,7 +50,7 @@ impl ModuleDef<Client> for FriendBarModule {
         .describe("Online friends along the bottom bar")
         .deps(&["client_toolbar"])
         .autoload(35)
-        .packets(&["FriendListFragment", "FriendListUpdate"])
+        .packets(&["FriendListFragment", "FriendListUpdate", "FriendNotification", "FindFriendsProcessResult"])
         .layer(96);
 }
 
@@ -53,6 +61,7 @@ fn bar_friend(f: Friend) -> Option<BarFriend> {
         name: f.name,
         real_name: f.real_name,
         allow_follow: f.following_allowed,
+        activities: Activities::default(),
     })
 }
 
@@ -61,6 +70,21 @@ fn find_new_friends(ctx: &mut Ctx) {
     ctx.send("EventLog", |w| {
         w.str("Navigation").str("Friend Bar").str("find_friends_btn_click").str("").int(0);
     });
+}
+
+fn log_event(ctx: &mut Ctx, kind: &str, action: &str, id: i32) {
+    ctx.send("EventLog", |w| {
+        w.str("FriendBar").str(kind).str(action).str("").int(id);
+    });
+}
+
+fn find_friends_answer(ctx: &mut Ctx, success: bool) {
+    let (title, summary) = if success {
+        ("${friendbar.find.success.title}", "${friendbar.find.success.text}")
+    } else {
+        ("${friendbar.find.error.title}", "${friendbar.find.error.text}")
+    };
+    ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: title.into(), summary: summary.into() }));
 }
 
 fn follow_link(ctx: &mut Ctx, link: &str) {
@@ -88,7 +112,10 @@ impl FriendBarModule {
                 let id = f.id;
                 let entry = bar_friend(f);
                 match (self.friends.iter().position(|f| f.id == id), entry) {
-                    (Some(i), Some(e)) => self.friends[i] = e,
+                    (Some(i), Some(e)) => {
+                        let activities = std::mem::take(&mut self.friends[i].activities);
+                        self.friends[i] = BarFriend { activities, ..e };
+                    }
                     (Some(i), None) => {
                         self.friends.remove(i);
                     }
@@ -98,6 +125,49 @@ impl FriendBarModule {
             }
         }
         self.dirty = true;
+    }
+
+    fn notify(&mut self, ctx: &mut Ctx, notification: FriendNotification) {
+        if !ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(NOTIFICATIONS_ENABLED)) {
+            return;
+        }
+        let Some(index) = self.friends.iter().position(|friend| friend.id == notification.friend_id) else { return };
+        let activity = notification.activity;
+        if self.message.is_none() {
+            self.message = ctx.state.instantiate(MESSAGE_VIEW);
+        }
+        self.dirty = true;
+        let news = self.friends[index].activities.add(notification, ctx.time() * 1000.0);
+        if news == News::Repeated && activity == FriendActivity::PlayingGame {
+            return;
+        }
+        let event_id = *self.friends[index].activities.event_id.get_or_insert_with(|| {
+            self.last_event += 1;
+            self.last_event
+        });
+        if activity != FriendActivity::FinishedGame {
+            self.friends[..=index].rotate_right(1);
+        }
+        log_event(ctx, activity.event_name(), "notified", event_id);
+    }
+
+    fn follow_selection(&mut self, ctx: &mut Ctx) {
+        let selected = self.bar.as_ref().and_then(|bar| bar.selected).and_then(|tab| match tab {
+            Tab::Friend(id) => Some(id),
+            Tab::Find(_) => None,
+        });
+        if selected == self.viewed {
+            return;
+        }
+        let left = std::mem::replace(&mut self.viewed, selected);
+        for friend in &mut self.friends {
+            if Some(friend.id) == left {
+                friend.activities.viewed();
+            }
+            if Some(friend.id) == selected {
+                log_event(ctx, "", "clicked", friend.activities.event_id.take().unwrap_or_default());
+            }
+        }
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -221,6 +291,16 @@ impl Module<Client> for FriendBarModule {
                     self.apply(ctx, change);
                 }
             }
+            "FriendNotification" => {
+                if let Ok(Some(notification)) = FriendNotification::parse(r) {
+                    self.notify(ctx, notification);
+                }
+            }
+            "FindFriendsProcessResult" => {
+                if let Ok(success) = r.bool() {
+                    find_friends_answer(ctx, success);
+                }
+            }
             _ => {}
         }
     }
@@ -257,6 +337,7 @@ impl Module<Client> for FriendBarModule {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
+        self.follow_selection(ctx);
         let bar = self.bar.get_or_insert_with(|| {
             FriendBar::new(Templates {
                 bar: ui.friend_bar.root.clone(),
@@ -269,7 +350,7 @@ impl Module<Client> for FriendBarModule {
         let (screen_w, screen_h) = ctx.state.screen.size();
         let width = screen_w - ctx.state.hud.toolbar_right;
         if self.dirty || width != self.width {
-            bar.rebuild(&self.friends, width);
+            bar.rebuild(&self.friends, width, &boot.gamedata, self.message.as_ref().unwrap_or(&Node::default()));
             self.width = width;
             self.dirty = false;
             self.faces_ready = None;
@@ -280,6 +361,12 @@ impl Module<Client> for FriendBarModule {
             self.requests = Some(requests);
             if let Some(icon) = bar.window.node_mut(ALL_FRIENDS) {
                 counter::pin(icon, requests as i32, ui, &mut ctx.state.text, COUNTER_CORNER);
+            }
+        }
+        let now_ms = ctx.time() * 1000.0;
+        for friend in &self.friends {
+            if friend.activities.is_bouncing(now_ms) {
+                bar.drop_icon(friend, now_ms);
             }
         }
         bar.place(screen_w, screen_h);

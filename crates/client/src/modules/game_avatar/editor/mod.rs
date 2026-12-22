@@ -1,4 +1,5 @@
 mod category;
+pub mod clothes;
 mod model;
 mod effects;
 use crate::imaging::figure_container as figure;
@@ -12,7 +13,7 @@ use avatar::figure::SetGender;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     FigureSetIds, GetHotLooks, GetSelectedNftWardrobeOutfit, GetUserNftWardrobe, GetWardrobe, NftWardrobeSelection, SaveUserNftWardrobe,
-    SaveWardrobeOutfit, UnitKind, UpdateFigureData, Wardrobe, parse_hot_looks, parse_nft_wardrobe,
+    SaveWardrobeOutfit, SetClothingChangeData, UnitKind, UpdateFigureData, Wardrobe, parse_hot_looks, parse_nft_wardrobe,
 };
 use proto::wire::Reader;
 use render::Quad;
@@ -58,6 +59,14 @@ pub struct AvatarEditor {
     sources: Vec<(String, Source, Size)>,
     drag: Option<(i32, i32)>,
     placed: bool,
+    purpose: Purpose,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum Purpose {
+    #[default]
+    OwnLook,
+    FurniClothes(i32),
 }
 
 impl ModuleDef<Client> for AvatarEditor {
@@ -154,7 +163,35 @@ impl AvatarEditor {
         Session { data: &boot.content.avatar.figure, club_level, membership, owned_sets: owned }
     }
 
+    fn become_editor_of(&mut self, purpose: Purpose) {
+        if std::mem::replace(&mut self.purpose, purpose) != purpose {
+            self.editor = None;
+            self.view = None;
+        }
+    }
+
+    fn open_clothes(&mut self, ctx: &mut Ctx, furni: &clothes::FurniClothes) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let name = ctx.state.me.as_ref().map(|me| me.name.clone()).unwrap_or_default();
+        self.become_editor_of(Purpose::FurniClothes(furni.id));
+        if self.editor.is_none() {
+            self.editor = Some(Editor::new(config(&boot)));
+            let hidden: Vec<Tab> = Tab::ALL.into_iter().filter(|tab| !clothes::TABS.contains(tab)).collect();
+            self.view = EditorView::new(&boot.content.ui.avatar_editor, &name, &hidden);
+            self.placed = false;
+        }
+        let session = Self::session(ctx, &boot, &self.owned_sets);
+        if let Some(editor) = self.editor.as_mut() {
+            editor.open_clothes(&session, &furni.figure, furni.gender.code());
+        }
+        if let Some(view) = self.view.as_mut() {
+            view.window.root.set_caption(&boot.gamedata.texts.get(clothes::TITLE).unwrap_or_default());
+            view.window.visible = true;
+        }
+    }
+
     fn open(&mut self, ctx: &mut Ctx) {
+        self.become_editor_of(Purpose::OwnLook);
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some((figure, gender, name)) = ctx.state.me.as_ref().map(|m| (m.figure.clone(), m.gender.clone(), m.name.clone())) else {
             return;
@@ -195,6 +232,9 @@ impl AvatarEditor {
         let Some(editor) = self.editor.as_mut() else { return };
         for request in std::mem::take(&mut editor.requests) {
             match request {
+                Request::UpdateFigure { figure, gender } if let Purpose::FurniClothes(furni_id) = self.purpose => {
+                    ctx.post(&SetClothingChangeData { furni_id, gender: gender.code().to_string(), figure });
+                }
                 Request::UpdateFigure { figure, gender } => ctx.post(&UpdateFigureData { figure, gender: gender.code().to_string() }),
                 Request::SaveNft(id) => ctx.post(&SaveUserNftWardrobe(id)),
                 Request::GetSelectedNft => ctx.post(&GetSelectedNftWardrobeOutfit),
@@ -406,6 +446,7 @@ impl Module<Client> for AvatarEditor {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::OpenAvatarEditor => self.open(ctx),
+            Event::EditFurniClothes(ref clothes) => self.open_clothes(ctx, clothes),
             Event::OpenAvatarEffects => self.open_effects(ctx),
             Event::ClientLink(ref link) if link.split('/').take(2).eq([LINK_ID, LINK_OPEN]) => self.open(ctx),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),

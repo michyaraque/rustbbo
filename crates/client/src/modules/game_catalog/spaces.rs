@@ -1,11 +1,11 @@
+use glam::DVec3;
 use render::{Clip, Quad, TexRect};
 use room::heightmap::FloorMap;
 
-use crate::engine::assets::AssetStore;
 use crate::host::Boot;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::imaging::image_box::extent;
-use crate::scene::preview::RoomPreview;
+use crate::scene::preview::{LandscapeImages, Placement, RoomPreview, Subject, WALL_SPOT};
 
 pub const CANVAS: &str = "catalog_floor_preview_example";
 pub const GROUPS: [&str; 3] = ["group.walls", "group.floors", "group.views"];
@@ -14,6 +14,8 @@ const FREE_WALLS: i32 = -1;
 const WALL_HEIGHT: f64 = 6.0;
 const WINDOW: &str = "window_double_default";
 const WINDOW_DIRECTION: i32 = 180;
+const VIEW_DIRECTION: i32 = 90;
+const WINDOW_SPOT: DVec3 = DVec3::new(2.5, 0.5, 2.0);
 const ROOM_OFFSET: (i32, i32) = (-45, 20);
 const WINDOW_OFFSET: (i32, i32) = (4, 30);
 
@@ -34,6 +36,7 @@ impl Default for SpacesPreview {
 pub struct Surfaces<'a> {
     pub floor: &'a str,
     pub wall: &'a str,
+    pub landscape: &'a str,
 }
 
 fn room_extent(quads: &[Quad]) -> Option<[f32; 4]> {
@@ -67,7 +70,7 @@ impl SpacesPreview {
     pub fn paint(
         &mut self,
         boot: &Boot,
-        assets: &mut AssetStore,
+        images: LandscapeImages,
         white: TexRect,
         surfaces: Surfaces,
         canvas: (i32, i32),
@@ -75,7 +78,10 @@ impl SpacesPreview {
     ) {
         let clip = Clip::Rect { x: 0.0, y: 0.0, w: canvas.0 as f32, h: canvas.1 as f32 };
         self.room.set_surfaces(Some(surfaces.floor), Some(surfaces.wall));
-        self.room.paint_room(boot, assets, white, canvas, out);
+        self.room.set_landscape(Some(surfaces.landscape));
+        self.room.open_wall(WINDOW, WINDOW_SPOT);
+        let LandscapeImages { assets, compositions } = images;
+        self.room.paint_landscape(boot, LandscapeImages { assets: &mut *assets, compositions }, white, canvas, None, out);
         if let Some(area) = room_extent(out) {
             let size = ((area[2] - area[0]).round() as i32, (area[3] - area[1]).round() as i32);
             place(out, area, room_corner(canvas, size), clip);
@@ -88,6 +94,20 @@ impl SpacesPreview {
             out.append(&mut self.window);
         }
     }
+}
+
+pub fn paint_view(
+    room: &mut RoomPreview,
+    boot: &Boot,
+    images: LandscapeImages,
+    white: TexRect,
+    canvas: (i32, i32),
+    out: &mut Vec<Quad>,
+) {
+    let look = FurniLook { class: WINDOW, state: 0, color: 0 };
+    let window = Subject { look, values: None, direction: VIEW_DIRECTION, placement: Placement::Wall, extra: 0 };
+    room.open_wall(WINDOW, WALL_SPOT);
+    room.paint_landscape(boot, images, white, canvas, Some(window), out);
 }
 
 #[cfg(test)]

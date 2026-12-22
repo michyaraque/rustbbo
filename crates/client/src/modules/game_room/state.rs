@@ -72,6 +72,8 @@ pub struct RoomView {
     pub rights: RoomRights,
     pub free_furni_movements: bool,
     pub chooser_disabled: bool,
+    pub playing_game: bool,
+    pub decorating: bool,
     pub model: String,
     pub geometry: RoomGeometry,
     pub door: Option<Door>,
@@ -113,6 +115,8 @@ impl RoomView {
             rights: RoomRights::default(),
             free_furni_movements: false,
             chooser_disabled: false,
+            playing_game: false,
+            decorating: false,
             model,
             geometry: RoomGeometry::new(RoomGeometry::ZOOMED_IN),
             door: None,
@@ -381,6 +385,13 @@ impl RoomView {
 
     fn whole(&self) -> Option<&RoomPlanes> {
         self.legacy.as_ref().or(self.parser.as_ref())
+    }
+
+    pub fn turn(&mut self, direction: DVec3, depth_direction: DVec3) {
+        self.geometry.turn(direction, depth_direction);
+        self.shapes = plane_shapes(&self.geometry, &self.planes);
+        self.rebuild_highlight();
+        self.revision += 1;
     }
 
     pub fn framing(&self, visible: (f32, f32)) -> [f32; 2] {

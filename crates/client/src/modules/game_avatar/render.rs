@@ -13,6 +13,7 @@ use crate::engine::compose::{CompositeKey, Compositions, Purpose};
 use crate::wired::effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
 
 use super::Unit;
+use super::look::Wearer;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
@@ -120,7 +121,9 @@ impl AvatarPainter<'_> {
             return None;
         }
         let pose = pose(unit, time_ms);
-        unit.look.refresh(composer, &mut self.painting, &unit.figure, &unit.info.sex, pose, self.scale);
+        let wearer =
+            if unit.blocked { Wearer::Blocked } else { Wearer::Dressed { figure: &unit.figure, gender: &unit.info.sex } };
+        unit.look.refresh(composer, &mut self.painting, wearer, pose, self.scale);
         match self.scale {
             Scale::Large => self.paint_look(unit, pose.posture, at, depth),
             Scale::Small => self.paint_small(unit, pose.posture, at, depth),
@@ -161,7 +164,7 @@ impl AvatarPainter<'_> {
             Some(tint) => Some(over_tint(filter, tint_matrix(tint))),
             None => filter,
         };
-        let opacity = self.wired.alpha_multiplier * if look.is_placeholder { PLACEHOLDER_ALPHA } else { 1.0 };
+        let opacity = self.wired.alpha_multiplier * if look.is_veiled { PLACEHOLDER_ALPHA } else { 1.0 };
         let composed = opacity != 1.0 || filter.is_some();
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();

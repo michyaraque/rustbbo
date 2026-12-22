@@ -57,7 +57,7 @@ use crate::session::activity_points::CurrencyIcons;
 use crate::session::wallet::Shortage;
 use crate::imaging::furni_image::{FurniImages, FurniLook, item_class};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
-use crate::scene::preview::{Placement, RoomPreview, Subject};
+use crate::scene::preview::{LandscapeImages, Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_catalog";
@@ -190,14 +190,16 @@ impl Catalog {
         self.drawings.draw(&boot, ctx.state, &view.window);
         self.canvas.clear();
         self.spaces_image.clear();
-        if let Some([wall, floor, _]) = self.shelf.surface_picks()
+        if let Some([wall, floor, landscape]) = self.shelf.surface_picks()
             && let Some(rect) = view.window.rect_of(spaces::CANVAS)
         {
             let pattern = |offer: usize| page.offers.get(offer).and_then(main_product).map(|p| p.extra.as_str());
-            if let (Some(floor), Some(wall)) = (pattern(floor), pattern(wall)) {
-                let surfaces = spaces::Surfaces { floor, wall };
+            if let (Some(floor), Some(wall), Some(landscape)) = (pattern(floor), pattern(wall), pattern(landscape)) {
+                let surfaces = spaces::Surfaces { floor, wall, landscape };
                 let white = ctx.state.screen.white;
-                self.spaces.paint(&boot, &mut ctx.state.assets, white, surfaces, (rect.w, rect.h), &mut self.spaces_image);
+                let state = &mut *ctx.state;
+                let images = LandscapeImages { assets: &mut state.assets, compositions: &mut state.compositions };
+                self.spaces.paint(&boot, images, white, surfaces, (rect.w, rect.h), &mut self.spaces_image);
             }
         }
         let selected = self.selected.and_then(|i| page.offers.get(i));
@@ -214,7 +216,14 @@ impl Catalog {
                 FLOOR_PATTERN => self.room.set_surfaces(Some(&product.extra), Some(wall)),
                 _ => self.room.set_surfaces(Some(floor), Some(wall)),
             }
-            self.room.paint_room(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), &mut self.canvas);
+            if kind.special_type == LANDSCAPE {
+                self.room.set_landscape(Some(&product.extra));
+                let state = &mut *ctx.state;
+                let images = LandscapeImages { assets: &mut state.assets, compositions: &mut state.compositions };
+                spaces::paint_view(&mut self.room, &boot, images, white, (rect.w, rect.h), &mut self.canvas);
+            } else {
+                self.room.paint_room(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), &mut self.canvas);
+            }
         }
         if self.preview == Some(Preview::Item)
             && let Some(product) = selected.and_then(main_product)

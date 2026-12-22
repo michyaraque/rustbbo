@@ -6,6 +6,7 @@ mod chest_icons;
 mod clicks;
 mod composed;
 pub mod context_menu;
+pub mod clothing_change;
 pub mod crafting;
 pub mod credit;
 mod dialog;
@@ -31,6 +32,7 @@ pub mod placeholder;
 pub mod present;
 pub mod recolor;
 pub mod rentable_space;
+pub mod rent_confirmation;
 pub mod requirements;
 mod slider;
 pub mod stack_height;
@@ -62,7 +64,7 @@ use room::motion::{Move, MovingObject};
 use crate::engine::pick::Target;
 use crate::imaging::furni_image::FurniImages;
 use crate::imaging::mannequin_image::{self, MannequinImages};
-use crate::host::{Client, Ctx, Event, Frame, Placement, State};
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, Placement, State};
 use crate::modules::game_furni::furni_labels::LabelLogic;
 use crate::scene::painter::PlaneFill;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
@@ -95,6 +97,8 @@ const DIALOGS: &[&str] = &[
     "game_furni_video",
     "game_furni_placeholder",
     "game_furni_crafting",
+    "game_furni_clothing_change",
+    "game_furni_rent_confirmation",
 ];
 
 pub struct Furni {
@@ -235,6 +239,8 @@ impl ModuleDef<Client> for FurniLayer {
             "ObjectDataUpdate",
             "ObjectsDataUpdate",
             "OneWayDoorStatus",
+            "DiceValue",
+            "ObjectRemoveConfirm",
             "WiredMovements",
             "SlideObjectBundle",
             "FurnitureLabelsAndRegions",
@@ -406,6 +412,18 @@ impl FurniLayer {
                 let status = proto::messages::OneWayDoorStatus::parse(r)?;
                 Self::receive(ctx, status.id, status.data());
             }
+            "DiceValue" => {
+                let dice = proto::messages::DiceValue::parse(r)?;
+                Self::receive(ctx, dice.id, dice.data());
+            }
+            "ObjectRemoveConfirm" => {
+                let asked = proto::messages::ObjectRemoveConfirm::parse(r)?;
+                ctx.emit(Event::Alert(Alert {
+                    kind: AlertKind::ConfirmThen(ConfirmAction::RemoveObject(asked.object)),
+                    title: format!("${{{}}}", asked.title),
+                    summary: format!("${{{}}}", asked.body),
+                }));
+            }
             "FurniRecolorUpdate" => {
                 for update in parse_furni_recolor_update(r)? {
                     for &id in &update.furni_ids {
@@ -557,6 +575,7 @@ impl Module<Client> for FurniLayer {
                 self.opening_presents.clear();
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => clicks::single_click(ctx, x, y),
+            Event::Confirmed(ConfirmAction::RemoveObject(object)) => ctx.post(&proto::messages::ConfirmedPickup(object)),
             Event::PresentOpening { furni_id } => self.opening_presents.push(furni_id),
             Event::Wheel { steps, x, y } if steps != 0 && ctx.state.modifiers.none() && !ctx.state.over_ui(x, y) => {
                 Self::rotate_preview(ctx.state, steps > 0);

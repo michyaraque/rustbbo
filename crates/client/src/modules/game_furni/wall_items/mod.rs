@@ -3,7 +3,7 @@ use std::sync::Arc;
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{ItemDataUpdate, WallItem, parse_wall_items, parse_wired_movements};
+use proto::messages::{ItemDataUpdate, ItemRemoveMultiple, WallItem, parse_wall_items, parse_wired_movements};
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 use room::motion::{Move, MovingObject};
@@ -58,7 +58,7 @@ impl ModuleDef<Client> for WallItems {
     const MANIFEST: Manifest = Manifest::new("game_furni_wall_items")
         .describe("Furniture hung on walls")
         .deps(&["game_room"])
-        .packets(&["Items", "ItemAdd", "ItemUpdate", "ItemRemove", "ItemStateUpdate", "ItemDataUpdate", "ItemsStateUpdate", "WiredMovements"])
+        .packets(&["Items", "ItemAdd", "ItemUpdate", "ItemRemove", "ItemRemoveMultiple", "ItemStateUpdate", "ItemDataUpdate", "ItemsStateUpdate", "WiredMovements"])
         .layer(9);
 }
 
@@ -113,6 +113,16 @@ impl WallItems {
         }
     }
 
+    fn remove(&mut self, ctx: &mut Ctx, id: i32, picker_id: i32, capture: bool) {
+        pickup::wall_item(ctx, &mut self.images, id, picker_id);
+        self.items.remove(&id);
+        let ready = ctx.state.furni.wall.remove(&id).is_some_and(|w| w.ready);
+        if ready || !capture {
+            ctx.state.wired_effects.dispose(EffectTarget::Wall(id), capture);
+        }
+        ctx.state.furni.revision += 1;
+    }
+
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "Items" => {
@@ -131,13 +141,13 @@ impl WallItems {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
                 let picker_id = r.int()?;
                 let capture = r.bool()?;
-                pickup::wall_item(ctx, &mut self.images, id, picker_id);
-                self.items.remove(&id);
-                let ready = ctx.state.furni.wall.remove(&id).is_some_and(|w| w.ready);
-                if ready || !capture {
-                    ctx.state.wired_effects.dispose(EffectTarget::Wall(id), capture);
+                self.remove(ctx, id, picker_id, capture);
+            }
+            "ItemRemoveMultiple" => {
+                let removed = ItemRemoveMultiple::parse(r)?;
+                for id in removed.ids {
+                    self.remove(ctx, id, removed.picker_id, removed.by_invisible_furni_manager);
                 }
-                ctx.state.furni.revision += 1;
             }
             "WiredMovements" => {
                 let m = parse_wired_movements(r)?;

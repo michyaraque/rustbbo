@@ -5,8 +5,10 @@ use room::furni::{FurniState, Layer, Visualizer, gift};
 use room::heightmap::FloorMap;
 
 use crate::engine::assets::AssetStore;
+use crate::engine::compose::Compositions;
 use crate::imaging::furni_image::FurniLook;
 use crate::host::Boot;
+use crate::modules::game_room::openings::{Openings, Sources, Window};
 use crate::modules::game_room::{PlaneCache, PlanePainter, RoomView};
 use crate::scene::painter::Painter;
 use proto::messages::StuffValues;
@@ -15,9 +17,13 @@ const MODEL: &str = "xxxxxxxxx\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx000
 const FREE_WALLS: i32 = -1;
 const FLOOR: &str = "110";
 const WALL: &str = "99999";
+const LANDSCAPE: &str = "1.1";
 const SCALE: u16 = 64;
+const OBJECT_ROOM: i32 = -1;
+const SPACES_ROOM: i32 = -2;
+const WINDOW_ITEM: i32 = 1;
 const FLOOR_SPOT: DVec3 = DVec3::new(2.0, 2.0, 0.0);
-const WALL_SPOT: DVec3 = DVec3::new(0.5, 2.3, 1.8);
+pub const WALL_SPOT: DVec3 = DVec3::new(0.5, 2.3, 1.8);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Placement {
@@ -34,10 +40,21 @@ pub struct Subject<'a> {
     pub extra: i32,
 }
 
+pub struct LandscapeImages<'a> {
+    pub assets: &'a mut AssetStore,
+    pub compositions: &'a mut Compositions,
+}
+
+struct RenderImages<'a> {
+    assets: &'a mut AssetStore,
+    compositions: Option<&'a mut Compositions>,
+}
+
 pub struct RoomPreview {
     view: RoomView,
     painter: Painter,
     planes: PlaneCache,
+    openings: Openings,
     layers: Vec<Layer>,
     visualizer: Visualizer,
     list: DrawList,
@@ -46,13 +63,17 @@ pub struct RoomPreview {
 
 impl Default for RoomPreview {
     fn default() -> Self {
-        Self::with_floor(FloorMap::parse(MODEL, false, FREE_WALLS))
+        Self::build(OBJECT_ROOM, FloorMap::parse(MODEL, false, FREE_WALLS))
     }
 }
 
 impl RoomPreview {
     pub fn with_floor(floor: FloorMap) -> Self {
-        let mut view = RoomView::new(0, String::new());
+        Self::build(SPACES_ROOM, floor)
+    }
+
+    fn build(room_id: i32, floor: FloorMap) -> Self {
+        let mut view = RoomView::new(room_id, String::new());
         view.floor_type = FLOOR.into();
         view.wall_type = WALL.into();
         view.set_floor(floor);
@@ -60,6 +81,7 @@ impl RoomPreview {
             view,
             painter: Painter::default(),
             planes: PlaneCache::default(),
+            openings: Openings::default(),
             layers: Vec::new(),
             visualizer: Visualizer::default(),
             list: DrawList::default(),
@@ -98,6 +120,19 @@ impl RoomPreview {
         self.view.wall_type = wall.unwrap_or(WALL).into();
     }
 
+    pub fn set_landscape(&mut self, landscape: Option<&str>) {
+        let landscape = landscape.unwrap_or(LANDSCAPE);
+        if self.view.landscape_type != landscape {
+            self.view.landscape_type = landscape.into();
+        }
+    }
+
+    pub fn open_wall(&mut self, mask: &str, location: DVec3) {
+        if !self.view.windows().iter().any(|window| &*window.mask == mask && window.location == location) {
+            self.view.set_windows(&[Window { item: WINDOW_ITEM, mask: mask.into(), location }]);
+        }
+    }
+
     pub fn allowed_directions(assets: &mut AssetStore, gamedata: &Gamedata, class: &str) -> Vec<i32> {
         assets
             .furni(class, gamedata)
@@ -127,17 +162,29 @@ impl RoomPreview {
         badge: Option<TexRect>,
         out: &mut Vec<Quad>,
     ) {
-        self.render(boot, assets, white, canvas, Some(subject), badge, out);
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(subject), badge, out);
     }
 
     pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) {
-        self.render(boot, assets, white, canvas, None, None, out);
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, None, None, out);
+    }
+
+    pub fn paint_landscape(
+        &mut self,
+        boot: &Boot,
+        images: LandscapeImages,
+        white: TexRect,
+        canvas: (i32, i32),
+        window: Option<Subject>,
+        out: &mut Vec<Quad>,
+    ) {
+        self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, window, None, out);
     }
 
     fn render(
         &mut self,
         boot: &Boot,
-        assets: &mut AssetStore,
+        images: RenderImages,
         white: TexRect,
         canvas: (i32, i32),
         subject: Option<Subject>,
@@ -146,7 +193,14 @@ impl RoomPreview {
     ) {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
         self.painter.clear();
-        PlanePainter { view: &self.view, openings: None, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
+        let RenderImages { assets, compositions } = images;
+        let through_window = compositions.is_some();
+        if let Some(compositions) = compositions {
+            self.openings.update(&mut Sources { view: &self.view, content, assets, compositions, white });
+            self.openings.draw(&mut self.painter, [0.0, 0.0]);
+        }
+        let openings = through_window.then_some(&self.openings);
+        PlanePainter { view: &self.view, openings, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
         let mut bounds = [-1, -1, 1, 1];
         if let Some(subject) = subject {
             let FurniLook { class, state, color } = subject.look;

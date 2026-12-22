@@ -52,6 +52,7 @@ pub const DEFERRED: &[Deferred] = &[
             "element_concurrentusersmeter_xml",
             "element_dailyquest_xml",
             "element_image_xml",
+            "epic_popup_frame_xml",
             "expiring_catalog_page_xml",
             "habbo_moderation_promo_xml",
             "habbo_talents_promo_xml",
@@ -60,6 +61,7 @@ pub const DEFERRED: &[Deferred] = &[
             "landing_view_generic_reception_xml",
             "landing_view_jetset_xml",
             "level_up_xml",
+            "message_piece_xml",
             "next_ltd_available_xml",
             "promo_article_xml",
             "room_hopper_network_xml",
@@ -75,8 +77,10 @@ pub const DEFERRED: &[Deferred] = &[
     Deferred {
         bundle: ROOM_UI_BUNDLE,
         layouts: &[
+            "boygirl",
             "furni_area_menu",
             "instant_friend_request",
+            "own_avatar_decorating",
             "poll_answer_checkbox_input",
             "poll_answer_radiobutton_input",
             "poll_answer_text_input",
@@ -179,6 +183,7 @@ pub const DEFERRED: &[Deferred] = &[
             "offer_center_xml",
             "recyclerPrizesWidgetLevelItem",
             "recyclerWidget",
+            "rent_confirmation",
         ],
     },
     Deferred {

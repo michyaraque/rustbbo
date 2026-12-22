@@ -1,0 +1,67 @@
+<ui-bubble theme="classic" class="absolute bubble1" params="mouse_dragging_trigger bound_to_parent_rect on_resize_align_bottom" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">
+  <div id="border" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-itemlist-vertical id="buttons" params="relative_horizontal_scale_center use_parent_graphic_context expand_to_accommodate_children reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+      <div id="decorate" class="skin-3" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button id="button" class="skin-3" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span id="label" class="u-regular" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" mouse_wheel_enabled="false" sharpness="80" thickness="-15">${widget.avatar.stop_decorating}</span>
+        </ui-container-button>
+      </div>
+    </ui-itemlist-vertical>
+  </div>
+</ui-bubble>
+
+<style>
+.bubble1 {
+  top: 376px;
+  width: 115px;
+  height: 49px;
+  --color: #6e6b6700;
+  opacity: 0.5;
+}
+
+#border {
+  width: 107px;
+  height: 76px;
+  --color: #6e6b6700;
+}
+
+.background1 {
+  left: 2px;
+  top: 7px;
+  width: 103px;
+  height: 1px;
+  background-color: #000000ff;
+}
+
+#buttons {
+  left: 2px;
+  top: 7px;
+  width: 103px;
+  height: 26px;
+}
+
+#decorate {
+  left: 1px;
+  width: 101px;
+  height: 26px;
+  --color: #00000000;
+}
+
+#button {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+  --color: #2d2a2700;
+}
+
+#label {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+  font-size: 11px;
+  color: #ffffff;
+}
+</style>

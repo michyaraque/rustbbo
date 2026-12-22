@@ -1,7 +1,7 @@
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{Membership, QueueTarget, RoomQueueStatus};
+use proto::messages::{ChangeQueue, Membership, QueueTarget, RoomQueueStatus};
 use proto::wire::Reader;
 use ui::window::Window;
 
@@ -13,6 +13,7 @@ use crate::windows::{WindowPainter, autosize};
 const VIEW: &str = "room_queue";
 const INFO: &str = "info_text";
 const CANCEL: &str = "cancel_button";
+const CHANGE: &str = "change_button";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Waiting {
@@ -43,6 +44,7 @@ impl Waiting {
 pub struct RoomQueues {
     session: Option<i32>,
     window: Option<Window>,
+    target: Option<QueueTarget>,
     drag: Drag,
 }
 
@@ -68,6 +70,7 @@ impl RoomQueues {
         }
         let (Some(window), Some(boot)) = (self.window.as_mut(), ctx.state.boot.as_ref()) else { return };
         let text = boot.gamedata.texts.get(waiting.key()).unwrap_or_default();
+        self.target = Some(waiting.target);
         window.caption(INFO, text.fill_param("position", &waiting.position.to_string()));
         autosize(window, &boot.content.ui, &mut ctx.state.text);
     }
@@ -119,8 +122,12 @@ impl Module<Client> for RoomQueues {
             }
             Event::Click { x, y } => {
                 let path = self.window.as_ref().and_then(|window| clicked(window, &ctx.state.ui, x as i32, y as i32));
-                if path.is_some_and(|path| is_close(&path) || has(&path, CANCEL)) {
+                let Some(path) = path else { return };
+                if is_close(&path) || has(&path, CANCEL) {
                     ctx.send("Quit", |_| {});
+                    self.close();
+                } else if has(&path, CHANGE) {
+                    ctx.post(&ChangeQueue(self.target.map_or(QueueTarget::Visitor, QueueTarget::other)));
                     self.close();
                 }
             }

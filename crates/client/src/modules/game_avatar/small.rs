@@ -26,7 +26,7 @@ impl AvatarPainter<'_> {
         if !self.image.is_empty() {
             let key = CompositeKey { target: EffectTarget::Unit(unit.info.index), purpose: Purpose::Image };
             let image = self.compositions.request(key, (width as u32, height as u32), ComposeKind::Half, self.image);
-            let opacity = self.wired.alpha_multiplier * if look.is_placeholder { PLACEHOLDER_ALPHA } else { 1.0 };
+            let opacity = self.wired.alpha_multiplier * if look.is_veiled { PLACEHOLDER_ALPHA } else { 1.0 };
             let origin = [at[0] + left as f32, at[1] + top as f32];
             let alpha = unit.game.map_or(1.0, |game| game.alpha()) * opacity as f32;
             self.painter.push(depth + look.composed.depth, Quad::sprite(image, origin[0], origin[1], false).opacity(alpha));

@@ -1,12 +1,18 @@
 use assets::gamedata::Variables;
 use framework::{Manifest, Module, ModuleDef};
+use proto::messages::ErrorReport;
+use proto::wire::Reader;
 
-use crate::host::{Alert, AlertKind, Client, Ctx, Event};
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, NetCommand};
 use crate::content::localization::fill;
 
 const DISCONNECTED: i32 = -3;
 const MAINTENANCE_BREAK: i32 = -2;
 const SUMMARY: &str = "connection.login.logged_out";
+const SERVER_ERROR: &str = "connection.server.error.desc";
+const SESSION_ERRORS: std::ops::RangeInclusive<i32> = 1001..=1019;
+const ROOM_MAINTENANCE: i32 = 4013;
+const SESSION_CLOSED: &str = "closed after a server error";
 
 #[derive(Default)]
 pub struct Disconnect {
@@ -15,7 +21,7 @@ pub struct Disconnect {
 
 impl ModuleDef<Client> for Disconnect {
     const MANIFEST: Manifest =
-        Manifest::new("client_disconnect").describe("Disconnection alert with the server's reason").deps(&["client_alert"]).autoload(16);
+        Manifest::new("client_disconnect").describe("Disconnection alert with the server's reason").deps(&["client_alert"]).autoload(16).packets(&["ErrorReport"]);
 }
 
 pub fn title_key(reason: i32) -> &'static str {
@@ -45,7 +51,29 @@ fn show(ctx: &mut Ctx, reason: i32) {
     ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: title_key(reason).to_string(), summary }));
 }
 
+fn report_error(ctx: &mut Ctx, code: i32) {
+    if SESSION_ERRORS.contains(&code) {
+        ctx.state.net.commands.push(NetCommand::Disconnect);
+        ctx.emit(Event::Disconnected { reason: SESSION_CLOSED.into() });
+        return;
+    }
+    let (title, summary) = if code == ROOM_MAINTENANCE {
+        ("${connection.room.maintenance.title}", "${connection.room.maintenance.desc}".to_string())
+    } else {
+        let text = ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.texts.get(SERVER_ERROR)).unwrap_or_default();
+        ("${connection.server.error.title}", fill(&text, "errorCode", &code.to_string()))
+    };
+    ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: title.into(), summary }));
+}
+
 impl Module<Client> for Disconnect {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        match ErrorReport::parse(r) {
+            Ok(report) => report_error(ctx, report.error_code),
+            Err(error) => log::warn!("{name}: {error}"),
+        }
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Connected => self.logging_out = false,

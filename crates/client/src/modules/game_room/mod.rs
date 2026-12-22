@@ -3,6 +3,7 @@ pub mod chooser;
 pub mod click;
 pub mod color;
 pub mod doorbell;
+pub mod effects;
 pub mod event;
 pub mod help_bubble;
 pub mod openings;
@@ -67,7 +68,7 @@ pub struct Room {
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_furni_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_furni_high_score", "game_area_hide", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color", "game_furni_stickies"])
+        .later(&["game_furni", "game_furni_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_furni_high_score", "game_room_effects", "game_avatar_decorating", "game_area_hide", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color", "game_furni_stickies"])
         .packets(&[
             "RoomReady",
             "RoomProperty",
@@ -82,6 +83,7 @@ impl ModuleDef<Client> for Room {
             "YouAreNotController",
             "ConfigurationItemStates",
             "CloseConnection",
+            "YouArePlayingGame",
         ])
         .layer(0);
 }
@@ -210,6 +212,7 @@ impl Room {
             room_hit: object.is_none() || floor.is_some() || wall,
             floor,
             area_selection: ctx.state.area_selection.look_through(),
+            playing_game: view.is_some_and(|v| v.playing_game),
         });
         match plan.notify {
             Some(Target::Furni(id)) => ctx.send("ClickFurni", |w| {
@@ -223,8 +226,8 @@ impl Room {
             }),
             None => {}
         }
-        if let Some((tx, ty)) = plan.walk {
-            ctx.emit(Event::TileClicked { x: tx, y: ty });
+        if let Some(tile) = plan.walk {
+            walk_to(ctx, tile);
         }
         if let Some(target) = plan.select {
             ctx.state.selected = Some(target);
@@ -245,7 +248,7 @@ impl Room {
             None => {}
         }
         match plan.room {
-            RoomAction::Walk((tx, ty)) => ctx.emit(Event::TileClicked { x: tx, y: ty }),
+            RoomAction::Walk(tile) => walk_to(ctx, tile),
             RoomAction::Place => {
                 let wall = matches!(
                     ctx.state.placing,
@@ -328,6 +331,7 @@ impl Room {
                 r.int()?;
                 view.rights.granted_level = r.int()?;
             }
+            "YouArePlayingGame" => view.playing_game = r.bool()?,
             "YouAreNotController" => view.rights.granted_level = 0,
             "ConfigurationItemStates" => {
                 let items = ConfigurationItemStates::parse(r)?;
@@ -336,6 +340,17 @@ impl Room {
             _ => {}
         }
         Ok(())
+    }
+}
+
+fn moves_with_a_press(state: &State) -> bool {
+    let modifiers = state.modifiers;
+    modifiers.only_alt() || (state.is_decorating() && !modifiers.ctrl && !modifiers.shift)
+}
+
+fn walk_to(ctx: &mut Ctx, (x, y): (i32, i32)) {
+    if !ctx.state.is_decorating() {
+        ctx.emit(Event::TileClicked { x, y });
     }
 }
 
@@ -377,7 +392,7 @@ pub fn object_at(state: &State, x: f32, y: f32, click: bool) -> Option<Target> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
     let op = operation(state.placing);
-    let users_through = click && state.modifiers.none() && state.options.click_through_avatars && op == Operation::Idle;
+    let users_through = click && state.modifiers.none() && state.options.click_through_avatars && op == Operation::Idle && !state.is_playing_game();
     state.hits.iter().filter(|h| masks.test(h, px, py)).map(|h| h.target).filter(|&t| state.clickable(t)).find(|&t| match t {
         Target::Unit(index) => {
             op == Operation::Idle && !(users_through && state.units.get(index).is_some_and(|u| u.info.kind == proto::messages::UnitKind::User))
@@ -447,7 +462,7 @@ impl Module<Client> for Room {
         match *event {
             Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
             Event::Drag { .. } if ctx.state.area_selection.phase() == crate::scene::area_selection::Phase::Selecting => {}
-            Event::Drag { .. } if ctx.state.cinematic.controls_camera() => {}
+            Event::Drag { .. } if ctx.state.cinematic.controls_camera() || ctx.state.is_decorating() => {}
             Event::Drag { dx, dy } => {
                 let pan = &mut ctx.state.screen.pan;
                 *pan = [pan[0] + dx, pan[1] + dy];
@@ -482,7 +497,7 @@ impl Module<Client> for Room {
                 self.hover = None;
                 self.tile_cursor = None;
             }
-            Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
+            Event::Press { x, y } if !ctx.state.over_ui(x, y) && moves_with_a_press(ctx.state) => {
                 if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y)
                     && ctx.state.placing.is_none()
                     && actions::can_manipulate(ctx.state, target)

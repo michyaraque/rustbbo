@@ -2,12 +2,14 @@ pub mod client_alert;
 pub mod client_disconnect;
 pub mod client_exit;
 pub mod client_demo;
+pub mod client_hints;
 pub mod client_hud;
 pub mod client_loading;
 pub mod client_login;
 pub mod client_login_flow;
 pub mod client_motion;
 pub mod client_pages;
+pub mod client_presence;
 pub mod client_stats;
 pub mod client_toolbar;
 pub mod client_update;
@@ -60,6 +62,8 @@ pub fn register(modules: &mut Modules) {
         .register::<client_update::UpdateNotice>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
+        .register::<client_hints::Hints>()
+        .register::<client_presence::Presence>()
         .register::<client_stats::PerfOverlay>()
         .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()
@@ -96,6 +100,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::chooser::RoomChooser>()
         .register::<game_room::chooser::area::FurniAreaMenu>()
         .register::<game_room::color::RoomColor>()
+        .register::<game_room::effects::RoomEffects>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni::context_menu::FurniContextMenu>()
         .register::<game_furni::label::FurniLabelWidget>()
@@ -115,6 +120,8 @@ pub fn register(modules: &mut Modules) {
         .register::<game_furni::requirements::MissingRequirements>()
         .register::<game_furni::friend_furni::FriendFurni>()
         .register::<game_furni::effect_box::EffectBoxes>()
+        .register::<game_furni::clothing_change::ClothingChange>()
+        .register::<game_furni::rent_confirmation::RentConfirmation>()
         .register::<game_furni::rentable_space::RentableSpaces>()
         .register::<game_furni::links::FurniLinks>()
         .register::<game_furni::teleport_relink::TeleportRelinks>()
@@ -165,6 +172,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_talent::citizenship::CitizenshipWelcome>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar::menu::AvatarMenu>()
+        .register::<game_avatar::decorating::Decorating>()
         .register::<game_avatar::editor::AvatarEditor>()
         .register::<game_avatar::bot_skills::BotSkills>()
         .register::<game_pet::products::PetProducts>()
@@ -210,6 +218,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_notifications::Notifications>()
         .register::<game_notifications::new_feature::NewFeatures>()
         .register::<game_notifications::safety_lock::SafetyLock>()
+        .register::<game_notifications::epic_popup::EpicPopup>()
         .register::<game_help::Help>()
         .register::<game_help::booklets::Booklets>()
         .register::<game_help::quiz::QuizWindow>()

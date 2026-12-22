@@ -59,6 +59,11 @@ impl RoomGeometry {
         }
     }
 
+    pub fn turn(&mut self, direction: DVec3, depth_direction: DVec3) {
+        (self.x_axis, self.y_axis, self.z_axis) = basis(direction);
+        self.depth_axis = basis(depth_direction).2;
+    }
+
     pub fn scale(&self) -> f64 {
         self.scale / 0.5f64.sqrt()
     }

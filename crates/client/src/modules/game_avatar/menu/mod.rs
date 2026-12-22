@@ -278,12 +278,19 @@ impl AvatarMenu {
         if unit.info.kind == UnitKind::Pet {
             return;
         }
+        if ctx.state.is_playing_game() {
+            return self.close(ctx);
+        }
+        let Some(unit) = ctx.state.units.get(index) else { return };
         self.kind = match unit.info.kind {
             _ if Some(unit.info.web_id) == own => Kind::Own,
             UnitKind::User => Kind::User,
             UnitKind::RentableBot => Kind::RentableBot,
             _ => Kind::Bot,
         };
+        if self.kind == Kind::Own && ctx.state.is_decorating() {
+            return self.close(ctx);
+        }
         if self.kind == Kind::Bot {
             return self.show_bot_name(ctx, index);
         }

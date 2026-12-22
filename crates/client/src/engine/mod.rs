@@ -120,6 +120,7 @@ impl Engine {
             recycling: Default::default(),
             habbicons: Default::default(),
             stacked_additions: Default::default(),
+            sent_lines: Default::default(),
             chat_block: Default::default(),
             preferences: Default::default(),
             hotel: Default::default(),

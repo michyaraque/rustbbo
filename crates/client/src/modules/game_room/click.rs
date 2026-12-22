@@ -44,10 +44,11 @@ pub struct ClickInput {
     pub room_hit: bool,
     pub floor: Option<(i32, i32)>,
     pub area_selection: bool,
+    pub playing_game: bool,
 }
 
 pub fn plan(input: ClickInput) -> ClickPlan {
-    let ClickInput { operation, modifiers, object, movable_unit, room_hit, floor, area_selection } = input;
+    let ClickInput { operation, modifiers, object, movable_unit, room_hit, floor, area_selection, playing_game } = input;
     let mut plan =
         ClickPlan { notify: None, walk: None, select: None, deselect: false, rotate: None, pickup: None, room: RoomAction::Nothing };
     let mut room_consumed = false;
@@ -79,7 +80,7 @@ pub fn plan(input: ClickInput) -> ClickPlan {
                     plan.deselect = true;
                 }
                 if unit {
-                    room_consumed = true;
+                    room_consumed |= !playing_game;
                     plan.pickup = (movable_unit && modifiers.only_ctrl()).then_some(hit.target);
                 } else if !modifiers.none() {
                     match hit.target {
@@ -87,7 +88,7 @@ pub fn plan(input: ClickInput) -> ClickPlan {
                         target if modifiers.only_ctrl() => plan.pickup = Some(target),
                         _ => {}
                     }
-                    room_consumed = true;
+                    room_consumed |= !playing_game;
                 }
             }
         }
@@ -146,7 +147,7 @@ mod tests {
     const NONE: Modifiers = Modifiers { ctrl: false, shift: false, alt: false };
 
     fn input(object: Option<ObjectHit>, floor: Option<(i32, i32)>) -> ClickInput {
-        ClickInput { operation: Operation::Idle, modifiers: NONE, object, movable_unit: false, room_hit: true, floor, area_selection: false }
+        ClickInput { operation: Operation::Idle, modifiers: NONE, object, movable_unit: false, room_hit: true, floor, area_selection: false, playing_game: false }
     }
 
     fn furni(surface: Option<(i32, i32)>) -> Option<ObjectHit> {
@@ -221,6 +222,14 @@ mod tests {
         let p = moving(None);
         assert_eq!(p.room, RoomAction::MoveTo);
         assert!(!p.deselect);
+    }
+
+    #[test]
+    fn a_game_in_the_room_lets_clicks_walk_through_avatars() {
+        let unit = Some(ObjectHit { target: Target::Unit(3), surface: None });
+        let walked = |playing_game| plan(ClickInput { playing_game, ..input(unit, Some((1, 1))) }).room;
+        assert_eq!(walked(false), RoomAction::Nothing);
+        assert_eq!(walked(true), RoomAction::Walk((1, 1)));
     }
 
     #[test]

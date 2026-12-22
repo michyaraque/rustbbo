@@ -102,6 +102,7 @@ impl ModuleDef<Client> for Navigator {
         "NavigatorSettings",
         "RoomEntryInfo",
         "RoomForward",
+        "NoOwnedRoomsAlert",
         "NavigatorMetaData",
         "NavigatorSearchResultBlocks",
         "NavigatorCollapsedCategories",
@@ -321,6 +322,7 @@ impl Module<Client> for Navigator {
                     });
                 }
             }
+            "NoOwnedRoomsAlert" => self.show_create(ctx),
             "RoomForward" => {
                 if let Ok(id) = r.int() {
                     request_entry(ctx, id);

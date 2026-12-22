@@ -54,7 +54,7 @@ impl ModuleDef<Client> for ChatHistory {
         .describe("Chat history tray at the left of the room")
         .deps(&["game_chat"])
         .autoload(41)
-        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET])
+        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET, "HandItemReceived", "SpecialSystemChat"])
         .layer(95);
 }
 
@@ -157,7 +157,7 @@ impl Module<Client> for ChatHistory {
             return;
         }
         let message = if system::is_notification(name) { system::parse(ctx.state, name, r) } else { ChatMessage::parse(r).ok() };
-        if let Some(message) = message {
+        if let Some(message) = message.filter(|message| !crate::modules::game_infostand::is_blocked(ctx.state, message.index)) {
             self.insert_chat(ctx, message, crate::modules::game_chat::system::chat_kind(name));
         }
     }

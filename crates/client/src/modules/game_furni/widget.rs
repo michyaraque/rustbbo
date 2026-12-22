@@ -28,6 +28,7 @@ pub enum FurniWidget {
     Placeholder,
     Crafting,
     LootBox,
+    ClothingChange,
 }
 
 impl FurniWidget {
@@ -46,6 +47,7 @@ impl FurniWidget {
             "furniture_badge_display" => Some(Self::BadgeDisplay),
             "furniture_achievement_resolution" => Some(Self::Resolution),
             "furniture_lovelock" | "furniture_hween_lovelock" | "furniture_wildwest_wanted" => Some(Self::Engraving),
+            "furniture_clothing_change" => Some(Self::ClothingChange),
             "furniture_effectbox" => Some(Self::EffectBox),
             "furniture_rentable_space" => Some(Self::RentableSpace),
             "furniture_editable_room_link" => Some(Self::RoomLink),

@@ -163,6 +163,7 @@ pub enum Event {
     WiredMenuButtonChanged,
     OpenAvatarEditor,
     OpenAvatarEffects,
+    EditFurniClothes(crate::modules::game_avatar::editor::clothes::FurniClothes),
     OpenFloorPlanEditor,
     OpenChooser(crate::modules::game_room::chooser::Kind),
     StartNameChange,
@@ -291,6 +292,7 @@ pub enum ConfirmAction {
     ForwardToRoom(i32),
     EnableRaidProtection,
     RemoveWallPhoto(i32),
+    RemoveObject(proto::messages::RemovedObject),
     VerifyEmail,
     UnlinkAccount,
     BuildersClubPlacement,
@@ -521,6 +523,7 @@ pub struct State {
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat::block::ChatBlock,
+    pub sent_lines: crate::chat::lag::SentLines,
     pub exit: Option<Exit>,
     pub raise_window: bool,
     pub clipboard: Option<String>,
@@ -775,6 +778,7 @@ pub struct HudLayout {
     pub friend_bar: i32,
     pub room_tools_right: i32,
     pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
+    pub credits: Option<ui::skin::Rect>,
     pub bounce: Option<(ToolbarIcon, i32)>,
     pub chat_extra: Option<ui::skin::Rect>,
     pub chat_top: Option<i32>,
@@ -888,6 +892,14 @@ impl State {
 
     pub fn shows_chat_input(&self) -> bool {
         self.cinematic.shows_chat_input() && !self.spectator.is_watching()
+    }
+
+    pub fn is_decorating(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.decorating)
+    }
+
+    pub fn is_playing_game(&self) -> bool {
+        self.room.as_ref().is_some_and(|room| room.playing_game)
     }
 
     pub fn clickable(&self, target: Target) -> bool {

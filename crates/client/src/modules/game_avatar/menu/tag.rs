@@ -42,6 +42,7 @@ impl AvatarMenu {
     pub(super) fn hover_unit(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
         let picked = match ctx.state.over_ui(x, y) {
             true => None,
+            false if ctx.state.is_decorating() => None,
             false => match crate::modules::game_room::picked_at(ctx.state, x, y) {
                 Some(Target::Unit(index)) => Some(index),
                 _ => None,
