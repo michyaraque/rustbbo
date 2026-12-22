@@ -291,3 +291,20 @@ fn containers_that_shrink_to_their_children_respect_their_size_limits() {
     window.arrange();
     assert_eq!(window.root.children[0].rect.w, 328);
 }
+
+#[test]
+fn fitted_lists_grow_around_their_items() {
+    let xml = r#"<layout><window><itemlist_horizontal x="0" y="0" width="60" height="20" params="147472" style="0"><variables>
+        <var key="scale_to_fit_items" value="true" type="Boolean"/></variables><children>
+        <itemlist_vertical x="0" y="0" width="30" height="20" params="147472" style="0" name="plant"><variables>
+          <var key="scale_to_fit_items" value="true" type="Boolean"/></variables><children>
+          <region x="0" y="0" width="30" height="40" params="0" style="0" name="image"/>
+          <region x="0" y="0" width="34" height="15" params="0" style="0" name="rarity"/>
+        </children></itemlist_vertical>
+        <region x="0" y="0" width="30" height="20" params="0" style="0" name="other"/>
+    </children></itemlist_horizontal></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    assert_eq!((w.root.rect.w, w.root.rect.h), (64, 55));
+    assert_eq!(w.root.find("other").map(|n| n.rect.x), Some(34));
+}

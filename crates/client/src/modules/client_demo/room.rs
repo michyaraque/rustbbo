@@ -124,6 +124,7 @@ pub struct DemoRoom {
     rollers: super::rollers::DemoRollers,
     pub(super) chests: super::chests::DemoChests,
     pub(super) presents: super::presents::DemoPresents,
+    pub(super) garden: super::garden::DemoGarden,
 }
 
 impl Grid for DemoRoom {
@@ -188,6 +189,7 @@ impl DemoRoom {
             rollers: Default::default(),
             chests: Default::default(),
             presents: Default::default(),
+            garden: Default::default(),
         };
         room.chests = super::chests::DemoChests::new(furnidata, &mut room);
         room

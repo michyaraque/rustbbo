@@ -11,11 +11,12 @@ const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
 pub const NEXT_ITEM: &str = "nextItemButton";
 pub const VIEW_ITEM: &str = "viewItemButton";
+pub const USE_BUTTON: &str = "use_btn";
 const HIDDEN: [&str; 11] = [
     "goto_room_btn",
     "offertotrade_cnt",
     "offertotrade_btn",
-    "use_btn",
+    USE_BUTTON,
     "extendrent_btn",
     "buyrenteditem_btn",
     NEXT_ITEM,
@@ -134,11 +135,13 @@ pub enum Click {
     Pet(i32),
     PetPlace,
     PetPreview,
+    PetHoliday,
     Bot(i32),
     BotPlace,
     BotPreview,
     NextItem,
     ViewItem,
+    Use,
 }
 
 fn has(path: &[String], name: &str) -> bool {
@@ -177,6 +180,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, "sell_btn") {
                 return Some(Click::Sell);
             }
+            if has(path, USE_BUTTON) {
+                return Some(Click::Use);
+            }
             if has(path, NEXT_ITEM) {
                 return Some(Click::NextItem);
             }
@@ -191,6 +197,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
         Category::Pets => {
             if has(path, "place_button") {
                 return Some(Click::PetPlace);
+            }
+            if has(path, "retire_pet_button") {
+                return Some(Click::PetHoliday);
             }
             if has(path, "preview_image") {
                 return Some(Click::PetPreview);

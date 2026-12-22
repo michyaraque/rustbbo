@@ -30,7 +30,7 @@ pub struct ClickPlan {
     pub walk: Option<(i32, i32)>,
     pub select: Option<Target>,
     pub deselect: bool,
-    pub rotate: Option<i32>,
+    pub rotate: Option<Target>,
     pub pickup: Option<Target>,
     pub room: RoomAction,
 }
@@ -40,13 +40,14 @@ pub struct ClickInput {
     pub operation: Operation,
     pub modifiers: Modifiers,
     pub object: Option<ObjectHit>,
+    pub movable_unit: bool,
     pub room_hit: bool,
     pub floor: Option<(i32, i32)>,
     pub area_selection: bool,
 }
 
 pub fn plan(input: ClickInput) -> ClickPlan {
-    let ClickInput { operation, modifiers, object, room_hit, floor, area_selection } = input;
+    let ClickInput { operation, modifiers, object, movable_unit, room_hit, floor, area_selection } = input;
     let mut plan =
         ClickPlan { notify: None, walk: None, select: None, deselect: false, rotate: None, pickup: None, room: RoomAction::Nothing };
     let mut room_consumed = false;
@@ -70,16 +71,19 @@ pub fn plan(input: ClickInput) -> ClickPlan {
             Operation::Place => {}
             Operation::Idle => {
                 let unit = matches!(hit.target, Target::Unit(_));
-                if !area_selection || unit {
+                if movable_unit && modifiers.only_shift() {
+                    plan.rotate = Some(hit.target);
+                } else if !area_selection || unit {
                     plan.select = Some(hit.target);
                 } else {
                     plan.deselect = true;
                 }
                 if unit {
                     room_consumed = true;
+                    plan.pickup = (movable_unit && modifiers.only_ctrl()).then_some(hit.target);
                 } else if !modifiers.none() {
                     match hit.target {
-                        Target::Furni(id) if modifiers.only_shift() => plan.rotate = Some(id),
+                        target @ Target::Furni(_) if modifiers.only_shift() => plan.rotate = Some(target),
                         target if modifiers.only_ctrl() => plan.pickup = Some(target),
                         _ => {}
                     }
@@ -142,7 +146,7 @@ mod tests {
     const NONE: Modifiers = Modifiers { ctrl: false, shift: false, alt: false };
 
     fn input(object: Option<ObjectHit>, floor: Option<(i32, i32)>) -> ClickInput {
-        ClickInput { operation: Operation::Idle, modifiers: NONE, object, room_hit: true, floor, area_selection: false }
+        ClickInput { operation: Operation::Idle, modifiers: NONE, object, movable_unit: false, room_hit: true, floor, area_selection: false }
     }
 
     fn furni(surface: Option<(i32, i32)>) -> Option<ObjectHit> {
@@ -186,10 +190,27 @@ mod tests {
     fn modifier_clicks_on_furni_rotate_or_pick_up_without_walking() {
         let shift = Modifiers { shift: true, ..NONE };
         let p = plan(ClickInput { modifiers: shift, ..input(furni(None), Some((1, 1))) });
-        assert_eq!((p.rotate, p.notify, p.room), (Some(9), None, RoomAction::Nothing));
+        assert_eq!((p.rotate, p.notify, p.room), (Some(Target::Furni(9)), None, RoomAction::Nothing));
         let ctrl = Modifiers { ctrl: true, ..NONE };
         let p = plan(ClickInput { modifiers: ctrl, ..input(Some(ObjectHit { target: Target::WallItem(4), surface: None }), None) });
         assert_eq!(p.pickup, Some(Target::WallItem(4)));
+    }
+
+    #[test]
+    fn modifier_clicks_turn_or_pick_up_only_plants_and_bots() {
+        let clicked = |modifiers, movable_unit| {
+            let unit = Some(ObjectHit { target: Target::Unit(3), surface: None });
+            plan(ClickInput { modifiers, movable_unit, ..input(unit, Some((1, 1))) })
+        };
+        let shift = Modifiers { shift: true, ..NONE };
+        let ctrl = Modifiers { ctrl: true, ..NONE };
+        let turned = clicked(shift, true);
+        assert_eq!((turned.rotate, turned.select, turned.room), (Some(Target::Unit(3)), None, RoomAction::Nothing));
+        let picked = clicked(ctrl, true);
+        assert_eq!((picked.pickup, picked.select), (Some(Target::Unit(3)), Some(Target::Unit(3))));
+        let user = clicked(shift, false);
+        assert_eq!((user.rotate, user.select), (None, Some(Target::Unit(3))));
+        assert_eq!(clicked(ctrl, false).pickup, None);
     }
 
     #[test]

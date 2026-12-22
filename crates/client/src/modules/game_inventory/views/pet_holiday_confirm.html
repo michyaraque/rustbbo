@@ -1,0 +1,46 @@
+<ui-window theme="classic" id="pet_holiday_confirm" class="absolute skin-3" params="input_event_processor mouse_dragging_target" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <canvas id="holiday_icon" params="use_parent_graphic_context" handle_bitmap_disposing="false"/>
+  <span id="message" class="skin-100 u-regular wrap" params="use_parent_graphic_context" auto_size="left" multiline="true"/>
+  <ui-button-thick id="cancel" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">${generic.cancel}</ui-button-thick>
+  <ui-button-thick id="ok" class="skin-5" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">${generic.ok}</ui-button-thick>
+</ui-window>
+
+<style>
+#pet_holiday_confirm {
+  width: 370px;
+  height: 180px;
+  --color: #d43d59ff;
+}
+
+#holiday_icon {
+  left: 10px;
+  top: 20px;
+  width: 79px;
+  height: 79px;
+}
+
+#message {
+  left: 100px;
+  top: 20px;
+  width: 246px;
+  height: 79px;
+}
+
+#cancel {
+  left: 10px;
+  top: 110px;
+  width: 165px;
+  height: 28px;
+  min-width: 165px;
+  --color: #efefef00;
+}
+
+#ok {
+  left: 183px;
+  top: 110px;
+  width: 165px;
+  height: 28px;
+  min-width: 165px;
+  --color: #e3393400;
+}
+</style>

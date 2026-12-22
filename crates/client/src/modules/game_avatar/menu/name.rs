@@ -27,7 +27,7 @@ pub struct Shown<'a> {
     pub user_id: i32,
     pub name: &'a str,
     pub kind: UnitKind,
-    pub own: bool,
+    pub fading: Fading,
     pub relationship: i32,
 }
 
@@ -39,7 +39,7 @@ impl NameTag {
         resize_height(&mut window, HEIGHT);
         super::view::relationship_icon(&mut window, shown.relationship);
         let clearance = if shown.kind == UnitKind::Pet { PET_OFFSET } else { AVATAR_OFFSET };
-        let fade = context_fade(now_ms, if shown.own { Fading::Stays } else { Fading::Fades });
+        let fade = context_fade(now_ms, shown.fading);
         Self { window, index: shown.index, user_id: shown.user_id, clearance, anchor: Anchor::default(), fade }
     }
 
@@ -68,19 +68,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_other_avatars_fade_after_the_delay() {
-        let shown = |own| Shown { index: 1, user_id: 7, name: "Ana", kind: UnitKind::User, own, relationship: 0 };
-        let other = NameTag::new(&Node::default(), shown(false), 1000.0);
+    fn fading_names_leave_after_the_delay() {
+        let shown = |fading| Shown { index: 1, user_id: 7, name: "Ana", kind: UnitKind::User, fading, relationship: 0 };
+        let other = NameTag::new(&Node::default(), shown(Fading::Fades), 1000.0);
         assert_eq!(other.blend(3000.0), 1.0);
         assert_eq!(other.blend(4250.0), 0.5);
         assert!(other.blend(4600.0) <= 0.0);
-        let own = NameTag::new(&Node::default(), shown(true), 1000.0);
+        let own = NameTag::new(&Node::default(), shown(Fading::Stays), 1000.0);
         assert_eq!(own.blend(9000.0), 1.0);
     }
 
     #[test]
     fn friend_names_are_green_and_stay_longer() {
-        let shown = Shown { index: 3, user_id: 9, name: "Leo", kind: UnitKind::User, own: false, relationship: 0 };
+        let shown = Shown { index: 3, user_id: 9, name: "Leo", kind: UnitKind::User, fading: Fading::Fades, relationship: 0 };
         let tag = NameTag::new(&Node::default(), shown, 0.0).friend();
         assert_eq!(tag.window.root.color, Some(FRIEND_COLOR));
         assert_eq!(tag.blend(7000.0), 1.0);
@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn pets_rest_closer_to_their_head() {
-        let pet = NameTag::new(&Node::default(), Shown { index: 2, user_id: 8, name: "Rex", kind: UnitKind::Pet, own: false, relationship: 0 }, 0.0);
+        let pet = NameTag::new(&Node::default(), Shown { index: 2, user_id: 8, name: "Rex", kind: UnitKind::Pet, fading: Fading::Fades, relationship: 0 }, 0.0);
         assert_eq!(pet.clearance, PET_OFFSET);
     }
 }

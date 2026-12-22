@@ -1,0 +1,340 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor mouse_dragging_target" title="${breedpets.confirmation.widget.title}" margin_bottom="0" margin_left="3" margin_right="3" margin_top="36">
+  <ui-itemlist-vertical id="element_list" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="10">
+    <span id="title" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${breedpets.confirmation.widget.request}</span>
+    <ui-border id="parentContainer" class="skin-103" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal id="preview_list" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10">
+        <ui-itemlist-vertical id="pet1_itemlist" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+          <span name="pet_name" class="skin-100 il-heading-2 text1" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.widget.pet1.name}</span>
+          <canvas id="preview_image" class="skin-100" params="on_resize_align_center use_parent_graphic_context"/>
+          <span name="pet_level" class="skin-100 il-heading-3 wrap text2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.widget.pet1.level}</span>
+          <span name="pet_description" class="skin-100 wrap text3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.widget.pet1.description}</span>
+        </ui-itemlist-vertical>
+        <ui-itemlist-vertical id="pet2_itemlist" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+          <span name="pet_name" class="skin-100 il-heading-2 text4" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.widget.pet2.name}</span>
+          <canvas id="preview_image2" class="skin-100" params="use_parent_graphic_context"/>
+          <span name="pet_level" class="skin-100 il-heading-3 wrap text5" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.widget.pet2.level}</span>
+          <span name="pet_description" class="skin-100 wrap text6" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.widget.pet2.description}</span>
+        </ui-itemlist-vertical>
+      </ui-itemlist-horizontal>
+    </ui-border>
+    <ui-itemlist-vertical id="puppy_namelist" class="skin-100" params="use_parent_graphic_context" spacing="2">
+      <label class="skin-100 il-heading-3 label1" params="use_parent_graphic_context">${breedpets.confirmation.widget.baby.name}</label>
+      <ui-border class="skin-105 border1" params="use_parent_graphic_context">
+        <input name="puppy.name.input" class="skin-100 input1" leading="0" max_chars="32" mouse_wheel_enabled="false" spacing="0"/>
+      </ui-border>
+    </ui-itemlist-vertical>
+    <label name="breeding.title" class="skin-100 il-heading-3 label2" params="use_parent_graphic_context">${breedpets.confirmation.widget.breeding.info}</label>
+    <ui-border class="skin-102 border2" params="use_parent_graphic_context">
+      <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="use_parent_graphic_context" spacing="5">
+        <span id="text" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${breedpets.confirmation.widget.text}</span>
+        <span id="info" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.confirmation.widget.info}</span>
+        <ui-itemlist-vertical id="category_list" class="skin-100" params="use_parent_graphic_context" spacing="2">
+          <div name="rarityCategory1.container" class="skin-100 container1" params="use_parent_graphic_context">
+            <label class="skin-100 il-heading-3 label3" params="use_parent_graphic_context">${breedpets.confirmation.widget.raritycategory.1}</label>
+            <ui-itemlist-horizontal id="breeds1" class="skin-100" params="use_parent_graphic_context" spacing="2"/>
+          </div>
+          <div name="rarityCategory2.container" class="skin-100 container2" params="use_parent_graphic_context">
+            <label class="skin-100 il-heading-3 label4" params="use_parent_graphic_context">${breedpets.confirmation.widget.raritycategory.2}</label>
+            <ui-itemlist-horizontal id="breeds2" class="skin-100" params="use_parent_graphic_context" spacing="2"/>
+          </div>
+          <div name="rarityCategory3.container" class="skin-100 container3" params="use_parent_graphic_context">
+            <label class="skin-100 il-heading-3 label5" params="use_parent_graphic_context">${breedpets.confirmation.widget.raritycategory.3}</label>
+            <ui-itemlist-horizontal id="breeds3" class="skin-100" params="use_parent_graphic_context" spacing="2"/>
+          </div>
+          <div name="rarityCategory4.container" class="skin-100 container4" params="use_parent_graphic_context">
+            <label class="skin-100 il-heading-3 label6" params="use_parent_graphic_context">${breedpets.confirmation.widget.raritycategory.4}</label>
+            <ui-itemlist-horizontal id="breeds4" class="skin-100" params="use_parent_graphic_context" spacing="2"/>
+          </div>
+        </ui-itemlist-vertical>
+      </ui-itemlist-vertical>
+    </ui-border>
+  </ui-itemlist-vertical>
+  <ui-itemlist-vertical id="button_list" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" spacing="3">
+    <button id="save_button" class="skin-102" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${breedpets.confirmation.widget.button.breed}</button>
+    <ui-region id="cancel_button" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+      ${breedpets.widget.cancel}
+      <span class="skin-100 il-link-regular text7" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.confirmation.widget.button.cancel}</span>
+    </ui-region>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 9px;
+  top: 11px;
+  width: 320px;
+  height: 623px;
+  min-width: 320px;
+  max-width: 320px;
+}
+
+#element_list {
+  width: 318px;
+  height: 484px;
+  max-width: 318px;
+}
+
+#title {
+  left: 10px;
+  width: 264px;
+  height: 28px;
+}
+
+#parentContainer {
+  top: 38px;
+  width: 314px;
+  height: 140px;
+  min-width: 310px;
+  max-width: 314px;
+}
+
+#preview_list {
+  left: 10px;
+  top: 7px;
+  width: 290px;
+  height: 146px;
+}
+
+#pet1_itemlist {
+  width: 140px;
+  height: 121px;
+  min-width: 140px;
+  max-width: 140px;
+}
+
+.text1 {
+  left: 1px;
+  width: 140px;
+  height: 17px;
+}
+
+#preview_image {
+  top: 18px;
+  width: 140px;
+  height: 70px;
+  min-width: 140px;
+  max-width: 140px;
+  min-height: 70px;
+  max-height: 70px;
+}
+
+.text2 {
+  top: 89px;
+  width: 140px;
+  height: 15px;
+}
+
+.text3 {
+  top: 105px;
+  width: 140px;
+  height: 16px;
+}
+
+#pet2_itemlist {
+  left: 150px;
+  width: 140px;
+  height: 121px;
+  min-width: 140px;
+  max-width: 140px;
+}
+
+.text4 {
+  width: 140px;
+  height: 17px;
+}
+
+#preview_image2 {
+  top: 18px;
+  width: 140px;
+  height: 70px;
+  min-width: 140px;
+  max-width: 140px;
+  min-height: 70px;
+  max-height: 70px;
+}
+
+.text5 {
+  top: 89px;
+  width: 140px;
+  height: 15px;
+}
+
+.text6 {
+  top: 105px;
+  width: 140px;
+  height: 16px;
+}
+
+#puppy_namelist {
+  left: 10px;
+  top: 188px;
+  width: 300px;
+  height: 52px;
+  min-width: 300px;
+}
+
+.label1 {
+  width: 70px;
+  height: 15px;
+}
+
+.border1 {
+  top: 17px;
+  width: 295px;
+  height: 31px;
+  --color: #f0f0f000;
+}
+
+.input1 {
+  left: 5px;
+  top: 5px;
+  width: 284px;
+  height: 20px;
+}
+
+.label2 {
+  left: 10px;
+  top: 250px;
+  width: 78px;
+  height: 15px;
+}
+
+.border2 {
+  left: 10px;
+  top: 275px;
+  width: 295px;
+  height: 209px;
+}
+
+.itemlist-vertical1 {
+  left: 10px;
+  top: 10px;
+  width: 287px;
+  height: 199px;
+}
+
+#text {
+  width: 286px;
+  height: 40px;
+}
+
+#info {
+  top: 45px;
+  width: 290px;
+  height: 40px;
+  min-width: 290px;
+}
+
+#category_list {
+  top: 90px;
+  width: 282px;
+  height: 109px;
+}
+
+.container1 {
+  width: 280px;
+  height: 25px;
+}
+
+.label3 {
+  top: 5px;
+  width: 104px;
+  height: 15px;
+  min-width: 100px;
+}
+
+#breeds1 {
+  left: 90px;
+  width: 200px;
+  height: 25px;
+}
+
+.container2 {
+  top: 27px;
+  width: 280px;
+  height: 25px;
+}
+
+.label4 {
+  top: 5px;
+  width: 109px;
+  height: 15px;
+  min-width: 100px;
+}
+
+#breeds2 {
+  left: 90px;
+  width: 200px;
+  height: 25px;
+}
+
+.container3 {
+  top: 54px;
+  width: 280px;
+  height: 25px;
+}
+
+.label5 {
+  top: 5px;
+  width: 143px;
+  height: 15px;
+  min-width: 100px;
+}
+
+#breeds3 {
+  left: 90px;
+  width: 200px;
+  height: 25px;
+}
+
+.container4 {
+  top: 81px;
+  width: 280px;
+  height: 25px;
+}
+
+.label6 {
+  top: 5px;
+  width: 129px;
+  height: 15px;
+  min-width: 100px;
+}
+
+#breeds4 {
+  left: 90px;
+  width: 200px;
+  height: 20px;
+}
+
+#button_list {
+  left: 10px;
+  top: 524px;
+  width: 295px;
+  height: 54px;
+  min-width: 295px;
+  max-width: 295px;
+}
+
+#save_button {
+  left: 86px;
+  width: 122px;
+  height: 30px;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+#cancel_button {
+  top: 33px;
+  width: 295px;
+  height: 21px;
+  min-width: 295px;
+  max-width: 295px;
+}
+
+.text7 {
+  width: 295px;
+  height: 16px;
+  min-width: 295px;
+  max-width: 295px;
+}
+</style>

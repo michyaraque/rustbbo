@@ -1,0 +1,58 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" title="${breedpets.nestbreeding.success.header}">
+  <span class="skin-100 text1" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.nestbreeding.success.title}</span>
+  <span name="pet.name" class="skin-100 il-heading-3 text2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.nestbreeding.success.name}</span>
+  <span name="pet.raritycategory" class="skin-100 text3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpets.nestbreeding.success.raritycategory.0}</span>
+  <button name="button.ok" class="skin-102 button1" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${breedpets.nestbreeding.success.button.ok}</button>
+  <img src="icons_hilighter_yellow" class="skin-100 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <canvas id="pet_image" class="skin-100" params="use_parent_graphic_context"/>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 323px;
+  height: 221px;
+}
+
+.text1 {
+  left: 39px;
+  top: 15px;
+  width: 252px;
+  height: 16px;
+}
+
+.text2 {
+  left: 42px;
+  top: 116px;
+  width: 252px;
+  height: 15px;
+}
+
+.text3 {
+  left: 42px;
+  top: 127px;
+  width: 252px;
+  height: 16px;
+}
+
+.button1 {
+  left: 85px;
+  top: 143px;
+  width: 172px;
+  height: 32px;
+  min-width: 100px;
+}
+
+.static-bitmap1 {
+  left: 127px;
+  top: 33px;
+  width: 82px;
+  height: 83px;
+}
+
+#pet_image {
+  left: 146px;
+  top: 54px;
+  width: 40px;
+  height: 40px;
+}
+</style>

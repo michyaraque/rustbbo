@@ -1,0 +1,165 @@
+<ui-itemlist-vertical theme="classic" id="element_list" class="absolute skin-3" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10">
+  <div name="separator" class="skin-100 container1" params="use_parent_graphic_context"/>
+  <ui-itemlist-horizontal id="preview_list" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="10">
+    <ui-itemlist-vertical id="plant_itemlist" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+      <span id="plant_name" class="skin-3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${useproduct.widget.monsterplant.plant.name}</span>
+      <ui-region id="preview_image_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <canvas id="preview_image" class="skin-3" params="use_parent_graphic_context"/>
+      </ui-region>
+      <span id="plant_rarity_level" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${useproduct.widget.monsterplant.plant.raritylevel}</span>
+      <span id="plant_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${useproduct.widget.monsterplant.plant.description}</span>
+    </ui-itemlist-vertical>
+    <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+      <div name="separator" class="skin-100 container2" params="use_parent_graphic_context"/>
+      <span id="description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${useproduct.widget.text.revive_monsterplant}</span>
+      <div name="separator" class="skin-100 container3" params="use_parent_graphic_context"/>
+      <span id="info" class="skin-3 u-italic wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${useproduct.widget.info.revive_monsterplant}</span>
+    </ui-itemlist-vertical>
+  </ui-itemlist-horizontal>
+  <div name="separator" class="skin-100 container4" params="use_parent_graphic_context"/>
+  <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context" spacing="10">
+    <button id="cancel_text" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${useproduct.widget.cancel}</button>
+    <ui-button-thick id="save_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${useproduct.widget.revive}</ui-button-thick>
+  </ui-itemlist-horizontal>
+  <div name="separator" class="skin-100 container5" params="use_parent_graphic_context"/>
+</ui-itemlist-vertical>
+
+<style>
+#element_list {
+  width: 290px;
+  height: 257px;
+  max-width: 290px;
+}
+
+.container1 {
+  width: 270px;
+  height: 1px;
+}
+
+#preview_list {
+  left: 10px;
+  top: 11px;
+  width: 270px;
+  height: 184px;
+  min-width: 270px;
+  max-width: 270px;
+}
+
+#plant_itemlist {
+  width: 130px;
+  height: 184px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#plant_name {
+  width: 122px;
+  height: 17px;
+}
+
+#preview_image_region {
+  top: 18px;
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+#preview_image {
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+#plant_rarity_level {
+  top: 149px;
+  width: 134px;
+  height: 17px;
+}
+
+#plant_description {
+  top: 167px;
+  width: 122px;
+  height: 17px;
+}
+
+.itemlist-vertical1 {
+  left: 140px;
+  width: 130px;
+  height: 131px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.container2 {
+  width: 130px;
+  height: 17px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#description {
+  top: 18px;
+  width: 130px;
+  height: 71px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.container3 {
+  top: 90px;
+  width: 130px;
+  height: 10px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#info {
+  top: 101px;
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.container4 {
+  top: 205px;
+  width: 270px;
+  height: 1px;
+}
+
+.itemlist-horizontal1 {
+  left: 10px;
+  top: 216px;
+  width: 270px;
+  height: 30px;
+  min-height: 30px;
+}
+
+#cancel_text {
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#save_button {
+  left: 140px;
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+  --color: #00aa0000;
+}
+
+.container5 {
+  top: 256px;
+  width: 270px;
+  height: 1px;
+}
+</style>

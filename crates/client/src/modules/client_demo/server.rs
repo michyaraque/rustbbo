@@ -114,6 +114,7 @@ async fn serve(
     let mut wired_link = DemoWiredLink::default();
     let mut chests = std::mem::take(&mut room.chests);
     let mut presents = std::mem::take(&mut room.presents);
+    let garden = std::mem::take(&mut room.garden);
     let mut messenger = DemoMessenger::default();
     let mut moderation = DemoModeration::default();
     let mut room_settings = DemoRoomSettings::default();
@@ -139,6 +140,9 @@ async fn serve(
             let Some(name) = protocol.composer_name(frame.id) else {
                 continue;
             };
+            if garden.handle(&mut out, &mut room, name, &mut frame.reader())? {
+                continue;
+            }
             let mut r = frame.reader();
             match name {
                 "SSOTicket" => {
@@ -328,6 +332,7 @@ async fn serve(
                     avatar_actions.enter(&mut out)?;
                     variable_fx.enter(&mut out)?;
                     floor_plan.enter_room(&mut out)?;
+                    garden.enter(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
                         w.int(id).bool(navigator::owns(id));
                     })?;
@@ -421,7 +426,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

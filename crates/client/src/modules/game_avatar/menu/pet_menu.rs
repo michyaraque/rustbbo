@@ -1,3 +1,4 @@
+use assets::gamedata::FurniType;
 use proto::messages::{
     CompostPlant, GetExtendedProfile, HarvestPet, MountPet, PassCarryItemToPet, PetInfo, PetLevelUpdate, PetStatusUpdate, RemovePetFromFlat,
     RemoveSaddleFromPet, RespectPet, TogglePetBreedingPermission, TogglePetRidingPermission, UnitKind,
@@ -5,10 +6,13 @@ use proto::messages::{
 
 use super::pet::{self, Action, Breeding, Mode};
 use super::{AvatarMenu, Kind, MAX_HAND_ITEM, MODERATOR, flag, view};
-use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
+use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, State};
+use crate::modules::game_pet::PetRequest;
 use crate::wired::access::inspect_unit_link;
 
 const ROOM_CONTROLLER: i32 = 1;
+const SADDLE_CATEGORY: i32 = 16;
+const REVIVAL_CATEGORY: i32 = 20;
 const COMPOST_TITLE: &str = "${monsterplant.confirm.title.compost}";
 const COMPOST_DESC: &str = "${monsterplant.confirm.desc.compost}";
 
@@ -18,6 +22,19 @@ pub struct PetMenu {
     pub pet_type: i32,
     pub mode: Mode,
     pub respect_left: i32,
+}
+
+fn product_for(state: &State, category: i32, pet_type: i32) -> Option<&FurniType> {
+    let furnidata = &state.boot.as_ref()?.gamedata.furnidata;
+    let fits = |kind: &FurniType| kind.special_type == category && pet::pet_type(&kind.custom_params) == pet_type;
+    furnidata.types().filter(|&(kind, wall)| !wall && fits(kind)).map(|(kind, _)| kind).min_by_key(|kind| kind.id)
+}
+
+fn open_shop(ctx: &mut Ctx, category: i32, pet_type: i32) {
+    let offer = product_for(ctx.state, category, pet_type).map(|kind| kind.offer_id).filter(|&offer| offer >= 0);
+    if let Some(offer_id) = offer {
+        ctx.emit(Event::OpenCatalogOffer { offer_id });
+    }
 }
 
 impl AvatarMenu {
@@ -84,6 +101,8 @@ impl AvatarMenu {
             },
             composting: flag(ctx, "monsterplants.composting.enabled"),
             room_owner,
+            saddle_on_sale: self.pet.as_ref().is_some_and(|p| p.pet_type == pet::HORSE)
+                && product_for(ctx.state, SADDLE_CATEGORY, pet::HORSE).is_some(),
         }
     }
 
@@ -144,7 +163,10 @@ impl AvatarMenu {
                     ctx.emit(Event::ClientLink(inspect_unit_link(index)));
                 }
             }
-            Action::Breed | Action::Revive | Action::BuySaddle => {}
+            Action::Breed if menu.mode == Mode::MonsterPlant => ctx.emit(Event::Pet(PetRequest::Breed { pet_id: id })),
+            Action::Revive => open_shop(ctx, REVIVAL_CATEGORY, pet::MONSTERPLANT),
+            Action::BuySaddle => open_shop(ctx, SADDLE_CATEGORY, pet::HORSE),
+            Action::Breed => {}
         }
         self.close(ctx);
     }

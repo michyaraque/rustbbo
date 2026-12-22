@@ -1,4 +1,5 @@
 use proto::messages::{RoomUnit, UnitKind};
+use ui::animation::Fading;
 
 use super::{name, tag};
 use crate::host::{Frame, State};
@@ -16,7 +17,7 @@ impl FriendNames {
             }
             let relationship = tag::relationship(state, UnitKind::User, unit.web_id);
             let shown =
-                name::Shown { index: unit.index, user_id: unit.web_id, name: &unit.name, kind: UnitKind::User, own: false, relationship };
+                name::Shown { index: unit.index, user_id: unit.web_id, name: &unit.name, kind: UnitKind::User, fading: Fading::Fades, relationship };
             if let Some(shown) = tag::build(state, shown, now_ms) {
                 self.tags.push((unit.name.clone(), shown.friend()));
             }
@@ -55,7 +56,7 @@ mod tests {
     use ui::layout::Node;
 
     fn tag(index: i32, user_id: i32) -> name::NameTag {
-        let shown = name::Shown { index, user_id, name: "", kind: UnitKind::User, own: false, relationship: 0 };
+        let shown = name::Shown { index, user_id, name: "", kind: UnitKind::User, fading: Fading::Fades, relationship: 0 };
         name::NameTag::new(&Node::default(), shown, 0.0).friend()
     }
 

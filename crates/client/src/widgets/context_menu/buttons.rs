@@ -3,6 +3,9 @@ use ui::skin::State;
 use ui::window::Window;
 
 pub const BUTTONS: &str = "buttons";
+pub const MINIMIZE: &str = "minimize";
+const ICON: &str = "icon";
+const ICON_COLOR: u32 = 0xFFFFFF;
 const BUTTON: &str = "button";
 const LABEL: &str = "label";
 const ICON_VIP: &str = "icon_vip";
@@ -37,6 +40,15 @@ pub fn paint_items(window: &mut Window, container: &str) {
         if let Some(button) = button_of(item) {
             paint_button(button);
         }
+    }
+}
+
+pub fn paint_minimize(window: &mut Window) {
+    let Some(region) = window.node_mut(MINIMIZE) else { return };
+    let over = |node: &Node| matches!(node.state, State::Hovering | State::Pressed);
+    let hovered = over(region) || region.children.iter().any(over);
+    if let Some(icon) = region.find_mut(ICON) {
+        icon.color = Some(if hovered { BUTTON_HOVER } else { ICON_COLOR });
     }
 }
 

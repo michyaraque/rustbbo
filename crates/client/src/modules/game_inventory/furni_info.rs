@@ -6,7 +6,7 @@ use ui::layout::{TOOL_TIP_CAPTION, localize};
 
 use super::Inventory;
 use super::model::Group;
-use super::view::{Category, InventoryView};
+use super::view::{Category, InventoryView, USE_BUTTON};
 use crate::host::Ctx;
 use crate::modules::game_messenger::time::friendly_text;
 
@@ -122,6 +122,7 @@ impl Inventory {
         if self.info.shown == Some(key) {
             return;
         }
+        let usable = self.is_used_on_pets();
         let (Some(boot), Some(view)) = (ctx.state.boot.as_ref(), self.view.as_mut()) else { return };
         let texts = |k: &str| boot.gamedata.texts.get(k);
         let tip = |key: &str| localize(key, texts);
@@ -131,6 +132,7 @@ impl Inventory {
         view.set_indicator(&RECYCLE, counts.recyclable, (RECYCLE_ICON, NO_RECYCLE_ICON), recycle_tip);
         let rent = rent_seconds(item, self.info.stamps.get(&item.id).copied());
         view.set_extra(extra(item, rent, texts));
+        view.show_in(Category::Furni, USE_BUTTON, usable);
         view.window.arrange();
         self.info.shown = Some(key);
     }

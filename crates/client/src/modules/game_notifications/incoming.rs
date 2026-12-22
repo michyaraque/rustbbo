@@ -11,7 +11,7 @@ use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
-pub const PACKETS: [&str; 25] = [
+pub const PACKETS: [&str; 27] = [
     "MOTDNotification",
     "Broadcast",
     "NotificationDialog",
@@ -30,6 +30,8 @@ pub const PACKETS: [&str; 25] = [
     "RoomMessageNotification",
     "ActivityPointNotification",
     "PetRespectFailed",
+    "PetPlacingError",
+    "BotError",
     "PetReceived",
     "PetLevelNotification",
     "RoomEntryInfo",
@@ -89,6 +91,29 @@ fn simple(title: &str, subtitle: &str, message: String) -> Outcome {
 
 fn alert(title: &str, message: String) -> Outcome {
     Outcome::Alert(Alert { kind: AlertKind::Alert, title: title.into(), summary: message })
+}
+
+fn pet_error(code: i32) -> Option<&'static str> {
+    Some(match code {
+        0 => "room.error.pets.forbidden_in_hotel",
+        1 => "room.error.pets.forbidden_in_flat",
+        2 => "room.error.max_pets",
+        3 => "room.error.pets.no_free_tiles",
+        4 => "room.error.pets.selected_tile_not_free",
+        5 => "room.error.max_own_pets",
+        _ => return None,
+    })
+}
+
+fn bot_error(code: i32) -> Option<&'static str> {
+    Some(match code {
+        0 => "room.error.bots.forbidden_in_hotel",
+        1 => "room.error.bots.forbidden_in_flat",
+        2 => "room.error.max_bots",
+        3 => "room.error.bots.selected_tile_not_free",
+        4 => "room.error.bots.name.not.accepted",
+        _ => return None,
+    })
 }
 
 impl Incoming<'_> {
@@ -188,6 +213,8 @@ impl Incoming<'_> {
                     .with("room.error.pets.respectfailed", &[("required_age", &required.to_string()), ("avatar_age", &age.to_string())]);
                 Some(alert("${error.title}", text))
             }
+            "PetPlacingError" => r.int().ok().and_then(pet_error).map(|key| alert("${error.title}", format!("${{{key}}}"))),
+            "BotError" => r.int().ok().and_then(bot_error).map(|key| alert("${error.title}", format!("${{{key}}}"))),
             "WiredTransactionSuccess" => WiredTransactionSuccess::parse(r).ok().map(|success| {
                 let mut key = format!("wired_transactions.notification.success.{}", success.success_type);
                 if success.reward_contents.is_some() && !success.open_by_default {

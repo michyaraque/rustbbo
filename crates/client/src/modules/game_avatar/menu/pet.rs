@@ -7,6 +7,7 @@ pub const CAT: i32 = 1;
 pub const TERRIER: i32 = 3;
 pub const BEAR: i32 = 4;
 pub const PIG: i32 = 5;
+pub const HORSE: i32 = 15;
 pub const MONSTERPLANT: i32 = 16;
 pub const BREED_TRAIN_COMMAND: i32 = 46;
 const TREAT_ENERGY_RATIO: f64 = 0.98;
@@ -68,6 +69,7 @@ pub struct Viewer {
     pub breeding: Breeding,
     pub composting: bool,
     pub room_owner: bool,
+    pub saddle_on_sale: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -121,6 +123,7 @@ pub fn own(mode: Mode, info: &PetInfo, pet_type: i32, respect_left: i32, viewer:
             shown.show("respect", respect_left > 0, true);
             shown.show("train", true, true);
             shown.show("pick_up", true, true);
+            shown.show("buy_saddle", pet_type == HORSE && viewer.saddle_on_sale, true);
             shown.show("breed", viewer.breeding.allows(pet_type), true);
         }
         Mode::SaddledUp => {
@@ -252,6 +255,9 @@ mod tests {
         assert_eq!(shown.checkboxes, vec![(RIDING_CHECKBOX, true)]);
         let breeding = Viewer { breeding: Breeding { cat: true, ..Default::default() }, ..viewer };
         assert!(own(Mode::Normal, &info, CAT, 0, breeding).buttons.iter().any(|b| b.name == "breed"));
+        let shop = Viewer { saddle_on_sale: true, ..viewer };
+        let offers_saddle = |pet_type| own(Mode::Normal, &info, pet_type, 0, shop).buttons.iter().any(|b| b.name == "buy_saddle");
+        assert!(offers_saddle(HORSE) && !offers_saddle(CAT));
         let plant = PetInfo { level: 7, max_level: 7, can_breed: true, energy: 10, max_energy: 100, ..Default::default() };
         let names: Vec<_> = own(Mode::MonsterPlant, &plant, MONSTERPLANT, 0, viewer).buttons.iter().map(|b| b.name).collect();
         assert_eq!(names, vec!["pick_up", "treat", "toggle_breeding_permission", "breed"]);

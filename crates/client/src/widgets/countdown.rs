@@ -1,8 +1,6 @@
 use ui::layout::Node;
 
-use super::kit::Kit;
-
-pub const DIGITS: usize = 3;
+const DIGITS: usize = 3;
 const COUNTER: &str = "counter";
 const SEPARATOR: &str = "separator";
 const VALUE: &str = "value";
@@ -32,8 +30,7 @@ fn readings(seconds: i32) -> impl Iterator<Item = (i32, &'static str)> {
     UNITS.iter().skip(first_unit(seconds)).take(DIGITS).map(move |unit| (seconds / unit.seconds % unit.limit, unit.key))
 }
 
-pub fn clock(kit: &Kit, seconds: i32) -> Node {
-    let template = &kit.layouts().countdown.root;
+pub fn clock(template: &Node, seconds: i32, text: impl Fn(&str) -> String) -> Node {
     let mut clock = Node { children: Vec::with_capacity(DIGITS * 2 - 1), ..template.clone() };
     let (Some(counter), Some(separator)) = (template.find(COUNTER), template.find(SEPARATOR)) else { return clock };
     for (index, (value, unit)) in readings(seconds).enumerate() {
@@ -45,7 +42,7 @@ pub fn clock(kit: &Kit, seconds: i32) -> Node {
             label.caption = format!("{value:02}");
         }
         if let Some(label) = counter.find_mut(UNIT) {
-            label.caption = kit.localize(&format!("{UNIT_KEY_PREFIX}{unit}"));
+            label.caption = text(&format!("{UNIT_KEY_PREFIX}{unit}"));
         }
         clock.children.push(counter);
     }

@@ -89,6 +89,7 @@ pub fn shows_vip_icon(window: &Window, item: &str) -> bool {
 pub fn paint_states(window: &mut Window) {
     buttons::paint_items(window, buttons::BUTTONS);
     buttons::paint_items(window, SIGNS_GRID);
+    buttons::paint_minimize(window);
     let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == State::Hovering);
     if let Some(name) = window.node_mut("name") {
         name.vars.insert("text_color".into(), if hovered { NAME_HOVER } else { NAME_DEFAULT }.into());

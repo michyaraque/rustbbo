@@ -2,7 +2,6 @@ mod bonus_rare;
 mod compose;
 mod config;
 mod content;
-mod countdown;
 mod elements;
 mod generic;
 mod grid;

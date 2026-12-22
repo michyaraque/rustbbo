@@ -113,7 +113,7 @@ impl ModuleDef<Client> for Chat {
     const MANIFEST: Manifest = Manifest::new("game_chat")
         .describe("Room chat log and sending")
         .layer(86)
-        .packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET, system::MUTE_PACKET, FLOOD_CONTROL]);
+        .packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET, FLOOD_CONTROL]);
 }
 
 impl Chat {
@@ -260,7 +260,7 @@ impl Module<Client> for Chat {
             return;
         }
         let (m, kind) = match name {
-            system::RESPECT_PACKET | system::MUTE_PACKET => match system::parse(ctx.state, name, r) {
+            system::RESPECT_PACKET | system::MUTE_PACKET | system::PET_RESPECT_PACKET | system::PET_SUPPLEMENT_PACKET => match system::parse(ctx.state, name, r) {
                 Some(m) => (m, if name == system::MUTE_PACKET { system::MUTE_KIND } else { system::RESPECT_KIND }),
                 None => return,
             },

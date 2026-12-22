@@ -13,6 +13,7 @@ use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDI
 use crate::host::{Ctx, Event, Focus, Frame};
 use crate::content::localization::fill;
 use crate::imaging::portrait::Faces;
+use crate::modules::game_avatar::moving;
 use crate::windows::WindowPainter;
 
 const OWNER: &str = "game_infostand";
@@ -391,6 +392,12 @@ impl UserStand {
             ctx.send("RemoveBotFromFlat", |w| {
                 w.int(id);
             });
+        }
+        if self.kind == Kind::Rentable && has("move") {
+            moving::start_move(ctx, self.index);
+        }
+        if self.kind == Kind::Rentable && has("rotate") {
+            moving::rotate(ctx, self.index);
         }
         if self.kind != Kind::User {
             return;

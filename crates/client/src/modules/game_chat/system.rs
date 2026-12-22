@@ -1,19 +1,26 @@
-use proto::messages::{Chat as ChatMessage, RemainingMutePeriod, RespectNotification, UnitKind};
+use proto::messages::{
+    Chat as ChatMessage, PetRespectNotification, PetSupplementedNotification, RemainingMutePeriod, RespectNotification, RoomUnit, SupplementKind, UnitKind,
+};
 use proto::wire::Reader;
 
 use crate::modules::game_chat::bubble::ChatKind;
+use crate::content::localization::Params;
 use crate::host::State;
 
 pub const RESPECT_PACKET: &str = "RespectNotification";
 pub const RESPECT_KIND: &str = "respect";
 pub const MUTE_PACKET: &str = "RemainingMutePeriod";
 pub const MUTE_KIND: &str = "mute";
+pub const PET_RESPECT_PACKET: &str = "PetRespectNotification";
+pub const PET_SUPPLEMENT_PACKET: &str = "PetSupplementedNotification";
+const PET_RESPECT_KEY: &str = "widget.chatbubble.petrespect";
+const PET_TREAT_KEY: &str = "widget.chatbubble.pettreat";
 const GENERIC_STYLE: i32 = 1;
 const RESPECT_KEY: &str = "widgets.chatbubble.respect";
 const MUTE_KEY: &str = "widget.chatbubble.mutetime";
 
 pub fn is_notification(kind: &str) -> bool {
-    matches!(kind, RESPECT_KIND | RESPECT_PACKET | MUTE_KIND | MUTE_PACKET)
+    matches!(kind, RESPECT_KIND | RESPECT_PACKET | MUTE_KIND | MUTE_PACKET | PET_RESPECT_PACKET | PET_SUPPLEMENT_PACKET)
 }
 
 pub fn chat_kind(name: &str) -> ChatKind {
@@ -29,6 +36,8 @@ pub fn parse(state: &State, name: &str, r: &mut Reader) -> Option<ChatMessage> {
     match name {
         RESPECT_PACKET => respect(state, r),
         MUTE_PACKET => mute_remaining(state, r),
+        PET_RESPECT_PACKET => pet_respected(state, r),
+        PET_SUPPLEMENT_PACKET => pet_supplemented(state, r),
         _ => None,
     }
 }
@@ -48,6 +57,33 @@ fn mute_remaining(state: &State, r: &mut Reader) -> Option<ChatMessage> {
     let me = state.me.as_ref()?.id;
     let unit = state.units.map.values().find(|u| u.info.kind == UnitKind::User && u.info.web_id == me)?;
     Some(ChatMessage { index: unit.info.index, text: mute_time(&text(state, MUTE_KEY), n.seconds_remaining), gesture: 0, style: GENERIC_STYLE })
+}
+
+fn find(state: &State, kind: UnitKind, id: i32) -> Option<&RoomUnit> {
+    state.units.map.values().map(|unit| &unit.info).find(|info| info.kind == kind && info.web_id == id)
+}
+
+fn pet_respected(state: &State, r: &mut Reader) -> Option<ChatMessage> {
+    let n = PetRespectNotification::parse(r).ok()?;
+    let pet = find(state, UnitKind::Pet, n.pet_id)?;
+    let key = if n.is_treat() { PET_TREAT_KEY } else { PET_RESPECT_KEY };
+    Some(ChatMessage { index: pet.index, text: text(state, key).fill_param("petname", &pet.name), gesture: 0, style: GENERIC_STYLE })
+}
+
+fn supplement_key(kind: SupplementKind) -> &'static str {
+    match kind {
+        SupplementKind::Revive => "widget.chatbubble.petrevived",
+        SupplementKind::RebreedFertilizer => "widget.chatbubble.petrefertilized",
+        SupplementKind::SpeedFertilizer => "widget.chatbubble.petspeedfertilized",
+    }
+}
+
+fn pet_supplemented(state: &State, r: &mut Reader) -> Option<ChatMessage> {
+    let n = PetSupplementedNotification::parse(r).ok()?;
+    let pet = find(state, UnitKind::Pet, n.pet_id)?;
+    let user = find(state, UnitKind::User, n.user_id).map_or("", |user| &user.name);
+    let text = text(state, supplement_key(n.kind)).fill_param("petName", &pet.name).fill_param("userName", user);
+    Some(ChatMessage { index: pet.index, text, gesture: 0, style: GENERIC_STYLE })
 }
 
 fn fill(template: &str, name: &str) -> String {
@@ -81,5 +117,7 @@ mod tests {
     fn respect_and_mute_bubbles_are_notifications() {
         assert!(is_notification(RESPECT_PACKET) && is_notification(MUTE_KIND));
         assert!(!is_notification("chat"));
+        assert!(is_notification(PET_RESPECT_PACKET));
+        assert_eq!(supplement_key(SupplementKind::SpeedFertilizer), "widget.chatbubble.petspeedfertilized");
     }
 }

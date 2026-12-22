@@ -646,7 +646,7 @@ impl UiContent {
         let badge_leaderboard = parse(leaderboard, "badge_leaderboard_view")?;
         let welcome = bundles.iter().position(|b| b.url("welcome_name_change_xml").is_some()).unwrap_or_default();
         let name_change = crate::content::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
-        let pets = crate::content::pets::PetLayouts::load(|name| parse(1, name))?;
+        let pets = crate::content::pets::PetLayouts::load(|name| parse(1, name), |name| parse(0, name), |name| parse(6, name))?;
         let effects = crate::content::layouts::EffectsLayouts::load(|name| parse(1, name))?;
         let club = crate::content::club::ClubLayouts::load(&crate::content::club::Sources {
             catalog: &|name| parse(7, name),

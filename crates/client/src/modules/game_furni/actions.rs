@@ -1,6 +1,7 @@
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
 use crate::modules::game_furni::widget::FurniWidget;
+use crate::modules::game_pet::PetRequest;
 
 const FLOOR: i32 = 2;
 const WALL: i32 = 1;
@@ -15,6 +16,8 @@ const RANDOM_STATE_LOGIC: &str = "furniture_randomstate";
 const EXTERNAL_IMAGE_LOGIC: &str = "furniture_external_image_wallitem";
 const WHEEL_LOGIC: &str = "furniture_habbowheel";
 pub const CLOTHING_LOGIC: &str = "furniture_purchasable_clothing";
+pub const PLANT_SEED_LOGIC: &str = "furniture_monsterplant_seed";
+const PET_PRODUCT_LOGIC: &str = "furniture_pet_customization";
 
 pub fn logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
     let f = state.furni.floor.get(&id)?;
@@ -78,6 +81,8 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => ctx.emit(Event::AreaHideRequested { furni_id: id }),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(CLOTHING_LOGIC) => ctx.emit(Event::ClothingFurniUsed { furni_id: id }),
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(PLANT_SEED_LOGIC) => ctx.emit(Event::Pet(PetRequest::PlantSeed { furni_id: id })),
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(PET_PRODUCT_LOGIC) => ctx.emit(Event::Pet(PetRequest::UseFurni { furni_id: id })),
         _ => change_state(ctx, target),
     }
 }

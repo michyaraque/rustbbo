@@ -16,6 +16,7 @@ use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
 use self::menu::{Click, Guild, Kind, MENU_OFFSET, UsableMenu};
 use self::wired::WiredFurniMenu;
 use crate::widgets::context_menu::anchor::ObjectRect;
+use crate::widgets::context_menu::locate;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
@@ -33,7 +34,6 @@ const FORUM_LINK: &str = "groupforum";
 #[derive(Default)]
 pub struct FurniContextMenu {
     menu: Option<UsableMenu>,
-    minimized: bool,
     dialog: Option<ClothingDialog>,
     bound: Vec<String>,
     pending: Option<Pending>,
@@ -62,20 +62,7 @@ fn wall_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
 }
 
 fn object_rect(state: &State, target: i32) -> Option<(ObjectRect, (f64, f64))> {
-    if target < 0 { wall_rect(state, -target) } else { furni_rect(state, target) }
-}
-
-fn furni_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
-    let view = state.room.as_ref()?;
-    let furni = state.furni.floor.get(&id)?;
-    let (sx, sy, _) = view.screen(furni.motion.position())?;
-    let layers = furni.visual.layers();
-    let top = layers.iter().map(|l| l.y).min()?;
-    let bottom = layers.iter().map(|l| l.y + l.frame.h as i32).max()?;
-    let center = state.screen.center();
-    let zoom = state.screen.room_scale as f64;
-    let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
-    Some((ObjectRect { top: center[1] as f64 + (sy + top as f64) * zoom, height: (bottom - top) as f64 * zoom }, location))
+    if target < 0 { wall_rect(state, -target) } else { locate::floor_furni(state, target) }
 }
 
 fn request_guild_info(ctx: &mut Ctx, id: i32) {
@@ -215,7 +202,7 @@ impl FurniContextMenu {
             }
             return;
         }
-        let minimized = self.minimized;
+        let minimized = ctx.state.menus_minimized;
         let Some(menu) = self.menu.as_mut() else { return };
         let window = menu.active(minimized);
         let Some(path) = window.hit(x, y).filter(|_| window.accepts(&ctx.state.ui, x, y)) else { return };
@@ -233,8 +220,8 @@ impl FurniContextMenu {
                     guild_action(ctx, guild, click);
                 }
             }
-            Click::Minimize => self.minimized = true,
-            Click::Maximize => self.minimized = false,
+            Click::Minimize => ctx.state.menus_minimized = true,
+            Click::Maximize => ctx.state.menus_minimized = false,
             Click::Other if path.iter().any(|p| p == "buttons") => self.menu = None,
             Click::Other => {}
         }
@@ -264,10 +251,10 @@ impl FurniContextMenu {
 
     fn draw_menu(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let now = ctx.time() * 1000.0;
-        let minimized = self.minimized;
+        let minimized = ctx.state.menus_minimized;
         let state = &mut *ctx.state;
         let Some(menu) = self.menu.as_mut() else { return };
-        let (Some(boot), Some((rect, location))) = (state.boot.as_ref(), furni_rect(state, menu.furni_id)) else {
+        let (Some(boot), Some((rect, location))) = (state.boot.as_ref(), locate::floor_furni(state, menu.furni_id)) else {
             self.menu = None;
             return;
         };
@@ -383,7 +370,7 @@ impl Module<Client> for FurniContextMenu {
                 if let Some(wired) = self.wired.as_mut() {
                     wired.hover(&ctx.state.ui, x, y);
                 }
-                let minimized = self.minimized;
+                let minimized = ctx.state.menus_minimized;
                 if let Some(menu) = self.menu.as_mut() {
                     let window = menu.active(minimized);
                     let over = window.accepts(&ctx.state.ui, x, y);

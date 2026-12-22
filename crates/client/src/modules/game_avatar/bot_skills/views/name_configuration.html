@@ -1,0 +1,89 @@
+<ui-bubble theme="classic" class="absolute skin-100 bubble1" params="mouse_dragging_trigger mouse_dragging_target">
+  <div class="skin-100 container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <label id="configuration_title" class="skin-100 u-bold label" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context">${bot.skill.name.configuration.title}</label>
+  </div>
+  <ui-itemlist id="configuration_items" class="skin-100" params="use_parent_graphic_context" spacing="2">
+    <label id="configuration_label" class="skin-100 u-small" params="use_parent_graphic_context">${bot.skill.name.configuration.new.name}</label>
+    <input id="name_input" class="skin-100 label" border="true" border_color="0xffffff" etching_color="0x0" leading="0" spacing="0"/>
+    <div class="skin-100 container2" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" scale_to_fit_items="true" spacing="4">
+        <ui-button-thick id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${cancel}</ui-button-thick>
+        <ui-button-thick id="save_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${save}</ui-button-thick>
+      </ui-itemlist-horizontal>
+    </div>
+  </ui-itemlist>
+</ui-bubble>
+
+<style>
+.label {
+  color: #ffffff;
+}
+
+.bubble1 {
+  width: 209px;
+  height: 119px;
+  --color: #6e6b6700;
+}
+
+.container1 {
+  left: 1px;
+  top: 1px;
+  width: 191px;
+  height: 20px;
+  background-color: #000000ff;
+}
+
+#configuration_title {
+  left: 1px;
+  top: 2px;
+  width: 189px;
+  height: 17px;
+}
+
+#configuration_items {
+  left: 7px;
+  top: 25px;
+  width: 183px;
+  height: 81px;
+}
+
+#configuration_label {
+  width: 181px;
+  height: 15px;
+  color: #eeeeee;
+}
+
+#name_input {
+  top: 17px;
+  width: 180px;
+  height: 18px;
+}
+
+.container2 {
+  top: 37px;
+  width: 181px;
+  height: 36px;
+}
+
+.itemlist-horizontal1 {
+  left: 58px;
+  top: 7px;
+  width: 124px;
+  height: 35px;
+}
+
+#cancel_button {
+  width: 60px;
+  height: 28px;
+  max-width: 120px;
+}
+
+#save_button {
+  left: 64px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 120px;
+  --color: #3f9f3f00;
+}
+</style>

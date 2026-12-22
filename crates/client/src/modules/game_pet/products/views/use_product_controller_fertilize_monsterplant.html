@@ -1,0 +1,154 @@
+<ui-itemlist theme="classic" id="element_list" class="absolute skin-3" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10">
+  <div name="separator" class="skin-100 container1" params="use_parent_graphic_context"/>
+  <ui-itemlist-horizontal id="preview_list" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="10">
+    <ui-itemlist id="plant_itemlist" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+      <span id="plant_name" class="skin-3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${useproduct.widget.monsterplant.plant.name}</span>
+      <canvas id="preview_image" class="skin-3" params="use_parent_graphic_context"/>
+      <span id="plant_rarity_level" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${useproduct.widget.monsterplant.plant.raritylevel}</span>
+      <span id="plant_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${useproduct.widget.monsterplant.plant.description}</span>
+    </ui-itemlist>
+    <ui-itemlist class="skin-100 itemlist1" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+      <div name="separator" class="skin-100 container2" params="use_parent_graphic_context"/>
+      <span id="description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${useproduct.widget.text.fertilize_monsterplant}</span>
+      <div name="separator" class="skin-100 container3" params="use_parent_graphic_context"/>
+      <span id="info" class="skin-3 u-italic wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${useproduct.widget.info.fertilize_monsterplant}</span>
+    </ui-itemlist>
+  </ui-itemlist-horizontal>
+  <div name="separator" class="skin-100 container4" params="use_parent_graphic_context"/>
+  <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context" spacing="10">
+    <button id="cancel_text" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${useproduct.widget.cancel}</button>
+    <ui-button-thick id="save_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${useproduct.widget.fertilize}</ui-button-thick>
+  </ui-itemlist-horizontal>
+  <div name="separator" class="skin-100 container5" params="use_parent_graphic_context"/>
+</ui-itemlist>
+
+<style>
+#element_list {
+  width: 290px;
+  height: 257px;
+  max-width: 290px;
+}
+
+.container1 {
+  width: 270px;
+  height: 1px;
+}
+
+#preview_list {
+  left: 10px;
+  top: 11px;
+  width: 270px;
+  height: 184px;
+  min-width: 270px;
+  max-width: 270px;
+}
+
+#plant_itemlist {
+  width: 130px;
+  height: 238px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#plant_name {
+  width: 122px;
+  height: 17px;
+}
+
+#preview_image {
+  top: 18px;
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+#plant_rarity_level {
+  top: 149px;
+  width: 134px;
+  height: 44px;
+}
+
+#plant_description {
+  top: 194px;
+  width: 122px;
+  height: 44px;
+}
+
+.itemlist1 {
+  left: 140px;
+  width: 130px;
+  height: 104px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.container2 {
+  width: 130px;
+  height: 17px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#description {
+  top: 18px;
+  width: 130px;
+  height: 44px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.container3 {
+  top: 63px;
+  width: 130px;
+  height: 10px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#info {
+  top: 74px;
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+.container4 {
+  top: 205px;
+  width: 270px;
+  height: 1px;
+}
+
+.itemlist-horizontal1 {
+  left: 10px;
+  top: 216px;
+  width: 270px;
+  height: 30px;
+  min-height: 30px;
+}
+
+#cancel_text {
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+}
+
+#save_button {
+  left: 140px;
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+  --color: #00aa0000;
+}
+
+.container5 {
+  top: 256px;
+  width: 270px;
+  height: 1px;
+}
+</style>

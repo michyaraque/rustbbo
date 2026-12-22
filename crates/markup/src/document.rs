@@ -28,7 +28,7 @@ const ASSET: &str = "asset_uri";
 const MARGINS: [&str; 4] = ["margin_left", "margin_top", "margin_right", "margin_bottom"];
 
 fn localize(text: &str, lookup: &impl Fn(&str) -> Option<String>) -> String {
-    match text.strip_prefix("${").and_then(|t| t.strip_suffix('}')) {
+    match ui::layout::text_key(text) {
         Some(key) => lookup(key).unwrap_or_default(),
         None => text.to_string(),
     }
@@ -119,10 +119,10 @@ fn node(element: &Element, kind: String, style: &Computed, lookup: &impl Fn(&str
         node.vars.insert(ASSET.into(), src.into());
     }
     if let Some(tip) = element.attr("title").filter(|_| !frame) {
-        node.vars.insert(TOOL_TIP_CAPTION.into(), ui::layout::localize_tool_tip(tip, lookup).into());
+        node.vars.insert(TOOL_TIP_CAPTION.into(), ui::layout::localize(tip, lookup).into());
     }
     for (key, value) in element.attrs.iter().filter(|(k, _)| !RESERVED.contains(&&**k)) {
-        let value = if &**key == TOOL_TIP_CAPTION { ui::layout::localize_tool_tip(value, lookup) } else { value.to_string() };
+        let value = if &**key == TOOL_TIP_CAPTION { ui::layout::localize(value, lookup) } else { value.to_string() };
         node.vars.insert(key.clone(), value.into());
     }
     if let Some(margins) = style.margins {

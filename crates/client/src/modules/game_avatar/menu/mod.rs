@@ -21,14 +21,15 @@ use proto::messages::{
     RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, WiredClickUserResponse, parse_guest_room_result, parse_units,
 };
 use proto::wire::Reader;
-use ui::window::Window;
+use ui::window::{Context, Window};
 
-use self::anchor::{AVATAR_OFFSET, Anchor, ObjectRect};
+use self::anchor::{AVATAR_OFFSET, Anchor};
 use self::info::{AvatarInfo, Peer, ROOM_CONTROLLER, RoomContext};
 use self::peer::{Action, Flags};
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::session::notification::HelpRequest;
+use crate::widgets::context_menu::{buttons, locate};
 use crate::windows::WindowPainter;
 use crate::wired::access::inspect_unit_link;
 
@@ -60,6 +61,7 @@ struct RoomSettings {
 #[derive(Default)]
 pub struct AvatarMenu {
     window: Option<Window>,
+    minimized: Option<Window>,
     gap: i32,
     respect_caption: String,
     unit: Option<i32>,
@@ -88,16 +90,6 @@ impl ModuleDef<Client> for AvatarMenu {
         .deps(&["game_avatar"])
         .packets(&["GetGuestRoomResult", "Users", "UserRemove", "BotSkillListUpdate", "BotForceOpenContextMenu", "PetInfo", "PetStatusUpdate", "PetLevelUpdate"])
         .layer(90);
-}
-
-fn locate(state: &crate::host::State, view: &crate::modules::game_room::RoomView, index: i32) -> Option<(ObjectRect, (f64, f64))> {
-    let unit = state.units.get(index)?;
-    let (sx, sy, _) = view.screen(unit.motion.position())?;
-    let bounds = unit.bounds?;
-    let center = state.screen.center();
-    let zoom = state.screen.room_scale as f64;
-    let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
-    Some((ObjectRect { top: location.1 + bounds.top as f64 * zoom, height: bounds.height() as f64 * zoom }, location))
 }
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -232,9 +224,10 @@ impl AvatarMenu {
             return;
         }
         self.open(ctx, index);
-        if self.unit != Some(index) || self.window.is_none() {
+        if self.kind != Kind::Bot && (self.unit != Some(index) || self.window.is_none()) {
             return;
         }
+        self.name_tag = None;
         let normal = response.open_menu && self.kind != Kind::Bot && (self.kind != Kind::RentableBot || self.has_visible_buttons());
         let name = ctx.state.units.get(index).map(|u| u.info.name.clone()).unwrap_or_default();
         self.window = None;
@@ -265,8 +258,8 @@ impl AvatarMenu {
     fn draw_wired(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(index) = self.wired_index() else { return };
         let state = &mut *ctx.state;
-        let (Some(view), Some(boot), Some(w)) = (state.room.as_ref(), state.boot.as_ref(), self.wired.as_mut()) else { return };
-        let Some(rect) = locate(state, view, index) else {
+        let (Some(boot), Some(w)) = (state.boot.as_ref(), self.wired.as_mut()) else { return };
+        let Some(rect) = locate::unit(state, index) else {
             w.hide();
             return;
         };
@@ -286,6 +279,9 @@ impl AvatarMenu {
             UnitKind::RentableBot => Kind::RentableBot,
             _ => Kind::Bot,
         };
+        if self.kind == Kind::Bot {
+            return self.show_bot_name(ctx, index);
+        }
         let Some(boot) = ctx.state.boot.as_ref() else { return };
         let layout = if self.kind == Kind::Own { &boot.content.ui.own_avatar_menu } else { &boot.content.ui.avatar_menu };
         let (window, gap, respect_caption) = view::menu_window(&layout.root);
@@ -459,9 +455,10 @@ impl AvatarMenu {
                 w.int(id);
             }),
             bot::Action::Command { skill, data } => command(ctx, skill, &data),
-            bot::Action::Configure(skill) => ctx.send("GetBotCommandConfigurationData", |w| {
-                w.int(id).int(skill);
-            }),
+            bot::Action::Configure(skill) => {
+                let menu = self.window.as_ref().map(Window::bounds).unwrap_or_default();
+                ctx.emit(Event::ConfigureBotSkill { bot_id: id, skill, at: (menu.x + menu.w / 2, menu.y + menu.h) });
+            }
             bot::Action::Tour => {
                 ctx.emit(Event::ClientLink(bot::tour_link().into()));
                 command(ctx, bot::NUX_TAKE_TOUR, "");
@@ -494,6 +491,9 @@ impl AvatarMenu {
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if self.click_wired(ctx, x, y) {
+            return;
+        }
+        if self.window.is_some() && self.click_minimize(ctx.state, x, y) {
             return;
         }
         let Some(path) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)).and_then(|w| w.hit(x, y)) else { return };
@@ -530,6 +530,18 @@ impl AvatarMenu {
             }
             _ => {}
         }
+    }
+
+    fn click_minimize(&mut self, state: &mut crate::host::State, x: i32, y: i32) -> bool {
+        let shown = if state.menus_minimized { &self.minimized } else { &self.window };
+        let Some(path) = shown.as_ref().filter(|w| w.accepts(&state.ui, x, y)).and_then(|w| w.hit(x, y)) else { return state.menus_minimized };
+        let toggled = path.iter().any(|name| name == buttons::MINIMIZE);
+        let handled = toggled || state.menus_minimized;
+        if toggled {
+            state.menus_minimized = !state.menus_minimized;
+            self.mouse_over = false;
+        }
+        handled
     }
 
     fn close(&mut self, ctx: &mut Ctx) {
@@ -610,7 +622,8 @@ impl Module<Client> for AvatarMenu {
                 if let Some(w) = self.wired.as_mut() {
                     w.hover(&ctx.state.ui, x as i32, y as i32);
                 }
-                if let Some(w) = self.window.as_mut() {
+                let shown = if ctx.state.menus_minimized { &mut self.minimized } else { &mut self.window };
+                if let Some(w) = shown.as_mut() {
                     self.mouse_over = w.contains(x as i32, y as i32);
                     w.hover(x as i32, y as i32, false);
                     view::paint_states(w);
@@ -634,16 +647,16 @@ impl Module<Client> for AvatarMenu {
             return;
         }
         let state = &mut *ctx.state;
-        let (Some(window), Some(index), Some(view), Some(boot)) =
-            (self.window.as_mut(), self.unit, state.room.as_ref(), state.boot.as_ref())
-        else {
-            return;
+        let (Some(window), Some(index), Some(boot)) = (self.window.as_mut(), self.unit, state.boot.as_ref()) else { return };
+        let window = match state.menus_minimized {
+            true => self.minimized.get_or_insert_with(|| Window::new(boot.content.ui.minimized_menu.root.clone()).in_context(Context::Widgets)),
+            false => window,
         };
         if state.units.get(index).is_none() {
             return;
         }
         if !self.mouse_over
-            && let Some((rect, location)) = locate(state, view, index)
+            && let Some((rect, location)) = locate::unit(state, index)
         {
             let b = window.root.rect;
             let anchor = &mut self.anchors[usize::from(self.kind != Kind::Own)];
@@ -651,7 +664,7 @@ impl Module<Client> for AvatarMenu {
             let (x, y) = anchor.place(rect, location, (b.w, b.h), clearance);
             window.origin = (x - b.x, y - b.y);
         }
-        let signs = self.kind == Kind::Own && self.own_mode == own::Mode::Signs;
+        let signs = !state.menus_minimized && self.kind == Kind::Own && self.own_mode == own::Mode::Signs;
         if signs {
             for (quad, name) in self.sign_icons.iter_mut().zip(SIGN_ICONS) {
                 let ui = &boot.content.ui;

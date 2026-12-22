@@ -3,6 +3,7 @@ use ui::window::{Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
+use crate::widgets::countdown;
 
 pub const IMAGE_SLOT: &str = "avatar_image";
 pub const CLOSE: &str = "close";
@@ -27,6 +28,9 @@ const ICONS: [(&str, &str); 6] = [
     ("skill_level_indicator", "pet_skill_level_0"),
     ("status_wellbeing_icon", "icon_pet_wellbeing"),
 ];
+const GROWTH: &str = "growth_status_widget";
+const RARITY: &str = "rarity_item_overlay_widget";
+const RARITY_LEVEL: &str = "level";
 pub const BARS: [&str; 4] = ["happiness", "experience", "energy", "wellbeing"];
 pub const BAR_SLOTS: [&str; 4] = ["status_happiness_bitmap", "status_experience_bitmap", "status_energy_bitmap", "status_wellbeing_bitmap"];
 
@@ -46,7 +50,8 @@ pub struct Content {
     pub monster_plant: bool,
     pub bars: [Option<Bar>; 4],
     pub rarity: Option<String>,
-    pub growth: bool,
+    pub growth: Option<i32>,
+    pub rarity_level: Option<i32>,
     pub respect: Option<String>,
     pub age: String,
     pub owner: String,
@@ -72,12 +77,36 @@ pub fn prepare(template: &Node) -> Window {
             n.rect.h = BAR_SIZE.1;
         }
     }
-    window.show("growth_status_widget", false);
-    window.show("rarity_item_overlay_widget", false);
+    for widget in [GROWTH, RARITY] {
+        if let Some(n) = window.node_mut(widget) {
+            n.kind = "container".into();
+            n.visible = false;
+        }
+    }
     window
 }
 
-pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut TextCache) {
+fn show_growth(window: &mut Window, seconds: Option<i32>, ui: &UiContent, texts: impl Fn(&str) -> String) {
+    let Some(widget) = window.node_mut(GROWTH) else { return };
+    widget.visible = seconds.is_some();
+    if let Some(seconds) = seconds {
+        widget.children = vec![countdown::clock(&ui.landing.countdown.root, seconds, texts)];
+    }
+}
+
+fn show_rarity(window: &mut Window, level: Option<i32>, ui: &UiContent) {
+    let Some(widget) = window.node_mut(RARITY) else { return };
+    widget.visible = level.is_some();
+    if let Some(level) = level {
+        let mut overlay = ui.pets.rarity.root.clone();
+        if let Some(text) = overlay.find_mut(RARITY_LEVEL) {
+            text.caption = level.to_string();
+        }
+        widget.children = vec![overlay];
+    }
+}
+
+pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut TextCache, texts: impl Fn(&str) -> String) {
     window.caption("name_text", content.name.clone());
     window.show("name_text", true);
     window.caption("breed_text", content.breed.clone());
@@ -100,7 +129,9 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
             window.caption(&format!("status_{name}_value_text"), bar.text.clone());
         }
     }
-    window.show("growth_status_text", content.growth);
+    window.show("growth_status_text", content.growth.is_some());
+    show_growth(window, content.growth, ui, texts);
+    show_rarity(window, content.rarity_level, ui);
     for rarity in ["status_item_list_default", "status_item_list_monsterplant"] {
         let Some(list) = window.node_mut(rarity) else { continue };
         if let Some(n) = list.find_mut("status_rarity_level") {

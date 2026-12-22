@@ -1,0 +1,293 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${breedpetsresult.widget.title}" margin_bottom="0" margin_left="3" margin_right="3" margin_top="36">
+  <ui-itemlist-vertical id="element_list" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="10">
+    <div name="separator" class="skin-3 container1" params="use_parent_graphic_context"/>
+    <span id="description" class="skin-3 wrap text" params="use_parent_graphic_context" caption="${breedpetsresult.widget.text " auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    <span id="description_sorry" class="skin-3 wrap text" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${breedpetsresult.widget.text.sorry}</span>
+    <span id="info" class="skin-3 u-italic wrap text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.info}</span>
+    <span id="info_sorry" class="skin-3 u-italic wrap text" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.info.sorry}</span>
+    <ui-itemlist-horizontal id="preview_list" class="skin-3" params="resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+      <ui-itemlist-vertical id="seed1_itemlist" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+        <span name="seed_name" class="skin-3 text1" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.seed1.name}</span>
+        <ui-region id="preview_image_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <canvas id="preview_image" class="skin-3" params="use_parent_graphic_context"/>
+        </ui-region>
+        <span name="seed_rarity_level" class="skin-3 wrap text2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.seed1.raritylevel}</span>
+        <span name="seed_description" class="skin-3 wrap text3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.seed1.description}</span>
+        <span id="info_mutate1" class="skin-3 u-italic wrap text" params="use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.info.mutation}</span>
+      </ui-itemlist-vertical>
+      <ui-itemlist-vertical id="seed2_itemlist" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+        <span name="seed_name" class="skin-3 text4" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.seed2.name}</span>
+        <ui-region id="preview_image_region2" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <canvas id="preview_image2" class="skin-3" params="use_parent_graphic_context"/>
+        </ui-region>
+        <span name="seed_rarity_level" class="skin-3 wrap text5" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.seed2.raritylevel}</span>
+        <span name="seed_description" class="skin-3 wrap text6" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.seed2.description}</span>
+        <span id="info_mutate2" class="skin-3 u-italic wrap text" params="use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${breedpetsresult.widget.info.mutation}</span>
+      </ui-itemlist-vertical>
+    </ui-itemlist-horizontal>
+    <div class="skin-100 container2" params="use_parent_graphic_context"/>
+    <ui-itemlist-horizontal id="preview_buttonlist" class="skin-3" params="resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+      <ui-itemlist-vertical id="seed1_buttonlist" class="skin-3" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+        <ui-button-thick id="place_button1" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${breedpetsresult.widget.seed2.use}</ui-button-thick>
+        <button id="pick_button1" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${breedpetsresult.widget.seed2.pick}</button>
+      </ui-itemlist-vertical>
+      <ui-itemlist-vertical id="seed2_buttonlist" class="skin-3" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+        <ui-button-thick id="place_button2" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${breedpetsresult.widget.seed2.use}</ui-button-thick>
+        <button id="pick_button2" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${breedpetsresult.widget.seed2.pick}</button>
+      </ui-itemlist-vertical>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="button_list" class="skin-100" params="resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+      <button id="close_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${breedpetsresult.widget.close}</button>
+    </ui-itemlist-horizontal>
+    <div name="separator" class="skin-3 container3" params="use_parent_graphic_context"/>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.text {
+  font-size: 13px;
+}
+
+.button-thick {
+  --color: #00aa0000;
+}
+
+.frame1 {
+  width: 275px;
+  height: 300px;
+  --color: #418db0ff;
+}
+
+#element_list {
+  width: 274px;
+  height: 291px;
+  min-width: 274px;
+  max-width: 274px;
+}
+
+.container1 {
+  width: 274px;
+  height: 1px;
+}
+
+#description {
+  left: 11px;
+  top: 11px;
+  width: 254px;
+  height: 18px;
+}
+
+#description_sorry {
+  left: 9px;
+  top: 39px;
+  width: 254px;
+  height: 18px;
+}
+
+#info {
+  left: 10px;
+  top: 39px;
+  width: 254px;
+  height: 18px;
+}
+
+#info_sorry {
+  left: 10px;
+  top: 82px;
+  width: 254px;
+  height: 18px;
+}
+
+#preview_list {
+  left: 10px;
+  top: 67px;
+  width: 254px;
+  height: 122px;
+  max-width: 254px;
+}
+
+#seed1_itemlist {
+  width: 122px;
+  height: 122px;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+.text1 {
+  width: 122px;
+  height: 17px;
+}
+
+#preview_image_region {
+  top: 18px;
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+#preview_image {
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+.text2 {
+  top: 149px;
+  width: 134px;
+  height: 30px;
+}
+
+.text3 {
+  top: 180px;
+  width: 122px;
+  height: 30px;
+}
+
+#info_mutate1 {
+  top: 185px;
+  width: 122px;
+  height: 33px;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+#seed2_itemlist {
+  left: 132px;
+  width: 122px;
+  height: 122px;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+.text4 {
+  width: 122px;
+  height: 17px;
+}
+
+#preview_image_region2 {
+  top: 18px;
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+#preview_image2 {
+  width: 122px;
+  height: 130px;
+  min-width: 122px;
+  max-width: 122px;
+  min-height: 130px;
+  max-height: 130px;
+}
+
+.text5 {
+  top: 149px;
+  width: 134px;
+  height: 30px;
+}
+
+.text6 {
+  top: 180px;
+  width: 122px;
+  height: 30px;
+}
+
+#info_mutate2 {
+  top: 185px;
+  width: 122px;
+  height: 33px;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+.container2 {
+  left: 10px;
+  top: 199px;
+  width: 244px;
+  height: 1px;
+  min-height: 1px;
+  max-height: 1px;
+}
+
+#preview_buttonlist {
+  left: 77px;
+  top: 210px;
+  width: 120px;
+  height: 30px;
+  max-width: 254px;
+}
+
+#seed1_buttonlist {
+  width: 122px;
+  height: 0;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+#place_button1 {
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#pick_button1 {
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#seed2_buttonlist {
+  left: 132px;
+  width: 122px;
+  height: 0;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+#place_button2 {
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#pick_button2 {
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#button_list {
+  left: 76px;
+  top: 250px;
+  width: 122px;
+  height: 30px;
+}
+
+#close_button {
+  width: 122px;
+  height: 30px;
+  min-width: 122px;
+  max-width: 122px;
+}
+
+.container3 {
+  top: 290px;
+  width: 274px;
+  height: 1px;
+  min-width: 274px;
+  min-height: 1px;
+}
+</style>

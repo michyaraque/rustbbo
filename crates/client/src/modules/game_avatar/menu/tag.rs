@@ -1,8 +1,10 @@
 use proto::messages::UnitKind;
+use ui::animation::Fading;
 
-use super::{AvatarMenu, locate, name};
+use super::{AvatarMenu, name};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Frame, State};
+use crate::widgets::context_menu::locate;
 use crate::windows::WindowPainter;
 
 pub(super) fn build(state: &mut State, shown: name::Shown, now_ms: f64) -> Option<name::NameTag> {
@@ -22,8 +24,8 @@ pub(super) fn relationship(state: &State, kind: UnitKind, user_id: i32) -> i32 {
 
 pub(super) fn paint(tag: &mut name::NameTag, state: &mut State, frame: &mut Frame, now_ms: f64) -> bool {
     let blend = tag.blend(now_ms);
-    let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return false };
-    let Some((rect, location)) = locate(state, view, tag.index).filter(|_| blend > 0.0) else { return false };
+    let Some(boot) = state.boot.as_ref() else { return false };
+    let Some((rect, location)) = locate::unit(state, tag.index).filter(|_| blend > 0.0) else { return false };
     let b = tag.window.root.rect;
     let (x, y) = tag.anchor.place(rect, location, (b.w, b.h), tag.clearance);
     tag.window.origin = (x - b.x, y - b.y);
@@ -57,9 +59,19 @@ impl AvatarMenu {
     }
 
     pub(super) fn show_name(&mut self, ctx: &mut Ctx, index: i32) {
-        if self.name_tag.as_ref().is_some_and(|t| t.index == index) {
-            return;
+        if self.name_tag.as_ref().is_none_or(|t| t.index != index) {
+            self.tag_unit(ctx, index, Fading::Fades);
         }
+    }
+
+    pub(super) fn show_bot_name(&mut self, ctx: &mut Ctx, index: i32) {
+        self.window = None;
+        self.unit = None;
+        let waited = ctx.state.wired_environment.has_click_user_wired;
+        self.tag_unit(ctx, index, if waited { Fading::Stays } else { Fading::Fades });
+    }
+
+    fn tag_unit(&mut self, ctx: &mut Ctx, index: i32, fading: Fading) {
         self.name_tag = None;
         let now = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
@@ -67,7 +79,8 @@ impl AvatarMenu {
         let (user_id, kind) = (unit.info.web_id, unit.info.kind);
         let own = kind == UnitKind::User && state.me.as_ref().is_some_and(|m| m.id == user_id);
         let name = unit.info.name.clone();
-        let shown = name::Shown { index, user_id, name: &name, kind, own, relationship: relationship(state, kind, user_id) };
+        let fading = if own { Fading::Stays } else { fading };
+        let shown = name::Shown { index, user_id, name: &name, kind, fading, relationship: relationship(state, kind, user_id) };
         self.name_tag = build(state, shown, now);
     }
 

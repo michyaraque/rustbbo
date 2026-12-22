@@ -84,7 +84,7 @@ impl Inventory {
 
     pub(super) fn place_pet(&mut self, ctx: &mut Ctx, id: i32, drag: bool) -> bool {
         let Some(pet) = self.pets.get(id) else { return false };
-        if pet.room.is_some() || ctx.state.room.is_none() {
+        if pet.room.is_some() || ctx.state.room.is_none() || self.holiday.is_leaving(id) {
             return false;
         }
         if Self::room_owner(ctx) {
@@ -140,6 +140,7 @@ impl Inventory {
         let visible = self.pets.visible(&texts);
         self.pets.fix_visible_selection(&visible);
         let phase = self.phase();
+        let holiday = self.holiday_button(ctx);
         let current = self.current() == Category::Pets;
         let (room_id, owner, allowed) = (Self::room_id(ctx), Self::room_owner(ctx), self.pets_allowed(ctx));
         let pets = &self.pets;
@@ -196,7 +197,10 @@ impl Inventory {
             let enabled = pet.is_some() && (room.is_some() || owner || allowed);
             button.state = if enabled { ui::skin::State::Default } else { ui::skin::State::Disabled };
         }
-        view.show_in(Category::Pets, "retire_pet_button", false);
+        if let Some(button) = view.tab_node_mut(Category::Pets, "retire_pet_button") {
+            button.visible = holiday.is_some();
+            button.set_caption(&holiday.unwrap_or_default());
+        }
         view.set_content(Category::Pets, &CONTENT, phase == Phase::Content);
         if current {
             view.set_phase(phase);

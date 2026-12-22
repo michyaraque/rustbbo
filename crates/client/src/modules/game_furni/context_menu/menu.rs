@@ -118,6 +118,7 @@ pub fn classify(path: &[String], minimized: bool) -> Click {
 
 pub fn paint_states(window: &mut Window) {
     buttons::paint_items(window, BUTTONS);
+    buttons::paint_minimize(window);
 }
 
 #[cfg(test)]

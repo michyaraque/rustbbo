@@ -33,6 +33,7 @@ pub mod game_name_change;
 pub mod game_navigator;
 pub mod game_notifications;
 pub mod game_offers;
+pub mod game_pet;
 pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
@@ -111,6 +112,11 @@ pub fn register(modules: &mut Modules) {
         .register::<game_avatar::Avatars>()
         .register::<game_avatar::menu::AvatarMenu>()
         .register::<game_avatar::editor::AvatarEditor>()
+        .register::<game_avatar::bot_skills::BotSkills>()
+        .register::<game_pet::products::PetProducts>()
+        .register::<game_pet::breeding::PetBreedings>()
+        .register::<game_pet::rename::PetRename>()
+        .register::<game_pet::seed::PlantSeeds>()
         .register::<game_session::Session>()
         .register::<game_sound::SoundManager>()
         .register::<game_walk::Walk>()

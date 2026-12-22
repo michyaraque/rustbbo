@@ -20,6 +20,7 @@ use self::furni::FurniStand;
 use self::user::UserStand;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Screen};
+use crate::modules::game_pet::PetRequest;
 
 const DESKTOP: (i32, i32) = (1348, 641);
 const CONTAINER: (i32, i32, i32, i32) = (1143, 331, 200, 300);
@@ -95,6 +96,9 @@ impl Module<Client> for Infostand {
                 }
             }
             Event::Selected(None) | Event::RoomEntered { .. } => {
+                if self.pet.is_open() {
+                    ctx.emit(Event::Pet(PetRequest::CancelRename));
+                }
                 self.furni.close();
                 self.pet.close();
                 self.user.close(ctx);
@@ -109,6 +113,7 @@ impl Module<Client> for Infostand {
                 self.pet.press(ctx, x as i32, y as i32);
             }
             Event::Release { .. } => self.pet.release(),
+            &Event::Pet(PetRequest::Renamed { pet_id }) => self.pet.renamed(ctx, pet_id),
             &Event::PetTraining { open } => self.pet.training(ctx, open),
             &Event::Click { x, y } if self.user.is_open() => self.user.click(ctx, x as i32, y as i32),
             &Event::Click { x, y } if self.pet.is_open() => self.pet.click(ctx, x as i32, y as i32),

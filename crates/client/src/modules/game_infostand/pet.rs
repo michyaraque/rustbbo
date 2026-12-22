@@ -7,6 +7,8 @@ use super::place;
 use super::training::{self, ForPet, Skill, Training};
 use crate::host::{Ctx, Event, Frame};
 use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
+use crate::modules::game_avatar::moving;
+use crate::modules::game_pet::PetRequest;
 use crate::windows::WindowPainter;
 
 const UPDATE_INTERVAL: f64 = 3.0;
@@ -130,6 +132,13 @@ impl PetStand {
         self.training.click(ctx, x, y)
     }
 
+    pub fn renamed(&mut self, ctx: &mut Ctx, pet_id: i32) {
+        if self.is_open() && self.info.as_ref().is_some_and(|info| info.pet_id == pet_id) {
+            ctx.post(&GetPetInfo(pet_id));
+            ctx.emit(Event::PetUpdateRequested { pet_id });
+        }
+    }
+
     pub fn close(&mut self) {
         self.window = None;
         self.next_update = None;
@@ -207,7 +216,8 @@ impl PetStand {
             monster_plant: plant,
             bars,
             rarity,
-            growth: plant && info.remaining_growing_seconds > 0,
+            growth: Some(info.remaining_growing_seconds).filter(|&seconds| plant && seconds > 0),
+            rarity_level: Some(info.rarity_level).filter(|&level| plant && level >= 0),
             respect: (!plant).then(|| texts(ctx, "infostand.text.petrespect").replace("%count%", &info.respect.to_string())),
             age: texts(ctx, "pet.age").replace("%age%", &info.age.to_string()),
             owner: texts(ctx, "infostand.text.petowner").replace("%name%", &info.owner_name),
@@ -230,6 +240,14 @@ impl PetStand {
         let has = |name: &str| path.iter().any(|p| p == name);
         if has(CLOSE) {
             self.close();
+            ctx.emit(Event::Pet(PetRequest::CancelRename));
+        } else if has("btn_rename") {
+            let name = ctx.state.units.get(self.index).map(|u| u.info.name.clone()).unwrap_or_default();
+            ctx.emit(Event::Pet(PetRequest::Rename { pet_id: id, name }));
+        } else if has("btn_move") {
+            moving::start_move(ctx, self.index);
+        } else if has("btn_rotate") {
+            moving::rotate(ctx, self.index);
         } else if has("btn_pick") || has("btn_kick") {
             ctx.post(&RemovePetFromFlat(id));
             self.training(ctx, false);
@@ -284,7 +302,8 @@ impl PetStand {
         let Some(boot) = state.boot.clone() else { return };
         let Some(window) = self.window.as_mut() else { return };
         if let Some(content) = content {
-            pet_view::apply(window, &content, &boot.content.ui, &mut state.text);
+            let texts = |key: &str| boot.gamedata.texts.get(key).unwrap_or_default();
+            pet_view::apply(window, &content, &boot.content.ui, &mut state.text, texts);
             pet_view::fit(window);
             let colors = [pet_view::HAPPINESS, pet_view::EXPERIENCE, pet_view::ENERGY, pet_view::WELLBEING];
             for ((out, bar), colors) in self.bars.iter_mut().zip(&content.bars).zip(colors) {

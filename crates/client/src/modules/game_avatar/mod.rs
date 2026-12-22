@@ -2,11 +2,13 @@ pub mod avatar_effects;
 mod carry;
 mod actions;
 mod additions;
+pub mod bot_skills;
 pub mod editor;
 pub mod effects;
 mod experience;
 mod habbicon;
 pub mod menu;
+pub mod moving;
 mod overhead;
 mod pet;
 mod placing;
@@ -23,7 +25,7 @@ use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{
-    MovePoint, MoveType, PetExperience, PetFigureUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, parse_statuses, parse_units,
+    MovePoint, MoveType, PetExperience, PetFigureUpdate, PetLevelUpdate, PetStatusUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, parse_statuses, parse_units,
     parse_wired_movements,
 };
 
@@ -129,6 +131,7 @@ impl UnitEffect {
 #[derive(Default)]
 pub struct Units {
     pub map: AHashMap<i32, Unit>,
+    pub moving: Option<moving::UnitMove>,
 }
 
 impl Units {
@@ -288,6 +291,8 @@ impl ModuleDef<Client> for Avatars {
             "CarryObject",
             "UseObject",
             "PetFigureUpdate",
+            "PetStatusUpdate",
+            "PetLevelUpdate",
             "PetExperience",
             "WiredMovements",
             "SlideObjectBundle",
@@ -417,8 +422,27 @@ impl Units {
             }
             "PetFigureUpdate" => {
                 let m = PetFigureUpdate::parse(r)?;
-                if let Some(pet) = self.map.get_mut(&m.room_index).and_then(|u| u.pet.as_mut()) {
-                    pet.object.set_figure(&m.figure.figure_string(), m.riding);
+                if let Some(unit) = self.map.get_mut(&m.room_index) {
+                    unit.info.figure = m.figure.figure_string();
+                    if let Some(info) = &mut unit.info.pet {
+                        (info.has_saddle, info.riding) = (m.has_saddle, m.riding);
+                    }
+                    if let Some(pet) = &mut unit.pet {
+                        pet.object.set_figure(&unit.info.figure, m.riding);
+                    }
+                }
+            }
+            "PetStatusUpdate" => {
+                let m = PetStatusUpdate::parse(r)?;
+                if let Some(info) = self.map.get_mut(&m.room_index).and_then(|u| u.info.pet.as_mut()) {
+                    (info.can_breed, info.can_harvest, info.can_revive) = (m.can_breed, m.can_harvest, m.can_revive);
+                    info.has_breeding_permission = m.has_breeding_permission;
+                }
+            }
+            "PetLevelUpdate" => {
+                let m = PetLevelUpdate::parse(r)?;
+                if let Some(info) = self.map.get_mut(&m.room_index).and_then(|u| u.info.pet.as_mut()) {
+                    info.level = m.level;
                 }
             }
             "PetExperience" => {
@@ -557,6 +581,7 @@ impl Module<Client> for Avatars {
         if !placing_unit(ctx.state.placing) {
             ctx.state.placing_unit = None;
         }
+        moving::sync(ctx.state);
         for u in ctx.state.units.map.values_mut() {
             u.motion.update(now_ms as i64);
             u.effect.tick(now_ms);
@@ -637,11 +662,15 @@ impl Module<Client> for Avatars {
             chooser: state.chooser,
         };
         let scale = view.geometry.scale() as i32;
-        for u in state.units.map.values_mut() {
+        let Units { map, moving } = &mut state.units;
+        for u in map.values_mut() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             painter.painter.set_light(state.cinematic.light(Target::Unit(u.info.index), [sx, sy]));
-            let wired = state.wired_effects.look(EffectTarget::Unit(u.info.index)).unwrap_or_default();
+            let mut wired = state.wired_effects.look(EffectTarget::Unit(u.info.index)).unwrap_or_default();
+            if let Some(moving) = moving {
+                wired.alpha_multiplier *= moving.alpha_of(u.info.index);
+            }
             u.bounds = match &mut u.pet {
                 Some(pet) => PetPainter {
                     gamedata: painter.gamedata,
@@ -673,8 +702,12 @@ impl Module<Client> for Avatars {
         painter.painter.set_light(0);
         let placing = state.placing_unit.as_ref().filter(|_| placing_unit(state.placing));
         let Some(unit) = self.preview.sync(placing) else { return };
+        if moving.is_some_and(|m| m.is_valid()) {
+            return;
+        }
         let tile = state
             .hover_tile
+            .filter(|_| moving.is_none())
             .and_then(|(x, y)| view.room_tile_height(x, y).map(|h| DVec3::new(x as f64, y as f64, h)))
             .and_then(|t| view.screen(t).map(|s| (t, s)));
         let (at, depth, alpha, list_start) = match tile {
@@ -719,5 +752,6 @@ impl Module<Client> for Avatars {
 }
 
 fn placing_unit(placing: Option<crate::host::Placement>) -> bool {
-    matches!(placing, Some(crate::host::Placement::Pet(_) | crate::host::Placement::Bot(_)))
+    use crate::host::Placement;
+    matches!(placing, Some(Placement::Pet(_) | Placement::Bot(_) | Placement::MoveUnit(_)))
 }

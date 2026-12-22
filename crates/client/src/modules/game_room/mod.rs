@@ -20,7 +20,7 @@ use room::heightmap::FloorMap;
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL, Placement, State, ToolbarIcon};
-use crate::modules::game_avatar::own_unit;
+use crate::modules::game_avatar::{moving, own_unit};
 use crate::modules::game_furni::actions;
 use camera::{Camera, Following};
 use click::{ClickInput, ObjectHit, Operation, RoomAction, Surface};
@@ -182,6 +182,7 @@ impl Room {
             operation: operation(ctx.state.placing),
             modifiers: ctx.state.modifiers,
             object,
+            movable_unit: matches!(target, Some(Target::Unit(index)) if ctx.state.may_modify_objects() && moving::is_movable(ctx.state, index)),
             room_hit: object.is_none() || floor.is_some() || wall,
             floor,
             area_selection: ctx.state.area_selection.look_through(),
@@ -209,11 +210,15 @@ impl Room {
             ctx.state.selected = None;
             ctx.emit(Event::Selected(None));
         }
-        if let Some(id) = plan.rotate.filter(|&id| actions::can_manipulate(ctx.state, Target::Furni(id))) {
-            actions::rotate(ctx, id);
+        match plan.rotate {
+            Some(target @ Target::Furni(id)) if actions::can_manipulate(ctx.state, target) => actions::rotate(ctx, id),
+            Some(Target::Unit(index)) => moving::rotate(ctx, index),
+            _ => {}
         }
-        if let Some(target) = plan.pickup {
-            actions::pickup(ctx, target);
+        match plan.pickup {
+            Some(Target::Unit(index)) => moving::pick_up(ctx, index),
+            Some(target) => actions::pickup(ctx, target),
+            None => {}
         }
         match plan.room {
             RoomAction::Walk((tx, ty)) => ctx.emit(Event::TileClicked { x: tx, y: ty }),
@@ -237,6 +242,7 @@ impl Room {
                 }
             }
             RoomAction::MoveTo if matches!(ctx.state.placing, Some(Placement::Move(_))) => actions::confirm_move(ctx),
+            RoomAction::MoveTo if matches!(ctx.state.placing, Some(Placement::MoveUnit(_))) => moving::confirm_move(ctx),
             RoomAction::MoveTo | RoomAction::Nothing => {}
         }
     }
@@ -324,7 +330,7 @@ pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
 
 pub fn operation(placing: Option<Placement>) -> Operation {
     match placing {
-        Some(Placement::Move(_) | Placement::MoveWall(_)) => Operation::Move,
+        Some(Placement::Move(_) | Placement::MoveWall(_) | Placement::MoveUnit(_)) => Operation::Move,
         Some(_) => Operation::Place,
         None => Operation::Idle,
     }
@@ -440,6 +446,12 @@ impl Module<Client> for Room {
                     && actions::can_manipulate(ctx.state, target)
                 {
                     actions::start_move(ctx, target);
+                }
+                if let Some(Target::Unit(index)) = picked_at(ctx.state, x, y)
+                    && ctx.state.placing.is_none()
+                    && moving::can_manipulate(ctx.state)
+                {
+                    moving::start_move(ctx, index);
                 }
             }
             Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {

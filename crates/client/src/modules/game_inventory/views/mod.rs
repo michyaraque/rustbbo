@@ -9,5 +9,6 @@ pub const VIEWS: &[View] = framework::views![
     "inventory_trading_minimized",
     "inventory_trading_wired",
     "make_marketplace_offer",
+    "pet_holiday_confirm",
     "unique_item_overlay_griditem",
 ];

@@ -102,22 +102,19 @@ fn tags(raw: &str) -> Vec<Box<str>> {
     percent_decode(raw).split(',').map(str::trim).filter(|t| !t.is_empty()).map(Into::into).collect()
 }
 
-pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
-    let text = percent_decode(text);
-    match text.strip_prefix("${").and_then(|t| t.strip_suffix('}')) {
-        Some(key) => lookup(key).unwrap_or_default(),
-        None => text,
+pub fn text_key(text: &str) -> Option<&str> {
+    let rest = text.strip_prefix("${")?;
+    match rest.find('}') {
+        Some(end) => (end + 1 == rest.len()).then(|| &rest[..end]),
+        None => Some(rest.char_indices().last().map_or("", |(end, _)| &rest[..end])),
     }
 }
 
-pub fn localize_tool_tip(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
-    let decoded = percent_decode(text);
-    match decoded.strip_prefix("${") {
-        Some(rest) if !rest.contains('}') => {
-            let key = rest.char_indices().last().map_or("", |(i, _)| &rest[..i]);
-            lookup(key).unwrap_or_default()
-        }
-        _ => localize(text, lookup),
+pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
+    let text = percent_decode(text);
+    match text_key(&text) {
+        Some(key) => lookup(key).unwrap_or_default(),
+        None => text,
     }
 }
 
@@ -172,7 +169,7 @@ impl Node {
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| {
                 let (key, value) = (v.attr("key")?, v.attr("value")?);
-                let value = if key == TOOL_TIP_CAPTION { localize_tool_tip(value, lookup) } else { value.to_string() };
+                let value = if key == TOOL_TIP_CAPTION { localize(value, lookup) } else { value.to_string() };
                 Some((key.into(), value.into()))
             })
             .collect();
@@ -464,11 +461,12 @@ mod tests {
     }
 
     #[test]
-    fn tool_tips_missing_their_closing_brace_drop_the_last_character_of_the_key() {
+    fn captions_missing_their_closing_brace_drop_the_last_character_of_the_key() {
         let lookup = |k: &str| (k == "a.b").then(|| "Done".to_string());
-        assert_eq!(localize_tool_tip("${a.b)", lookup), "Done");
-        assert_eq!(localize_tool_tip("${a.b}", lookup), "Done");
-        assert_eq!(localize_tool_tip("plain", lookup), "plain");
+        assert_eq!(localize("${a.b)", lookup), "Done");
+        assert_eq!(localize("${a.b}", lookup), "Done");
+        assert_eq!(localize("plain", lookup), "plain");
+        assert_eq!(localize("${a.b} and ${a.b}", lookup), "${a.b} and ${a.b}");
     }
 
     #[test]

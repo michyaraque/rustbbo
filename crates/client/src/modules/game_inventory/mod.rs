@@ -5,6 +5,7 @@ mod bots_ui;
 mod filter;
 mod furni_info;
 mod furni_ui;
+mod holiday;
 mod model;
 mod owned;
 mod pages;
@@ -20,7 +21,7 @@ use ahash::{AHashMap, AHashSet};
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRoom, PostItPlaced, RequestSpamWallPostIt, parse_achievement_level_up, parse_badges, parse_bot_inventory,
+    Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRequestResult, PetRoom, PostItPlaced, RequestSpamWallPostIt, parse_achievement_level_up, parse_badges, parse_bot_inventory,
     parse_furni_list, parse_furni_list_removed, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
 };
 use proto::wire::Reader;
@@ -107,6 +108,7 @@ pub struct Inventory {
     mover: Vec<Quad>,
     popup: Option<(Menu, Window)>,
     pets: Pets,
+    holiday: holiday::Holiday,
     pets_allowed: Option<(i32, bool)>,
     pet_rooms: AHashMap<i32, PetRoom>,
     bots: Bots,
@@ -141,6 +143,8 @@ impl ModuleDef<Client> for Inventory {
             "PetInventory",
             "PetAddedToInventory",
             "PetRemovedFromInventory",
+            "PetHolidayCreditValue",
+            "SendPetToHolidayResult",
             "BotInventory",
             "BotAddedToInventory",
             "BotRemovedFromInventory",
@@ -594,7 +598,7 @@ impl Inventory {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if self.selling_click(ctx, x, y) || self.pick_popup(ctx, x, y) || self.trade_click(ctx, x, y) {
+        if self.holiday_click(ctx, x, y) || self.selling_click(ctx, x, y) || self.pick_popup(ctx, x, y) || self.trade_click(ctx, x, y) {
             return;
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
@@ -611,6 +615,7 @@ impl Inventory {
             Some(Click::Place | Click::Preview) => self.place(ctx),
             Some(Click::NextItem) => self.show_next_item(),
             Some(Click::ViewItem) => self.view_photo(ctx),
+            Some(Click::Use) => self.use_selected(ctx),
             Some(Click::Sell) => {
                 if self.sell_allowed(ctx) {
                     self.sell_selected(ctx);
@@ -631,6 +636,7 @@ impl Inventory {
             }
             Some(Click::WearBadge) => self.toggle_badge(ctx),
             Some(Click::PetPlace) => self.pet_button(ctx),
+            Some(Click::PetHoliday) => self.ask_holiday(ctx),
             Some(Click::BotPlace) => {
                 if let Some(id) = self.bots.selected {
                     self.place_bot(ctx, id);
@@ -1025,6 +1031,16 @@ impl Module<Client> for Inventory {
                     self.pet_removed(ctx, id);
                 }
             }
+            "PetHolidayCreditValue" => {
+                if let Ok(credits) = r.int() {
+                    self.holiday_credits(ctx, credits);
+                }
+            }
+            "SendPetToHolidayResult" => {
+                if let Ok(result) = PetRequestResult::parse(r) {
+                    self.holiday_answered(ctx, result);
+                }
+            }
             "BotInventory" => {
                 if let Ok(list) = parse_bot_inventory(r) {
                     self.bots.set(list);
@@ -1067,6 +1083,7 @@ impl Module<Client> for Inventory {
                 self.refresh_badges(ctx);
             }
             &Event::PlaceOwnedItem(item) => self.place_owned(ctx, item),
+            &Event::ShowOwnedItem(item) => self.show_owned(ctx, item),
             Event::Toolbar(ToolbarIcon::Inventory) => {
                 match self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id()) {
                     Some(id) if ctx.state.ui.hidden_by_others(id) => ctx.state.ui.activate(id),
@@ -1093,6 +1110,7 @@ impl Module<Client> for Inventory {
             }
             &Event::Hover { x, y } => {
                 self.selling_hover(x as i32, y as i32);
+                self.holiday_hover(x as i32, y as i32);
                 self.drag_out(ctx, x as i32, y as i32);
                 if let Some((_, popup)) = self.popup.as_mut() {
                     popup.hover(x as i32, y as i32, false);
@@ -1129,6 +1147,7 @@ impl Module<Client> for Inventory {
         self.draw_mover(ctx, frame);
         self.trade_close_check(ctx);
         self.observe_selling(ctx);
+        self.draw_holiday(ctx, frame);
         if !self.visible {
             self.popup = None;
             self.draw_selling(ctx, frame);

@@ -55,7 +55,7 @@ impl ModuleDef<Client> for ChatHistory {
         .describe("Chat history tray at the left of the room")
         .deps(&["game_chat"])
         .autoload(41)
-        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET])
+        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET])
         .layer(95);
 }
 

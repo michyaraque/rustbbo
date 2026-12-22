@@ -1,6 +1,8 @@
+use super::view::Category;
 use super::{FLOOR_ITEM, Inventory, LANDSCAPE, WALL_PAPER};
-use crate::host::{Ctx, Placement};
+use crate::host::{Ctx, Event, Placement};
 use crate::modules::game_furni::widget::OwnedItem;
+use crate::modules::game_pet::PetRequest;
 use crate::session::unseen::UnseenCategory;
 
 fn forget_unseen(ctx: &mut Ctx, category: UnseenCategory, id: i32) {
@@ -11,7 +13,36 @@ fn forget_unseen(ctx: &mut Ctx, category: UnseenCategory, id: i32) {
     }
 }
 
+const USED_ON_PETS: [i32; 5] = [13, 14, 15, 16, 20];
+
 impl Inventory {
+    pub(super) fn show_owned(&mut self, ctx: &mut Ctx, item: OwnedItem) {
+        let (owned, category) = match item {
+            OwnedItem::Floor(id) => (self.items.iter().any(|item| item.id == -id), Category::Furni),
+            OwnedItem::Wall(id) => (self.items.iter().any(|item| item.id == id), Category::Furni),
+            OwnedItem::Pet(id) => (self.pets.get(id).is_some(), Category::Pets),
+        };
+        if !owned {
+            return;
+        }
+        if !self.visible {
+            self.toggle(ctx);
+            self.ensure_view(ctx);
+        } else if self.current() == category {
+            return self.hide(ctx);
+        }
+        self.show_category(ctx, category);
+    }
+
+    pub(super) fn is_used_on_pets(&self) -> bool {
+        self.groups.get(self.selected).is_some_and(|group| !group.wall && USED_ON_PETS.contains(&group.category))
+    }
+
+    pub(super) fn use_selected(&mut self, ctx: &mut Ctx) {
+        let Some(item) = self.groups.get(self.selected).map(|group| group.peek()) else { return };
+        ctx.emit(Event::Pet(PetRequest::UseOwnedFurni { item_id: item.ref_id, type_id: item.type_id }));
+    }
+
     pub(super) fn place_owned(&mut self, ctx: &mut Ctx, item: OwnedItem) {
         match item {
             OwnedItem::Floor(id) => {

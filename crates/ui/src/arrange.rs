@@ -6,6 +6,7 @@ use crate::skin::State;
 const ITEMLIST: &str = "_ITEMLIST";
 const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", "itemlist_horizontal"];
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
+const SCALE_TO_FIT_ITEMS: &str = "scale_to_fit_items";
 const ITEMGRID: &str = "_ITEMGRID";
 const SCROLLBAR: &str = "_SCROLLBAR";
 const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
@@ -94,6 +95,14 @@ fn within(size: i32, (min, max): (i32, i32)) -> i32 {
     if max > 0 { size.min(max) } else { size }
 }
 
+fn fits_its_items(node: &Node) -> bool {
+    node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN && node.var(SCALE_TO_FIT_ITEMS) == Some("true")
+}
+
+fn furthest(node: &Node, end: impl Fn(&Node) -> i32) -> i32 {
+    node.children.iter().filter(|child| child.visible).map(end).max().unwrap_or(0)
+}
+
 pub(crate) fn arrange(node: &mut Node) {
     let old = (node.rect.w, node.rect.h);
     let width = node.rect.w;
@@ -119,6 +128,9 @@ pub(crate) fn arrange(node: &mut Node) {
             node.extent = (y - spacing + if viewport { node.scroll } else { 0 }).max(0);
             if !viewport {
                 node.rect.h = node.extent;
+                if fits_its_items(node) {
+                    node.rect.w = node.rect.w.max(furthest(node, |child| child.rect.x + child.rect.w));
+                }
             }
         }
         "itemlist_horizontal" | "tab_selector" => {
@@ -130,6 +142,9 @@ pub(crate) fn arrange(node: &mut Node) {
             let keeps_width = node.background && node.var(RESIZE_ON_ITEM_UPDATE) != Some("true");
             if &*node.kind == "itemlist_horizontal" && !keeps_width {
                 node.rect.w = (x - spacing).max(0);
+            }
+            if fits_its_items(node) {
+                node.rect.h = node.rect.h.max(furthest(node, |child| child.rect.y + child.rect.h));
             }
         }
         "boxsizer" => {

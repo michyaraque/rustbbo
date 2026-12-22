@@ -99,6 +99,12 @@ impl Pets {
         self.fix_selection();
     }
 
+    pub fn leave(&mut self, id: i32) {
+        self.pets.retain(|pet| pet.id != id);
+        self.queued |= self.pending;
+        self.fix_selection();
+    }
+
     pub fn get(&self, id: i32) -> Option<&PetData> {
         self.pets.iter().find(|p| p.id == id)
     }

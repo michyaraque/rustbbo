@@ -98,6 +98,7 @@ impl Engine {
             wired_permissions: Default::default(),
             placing: None,
             placing_unit: None,
+            menus_minimized: false,
             social: Default::default(),
             hud: Default::default(),
             focus: None,

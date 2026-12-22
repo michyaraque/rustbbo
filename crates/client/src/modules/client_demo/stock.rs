@@ -5,6 +5,7 @@ use super::room::{DemoRoom, Furni, Sink};
 use super::special::Stuff;
 
 const FURNI_CHEST: i32 = 24;
+const PET_PRODUCTS: std::ops::RangeInclusive<i32> = 13..=22;
 const CHEST_COUNT: &str = "12";
 const STOCK: [(&str, usize); 8] = [
     ("wf_storage_furni2", 1),
@@ -87,7 +88,7 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
         wall,
         ref_id: id,
         type_id: f.id,
-        category: if guild { 17 } else if f.special_type == FURNI_CHEST { FURNI_CHEST } else { 1 },
+        category: if guild { 17 } else if f.special_type == FURNI_CHEST || PET_PRODUCTS.contains(&f.special_type) { f.special_type } else { 1 },
         data,
         recyclable: RECYCLABLE.contains(&&*f.classname),
         tradeable: !NOT_TRADEABLE.contains(&&*f.classname),

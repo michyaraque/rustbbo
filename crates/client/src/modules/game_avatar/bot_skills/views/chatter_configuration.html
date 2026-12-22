@@ -1,0 +1,172 @@
+<ui-bubble theme="classic" class="absolute skin-100 bubble1" params="mouse_dragging_trigger mouse_dragging_target">
+  <div class="skin-100 container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <label class="skin-100 u-bold label label1" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context">${bot.skill.chatter.configuration.title}</label>
+  </div>
+  <ui-itemlist id="configuration_items" class="skin-100" params="use_parent_graphic_context" spacing="2">
+    <label class="skin-100 u-small label label2" params="use_parent_graphic_context">${bot.skill.chatter.configuration.chat.text}</label>
+    <input id="chat_text" class="skin-100 u-regular wrap" value="${bot.skill.chatter.configuration.text.placeholder}" border="true" border_color="0xffffff" leading="0" max_chars="1000" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    <div id="auto_chat_container" class="skin-100" params="use_parent_graphic_context">
+      <label class="skin-100 u-small label label3" params="use_parent_graphic_context">${bot.skill.chatter.configuration.automatic.chat}</label>
+      <input type="checkbox" id="auto_chat_checkbox" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <div id="markov_container" class="skin-100" params="use_parent_graphic_context">
+      <label class="skin-100 u-small label label4" params="use_parent_graphic_context">${bot.skill.chatter.configuration.markov}</label>
+      <input type="checkbox" id="markov_checkbox" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <div id="chat_delay_container" class="skin-100" params="use_parent_graphic_context">
+      <label class="skin-100 u-small label label5" params="use_parent_graphic_context">${bot.skill.chatter.configuration.chat.delay}</label>
+      <input id="chat_delay_text" class="skin-100 u-small label" border="true" border_color="0xffffff" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </div>
+    <a id="help_link" class="skin-100 u-bold underline" leading="0" mouse_wheel_enabled="false" spacing="0">${bot.skill.chatter.configuration.help.link}</a>
+    <div class="skin-100 container2" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" scale_to_fit_items="true" spacing="4">
+        <ui-button-thick id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${cancel}</ui-button-thick>
+        <ui-button-thick id="save_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${save}</ui-button-thick>
+      </ui-itemlist-horizontal>
+    </div>
+  </ui-itemlist>
+</ui-bubble>
+
+<style>
+.label {
+  color: #ffffff;
+}
+
+.bubble1 {
+  width: 278px;
+  height: 369px;
+  --color: #6e6b6700;
+}
+
+.container1 {
+  left: 1px;
+  top: 1px;
+  width: 260px;
+  height: 20px;
+  background-color: #000000ff;
+}
+
+.label1 {
+  left: 31px;
+  top: 2px;
+  width: 199px;
+  height: 17px;
+}
+
+#configuration_items {
+  left: 7px;
+  top: 25px;
+  width: 247px;
+  height: 321px;
+}
+
+.label2 {
+  width: 183px;
+  height: 15px;
+}
+
+#chat_text {
+  top: 17px;
+  width: 246px;
+  height: 178px;
+  font-size: 10px;
+  color: #ffffff;
+}
+
+#auto_chat_container {
+  top: 197px;
+  width: 248px;
+  height: 22px;
+}
+
+.label3 {
+  top: 4px;
+  width: 207px;
+  height: 15px;
+}
+
+#auto_chat_checkbox {
+  left: 209px;
+  top: 1px;
+  width: 39px;
+  height: 21px;
+  min-height: 21px;
+  max-height: 21px;
+}
+
+#markov_container {
+  top: 221px;
+  width: 248px;
+  height: 22px;
+}
+
+.label4 {
+  top: 4px;
+  width: 175px;
+  height: 15px;
+}
+
+#markov_checkbox {
+  left: 209px;
+  top: 1px;
+  width: 39px;
+  height: 21px;
+  min-height: 21px;
+  max-height: 21px;
+}
+
+#chat_delay_container {
+  top: 245px;
+  width: 248px;
+  height: 22px;
+}
+
+.label5 {
+  top: 4px;
+  width: 188px;
+  height: 15px;
+}
+
+#chat_delay_text {
+  left: 215px;
+  top: 3px;
+  width: 31px;
+  height: 15px;
+  max-height: 21px;
+}
+
+#help_link {
+  top: 269px;
+  width: 250px;
+  height: 16px;
+  color: #bfbfff;
+}
+
+.container2 {
+  top: 287px;
+  width: 246px;
+  height: 36px;
+}
+
+.itemlist-horizontal1 {
+  left: 123px;
+  top: 7px;
+  width: 124px;
+  height: 35px;
+}
+
+#cancel_button {
+  width: 60px;
+  height: 28px;
+  max-width: 120px;
+}
+
+#save_button {
+  left: 64px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 120px;
+  --color: #3f9f3f00;
+}
+</style>

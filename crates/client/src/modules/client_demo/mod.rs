@@ -14,6 +14,7 @@ mod earnings;
 mod effects;
 mod floor_plan;
 mod forums;
+mod garden;
 mod group_manage;
 mod groups;
 mod habbicons;
@@ -110,6 +111,9 @@ impl Module<Client> for Demo {
         }
         let gifts = boot.gamedata.variables.get(presents::GIFTS).is_some_and(|v| v == "true");
         room = room.with_presents(furnidata, if gifts { presents::Collection::Complete } else { presents::Collection::Sample });
+        if boot.gamedata.variables.get(garden::PETS).is_some_and(|v| v == "true") {
+            room = room.with_garden(furnidata);
+        }
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };

@@ -2,8 +2,8 @@ use proto::messages::SecondsUntil;
 use ui::layout::Node;
 
 use super::config::parse_int;
-use super::countdown;
 use super::kit::{Kit, colorize};
+use crate::widgets::countdown;
 
 const CAPTION: &str = "timer_caption_txt";
 const COUNTDOWN: &str = "countdown_widget";
@@ -86,7 +86,7 @@ impl Timer {
         if let Some(widget) = node.find_mut(COUNTDOWN) {
             widget.kind = "container".into();
             widget.visible = self.count.is_none_or(|count| count.seconds > 0);
-            widget.children = vec![countdown::clock(kit, left)];
+            widget.children = vec![countdown::clock(&kit.layouts().countdown.root, left, |key| kit.localize(key))];
         }
         colorize(&mut node, &kit.config.common);
         kit.autosize(node)
