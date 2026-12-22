@@ -1,3 +1,4 @@
+use super::super::super::input_sources::SourceBase;
 use super::super::super::form::{Block, Control, ControlId, DetachedId, Form, List, Radio, RadioItem, Section, Text, section};
 use super::super::super::trax::{PackGrid, SamplePad, first_pack};
 use super::super::super::value::{Init, OPTION_LITERAL};
@@ -91,6 +92,14 @@ impl Logic for PlayTraxSound {
         init_value(def, form, self.sample, &GLOBAL_AND_CONTEXT, init);
         set_radio(form, self.pack_source, def.int(4));
         set_radio(form, self.audience, def.int(5));
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, _id: usize) -> bool {
+        match base {
+            SourceBase::Furni => radio_value(form, self.pack_source) == CONFIGURED_PACK,
+            SourceBase::Users => radio_value(form, self.audience) == EVERYONE,
+            SourceBase::Merged => false,
+        }
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

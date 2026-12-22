@@ -1,9 +1,7 @@
+use super::super::super::sources;
 use super::super::super::controls::{Converter, NumberInput};
 use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Radio, RadioItem, section};
-use super::{
-    Captured, Def, Logic, Request, checked, dropdown_value, hand_items, input, number, number_value, p, radio, radio_value,
-    select_hand_item, set_checked, set_number, set_radio, set_slider, set_text, slider, slider_value, text,
-};
+use super::{Captured, Def, Logic, Request, checked, dropdown_value, furni_or_users, hand_items, input, number, number_value, p, radio, radio_value, select_hand_item, set_checked, set_number, set_radio, set_slider, set_text, slider, slider_value, text};
 
 const EFFECT_ID_WIDTH: i32 = 200;
 const DIRECTIONS: i32 = 8;
@@ -138,6 +136,14 @@ impl Logic for InputSourceQuantity {
         self.users = def.flag(0);
         set_slider(form, self.amount, def.int(1));
         set_radio(form, self.comparison, def.int(2));
+    }
+
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        furni_or_users(self.users)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, _id: usize, target: i32) {
+        self.users = target == sources::USERS;
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

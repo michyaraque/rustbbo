@@ -1,8 +1,10 @@
+use super::super::super::input_sources::SourceBase;
+use super::super::super::sources;
 use super::super::super::controls::NumberInput;
 use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Radio, RadioItem, Text, collapsible, keyed, section};
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
-use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, named_number, number_value, p, set_checked, set_dropdown, set_number};
+use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, furni_or_users, named_number, number_value, p, set_checked, set_dropdown, set_number};
 use crate::modules::game_wired::variables::NO_VARIABLE_ID;
 use crate::modules::game_wired::varpick::History;
 
@@ -42,6 +44,16 @@ impl Logic for CinematicFollow {
         self.target_users = def.flag(0);
     }
 
+    fn merged_type(&self, _form: &Form, id: usize) -> i32 {
+        furni_or_users(self.target_users || id == 1)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, id: usize, target: i32) {
+        if id == 0 {
+            self.target_users = target == sources::USERS;
+        }
+    }
+
     fn int_params(&self, _form: &Form) -> Vec<i32> {
         vec![i32::from(self.target_users)]
     }
@@ -69,6 +81,16 @@ impl Logic for CinematicMove {
         let easing = def.int(1);
         set_dropdown(form, self.easing, if easing == EASING_INSTANT { EASING_LINEAR } else { easing });
         self.target_users = def.flag(2);
+    }
+
+    fn merged_type(&self, _form: &Form, id: usize) -> i32 {
+        furni_or_users(self.target_users || id == 1)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, id: usize, target: i32) {
+        if id == 0 {
+            self.target_users = target == sources::USERS;
+        }
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
@@ -290,6 +312,20 @@ impl Logic for CinematicDarkness {
         set_dropdown(form, self.edge, def.int(8));
         set_dropdown(form, self.transition, def.int(9));
         self.refresh(form);
+    }
+
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        furni_or_users(self.target_users)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, id: usize, target: i32) {
+        if id == 2 {
+            self.target_users = target == sources::USERS;
+        }
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+        base == SourceBase::Merged && id == 2 && dropdown_value(form, self.action) == ACTION_REMOVE
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
@@ -570,6 +606,16 @@ impl Logic for CinematicSpeech {
 
     fn string_param(&self, form: &Form) -> String {
         self.message.text(form)
+    }
+
+    fn merged_type(&self, _form: &Form, id: usize) -> i32 {
+        furni_or_users(self.target_users || id == 1)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, id: usize, target: i32) {
+        if id == 0 {
+            self.target_users = target == sources::USERS;
+        }
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

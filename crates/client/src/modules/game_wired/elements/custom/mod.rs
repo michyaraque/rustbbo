@@ -33,6 +33,8 @@ use proto::messages::WiredDefinition;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
 use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, collapsible, section};
+use super::super::input_sources::SourceBase;
+use super::super::sources;
 use crate::modules::game_wired::message_editor::Preview;
 use crate::modules::game_wired::varpick::History;
 
@@ -129,9 +131,19 @@ pub trait Logic: Sized {
         None
     }
 
-    fn user_sources(&self, _form: &Form, _sources: &mut Vec<i32>) {}
+    fn adjust_sources(&self, _form: &Form, _def: &mut WiredDefinition) {}
 
     fn captured(&mut self, _form: &mut Form, _value: Captured) {}
+
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        sources::FURNI
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, _id: usize, _target: i32) {}
+
+    fn source_disabled(&self, _form: &Form, _base: SourceBase, _id: usize) -> bool {
+        false
+    }
 
     fn wants_guilds(&self) -> bool {
         false
@@ -225,12 +237,24 @@ macro_rules! customs {
                 match self { $(Self::$name(l) => l.width_modifier()),* }
             }
 
-            pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
-                match self { $(Self::$name(l) => l.user_sources(form, sources)),* }
+            pub fn adjust_sources(&self, form: &Form, def: &mut WiredDefinition) {
+                match self { $(Self::$name(l) => l.adjust_sources(form, def)),* }
             }
 
             pub fn captured(&mut self, form: &mut Form, value: Captured) {
                 match self { $(Self::$name(l) => l.captured(form, value)),* }
+            }
+
+            pub fn merged_type(&self, form: &Form, id: usize) -> i32 {
+                match self { $(Self::$name(l) => l.merged_type(form, id)),* }
+            }
+
+            pub fn set_merged_type(&mut self, form: &mut Form, id: usize, target: i32) {
+                match self { $(Self::$name(l) => l.set_merged_type(form, id, target)),* }
+            }
+
+            pub fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+                match self { $(Self::$name(l) => l.source_disabled(form, base, id)),* }
             }
 
             pub fn wants_guilds(&self) -> bool {
@@ -409,6 +433,10 @@ customs! {
     CustomContract => contracts::CustomContract,
     SendLinkDataframe => link_dataframe::SendLinkDataframe,
     ReceiveLinkDataframe => link_dataframe::ReceiveLinkDataframe,
+}
+
+fn furni_or_users(users: bool) -> i32 {
+    if users { sources::USERS } else { sources::FURNI }
 }
 
 pub fn p(name: &str) -> Caption {

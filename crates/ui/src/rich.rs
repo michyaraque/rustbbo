@@ -87,6 +87,7 @@ pub struct RichLayout {
 }
 
 const TAB: &str = "\t";
+const BLANK_TAB: &str = "    ";
 
 fn same_style(a: &RunStyle, b: &RunStyle) -> bool {
     a.bold == b.bold
@@ -161,6 +162,7 @@ struct Builder<'m, M: Measure> {
     line_start: usize,
     limit: f64,
     field: Field,
+    tab_stops: &'m [f64],
     pictures: Vec<PlacedPicture>,
 }
 
@@ -222,11 +224,35 @@ impl<M: Measure> Builder<'_, M> {
                 self.line_start = self.index;
                 continue;
             }
+            if piece == TAB && !self.tab_stops.is_empty() {
+                self.tab(style);
+                continue;
+            }
             split_keeping(piece, is_space, &mut words);
             for word in words.iter().filter(|w| !w.is_empty()) {
                 self.token(word, style);
             }
         }
+    }
+
+    fn tab(&mut self, style: &RunStyle) {
+        self.add_style_metrics(style);
+        let next = self.tab_stops.iter().copied().find(|stop| *stop > self.x);
+        let end = next.unwrap_or_else(|| {
+            let blank = self.measure.width(style, BLANK_TAB).max(1.0);
+            ((self.x / blank).floor() + 1.0) * blank
+        });
+        self.fragments.push(Fragment {
+            text: TAB.to_string(),
+            start: self.index,
+            end: self.index + 1,
+            x: self.x,
+            width: end - self.x,
+            style: style.clone(),
+        });
+        self.text.push_str(TAB);
+        self.x = end;
+        self.index += 1;
     }
 
     fn push_line(&mut self) {
@@ -351,13 +377,33 @@ fn split_at_utf16(text: &str, units: usize) -> (&str, &str) {
 }
 
 pub fn layout(runs: &[StyledRun], base: &RunStyle, wrap_width: Option<f64>, measure: &mut impl Measure) -> RichLayout {
+    layout_with_tab_stops(runs, base, wrap_width, &[], measure)
+}
+
+pub fn layout_with_tab_stops(
+    runs: &[StyledRun],
+    base: &RunStyle,
+    wrap_width: Option<f64>,
+    tab_stops: &[f64],
+    measure: &mut impl Measure,
+) -> RichLayout {
     let field = Field { width: wrap_width.unwrap_or(f64::INFINITY), wraps: wrap_width.is_some(), multiline: true };
-    layout_with_pictures(runs, &[], base, field, measure)
+    arrange(runs, (&[], tab_stops), base, field, measure)
 }
 
 pub fn layout_with_pictures(
     runs: &[StyledRun],
     pictures: &[Picture],
+    base: &RunStyle,
+    field: Field,
+    measure: &mut impl Measure,
+) -> RichLayout {
+    arrange(runs, (pictures, &[]), base, field, measure)
+}
+
+fn arrange(
+    runs: &[StyledRun],
+    (pictures, tab_stops): (&[Picture], &[f64]),
     base: &RunStyle,
     field: Field,
     measure: &mut impl Measure,
@@ -380,6 +426,7 @@ pub fn layout_with_pictures(
         line_start: 0,
         limit: wrap,
         field,
+        tab_stops,
         pictures: Vec::new(),
     };
     let mut pictures = pictures.iter().copied().peekable();

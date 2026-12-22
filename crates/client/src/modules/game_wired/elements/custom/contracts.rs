@@ -1,3 +1,4 @@
+use super::super::super::input_sources::SourceBase;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, named_number, number_value, p, radio, radio_value, set_checked, set_number, set_radio};
 use crate::modules::game_wired::controls::NumberInput;
@@ -84,6 +85,7 @@ impl Logic for InitiateTransaction {
     }
 }
 
+const FURNI_ELEMENT: i32 = 1;
 const SIDE_PARAMS: usize = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -146,6 +148,11 @@ impl Logic for CustomContract {
         for (index, side) in self.sides.iter().enumerate() {
             side.load(def, form, index);
         }
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+        base == SourceBase::Furni
+            && self.sides.get(id).is_some_and(|s| !checked(form, s.enabled, 0) || radio_value(form, s.kind) != FURNI_ELEMENT)
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

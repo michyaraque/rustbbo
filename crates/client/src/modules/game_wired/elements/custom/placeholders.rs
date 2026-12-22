@@ -462,6 +462,10 @@ impl Logic for VariablePlaceholder {
         self.refresh_multiple(form);
     }
 
+    fn merged_type(&self, form: &Form, _id: usize) -> i32 {
+        self.target(form)
+    }
+
     fn int_params(&self, form: &Form) -> Vec<i32> {
         vec![i32::from(self.kind.multiple(form)), self.target(form), radio_value(form, self.mode)]
     }

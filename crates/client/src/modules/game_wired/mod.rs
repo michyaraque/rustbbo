@@ -1,3 +1,4 @@
+mod advanced_sections;
 mod area;
 pub mod chests;
 pub mod cinematics;
@@ -30,6 +31,7 @@ mod requests;
 pub mod rewards;
 pub mod menu;
 mod session;
+mod source_sections;
 pub mod sources;
 pub mod style;
 mod trax;

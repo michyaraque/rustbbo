@@ -120,6 +120,14 @@ pub struct Inputs<'a> {
     pub effect_map: &'a EffectMap,
 }
 
+const EFFECT_STATE: &str = "fx";
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct EffectRise {
+    pub head: f64,
+    pub figure: f64,
+}
+
 #[derive(Clone, Copy)]
 struct Active {
     action: ActionId,
@@ -241,6 +249,26 @@ impl Composer {
 
     pub fn avatar_shift(&self) -> (i32, i32) {
         self.avatar_shift
+    }
+
+    pub fn effect_rise(&mut self, inputs: &Inputs, pose: Pose) -> EffectRise {
+        self.dynamic.clear();
+        self.appended.clear();
+        self.request_actions(inputs, pose);
+        self.sort_actions(inputs);
+        let is_effect = |action: ActionId| &*inputs.actions.def(action).state == EFFECT_STATE;
+        let Some(effect) = self.actions.iter().copied().find(|a| is_effect(a.action)) else { return EffectRise::default() };
+        let Some(animation) = effect.animation.map(|r| inputs.effects.at(r)) else { return EffectRise::default() };
+        let mut head = None;
+        for i in 0..self.actions.len() {
+            if !inputs.actions.def(self.actions[i].action).apd.is_empty() && self.active_body_parts(inputs, i)[BodyPart::Head.index()] {
+                head = Some(self.actions[i]);
+            }
+        }
+        EffectRise {
+            head: head.filter(|a| is_effect(a.action)).map_or(0.0, |a| animation.head_rise(a.overriding.as_str())),
+            figure: animation.avatar_rise(pose.body),
+        }
     }
 
     pub fn tint(&self) -> Option<AvatarTint> {

@@ -1,10 +1,11 @@
-use proto::messages::WiredVariable;
+use proto::messages::{WiredDefinition, WiredVariable};
 use ui::layout::Node;
 
 use super::super::super::controls::TextInput;
 use super::super::super::form::{
     AssetButton, Block, Caption, Checks, Control, ControlId, DetachedId, Form, HeaderOption, List, Text, keyed, section,
 };
+use super::super::super::input_sources::{MergedSource, SourceBase, SourceControl, has_advanced_sources};
 use super::super::super::sources::{self, SourceTypes};
 use super::super::super::value::{OPTION_LITERAL, ValueOrVariable};
 use super::{Def, Logic, Request, checked, dropdown, dropdown_value, set_checked, set_dropdown, set_text, text};
@@ -27,6 +28,7 @@ const RESTRICTIONS_START: usize = 43;
 const VISIBLE_CLAIM: usize = 0;
 const ENABLED_CLAIM: usize = 2;
 const USER_SOURCE_CLAIMS: usize = 12;
+const MENU_USER_SOURCE: i32 = 11;
 const INVALID_ID: &str = "wiredfurni.error.context_menu.invalid_id";
 const INVALID_TEXT: &str = "wiredfurni.error.context_menu.invalid_text";
 const INVALID_PREDICATE: &str = "wiredfurni.error.context_menu.invalid_predicate";
@@ -61,6 +63,8 @@ struct Condition {
     comparison: ControlId,
     value: ControlId,
     ok: ControlId,
+    source: ControlId,
+    attached: bool,
     enabled: bool,
     target: i32,
     targets: Vec<i32>,
@@ -80,9 +84,16 @@ impl Condition {
         let value = ValueOrVariable::new(i32::MIN, i32::MAX, PickFilter::NoExecutionContext).with_targets(targets.clone(), false).with_source((claimed + 1, claimed + 1));
         let value = form.add(Control::Value(Box::new(value)));
         let ok = form.add(Control::Button(Caption::key("generic.ok")));
+        let source = form.add(Control::Source(Box::new(SourceControl {
+            base: SourceBase::Merged,
+            id: claimed,
+            source: MergedSource::new(claimed, claimed),
+            selector: None,
+            disabled: false,
+        })));
         let Block::Section(mut choose) = section(
             Caption::key("wiredfurni.predicate.variable"),
-            Block::List(List::vertical(vec![Block::Control(picker), Block::Control(mode), Block::Control(comparison)])),
+            Block::List(List::vertical(vec![Block::Control(picker), Block::Control(source), Block::Control(mode), Block::Control(comparison)])),
         ) else {
             unreachable!()
         };
@@ -101,6 +112,8 @@ impl Condition {
             comparison,
             value,
             ok,
+            source,
+            attached: false,
             enabled: false,
             target: sources::USERS,
             targets,
@@ -110,6 +123,7 @@ impl Condition {
 
     fn init(&mut self, def: &Def, form: &mut Form, at: usize) {
         form.show_detached(self.frame, false);
+        self.attached = has_advanced_sources(def.def);
         self.enabled = def.int(at) != 0;
         set_dropdown(form, self.mode, def.int(at + 1));
         self.target = def.int(at + 2);
@@ -162,6 +176,7 @@ impl Condition {
         if let Some(t) = form.source_types_mut(self.sources) {
             t.reinit(self.targets.clone(), self.target);
         }
+        form.set_visible(self.source, self.target >= 0);
     }
 
     fn matches(&self, form: &Form) -> bool {
@@ -209,7 +224,9 @@ impl Condition {
     }
 
     fn open(&self, form: &mut Form) {
-        form.show_detached(self.frame, true);
+        if self.attached {
+            form.show_detached(self.frame, true);
+        }
     }
 
     fn close(&self, form: &mut Form, variables: &[WiredVariable]) {
@@ -226,7 +243,7 @@ impl Condition {
             dropdown_value(form, self.comparison),
             value.map_or(OPTION_LITERAL, ValueOrVariable::option),
             value.map_or(0, ValueOrVariable::number_value),
-            value.map_or(sources::GLOBAL, ValueOrVariable::target),
+            value_target(form, self),
         ]
     }
 
@@ -259,6 +276,10 @@ impl Condition {
             v.finalize_selection(history);
         }
     }
+}
+
+fn value_target(form: &Form, condition: &Condition) -> i32 {
+    form.value(condition.value).map_or(sources::GLOBAL, ValueOrVariable::target)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -351,6 +372,7 @@ impl PredicateList {
             }
             if control == row.sources {
                 row.target = form.source_types(row.sources).map_or(row.target, |t| t.selected);
+                form.set_visible(row.source, row.target >= 0);
                 if let Some(p) = form.variable_mut(row.picker) {
                     let _ = p.set_target(row.target);
                 }
@@ -450,6 +472,11 @@ pub struct ContextMenuAddon {
 impl ContextMenuAddon {
     fn kind(&self, form: &Form) -> i32 {
         form.source_types(self.sources).map_or(sources::USERS, |t| t.selected)
+    }
+
+    fn condition(&self, id: usize) -> Option<&Condition> {
+        let list = if id % 4 < 2 { &self.visible } else { &self.enabled };
+        list.rows.get(id / 4)
     }
 
     fn retarget(&mut self, form: &mut Form) {
@@ -560,14 +587,29 @@ impl Logic for ContextMenuAddon {
         Some(self.sources)
     }
 
-    fn user_sources(&self, form: &Form, user_sources: &mut Vec<i32>) {
-        if self.kind(form) == sources::USERS {
+    fn adjust_sources(&self, form: &Form, def: &mut WiredDefinition) {
+        let for_users = self.kind(form) == sources::USERS;
+        let allowed: &[i32] = if for_users { &[0, MENU_USER_SOURCE] } else { &[0] };
+        for list in def.input_sources.allowed_users.iter_mut().take(USER_SOURCE_CLAIMS) {
+            if list != allowed {
+                *list = allowed.to_vec();
+            }
+        }
+        if for_users {
             return;
         }
-        if user_sources.len() < USER_SOURCE_CLAIMS {
-            user_sources.resize(USER_SOURCE_CLAIMS, 0);
+        if def.user_sources.len() < USER_SOURCE_CLAIMS {
+            def.user_sources.resize(USER_SOURCE_CLAIMS, 0);
         }
-        user_sources[..USER_SOURCE_CLAIMS].fill(0);
+        def.user_sources[..USER_SOURCE_CLAIMS].fill(0);
+    }
+
+    fn merged_type(&self, form: &Form, id: usize) -> i32 {
+        self.condition(id).map_or(sources::FURNI, |c| if id.is_multiple_of(2) { c.target } else { value_target(form, c) })
+    }
+
+    fn source_disabled(&self, form: &Form, _base: SourceBase, id: usize) -> bool {
+        self.condition(id).is_none_or(|c| !c.enabled || (!id.is_multiple_of(2) && !c.matches(form)))
     }
 
     fn validate(&self, form: &Form) -> Option<String> {

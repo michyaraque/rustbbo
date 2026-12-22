@@ -87,7 +87,10 @@ fn placement(state: &State, holder: Holder) -> Option<Placement> {
             let bottom = layers.iter().map(|l| l.y + l.frame.h as i32).max()?;
             ((sx, sy), top, bottom)
         }
-        Holder::Wall(_) => return None,
+        Holder::Wall(id) => {
+            let anchor = state.furni.wall.get(&id)?.anchor?;
+            ((anchor.x, anchor.y), anchor.top, anchor.bottom)
+        }
         Holder::User(index) => {
             let u = state.units.get(index)?;
             let (sx, sy, _) = view.screen(u.motion.position())?;

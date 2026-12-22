@@ -3,16 +3,19 @@ mod tests;
 
 use super::super::super::controls::NumberInput;
 use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Radio, RadioItem, Text, collapsible, section};
+use super::super::super::input_sources::SourceBase;
 use super::super::super::sources;
 use super::super::super::value::{Init, OPTION_VARIABLE};
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
-use super::{Def, Logic, Request, checked, checks, number, number_value, p, radio_value, set_checked, set_number, set_radio};
+use super::{Def, Logic, Request, checked, checks, furni_or_users, number, number_value, p, radio_value, set_checked, set_number, set_radio};
 use crate::modules::game_wired::variables::NO_VARIABLE_ID;
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
 const TILE_OFFSET: i32 = 64;
 const ALTITUDE_OFFSET: i32 = 8000;
 const INPUT_WIDTH: i32 = 45;
+const CUSTOM_LOCATION: i32 = 1;
+const CUSTOM_ALTITUDE: i32 = 2;
 const SPAWN_WITH_VARIABLE: i32 = 0;
 const VALUE_SOURCE: (usize, usize) = (2, 1);
 const OFFSETS: [(&str, i32); 3] =
@@ -110,6 +113,21 @@ impl Logic for PlaceFurni {
         init_value(def, form, self.value, &GLOBAL_AND_CONTEXT, init);
         set_checked(form, self.spawn, SPAWN_WITH_VARIABLE, def.flag(6));
         self.refresh(form);
+    }
+
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        furni_or_users(self.user_source)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, _id: usize, target: i32) {
+        self.user_source = target == sources::USERS;
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+        base == SourceBase::Merged
+            && id == 0
+            && radio_value(form, self.location) != CUSTOM_LOCATION
+            && radio_value(form, self.altitude) != CUSTOM_ALTITUDE
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

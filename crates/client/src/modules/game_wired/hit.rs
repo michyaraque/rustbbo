@@ -22,6 +22,7 @@ pub enum Hit {
     Value(ControlId),
     ValueIcon(ControlId),
     Source(ControlId, i32),
+    Picks(ControlId),
     Palette(ControlId, i32),
     Embed(ControlId),
     Floor(ControlId),
@@ -58,6 +59,7 @@ impl Hit {
             Self::Value(c) => format!("{PREFIX}{}_value", c.0),
             Self::ValueIcon(c) => format!("{PREFIX}{}_varicon", c.0),
             Self::Source(c, v) => format!("{PREFIX}{}_source_{v}", c.0),
+            Self::Picks(c) => format!("{PREFIX}{}_picks", c.0),
             Self::Palette(c, v) => format!("{PREFIX}{}_palette_{v}", c.0),
             Self::Embed(c) => format!("{PREFIX}{}_embed", c.0),
             Self::Floor(c) => format!("{PREFIX}{}_floor", c.0),
@@ -102,6 +104,7 @@ impl Hit {
             ("varicon", None) => Self::ValueIcon(control),
             ("source", Some(v)) => Self::Source(control, v),
             ("palette", Some(v)) => Self::Palette(control, v),
+            ("picks", None) => Self::Picks(control),
             ("embed", None) => Self::Embed(control),
             ("floor", None) => Self::Floor(control),
             ("sample", Some(v)) => Self::Sample(control, v),
@@ -136,6 +139,7 @@ impl Hit {
             | Self::Value(c)
             | Self::ValueIcon(c)
             | Self::Embed(c)
+            | Self::Picks(c)
             | Self::Floor(c) => Some(c),
         }
     }

@@ -1,6 +1,8 @@
+use super::super::super::input_sources::SourceBase;
+use super::super::super::sources;
 use super::super::super::form::{Block, Caption, Control, ControlId, DropdownOption, Form, List, Text, keyed, section};
 use super::super::super::palette::Palette;
-use super::{Def, Logic, Request, dropdown, dropdown_value, p, set_dropdown};
+use super::{Def, Logic, Request, dropdown, dropdown_value, furni_or_users, p, set_dropdown};
 
 const SELECTED_USERS: i32 = 0;
 const EVERYONE: i32 = 1;
@@ -204,6 +206,21 @@ impl Logic for SetFurniHighlight {
         set_dropdown(form, self.easing, def.int(5));
         self.update_warning(form, kind);
         self.update_easing(form);
+    }
+
+    fn merged_type(&self, _form: &Form, id: usize) -> i32 {
+        furni_or_users(self.target_users || id == 1)
+    }
+
+    fn set_merged_type(&mut self, form: &mut Form, id: usize, target: i32) {
+        if id == 0 {
+            self.target_users = target == sources::USERS;
+            self.update_warning(form, dropdown_value(form, self.kind));
+        }
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+        base == SourceBase::Merged && id == 1 && dropdown_value(form, self.audience) == EVERYONE
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

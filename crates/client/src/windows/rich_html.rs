@@ -87,12 +87,23 @@ pub struct RichText {
 
 impl RichText {
     pub fn new(ui: &UiContent, cache: &mut TextCache, node: &Node, html: &str, sheet: Option<&StyleSheet>, width: Option<f64>) -> Self {
+        Self::with_tab_stops(ui, cache, node, (html, sheet), width, &[])
+    }
+
+    pub fn with_tab_stops(
+        ui: &UiContent,
+        cache: &mut TextCache,
+        node: &Node,
+        (html, sheet): (&str, Option<&StyleSheet>),
+        width: Option<f64>,
+        tab_stops: &[f64],
+    ) -> Self {
         let parsed: Parsed = ui::html::parse(html, sheet);
         let (base, antialias, kerning) = base_style(ui, node);
         let runs = ui::html::resolve(&parsed, &base, sheet);
         let mut fonts = Fonts { cache, antialias, kerning };
         let width = width.map(|w| (w - 2.0 * GUTTER).max(1.0));
-        let layout = ui::rich::layout(&runs, &base, width, &mut fonts);
+        let layout = ui::rich::layout_with_tab_stops(&runs, &base, width, tab_stops, &mut fonts);
         Self { layout, antialias, kerning }
     }
 
@@ -114,6 +125,10 @@ impl RichText {
 
     pub fn text_height(&self) -> f64 {
         self.layout.text_height
+    }
+
+    pub fn text_width(&self) -> f64 {
+        self.layout.text_width
     }
 
     pub fn width(&self) -> i32 {

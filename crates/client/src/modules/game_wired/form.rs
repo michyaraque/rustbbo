@@ -1,6 +1,7 @@
 use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
 use super::fx_preview::FxPreview;
 use super::palette::Palette;
+use super::input_sources::{PickSlot, SourceControl};
 use super::sources::SourceTypes;
 use super::style::{Metrics, StyleKind};
 use super::trax::{PackGrid, SamplePad};
@@ -277,6 +278,7 @@ pub enum Control {
     Variable(Box<VariablePicker>),
     Value(Box<ValueOrVariable>),
     SourceType(SourceTypes),
+    Source(Box<SourceControl>),
     Avatar(Avatar),
     Palette(Palette),
     Embed(Box<ui::layout::Node>),
@@ -312,6 +314,7 @@ pub enum HeaderOption {
     DelayMode(ControlId),
     Expand(ControlId),
     SourceType(ControlId),
+    Picks(ControlId),
     Text(Caption),
     Fill(ControlId),
     Link(ControlId),
@@ -478,6 +481,20 @@ pub enum Block {
     Right(Box<Block>),
     VerticalSplitter,
     Image(&'static str),
+    Advanced(Advanced),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Advanced {
+    pub expand: ControlId,
+    pub always: bool,
+    pub items: Vec<Block>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PickButtons {
+    pub active: PickSlot,
+    pub hovered: Option<ControlId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -519,6 +536,7 @@ pub struct Form {
     pub blocks: Vec<Block>,
     pub controls: Vec<Control>,
     pub detached: Vec<Detached>,
+    pub picks: PickButtons,
     hidden: Vec<ControlId>,
     disabled: Vec<ControlId>,
 }
@@ -841,6 +859,12 @@ impl Form {
             Block::Center(child) | Block::Bordered(child) | Block::Right(child) => self.collect_enabled(child, out),
             Block::Padded(padded) => self.collect_enabled(&padded.child, out),
             Block::Columns(sections) => sections.iter().for_each(|s| self.collect_enabled(s, out)),
+            Block::Advanced(advanced) => {
+                out.push(advanced.expand);
+                if self.expanded(advanced.expand) {
+                    advanced.items.iter().for_each(|b| self.collect_enabled(b, out));
+                }
+            }
             Block::Control(id) => {
                 out.push(*id);
                 if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {
@@ -872,6 +896,20 @@ impl Form {
             Some(Control::SourceType(t)) => Some(t),
             _ => None,
         }
+    }
+
+    pub fn source(&self, id: ControlId) -> Option<&SourceControl> {
+        match self.control(id) {
+            Some(Control::Source(s)) => Some(s),
+            _ => None,
+        }
+    }
+
+    pub fn source_controls(&self) -> impl Iterator<Item = &SourceControl> {
+        self.controls.iter().filter_map(|c| match c {
+            Control::Source(s) => Some(s.as_ref()),
+            _ => None,
+        })
     }
 
     pub fn expanded(&self, id: ControlId) -> bool {

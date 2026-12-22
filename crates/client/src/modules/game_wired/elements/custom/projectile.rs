@@ -1,3 +1,4 @@
+use super::super::super::input_sources::SourceBase;
 use super::super::super::controls::{Converter, NumberInput, SliderSection};
 use super::super::super::form::{
     Block, Caption, Checks, Control, ControlId, Form, HeaderOption, List, Radio, RadioItem, Section, Text, collapsible, keyed, section,
@@ -5,10 +6,7 @@ use super::super::super::form::{
 use super::super::super::value::Init;
 use super::placeholders::{set_subvariable_mask, subvariable_creator, subvariable_mask};
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
-use super::{
-    Def, Logic, Request, checked, dropdown, dropdown_value, expanded_usage_info, named_number, number_value, p, radio_value, set_checked,
-    set_dropdown, set_number, set_radio, set_slider, slider_value,
-};
+use super::{Def, Logic, Request, checked, dropdown, dropdown_value, expanded_usage_info, named_number, number_value, p, radio_value, set_checked, set_dropdown, set_number, set_radio, set_slider, slider_value};
 use crate::modules::game_wired::varpick::History;
 
 const DIRECTIONAL_SYSTEMS: [&str; 4] = [
@@ -212,6 +210,10 @@ impl Logic for Projectile {
         set_radio(form, self.trajectory, if strength == 0 { STRAIGHT } else { CURVED });
         set_number(form, self.strength, strength);
         self.refresh(form);
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, _id: usize) -> bool {
+        base == SourceBase::Users && !(checked(form, self.direction.turn_shooter, ON) && checked(form, self.direction.enabled, ON))
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

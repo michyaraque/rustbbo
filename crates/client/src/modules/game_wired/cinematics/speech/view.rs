@@ -38,6 +38,7 @@ const TEXT_MARGINS: i32 = 110;
 const MIN_TEXT_WIDTH: i32 = 40;
 const TEXT_CHROME: f64 = 76.0;
 const NEXT_ROW: i32 = 28;
+const COLUMN_GAP: f64 = 8.0;
 const LARGE_FONT: u32 = 20;
 const SMALL_FONT: u32 = 14;
 const MIN_BODY: i32 = 100;
@@ -80,8 +81,7 @@ pub struct Speaker {
 fn piece_letters(piece: &Piece) -> usize {
     match piece {
         Piece::Text(text, _) => text.encode_utf16().count(),
-        Piece::Break => 1,
-        Piece::Tab => 0,
+        Piece::Break | Piece::Tab => 1,
     }
 }
 
@@ -94,7 +94,7 @@ fn html(pieces: &[Piece], letters: usize) -> String {
         }
         match piece {
             Piece::Break => out.push_str("<br>"),
-            Piece::Tab => {}
+            Piece::Tab => out.push('\t'),
             Piece::Text(text, look) => {
                 let mut room = left;
                 let shown = text.chars().take_while(|c| {
@@ -127,6 +127,28 @@ fn html(pieces: &[Piece], letters: usize) -> String {
     out
 }
 
+fn tab_stops(pieces: &[Piece], gap: f64, mut width: impl FnMut(&[Piece]) -> f64) -> Vec<f64> {
+    let mut widest: Vec<f64> = Vec::new();
+    for row in pieces.split(|p| *p == Piece::Break) {
+        let cells: Vec<&[Piece]> = row.split(|p| *p == Piece::Tab).collect();
+        for (column, cell) in cells[..cells.len() - 1].iter().enumerate() {
+            let cell = if cell.is_empty() { 0.0 } else { width(cell) };
+            match widest.get_mut(column) {
+                Some(w) => *w = w.max(cell),
+                None => widest.push(cell),
+            }
+        }
+    }
+    let mut at = 0.0;
+    widest
+        .into_iter()
+        .map(|w| {
+            at += w.ceil() + gap;
+            at
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Aim {
     Up,
@@ -147,6 +169,7 @@ pub struct SpeechView {
     mirrored: bool,
     fit: Option<Fit>,
     written: Option<(usize, RichText)>,
+    tab_stops: Vec<f64>,
     outline: Vec<Quad>,
     face: Vec<Quad>,
     ink: DrawList,
@@ -173,7 +196,7 @@ impl SpeechView {
         window.visible = false;
         window.caption(NAME, speaker.name.clone());
         window.show(NEXT, false);
-        let pieces = markup::parse(&order.text, Markup::Tags, INK);
+        let pieces = markup::parse(&order.text, Markup::TagsAndColumns, INK);
         Self {
             window,
             letters: pieces.iter().map(piece_letters).sum(),
@@ -183,6 +206,7 @@ impl SpeechView {
             mirrored: order.speaker_on_right,
             fit: None,
             written: None,
+            tab_stops: Vec::new(),
             outline: Vec::new(),
             face: Vec::new(),
             ink: DrawList::default(),
@@ -212,7 +236,10 @@ impl SpeechView {
     fn compose(&mut self, ui: &UiContent, text: &mut TextCache, width: i32, size: u32) -> f64 {
         let Some(node) = self.window.node_mut(TEXT) else { return 0.0 };
         node.vars.insert("font_size".into(), size.to_string().into());
-        let rich = RichText::new(ui, text, node, &html(&self.pieces, self.letters), None, Some(width.into()));
+        let gap = (COLUMN_GAP * f64::from(size) / f64::from(LARGE_FONT)).round().max(1.0);
+        self.tab_stops = tab_stops(&self.pieces, gap, |cell| RichText::new(ui, text, node, &html(cell, usize::MAX), None, None).text_width());
+        let written = html(&self.pieces, self.letters);
+        let rich = RichText::with_tab_stops(ui, text, node, (&written, None), Some(width.into()), &self.tab_stops);
         let height = rich.text_height();
         self.written = Some((self.letters, rich));
         height
@@ -276,7 +303,7 @@ impl SpeechView {
         }
         let Some(node) = self.window.node_mut(TEXT) else { return };
         let width = node.rect.w;
-        let rich = RichText::new(ui, text, node, &html(&self.pieces, letters), None, Some(width.into()));
+        let rich = RichText::with_tab_stops(ui, text, node, (&html(&self.pieces, letters), None), Some(width.into()), &self.tab_stops);
         self.written = Some((letters, rich));
     }
 
@@ -409,6 +436,15 @@ mod tests {
         assert_eq!(html(&pieces, 0), "");
         let styled = markup::parse("[i]a[u]b[/u][/i]", Markup::Tags, INK);
         assert_eq!(html(&styled, 2), "<i>a</i><i><u>b</u></i>");
+    }
+
+    #[test]
+    fn columns_end_at_the_widest_cell_plus_the_gap() {
+        let pieces = markup::parse("Red [a] 3\nBlue[a]12[a]x\nplain", Markup::TagsAndColumns, INK);
+        let letters = |cell: &[Piece]| cell.iter().map(piece_letters).sum::<usize>() as f64 + 0.5;
+        assert_eq!(tab_stops(&pieces, 8.0, letters), vec![13.0, 24.0]);
+        assert_eq!(html(&pieces, 5), "Red\t3");
+        assert!(tab_stops(&markup::parse("no columns", Markup::TagsAndColumns, INK), 8.0, letters).is_empty());
     }
 
     #[test]

@@ -52,6 +52,7 @@ fn darkness(shape: i32) -> CinematicOperation {
 fn scene(name: &str, option: i32) -> Option<Vec<CinematicOperation>> {
     Some(match name {
         "" => vec![start(), CinematicOperation::Follow(ALMA), speech(1, "Welcome to the [b]demo[/b] scene, [red]<visitor>[/red]!")],
+        "table" => vec![start(), CinematicOperation::Follow(ALMA), speech(3, "[b]Team[/b][a][b]Points[/b]\nReds[a]1200\n[blue]Blues[/blue][a]85")],
         "move" => vec![
             start(),
             CinematicOperation::Move(CinematicMove {

@@ -314,12 +314,15 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         for (i, block) in middle.iter().enumerate() {
             if i > 0 {
-                nodes.push(container(width, spacing, Vec::new()));
+                nodes.push(self.spacer_after(middle[i - 1], width));
             }
             nodes.push(self.block(block, width));
         }
         if footer {
-            nodes.push(container(width, spacing, Vec::new()));
+            nodes.push(match middle.last() {
+                Some(last) => self.spacer_after(last, width),
+                None => container(width, spacing, Vec::new()),
+            });
         }
         nodes
     }
@@ -408,7 +411,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             }
             items.push(node);
             if i + 1 < shown.len() {
-                items.push(container(inner, self.style.m.section_spacing, Vec::new()));
+                items.push(self.spacer_after(block, inner));
             }
         }
         (items, header_height)
@@ -432,12 +435,12 @@ impl<'a, E: Env> Layouter<'a, E> {
             let width = inner - 2 * left;
             let mut body = Vec::new();
             for (i, block) in shown[body_start..footer].iter().enumerate() {
-                if i > 0 {
-                    body.push(container(width, self.style.m.section_spacing, Vec::new()));
-                }
-                self.no_splitter = i == 0;
+                self.no_splitter = i == 0 && matches!(block, Block::Section(_));
                 body.push(self.block(block, width));
                 self.no_splitter = false;
+                if i > 0 {
+                    body.push(self.spacer_after(block, width));
+                }
             }
             let body_h = stack(&mut body, 0);
             let mut list = container(width, body_h, body);
@@ -496,6 +499,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Right(child) => self.right(child, e),
             Block::VerticalSplitter => self.vertical_splitter(),
             Block::Image(asset) => self.image(asset),
+            Block::Advanced(advanced) => self.advanced(advanced, e),
         }
     }
 
@@ -723,6 +727,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 at(button, 0, 0)
             }
             HeaderOption::SourceType(id) => self.source_selector(id, Hit::Source),
+            HeaderOption::Picks(id) => self.source_picks(id),
             HeaderOption::Fill(id) => self.control(id, 0),
             HeaderOption::Text(ref caption) => {
                 let caption = self.localize(caption);

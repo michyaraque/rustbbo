@@ -4,9 +4,11 @@ use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredU
 
 use super::style::StyleKind;
 use super::elements::{self, Element, Spec};
-use super::form::{Block, Caption, Control, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
+use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
 use super::highlight::Picks;
-use super::input_sources::{self, has_advanced_sources};
+use super::advanced_sections::{self, AdvancedSections};
+use super::elements::advanced::Advanced;
+use super::input_sources::{self, PickSlot};
 use super::trax::SoundPack;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
@@ -65,7 +67,7 @@ pub struct Editor {
     delay: Option<ControlId>,
     picks: Vec<i32>,
     picks2: Vec<i32>,
-    active_picks: u8,
+    advanced: AdvancedSections,
     dual: bool,
 }
 
@@ -111,7 +113,7 @@ impl Editor {
             form,
             selector_options,
             delay: None,
-            active_picks: 1,
+            advanced: AdvancedSections::default(),
         };
         if editor.selection_mode() && !editor.hide_pick_furni_instructions() {
             let mut text = Text::multiline(Caption::key(PICK_FURNIS_DESC));
@@ -121,6 +123,8 @@ impl Editor {
         if editor.def.kind() == WiredKind::Action && spec.allow_delaying() {
             editor.delay = Some(editor.form.delay_section());
         }
+        let advanced = Advanced::of(spec.kind, spec.code);
+        editor.advanced = AdvancedSections::build(&editor.def, &advanced, &mut editor.form);
         editor.form.blocks.push(Block::Footer { save_disabled: !can_write });
         editor.edit_start();
         Some(editor)
@@ -153,7 +157,8 @@ impl Editor {
             neighborhood: self.setup.neighborhood,
         };
         self.element.edit_start(&def, context, &mut self.form);
-        self.start_sources();
+        let picks = self.source_picks();
+        self.advanced.start(&mut self.def, &self.element, &mut self.form, picks);
         let button = if self.spec.kind == WiredKind::Variable && self.setup.menu_enabled {
             self.element.initial_variable_name(&def).filter(|n| !n.is_empty()).map(HeaderButton::VariableMenu)
         } else if (self.spec.kind, self.spec.code) == (WiredKind::Action, WRITE_TO_LOGS) {
@@ -168,42 +173,31 @@ impl Editor {
         }
     }
 
-    fn start_sources(&mut self) {
-        for control in &mut self.form.controls {
-            if let Control::Value(value) = control {
-                let target = value.target();
-                if let Some(source) = value.source.as_mut() {
-                    source.start(target);
-                }
-            }
-        }
-        self.refresh_sources();
+    #[cfg(test)]
+    pub(super) fn advanced(&self) -> &AdvancedSections {
+        &self.advanced
     }
 
-    pub fn refresh_sources(&mut self) {
-        if !has_advanced_sources(&self.def) {
-            return;
-        }
-        let picks = input_sources::Picks {
+    fn source_picks(&self) -> input_sources::Picks {
+        input_sources::Picks {
             first: self.picks.len(),
             second: self.picks2.len(),
             counted: self.dual || self.hide_pick_furni_instructions(),
-        };
-        for control in &mut self.form.controls {
-            if let Control::Value(value) = control {
-                let target = value.target();
-                if let Some(source) = value.source.as_mut() {
-                    source.retarget(&mut self.def, target);
-                    source.refresh(&mut self.def, picks);
-                }
-            }
+            dual: self.dual,
         }
     }
 
+    pub fn refresh_sources(&mut self) {
+        let picks = self.source_picks();
+        advanced_sections::refresh(&mut self.def, &self.element, &mut self.form, picks);
+    }
+
+    pub fn retype_source(&mut self, selector: ControlId) {
+        advanced_sections::retyped(&mut self.element, &mut self.form, selector);
+    }
+
     pub fn step_source(&mut self, id: ControlId, forward: bool) {
-        if let Some(source) = self.form.value(id).and_then(|v| v.source.as_ref()) {
-            source.step(&mut self.def, forward);
-        }
+        advanced_sections::step(&mut self.def, &mut self.form, id, forward);
     }
 
     pub fn width_modifier(&self) -> f32 {
@@ -226,7 +220,7 @@ impl Editor {
     }
 
     fn active(&mut self) -> &mut Vec<i32> {
-        if !self.dual || self.active_picks == 1 { &mut self.picks } else { &mut self.picks2 }
+        if !self.dual || self.form.picks.active == PickSlot::First { &mut self.picks } else { &mut self.picks2 }
     }
 
     pub fn stuff_selected(&mut self, id: i32) -> bool {
@@ -350,7 +344,7 @@ impl Editor {
         }
         let extra = match self.def.specifics {
             Specifics::Action { .. } => UpdateExtra::Delay(self.delay.and_then(|id| self.form.delay(id)).map_or(0, |d| d.encoded())),
-            Specifics::Condition { .. } => UpdateExtra::Quantifier(0),
+            Specifics::Condition { .. } => UpdateExtra::Quantifier(self.advanced.quantifier(&self.form)),
             Specifics::Selector { .. } => {
                 let (filter, invert) = self.selector_flags();
                 UpdateExtra::Selector { filter, invert }
@@ -366,11 +360,7 @@ impl Editor {
             stuff_ids2: self.picks2.clone(),
             extra,
             furni_sources: self.def.furni_sources.clone(),
-            user_sources: {
-                let mut sources = self.def.user_sources.clone();
-                self.element.user_sources(&self.form, &mut sources);
-                sources
-            },
+            user_sources: self.def.user_sources.clone(),
         })
     }
 

@@ -157,7 +157,7 @@ impl Logic for UsersByName {
 }
 
 macro_rules! chest_amount {
-    ($name:ident) => {
+    ($name:ident, $source:expr) => {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub struct $name {
             comparison: ControlId,
@@ -167,7 +167,7 @@ macro_rules! chest_amount {
         impl Logic for $name {
             fn build(form: &mut Form) -> Self {
                 let comparison = comparison(form);
-                let (amount, block) = value_section(form, Some("chest_compare_amount"), (0, 1_000_000), false, (1, 0));
+                let (amount, block) = value_section(form, Some("chest_compare_amount"), (0, 1_000_000), false, $source);
                 form.blocks.extend([section(p("comparison_selection"), Block::Control(comparison)), block]);
                 Self { comparison, amount }
             }
@@ -196,8 +196,8 @@ macro_rules! chest_amount {
     };
 }
 
-chest_amount!(ChestHasAmount);
-chest_amount!(ChestHasItemTypes);
+chest_amount!(ChestHasAmount, (1, 0));
+chest_amount!(ChestHasItemTypes, (2, 0));
 
 const MODE_ALL: i32 = 1;
 const REWARD_TEXT_HEIGHT: i32 = 45;

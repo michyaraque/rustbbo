@@ -273,3 +273,18 @@ fn parts_are_cut_at_the_edges_of_the_avatar_canvas() {
     assert_eq!(cut(part(40, 0, true)), Some((40, 0, 115, 200, 5, 16)));
     assert_eq!(cut(part(110, -50, false)), None);
 }
+
+#[test]
+fn effects_lift_the_face_by_their_average_head_and_figure_layers() {
+    let mut world = World::new();
+    let hop = r#"{"animations":{"Hop":{"name":"fx.7","sprites":[{"id":"avatar","directionList":[{"id":2,"dx":0,"dy":-4,"dz":0}]}],
+        "frames":[{"repeats":3,"fxs":[{"id":"avatar","frame":0,"dy":-2}],"bodyparts":[{"id":"head","frame":0,"dy":-8,"action":"Default"}]},
+        {"bodyparts":[{"id":"head","frame":0,"action":"Default"}]}]}}}"#;
+    world.effects.register(EffectAnimation::parse(hop).unwrap().unwrap());
+    let mut composer = Composer::default();
+    let mut rise = |id: u16| composer.effect_rise(&world.inputs(), Pose { effect: Some(EffectPose { id: id.into(), start: 0 }), ..stand(2) });
+    assert_eq!(rise(7), EffectRise { head: -6.0, figure: -5.5 });
+    assert_eq!(rise(2), EffectRise { head: 0.0, figure: -20.0 });
+    assert_eq!(rise(5), EffectRise::default());
+    assert_eq!(composer.effect_rise(&world.inputs(), stand(2)), EffectRise::default());
+}

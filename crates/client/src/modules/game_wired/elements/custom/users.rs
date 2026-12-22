@@ -1,6 +1,8 @@
+use super::super::super::input_sources::SourceBase;
+use super::super::super::sources;
 use super::super::super::controls::NumberInput;
 use super::super::super::form::{Block, Caption, Control, ControlId, DropdownOption, Form, collapsible, section};
-use super::{Def, Logic, dropdown, dropdown_value, input, named_number, number, number_value, p, set_number, set_text, text, usage_info};
+use super::{Def, Logic, dropdown, dropdown_value, furni_or_users, input, named_number, number, number_value, p, set_number, set_text, text, usage_info};
 
 const PET_NAME_LENGTH: usize = 32;
 const PET_NAME_TOOLTIP: &str = "wiredfurni.tooltip.pet.name";
@@ -68,6 +70,14 @@ impl Logic for MoveTowards {
         set_number(form, self.tiles, def.int(1));
     }
 
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        furni_or_users(self.user_source)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, _id: usize, target: i32) {
+        self.user_source = target == sources::USERS;
+    }
+
     fn int_params(&self, form: &Form) -> Vec<i32> {
         vec![i32::from(self.user_source), number_value(form, self.tiles)]
     }
@@ -127,8 +137,12 @@ impl EffectSelection {
         }
     }
 
+    fn uses_fx_furniture(&self, form: &Form) -> bool {
+        dropdown_value(form, self.effect) == FROM_FX_FURNITURE
+    }
+
     fn int_params(&self, form: &Form) -> Vec<i32> {
-        let from_furni = dropdown_value(form, self.effect) == FROM_FX_FURNITURE;
+        let from_furni = self.uses_fx_furniture(form);
         vec![if from_furni { 0 } else { dropdown_value(form, self.effect) }, i32::from(from_furni)]
     }
 }
@@ -147,7 +161,11 @@ macro_rules! effect_selection {
                 self.0.edit_start(def, form);
             }
 
-            fn int_params(&self, form: &Form) -> Vec<i32> {
+                    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+                base == SourceBase::Furni && id == 0 && !self.0.uses_fx_furniture(form)
+            }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
                 self.0.int_params(form)
             }
         }

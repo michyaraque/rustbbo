@@ -100,7 +100,15 @@ impl Wired {
             Some(Hit::Source(id, option)) => Some((id, option)),
             _ => None,
         };
+        let picks = match hit {
+            Some(Hit::Picks(id)) => Some(id),
+            _ => self.hovered_popup_picks(x, y),
+        };
         let Some(editor) = self.editor.as_mut() else { return };
+        if editor.form.picks.hovered != picks {
+            editor.form.picks.hovered = picks;
+            self.dirty = true;
+        }
         for (i, control) in editor.form.controls.iter_mut().enumerate() {
             if let Control::SourceType(t) = control {
                 let hovered = over.filter(|(id, _)| id.0 == i).map(|(_, o)| o);
@@ -109,6 +117,13 @@ impl Wired {
                     self.dirty = true;
                 }
             }
+        }
+    }
+
+    pub(super) fn pick_furni_list(&mut self, id: ControlId) {
+        if let Some(editor) = self.editor.as_mut() {
+            super::advanced_sections::pick(&mut editor.form, id);
+            self.dirty = true;
         }
     }
 
@@ -350,11 +365,17 @@ impl Wired {
                 }
             }),
             Hit::Input(id) | Hit::Number(id) | Hit::Value(id) => self.focus(ctx, id),
-            Hit::Source(id, option) => self.with_control(id, |c| {
-                if let Control::SourceType(t) = c {
-                    t.select(option);
+            Hit::Source(id, option) => {
+                self.with_control(id, |c| {
+                    if let Control::SourceType(t) = c {
+                        t.select(option);
+                    }
+                });
+                if let Some(editor) = self.editor.as_mut() {
+                    editor.retype_source(id);
                 }
-            }),
+            }
+            Hit::Picks(id) => self.pick_furni_list(id),
             Hit::Palette(id, index) => self.with_control(id, |c| {
                 if let Control::Palette(p) = c {
                     p.select(index.max(0) as usize);
@@ -374,6 +395,11 @@ impl Wired {
             Hit::ValueIcon(id) => self.open_picker(ctx, id, true),
             Hit::Left(id) | Hit::Right(id) => {
                 let right = matches!(hit, Hit::Right(_));
+                if let Some(editor) = self.editor.as_mut().filter(|e| e.form.source(id).is_some()) {
+                    editor.step_source(id, right);
+                    self.dirty = true;
+                    return;
+                }
                 self.with_control(id, |c| match c {
                     Control::Slider(s) => {
                         if right {

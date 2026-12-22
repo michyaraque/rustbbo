@@ -162,7 +162,11 @@ macro_rules! targeted {
                 self.selection.edit_start(def, form, def.int(0), def.variable(0));
             }
 
-            fn int_params(&self, form: &Form) -> Vec<i32> {
+                    fn merged_type(&self, form: &Form, _id: usize) -> i32 {
+                self.selection.target(form)
+            }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
                 vec![self.selection.target(form)]
             }
 
@@ -210,6 +214,10 @@ impl Logic for VariableValue {
         let same_holder = def.def.int_params.len() > 6 && def.int(6) != 0;
         let init = Init { variable_id: variable, target: def.int(5), option, literal, primary: Some(target), same_holder };
         init_value(def, form, self.value, &GLOBAL_AND_CONTEXT, init);
+    }
+
+    fn merged_type(&self, form: &Form, _id: usize) -> i32 {
+        self.selection.target(form)
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
@@ -295,6 +303,10 @@ impl Logic for ChangeVariable {
         self.refresh(form);
     }
 
+    fn merged_type(&self, form: &Form, _id: usize) -> i32 {
+        self.selection.target(form)
+    }
+
     fn int_params(&self, form: &Form) -> Vec<i32> {
         let (option, number, target, on_target) = value_of(form, self.value);
         let requires = self.requires_operand(form);
@@ -365,6 +377,10 @@ impl Logic for GiveVariable {
         let same_holder = def.def.int_params.get(6).is_none_or(|&v| v != 0);
         let init = Init { variable_id: variable, target: def.int(5), option, literal, primary: Some(target), same_holder };
         init_value(def, form, self.value, &GLOBAL_AND_CONTEXT, init);
+    }
+
+    fn merged_type(&self, form: &Form, _id: usize) -> i32 {
+        self.selection.target(form)
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
@@ -441,6 +457,10 @@ impl Logic for VariableAge {
         let variable = if option == OPTION_LITERAL { NO_VARIABLE_ID } else { def.variable(1) };
         let init = Init { variable_id: variable, target: def.int(7), option, literal: def.int(4), primary: None, same_holder: false };
         init_value(def, form, self.value, &GLOBAL_AND_CONTEXT, init);
+    }
+
+    fn merged_type(&self, form: &Form, _id: usize) -> i32 {
+        self.selection.target(form)
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

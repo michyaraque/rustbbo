@@ -7,6 +7,9 @@ use crate::figure::{FigureMap, LibraryId};
 use crate::kind::PartKind;
 use crate::param::Param;
 
+const HEAD: &str = "head";
+const AVATAR_SPRITE: &str = "avatar";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayerKind {
     BodyPart,
@@ -365,6 +368,21 @@ impl EffectAnimation {
 
     pub fn sprite_layer(&self, frame: i64, sprite: &str, overriding: &str) -> Option<&Layer> {
         self.frame(frame, overriding).iter().find(|l| &*l.id == sprite)
+    }
+
+    fn mean_rise(&self, kind: LayerKind, id: &str, overriding: &str) -> f64 {
+        let frames = self.frame_set(overriding).map_or(&[][..], |f| &f.frames);
+        let rise = |frame: &Frame| frame.layers.iter().find(|l| l.kind == kind && &*l.id == id).map_or(0, |l| l.dy);
+        if frames.is_empty() { 0.0 } else { f64::from(frames.iter().map(rise).sum::<i32>()) / frames.len() as f64 }
+    }
+
+    pub fn head_rise(&self, overriding: &str) -> f64 {
+        self.mean_rise(LayerKind::BodyPart, HEAD, overriding)
+    }
+
+    pub fn avatar_rise(&self, dir: u8) -> f64 {
+        let Some(avatar) = self.sprites.iter().find(|s| &*s.id == AVATAR_SPRITE) else { return 0.0 };
+        self.mean_rise(LayerKind::Fx, AVATAR_SPRITE, "") + f64::from(avatar.offset(dir)[1])
     }
 
     pub fn add(&self, id: PartKind) -> Option<&Add> {

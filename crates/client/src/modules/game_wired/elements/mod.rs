@@ -1,3 +1,4 @@
+pub mod advanced;
 mod build;
 pub mod custom;
 mod effects;
@@ -15,6 +16,11 @@ use super::form::{Caption, ControlId, Form, Radio, RadioItem};
 
 pub fn find(kind: WiredKind, code: i32) -> Option<&'static Spec> {
     effects::EFFECTS.iter().chain(rules::RULES).find(|s| s.kind == kind && (s.code == code || s.negative_code == Some(code)))
+}
+
+#[cfg(test)]
+pub(super) fn all() -> impl Iterator<Item = &'static Spec> {
+    effects::EFFECTS.iter().chain(rules::RULES)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -268,9 +274,26 @@ impl Element {
         }
     }
 
-    pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
+    pub fn merged_type(&self, form: &Form, id: usize) -> i32 {
+        match self {
+            Self::Custom(custom) => custom.merged_type(form, id),
+            _ => super::sources::FURNI,
+        }
+    }
+
+    pub fn set_merged_type(&mut self, form: &mut Form, id: usize, target: i32) {
         if let Self::Custom(custom) = self {
-            custom.user_sources(form, sources);
+            custom.set_merged_type(form, id, target);
+        }
+    }
+
+    pub fn source_disabled(&self, form: &Form, base: super::input_sources::SourceBase, id: usize) -> bool {
+        matches!(self, Self::Custom(custom) if custom.source_disabled(form, base, id))
+    }
+
+    pub fn adjust_sources(&self, form: &Form, def: &mut WiredDefinition) {
+        if let Self::Custom(custom) = self {
+            custom.adjust_sources(form, def);
         }
     }
 

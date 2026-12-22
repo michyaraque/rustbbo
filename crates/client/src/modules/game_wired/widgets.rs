@@ -208,6 +208,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 b.children.push(child);
                 at(b, 0, 0)
             }
+            Some(Control::Source(source)) => self.source_block(id, source, e),
             Some(Control::Asset(button)) => self.asset_button(id, *button),
             Some(Control::FxPreview(preview)) => self.fx_preview(id, preview, e),
             Some(Control::Label(text)) => {
@@ -523,12 +524,15 @@ impl<'a, E: Env> Layouter<'a, E> {
         let width = e - 2 * m.generic_horizontal_spacing;
         let inner = width - 2 * m.section_left_right_margin;
         let selector = (value.targets.options.len() > 1).then(|| self.source_types(id, &value.targets, Hit::Source));
-        let selector_width = selector.as_ref().map_or(0, |s| s.rect.w);
+        let mut options = self.pick_buttons(id, view);
+        options.extend(selector);
+        let options_width = row(&mut options, m.generic_horizontal_spacing);
         let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(m.soft_text_color);
         let caption = self.localize(&Caption::key(SOURCE_TITLE));
-        let mut header = vec![self.text(&title, &caption, inner - selector_width - m.generic_horizontal_spacing)];
-        header.extend(selector.map(|s| at(s, inner - selector_width, 0)));
-        let header_height = header.iter().map(|n| n.rect.h).max().unwrap_or(0);
+        let mut header = vec![self.text(&title, &caption, inner - options_width - m.generic_horizontal_spacing)];
+        let options_height = options.iter().map(|n| n.rect.y + n.rect.h).max().unwrap_or(0);
+        let header_height = header[0].rect.h.max(options_height);
+        header.push(at(container(options_width, options_height, options), inner - options_width, 0));
         let mut content = vec![container(inner, header_height, header), self.source_control(id, view, inner)];
         let content_height = stack(&mut content, m.section_spacing);
         let mut section = container(width, content_height, vec![at(container(inner, content_height, content), m.section_left_right_margin, 0)]);
@@ -539,31 +543,6 @@ impl<'a, E: Env> Layouter<'a, E> {
         let mut splitter = self.style.splitter();
         splitter.resize(e, splitter.rect.h);
         [container(e, content_height + m.generic_vertical_spacing, vec![padded]), splitter]
-    }
-
-    fn source_control(&mut self, id: ControlId, view: &SourceView, e: i32) -> Node {
-        let m = self.style.m;
-        let height = m.input_source_min_height;
-        let inner = e - 2 * m.lr_container_margin;
-        let mut left = self.style.icon_button("left");
-        left.name = Hit::Left(id).name().into();
-        let mut right = self.style.icon_button("right");
-        right.name = Hit::Right(id).name().into();
-        let width = (inner - left.rect.w - right.rect.w - 2 * m.lr_container_spacing).max(0);
-        let caption = self.localize(&view.caption);
-        let mut text = self.text(&Text::multiline(Caption::Raw(String::new())), &caption, width);
-        text.vars.insert("auto_size".into(), "center".into());
-        text.rect.y = (height - text.rect.h) / 2;
-        for button in [&mut left, &mut right] {
-            button.rect.y = (height - button.rect.h) / 2;
-            if view.fixed {
-                crate::windows::disable_choices(button, true);
-            }
-        }
-        let mut items = vec![left, container(width, height, vec![text]), right];
-        row(&mut items, m.lr_container_spacing);
-        let list = at(container(inner, height, items), m.lr_container_margin, m.lr_container_top_bottom_padding);
-        container(e, height + 2 * m.lr_container_top_bottom_padding, vec![list])
     }
 
     fn dropdown(&mut self, id: ControlId, dropdown: &Dropdown, e: i32) -> Node {

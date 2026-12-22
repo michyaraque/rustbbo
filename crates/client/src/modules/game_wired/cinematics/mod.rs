@@ -207,7 +207,7 @@ impl Cinematics {
 
     fn sight(&mut self, state: &mut State, boot: &Boot, object: RoomObjectRef) -> Option<Sight> {
         let [x, y] = objects::location(state, object)?;
-        let bounds = self.figures.body(state, boot, object)?;
+        let bounds = self.figures.face(state, boot, object)?;
         let (center, scale) = (state.screen.center(), f64::from(state.screen.room_scale));
         let location = [f64::from(center[0]) + x * scale, f64::from(center[1]) + y * scale];
         let body = Area {

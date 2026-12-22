@@ -6,6 +6,7 @@ use proto::messages::{
 use proto::wire::Reader;
 
 use super::room::{Furni, Sink};
+use super::wired_sources::{self, MOVE_AND_ROTATE, MOVE_FURNI_TO_FURNI, STUFF_TYPE_MATCHES};
 
 const FIRST_ID: i32 = 1000;
 const PICK_LIMIT: i32 = 5;
@@ -282,10 +283,42 @@ const BOXES: &[WiredBox] = &[
         variables: &["n"],
         text: "",
     },
+    WiredBox {
+        class: "wf_act_furni_to_furni",
+        at: (14, 6),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: MOVE_FURNI_TO_FURNI,
+        ints: &[],
+        picks: true,
+        leaderboard: false,
+        variables: &[],
+        text: "",
+    },
+    WiredBox {
+        class: "wf_cnd_stuff_is",
+        at: (14, 7),
+        specifics: Specifics::Condition { quantifier_code: 1, quantifier_type: QuantifierType::Furni, invert: false },
+        code: STUFF_TYPE_MATCHES,
+        ints: &[],
+        picks: true,
+        leaderboard: false,
+        variables: &[],
+        text: "",
+    },
+    WiredBox {
+        class: "wf_act_move_rotate",
+        at: (14, 8),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: MOVE_AND_ROTATE,
+        ints: &[0, 0],
+        picks: true,
+        leaderboard: false,
+        variables: &[],
+        text: "",
+    },
 ];
 
 const PLAY_TRAX_SOUND: i32 = 85;
-const CHANGE_VARIABLE: i32 = 41;
 const RECEIVE_UI_INPUT: i32 = 33;
 const UI_INPUT_PATHS: [&str; 7] =
     ["keyboard.key_q", "keyboard.key_space", "keyboard.key_left", "warning.primary", "warning.secondary", "warning.close", "cutscene.demo.1"];
@@ -298,14 +331,10 @@ pub struct DemoWired {
 }
 
 fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
-    let advanced = b.code == CHANGE_VARIABLE && matches!(b.specifics, Specifics::Action { .. });
-    let input_sources = if advanced {
-        InputSources {
-            allowed_furni: vec![vec![0, 200, 201], vec![0, 200, 201]],
-            allowed_users: vec![vec![0, 200, 201], vec![0, 200, 201]],
-            default_furni: vec![0, 0],
-            default_users: vec![0, 0],
-        }
+    let advanced = wired_sources::advanced(b.specifics.kind(), b.code);
+    let advanced_mode = advanced.is_some();
+    let input_sources = if let Some(sources) = advanced {
+        sources
     } else if b.picks {
         InputSources {
             allowed_furni: vec![vec![FURNI_SOURCE_FURNI_PICKS_1]],
@@ -328,7 +357,7 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         user_sources: input_sources.default_users.clone(),
         code: b.code,
         specifics: b.specifics,
-        advanced_mode: advanced,
+        advanced_mode,
         input_sources,
         allow_wall_furni: false,
         context: WiredContext {

@@ -113,3 +113,13 @@ fn scrolling_snaps_to_lines_and_ends_at_the_bottom_of_the_text() {
     assert_eq!((bottom.first, bottom.offset_y), (2, 35.0));
     assert_eq!(bottom.end, 5);
 }
+
+#[test]
+fn tabs_move_to_the_next_stop_and_then_by_four_blanks() {
+    let parsed = parse("a\tb\tc\nddddddd\te", None);
+    let runs = resolve(&parsed, &base(), None);
+    let l = layout_with_tab_stops(&runs, &base(), Some(500.0), &[30.0], &mut Mono);
+    let at = |line: usize| -> Vec<f64> { l.lines[line].fragments.iter().filter(|f| f.text != TAB).map(|f| f.x).collect() };
+    assert_eq!((at(0), at(1)), (vec![0.0, 30.0, 48.0], vec![0.0, 48.0]));
+    assert_eq!(l.lines[0].text, "a\tb\tc");
+}

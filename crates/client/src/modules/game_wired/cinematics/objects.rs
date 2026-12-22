@@ -137,6 +137,18 @@ impl Figures {
         Some(bounds)
     }
 
+    pub fn face(&mut self, state: &mut State, boot: &Boot, object: RoomObjectRef) -> Option<Bounds> {
+        let bounds = self.body(state, boot, object)?;
+        let Some(Target::Unit(index)) = target(object) else { return Some(bounds) };
+        let unit = state.units.get(index)?;
+        if unit.effect.id == 0 || matches!(unit.info.kind, UnitKind::Pet | UnitKind::Unknown(_)) {
+            return Some(bounds);
+        }
+        let rise = self.composer.effect_rise(&boot.content.avatar.inputs(), pose(unit, 0.0));
+        let shift = rise.head + if unit.can_stand_up { 0.0 } else { rise.figure };
+        Some(Bounds { top: bounds.top + shift, bottom: bounds.bottom + shift, ..bounds })
+    }
+
     pub fn retain(&mut self, state: &State) {
         self.known.retain(|&index, _| state.units.get(index).is_some());
     }

@@ -1,9 +1,8 @@
+use super::super::super::input_sources::SourceBase;
+use super::super::super::sources;
 use super::super::super::controls::{Converter, NumberInput};
 use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Text, section};
-use super::{
-    Def, Logic, Request, checked, named_number, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
-    set_number, set_radio, set_slider, set_text, slider, slider_value, text, usage_info,
-};
+use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, furni_or_users, input, named_number, number, number_value, p, radio, radio_value, set_checked, set_dropdown, set_number, set_radio, set_slider, set_text, slider, slider_value, text, usage_info};
 
 const SCORE_UNLIMITED: i32 = 11;
 const DEFAULT_NUMBER_WIDTH: i32 = 45;
@@ -367,6 +366,14 @@ impl Logic for MoveAsGroup {
         set_number(form, self.y, def.int(2));
     }
 
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        furni_or_users(self.users)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, _id: usize, target: i32) {
+        self.users = target == sources::USERS;
+    }
+
     fn int_params(&self, form: &Form) -> Vec<i32> {
         vec![i32::from(self.users), number_value(form, self.x), number_value(form, self.y)]
     }
@@ -426,6 +433,10 @@ impl Logic for CancelTransaction {
 
     fn edit_start(&mut self, def: &Def, form: &mut Form) {
         set_radio(form, self.criteria, def.int(0));
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+        base == SourceBase::Furni && id == 0 && radio_value(form, self.criteria) == 1
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
@@ -523,6 +534,20 @@ impl Logic for SetFurniTransparency {
         set_radio(form, self.visibility, if def.int(1) == TRANSPARENCY_INVISIBLE { TRANSPARENCY_INVISIBLE } else { 0 });
         set_checked(form, self.click_through, 0, def.flag(2));
         set_dropdown(form, self.easing, def.int(3));
+    }
+
+    fn merged_type(&self, _form: &Form, id: usize) -> i32 {
+        furni_or_users(self.target_users || id == 1)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, id: usize, target: i32) {
+        if id == 0 {
+            self.target_users = target == sources::USERS;
+        }
+    }
+
+    fn source_disabled(&self, form: &Form, base: SourceBase, id: usize) -> bool {
+        base == SourceBase::Merged && id == 1 && dropdown_value(form, self.audience) == TRANSPARENCY_EVERYONE
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

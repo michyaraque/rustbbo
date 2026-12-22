@@ -122,6 +122,13 @@ impl Wired {
         Hit::from_path(&path)
     }
 
+    pub(super) fn hovered_popup_picks(&mut self, x: i32, y: i32) -> Option<ControlId> {
+        match self.header_hit(x, y) {
+            Some(Hit::Picks(id)) => Some(id),
+            _ => None,
+        }
+    }
+
     pub(super) fn picker_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(id) = self.popup else { return false };
         if !self.popup_picker().is_some_and(|p| p.contains(x, y)) {
@@ -153,6 +160,10 @@ impl Wired {
                 editor.step_source(id, matches!(hit, Hit::Right(_)));
                 self.dirty = true;
             }
+            return true;
+        }
+        if self.header_hit(x, y) == Some(Hit::Picks(id)) {
+            self.pick_furni_list(id);
             return true;
         }
         let texts = texts(ctx);

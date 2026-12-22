@@ -1,7 +1,8 @@
 use super::super::super::super::controls::NumberInput;
 use super::super::super::super::form::{Block, Control, ControlId, Form, List, ToggleAsset, section};
 use super::super::super::super::neighborhood::{DrawMode, Floor, FloorDrawing, Size};
-use super::super::{Def, Logic, Request, named_number, number_value, p, set_number};
+use super::super::super::super::sources;
+use super::super::{Def, Logic, Request, furni_or_users, named_number, number_value, p, set_number};
 
 const FIRST_TILE_PARAM: usize = 3;
 const ROOT_LIMIT: i32 = 64;
@@ -97,6 +98,14 @@ impl Logic for InNeighborhood {
         self.show_root(form, root);
         self.set_mode(form, DrawMode::Add);
         self.refresh_size(form);
+    }
+
+    fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
+        furni_or_users(self.user_source)
+    }
+
+    fn set_merged_type(&mut self, _form: &mut Form, _id: usize, target: i32) {
+        self.user_source = target == sources::USERS;
     }
 
     fn int_params(&self, form: &Form) -> Vec<i32> {

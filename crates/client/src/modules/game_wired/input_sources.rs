@@ -1,18 +1,52 @@
 use proto::messages::{FURNI_SOURCE_FURNI_PICKS_1, FURNI_SOURCE_FURNI_PICKS_2, FURNI_SOURCE_SNAPSHOT, WiredDefinition};
 
-use super::form::Caption;
+use super::form::{Caption, ControlId};
 use super::sources::{self, FURNI, USERS};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PickSlot {
+    #[default]
+    First,
+    Second,
+}
+
+impl PickSlot {
+    pub fn asset(self) -> &'static str {
+        match self {
+            Self::First => "furni_picks_1",
+            Self::Second => "furni_picks_2",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceView {
     pub caption: Caption,
     pub fixed: bool,
+    pub dual: bool,
+    pub pick: Option<PickSlot>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceBase {
+    Furni,
+    Users,
+    Merged,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceControl {
+    pub base: SourceBase,
+    pub id: usize,
+    pub source: MergedSource,
+    pub selector: Option<ControlId>,
+    pub disabled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MergedSource {
-    furni: usize,
-    users: usize,
+    furni: Option<usize>,
+    users: Option<usize>,
     target: i32,
     remembered: [Option<i32>; 2],
     pub view: Option<SourceView>,
@@ -23,22 +57,24 @@ pub struct Picks {
     pub first: usize,
     pub second: usize,
     pub counted: bool,
+    pub dual: bool,
 }
 
 pub fn has_advanced_sources(def: &WiredDefinition) -> bool {
     def.advanced_mode && !(def.input_sources.allowed_furni.is_empty() && def.input_sources.allowed_users.is_empty())
 }
 
-fn allowed(def: &WiredDefinition, kind: i32, index: usize) -> &[i32] {
+fn allowed(def: &WiredDefinition, kind: i32, index: Option<usize>) -> &[i32] {
     let lists = match kind {
         FURNI => &def.input_sources.allowed_furni,
         USERS => &def.input_sources.allowed_users,
         _ => return &[],
     };
-    lists.get(index).map_or(&[], Vec::as_slice)
+    index.and_then(|i| lists.get(i)).map_or(&[], Vec::as_slice)
 }
 
-fn chosen(def: &mut WiredDefinition, kind: i32, index: usize) -> Option<&mut i32> {
+fn chosen(def: &mut WiredDefinition, kind: i32, index: Option<usize>) -> Option<&mut i32> {
+    let index = index?;
     match kind {
         FURNI => def.furni_sources.get_mut(index),
         USERS => def.user_sources.get_mut(index),
@@ -48,7 +84,25 @@ fn chosen(def: &mut WiredDefinition, kind: i32, index: usize) -> Option<&mut i32
 
 impl MergedSource {
     pub fn new(furni: usize, users: usize) -> Self {
+        Self::pair(Some(furni), Some(users))
+    }
+
+    pub fn pair(furni: Option<usize>, users: Option<usize>) -> Self {
         Self { furni, users, target: FURNI, remembered: [None; 2], view: None }
+    }
+
+    pub fn is_pair(&self, furni: Option<usize>, users: Option<usize>) -> bool {
+        (self.furni, self.users) == (furni, users)
+    }
+
+    pub fn uses_non_default(&self, def: &WiredDefinition) -> bool {
+        let (chosen, defaults) = match self.target {
+            FURNI => (&def.furni_sources, &def.input_sources.default_furni),
+            USERS => (&def.user_sources, &def.input_sources.default_users),
+            _ => return false,
+        };
+        let Some(index) = self.index(self.target) else { return false };
+        matches!((chosen.get(index), defaults.get(index)), (Some(a), Some(b)) if a != b)
     }
 
     pub fn start(&mut self, target: i32) {
@@ -56,7 +110,7 @@ impl MergedSource {
         self.remembered = [None; 2];
     }
 
-    fn index(&self, kind: i32) -> usize {
+    fn index(&self, kind: i32) -> Option<usize> {
         if kind == USERS { self.users } else { self.furni }
     }
 
@@ -92,21 +146,22 @@ impl MergedSource {
     pub fn refresh(&mut self, def: &mut WiredDefinition, picks: Picks) {
         let name = sources::type_name(self.target);
         if self.target != FURNI && self.target != USERS {
-            self.view = Some(SourceView { caption: Caption::params(format!("sources.{name}")), fixed: true });
+            self.view = Some(SourceView { caption: Caption::params(format!("sources.{name}")), fixed: true, dual: picks.dual, pick: None });
             return;
         }
         let limit = def.furni_limit;
         let source = chosen(def, self.target, self.index(self.target)).map_or(0, |s| *s);
         let mut caption = Caption::params(format!("sources.{name}.{source}"));
-        let count = match source {
-            FURNI_SOURCE_FURNI_PICKS_1 | FURNI_SOURCE_SNAPSHOT => Some(picks.first),
-            FURNI_SOURCE_FURNI_PICKS_2 => Some(picks.second),
+        let picked = match source {
+            FURNI_SOURCE_FURNI_PICKS_1 | FURNI_SOURCE_SNAPSHOT => Some((PickSlot::First, picks.first)),
+            FURNI_SOURCE_FURNI_PICKS_2 => Some((PickSlot::Second, picks.second)),
             _ => None,
-        };
-        if let Some(count) = count.filter(|_| self.target == FURNI && picks.counted) {
+        }
+        .filter(|_| self.target == FURNI);
+        if let Some((_, count)) = picked.filter(|_| picks.counted) {
             caption = Caption::Joined(vec![caption, Caption::Raw(format!("[{count}/{limit}]"))]);
         }
-        self.view = Some(SourceView { caption, fixed: false });
+        self.view = Some(SourceView { caption, fixed: false, dual: picks.dual, pick: picked.map(|(slot, _)| slot).filter(|_| picks.dual) });
     }
 }
 
@@ -117,7 +172,7 @@ mod tests {
     use super::*;
     use crate::modules::game_wired::sources::GLOBAL;
 
-    const PICKS: Picks = Picks { first: 2, second: 0, counted: true };
+    const PICKS: Picks = Picks { first: 2, second: 0, counted: true, dual: false };
 
     fn def() -> WiredDefinition {
         let mut def = super::super::elements::test_definition(41, Vec::new(), "", Specifics::Action { delay_in_pulses: 0 });
@@ -159,14 +214,41 @@ mod tests {
     }
 
     #[test]
+    fn two_furni_lists_offer_the_button_of_the_chosen_one() {
+        let (mut def, mut source) = (def(), MergedSource::new(1, 1));
+        source.start(FURNI);
+        source.refresh(&mut def, Picks { dual: true, ..PICKS });
+        assert_eq!(source.view.as_ref().and_then(|v| v.pick), Some(PickSlot::First));
+        def.furni_sources[1] = FURNI_SOURCE_FURNI_PICKS_2;
+        source.refresh(&mut def, Picks { dual: true, ..PICKS });
+        assert_eq!(source.view.as_ref().and_then(|v| v.pick), Some(PickSlot::Second));
+        source.retarget(&mut def, USERS);
+        source.refresh(&mut def, Picks { dual: true, ..PICKS });
+        assert_eq!(source.view.as_ref().and_then(|v| v.pick), None);
+    }
+
+    #[test]
+    fn a_source_without_furni_side_ignores_furni_changes() {
+        let (mut def, mut source) = (def(), MergedSource::pair(None, Some(1)));
+        source.start(USERS);
+        assert!(source.uses_non_default(&def));
+        source.step(&mut def, true);
+        assert_eq!((def.furni_sources.clone(), def.user_sources.clone()), (vec![0, 100], vec![0, 0]));
+        assert!(!source.uses_non_default(&def));
+        source.start(FURNI);
+        source.step(&mut def, true);
+        assert_eq!(def.furni_sources, vec![0, 100]);
+    }
+
+    #[test]
     fn the_caption_counts_picks_and_fixes_global_variables() {
         let (mut def, mut source) = (def(), MergedSource::new(1, 1));
         source.start(FURNI);
         source.refresh(&mut def, PICKS);
         let picked = Caption::Joined(vec![Caption::params("sources.furni.100"), Caption::Raw(format!("[2/{}]", def.furni_limit))]);
-        assert_eq!(source.view, Some(SourceView { caption: picked, fixed: false }));
+        assert_eq!(source.view, Some(SourceView { caption: picked, fixed: false, dual: false, pick: None }));
         source.retarget(&mut def, GLOBAL);
         source.refresh(&mut def, PICKS);
-        assert_eq!(source.view, Some(SourceView { caption: Caption::params("sources.global"), fixed: true }));
+        assert_eq!(source.view, Some(SourceView { caption: Caption::params("sources.global"), fixed: true, dual: false, pick: None }));
     }
 }
