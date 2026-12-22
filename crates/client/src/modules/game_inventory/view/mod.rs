@@ -1,6 +1,7 @@
 mod category;
 mod clicks;
 mod grid;
+mod menus;
 #[cfg(test)]
 mod tests;
 
@@ -81,6 +82,7 @@ pub struct InventoryView {
     overlays: Arc<Overlays>,
     shine: Shine,
     subject: Option<PreviewSubject>,
+    row: menus::MenuRow,
 }
 
 impl InventoryView {
@@ -104,7 +106,7 @@ impl InventoryView {
         }
         window.show(Category::Bots.name(), bots);
         let row_height = page.rect.h;
-        let mut view = Self { window, thumb, page, chest, overlays, shine: Shine::default(), subject: None };
+        let mut view = Self { window, thumb, page, chest, overlays, shine: Shine::default(), subject: None, row: menus::MenuRow::default() };
         for category in [Category::Furni, Category::Collectibles, Category::Badges] {
             if let Some(list) = view.pages_mut(category) {
                 list.visible = false;

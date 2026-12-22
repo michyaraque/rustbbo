@@ -105,6 +105,10 @@ fn arrow_width(style: i32) -> Option<i32> {
     CLASSIC_STYLES.contains(&style).then_some(if style == THICK_STYLE { 24 } else { 21 })
 }
 
+pub fn fit_title(menu: &mut Node) {
+    close(menu);
+}
+
 fn close(menu: &mut Node) {
     let text = selection(menu).map_or_else(|| menu.caption.clone(), |i| menu.items[i].clone());
     let region = menu.find(REGION).map(|r| r.rect);

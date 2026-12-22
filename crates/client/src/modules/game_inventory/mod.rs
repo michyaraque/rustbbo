@@ -273,7 +273,10 @@ impl Module<Client> for Inventory {
         }
         self.sync_furni_info(ctx);
         self.refresh_room_rows();
+        let shown = self.current();
         if let Some(view) = self.view.as_mut() {
+            let fonts = ctx.state.text.epoch();
+            view.fit_menus(shown, fonts, |title| crate::windows::fitting_width(ui, &mut ctx.state.text, title));
             crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
             view.place_counters();
         }
