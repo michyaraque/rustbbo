@@ -17,6 +17,7 @@ mod input_sources;
 mod hit;
 mod input;
 mod layout;
+pub mod link;
 mod palette;
 mod pickers;
 mod requests;

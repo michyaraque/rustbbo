@@ -121,6 +121,17 @@ impl WiredMenuLayouts {
     }
 }
 
+pub struct WiredLinkLayouts {
+    pub networks: Layout,
+    pub connections: Layout,
+}
+
+impl WiredLinkLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { networks: parse("wired_link_view_xml")?, connections: parse("wired_link_connections_view_xml")? })
+    }
+}
+
 pub struct CinematicLayouts {
     pub camera: Layout,
     pub speech: Layout,

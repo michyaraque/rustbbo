@@ -4,6 +4,7 @@ mod context_menu;
 mod definition;
 mod labels;
 mod leaderboard;
+mod link;
 mod menu;
 mod movements;
 #[cfg(test)]
@@ -20,6 +21,7 @@ pub use context_menu::*;
 pub use definition::*;
 pub use labels::*;
 pub use leaderboard::*;
+pub use link::*;
 pub use menu::*;
 pub use movements::*;
 pub use trade::*;

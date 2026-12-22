@@ -36,6 +36,7 @@ use super::room_ads;
 use super::room_settings::{self, DemoRoomSettings};
 use super::stickies::{self, DemoStickies};
 use super::trading::DemoTrading;
+use super::wired_link::DemoWiredLink;
 use super::wired_trade::DemoWiredTrade;
 use super::variable_fx::DemoVariableFx;
 use super::wired_menu::DemoWiredMenu;
@@ -120,6 +121,7 @@ fn serve(
     let mut wired_menu = DemoWiredMenu::default();
     wired_menu.set_stock(&room.stock);
     let mut wired_trade = DemoWiredTrade::default();
+    let mut wired_link = DemoWiredLink::default();
     let mut chests = std::mem::take(&mut room.chests);
     let mut presents = std::mem::take(&mut room.presents);
     let mut messenger = DemoMessenger::default();
@@ -197,6 +199,7 @@ fn serve(
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 name if super::chests::HANDLED.contains(&name) => chests.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoWiredTrade::handles(name) => wired_trade.handle(&mut out, &mut room, name, &mut r)?,
+                name if super::wired_link::HANDLED.contains(&name) => wired_link.handle(&mut out, name, &mut r)?,
                 name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
                 name if super::presents::HANDLED.contains(&name) => presents.handle(&mut out, &mut room, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
@@ -416,7 +419,7 @@ fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? {
+                    if !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

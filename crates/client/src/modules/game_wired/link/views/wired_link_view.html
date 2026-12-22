@@ -1,0 +1,177 @@
+<ui-window theme="classic" id="wired_link" class="absolute skin-3" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="${wiredlink.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <div class="skin-3 container1" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-border id="connection_summary" class="skin-4" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <span id="selected_text" class="skin-3 weight-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">${wiredlink.selected.none}</span>
+      <ui-region id="clear_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right">
+        <span id="clear_caption" class="skin-3 underline" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredlink.clear}</span>
+      </ui-region>
+    </ui-border>
+    <div id="networks" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="networks_title" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredlink.networks.title}</span>
+      <div id="table_view" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    </div>
+    <ui-border class="skin-10 border1" params="use_parent_graphic_context relative_vertical_scale_move">
+      <ui-itemlist-horizontal id="create_network" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" spacing="12">
+        <span id="new_name_label" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredlink.new_name}</span>
+        <ui-border id="name_border" class="skin-4" params="use_parent_graphic_context">
+          <input id="network_name" class="skin-3" params="input_event_processor relative_horizontal_scale_strech" leading="0" max_chars="255" spacing="0"/>
+        </ui-border>
+        <button id="create_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredlink.create}</button>
+      </ui-itemlist-horizontal>
+    </ui-border>
+    <ui-border id="footer" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+      <div id="receive_container" class="skin-3" params="use_parent_graphic_context">
+        <input type="checkbox" id="receive_local" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        <ui-region id="receive_label_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <span id="receive_label" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredlink.receive}</span>
+        </ui-region>
+      </div>
+    </ui-border>
+    <span id="status_text" class="skin-3 wrap" params="use_parent_graphic_context relative_vertical_scale_move" hidden leading="1" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+  </div>
+</ui-window>
+
+<style>
+#wired_link {
+  width: 620px;
+  height: 467px;
+  min-width: 620px;
+  max-width: 620px;
+  min-height: 380px;
+  max-height: 800px;
+  --color: #418db0ff;
+}
+
+.container1 {
+  left: 14px;
+  top: 12px;
+  width: 592px;
+  height: 451px;
+}
+
+#connection_summary {
+  width: 592px;
+  height: 48px;
+  --color: #dce8ec00;
+}
+
+#selected_text {
+  left: 14px;
+  top: 15px;
+  width: 420px;
+  height: 22px;
+  font-size: 13px;
+  color: #285568;
+}
+
+#clear_btn {
+  left: 474px;
+  top: 12px;
+  width: 104px;
+  height: 24px;
+}
+
+#clear_caption {
+  left: 2px;
+  top: 3px;
+  width: 98px;
+  height: 17px;
+  color: #365f70;
+}
+
+#networks {
+  top: 58px;
+  width: 592px;
+  height: 242px;
+}
+
+#networks_title {
+  left: 2px;
+  width: 92px;
+  height: 19px;
+  font-size: 14px;
+}
+
+#table_view {
+  top: 28px;
+  width: 592px;
+  height: 214px;
+}
+
+.border1 {
+  top: 310px;
+  width: 380px;
+  height: 45px;
+}
+
+#create_network {
+  left: 8px;
+  top: 7px;
+  width: 362px;
+  height: 30px;
+}
+
+#new_name_label {
+  top: 6px;
+  width: 80px;
+  height: 17px;
+}
+
+#name_border {
+  left: 92px;
+  top: 1px;
+  width: 152px;
+  height: 28px;
+}
+
+#network_name {
+  left: 6px;
+  top: 5px;
+  width: 140px;
+  height: 20px;
+}
+
+#create_btn {
+  left: 256px;
+  width: 106px;
+  height: 30px;
+}
+
+#footer {
+  top: 365px;
+  width: 592px;
+  height: 44px;
+  --color: #deded700;
+}
+
+#receive_container {
+  left: 14px;
+  top: 12px;
+  width: 564px;
+  height: 20px;
+}
+
+#receive_local {
+  width: 17px;
+  height: 17px;
+}
+
+#receive_label_region {
+  left: 24px;
+  width: 540px;
+  height: 20px;
+}
+
+#receive_label {
+  width: 540px;
+  height: 20px;
+}
+
+#status_text {
+  left: 14px;
+  top: 419px;
+  width: 564px;
+  height: 32px;
+  color: #ad3434;
+}
+</style>

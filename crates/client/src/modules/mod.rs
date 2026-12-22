@@ -122,6 +122,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired::dialogs::WiredDialogs>()
         .register::<game_wired::rewards::WiredRewards>()
         .register::<game_wired::chests::Chests>()
+        .register::<game_wired::link::WiredLink>()
         .register::<game_wired::cinematics::Cinematics>()
         .register::<game_navigator::doorbell::Doorbell>()
         .register::<game_chat::Chat>()
