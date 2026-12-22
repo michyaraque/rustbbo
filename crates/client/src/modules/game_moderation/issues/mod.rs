@@ -21,7 +21,7 @@ use super::actions::alert;
 use super::event::ModerationEvent;
 use super::evidence::{self, Evidence, Outcome};
 use super::look::Look;
-use super::menu::{Menu, MenuClick};
+use crate::windows::menu::{Menu, MenuClick};
 use super::sanction::{TOPICS, chosen_topic, describe, list_topics};
 use super::shelf::{Shelf, instantiate};
 use super::user_panel::UserPanel;

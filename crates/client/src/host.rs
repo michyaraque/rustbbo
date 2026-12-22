@@ -140,6 +140,8 @@ pub enum Event {
     OpenCatalogOffer { offer_id: i32 },
     OpenBuilderCatalogOffer { offer_id: i32 },
     ToggleBuilderCatalog,
+    Recycler(crate::session::recycler::RecyclerEvent),
+    BuyCollectible(Box<crate::collectibles::purchase::CollectiblePurchase>),
     ClubChanged,
     ShowClubBenefits,
     EarningsIndicator(bool),
@@ -278,6 +280,9 @@ pub enum ConfirmAction {
     NeverAskPhone,
     RefuseWelcomeGifts,
     ClaimFeature(usize),
+    MintCollectible,
+    TransferCollectibles,
+    OpenLootBox(i32),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -487,6 +492,7 @@ pub struct State {
     pub unseen: crate::session::unseen::UnseenItems,
     pub pending: crate::session::pending::Pending,
     pub owned_furni: crate::session::owned_furni::OwnedFurni,
+    pub recycling: crate::session::recycler::Recycling,
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat::block::ChatBlock,

@@ -10,6 +10,7 @@ mod pet_view;
 mod training;
 mod user;
 mod user_view;
+mod worn_collectibles;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -80,6 +81,7 @@ impl Module<Client> for Infostand {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        self.user.event(ctx, event);
         match event {
             Event::Selected(Some(t @ (Target::Furni(_) | Target::WallItem(_)))) => {
                 self.user.close(ctx);

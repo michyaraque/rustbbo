@@ -214,6 +214,14 @@ impl Catalog {
             }
             return;
         }
+        if self.mode == CatalogType::Normal
+            && let Some(view) = self.view.as_mut()
+            && let Some(path) = view.window.hit(x, y)
+            && self.special.click(ctx, view, &path)
+        {
+            self.dirty = true;
+            return;
+        }
         let Some(view) = self.view.as_ref() else { return };
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.visible = false,

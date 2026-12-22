@@ -11,12 +11,15 @@ use crate::session::talents;
 use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
-const HIDDEN: [&str; 2] = ["minimail", "collectibles"];
+const MINI_MAIL: &str = "minimail";
+const COLLECTIBLES: &str = "collectibles";
+const COLLECTIBLES_ENABLED: [&str; 2] = ["classic.collectibles.hub.enabled", "collectibles.hub.enabled"];
+const COLLECTIBLES_LINK: &str = "collectibles/open";
 const TALENTS: &str = "talents";
 const GUIDE: &str = "guide";
 const GUIDES_ENABLED: &str = "guides.enabled";
 const GUIDE_PERK: &str = "USE_GUIDE_TOOL";
-const ITEMS: [&str; 9] = [GUIDE, TALENTS, "minimail", "profile", "groups", "rooms", "clothes", "forums", "collectibles"];
+const ITEMS: [&str; 9] = [GUIDE, TALENTS, MINI_MAIL, "profile", "groups", "rooms", "clothes", "forums", COLLECTIBLES];
 const OWN_ROOMS: &str = "myworld_view";
 const GROUPS_LINK: &str = "groups/open";
 const FORUMS_LINK: &str = "groupforum/list/my";
@@ -42,9 +45,9 @@ fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {
 impl MeMenu {
     fn build(ctx: &Ctx, guide: bool) -> Option<Window> {
         let mut window = Window::new(ctx.state.boot.as_ref()?.content.ui.me_menu.root.clone()).in_context(Context::Popups);
-        for item in HIDDEN {
-            window.show(item, false);
-        }
+        let variables = &ctx.state.boot.as_ref()?.gamedata.variables;
+        window.show(MINI_MAIL, false);
+        window.show(COLLECTIBLES, COLLECTIBLES_ENABLED.into_iter().all(|key| variables.boolean(key)));
         window.show(GUIDE, guide);
         window.show(TALENTS, talents::enabled(ctx.state));
         for item in ITEMS {
@@ -70,6 +73,7 @@ impl MeMenu {
                 ctx.emit(Event::Help(HelpRequest::GuideTool));
                 super::Toolbar::track_click(ctx, "GUIDE");
             }
+            COLLECTIBLES => ctx.emit(Event::ClientLink(COLLECTIBLES_LINK.into())),
             other => log::info!("me menu: {other} is not ported yet"),
         }
     }

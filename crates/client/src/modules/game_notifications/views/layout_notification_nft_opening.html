@@ -1,0 +1,93 @@
+<ui-border theme="classic" class="absolute skin-2 border1" tags="border" params="input_event_processor">
+  <div id="header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-border class="skin-2 border2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <div class="skin-3 container1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <span class="skin-3 weight-bold text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.reward_box.notif.title}</span>
+  </div>
+  <ui-widget id="icon_widget" class="skin-3" params="use_parent_graphic_context" widget_type="product_icon"/>
+  <span id="nft_prize_description" class="skin-3 wrap" tags="notification_text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.reward_box.notif.desc}</span>
+  <canvas class="bitmap1" tags="notification_icon" params="relative_vertical_scale_center use_parent_graphic_context"/>
+  <div id="bottom" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+    <div class="skin-3 container2" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <button id="rarity_text" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children" caption="Rarity: "/>
+    </div>
+  </div>
+</ui-border>
+
+<style>
+.border1 {
+  width: 190px;
+  height: 110px;
+  --color: #00615400;
+}
+
+#header {
+  width: 190px;
+  height: 24px;
+}
+
+.border2 {
+  width: 190px;
+  height: 24px;
+  --color: #01272300;
+}
+
+.container1 {
+  top: 15px;
+  width: 190px;
+  height: 10px;
+  background-color: #012723ff;
+}
+
+.text1 {
+  left: 7px;
+  top: 4px;
+  width: 194px;
+  height: 17px;
+  opacity: 0.95;
+  color: #ffffff;
+}
+
+#icon_widget {
+  left: 9px;
+  top: 31px;
+  width: 40px;
+  height: 40px;
+}
+
+#nft_prize_description {
+  left: 65px;
+  top: 29px;
+  width: 115px;
+  height: 50px;
+  min-height: 22px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.bitmap1 {
+  left: 8px;
+  top: 30px;
+  width: 50px;
+  height: 50px;
+}
+
+#bottom {
+  top: 80px;
+  width: 190px;
+  height: 30px;
+}
+
+.container2 {
+  left: 6px;
+  width: 178px;
+  height: 25px;
+}
+
+#rarity_text {
+  width: 178px;
+  height: 25px;
+  min-width: 178px;
+  --color: #f5d63400;
+}
+</style>

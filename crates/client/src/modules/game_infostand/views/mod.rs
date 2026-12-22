@@ -12,4 +12,5 @@ pub const VIEWS: &[View] = framework::views![
     "rentable_bot_view",
     "songdisk_view",
     "user_view",
+    "worn_collectible_cards",
 ];

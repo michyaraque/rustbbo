@@ -117,6 +117,7 @@ impl Engine {
             unseen: Default::default(),
             pending: Default::default(),
             owned_furni: Default::default(),
+            recycling: Default::default(),
             habbicons: Default::default(),
             stacked_additions: Default::default(),
             chat_block: Default::default(),

@@ -1,4 +1,4 @@
-use proto::messages::{GuideTicket, PetFigure};
+use proto::messages::{CollectibleItem, GuideTicket, PetFigure};
 
 use crate::session::welcome::WelcomePrompt;
 
@@ -17,6 +17,7 @@ pub enum NotificationStyle {
     Earning,
     FriendOnline,
     TreasureHunt,
+    NftOpening,
 }
 
 impl NotificationStyle {
@@ -35,6 +36,7 @@ impl NotificationStyle {
             Self::Earning => "earning",
             Self::FriendOnline => "friendonline",
             Self::TreasureHunt => "treasure_hunt",
+            Self::NftOpening => "nft_opening",
         }
     }
 }
@@ -49,6 +51,7 @@ pub enum NotificationIcon {
     Pet(PetFigure),
     Face(String),
     Head(String),
+    Collectible(Box<CollectibleItem>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

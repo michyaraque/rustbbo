@@ -103,7 +103,7 @@ impl Selling {
 
 impl Inventory {
     pub(super) fn is_locked(&self, ref_id: i32) -> bool {
-        self.trading.locked_refs().contains(&ref_id) || self.selling.locked.contains(&ref_id)
+        self.trading.locked_refs().contains(&ref_id) || self.selling.locked.contains(&ref_id) || self.recycled.contains(&ref_id)
     }
 
     pub(super) fn request_marketplace(&mut self, ctx: &mut Ctx) {

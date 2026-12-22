@@ -21,7 +21,7 @@ use self::view::{Cell, Crafter, CraftingView, Grid, Press};
 use super::actions;
 use super::widget::FurniWidget;
 use crate::host::{Client, Ctx, Event, Frame, State};
-use crate::session::owned_furni::{FurniKind, OwnedFurni};
+use crate::session::owned_furni::FurniKind;
 use crate::windows::WindowPainter;
 use crate::windows::dialog::named;
 
@@ -156,7 +156,7 @@ impl Crafting {
 
     fn leave(&mut self, state: &mut State) {
         if self.furni_id.is_some() {
-            state.owned_furni = OwnedFurni::Unwatched;
+            state.owned_furni.forget();
             *self = Self::default();
         }
     }

@@ -1,0 +1,82 @@
+<div theme="classic" id="ctlg_default_3x3" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <span id="ctlg_selectproduct" class="skin-3 u-small" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">${catalog_selectproduct}</span>
+  <div id="specialInfoWidget" params="use_parent_graphic_context"/>
+  <div id="recyclerPrizesWidget" tags="WIDE" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemlist-vertical id="itemList" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="11"/>
+    <div id="productView" params="use_parent_graphic_context">
+      <ui-widget id="product_viewer" class="skin-3" params="use_parent_graphic_context" widget_type="product_image"/>
+      <canvas id="ctlg_teaserimg_1" params="use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-formatted-text id="ctlg_product_name" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</ui-formatted-text>
+      <ui-formatted-text id="ctlg_description" class="skin-3 u-small wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${lorem.title}</ui-formatted-text>
+      <ui-scrollable-itemgrid-vertical id="bundleGrid" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+    </div>
+  </div>
+</div>
+
+<style>
+#ctlg_default_3x3 {
+  width: 360px;
+  height: 659px;
+}
+
+#ctlg_selectproduct {
+  left: 2px;
+  top: 133px;
+  width: 128px;
+  height: 13px;
+}
+
+#specialInfoWidget {
+  left: 100px;
+  top: 46px;
+  width: 142px;
+  height: 73px;
+}
+
+#recyclerPrizesWidget {
+  width: 360px;
+  height: 659px;
+}
+
+#itemList {
+  top: 237px;
+  width: 360px;
+  height: 422px;
+}
+
+#productView {
+  width: 360px;
+  height: 240px;
+}
+
+#product_viewer {
+  width: 360px;
+  height: 240px;
+}
+
+#ctlg_teaserimg_1 {
+  width: 360px;
+  height: 240px;
+}
+
+#ctlg_product_name {
+  left: 10px;
+  top: 16px;
+  width: 74px;
+  height: 17px;
+}
+
+#ctlg_description {
+  left: 10px;
+  top: 33px;
+  width: 162px;
+  height: 15px;
+}
+
+#bundleGrid {
+  left: 18px;
+  top: 147px;
+  width: 142px;
+  height: 76px;
+}
+</style>

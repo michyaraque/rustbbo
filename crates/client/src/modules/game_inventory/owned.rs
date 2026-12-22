@@ -6,7 +6,7 @@ use super::{FLOOR_ITEM, Inventory, LANDSCAPE, WALL_PAPER};
 use crate::host::{Ctx, Event, Placement};
 use crate::modules::game_furni::widget::OwnedItem;
 use crate::modules::game_pet::PetRequest;
-use crate::session::owned_furni::{FurniKind, OwnedFurni};
+use crate::session::owned_furni::FurniKind;
 use crate::session::unseen::UnseenCategory;
 
 fn forget_unseen(ctx: &mut Ctx, category: UnseenCategory, id: i32) {
@@ -17,25 +17,25 @@ fn forget_unseen(ctx: &mut Ctx, category: UnseenCategory, id: i32) {
     }
 }
 
-pub(super) fn list(groups: &[Group]) -> OwnedFurni {
+pub(super) fn list(groups: &[Group]) -> AHashMap<FurniKind, Vec<i32>> {
     let mut items: AHashMap<FurniKind, Vec<i32>> = AHashMap::new();
     for group in groups {
         let kind = FurniKind { type_id: group.type_id, wall: group.wall };
         items.entry(kind).or_insert_with(|| group.items.iter().filter(|item| !item.rented()).map(|item| item.id).collect());
     }
-    OwnedFurni::Listed(items)
+    items
 }
 
 const USED_ON_PETS: [i32; 5] = [13, 14, 15, 16, 20];
 
 impl Inventory {
     pub(super) fn share_owned(&mut self, ctx: &mut Ctx) {
-        if !matches!(ctx.state.owned_furni, OwnedFurni::Awaited) {
+        if !ctx.state.owned_furni.is_awaited() {
             return;
         }
         self.request_missing(ctx);
         if self.loaded && !self.outdated && !self.requested {
-            ctx.state.owned_furni = list(&self.groups);
+            ctx.state.owned_furni.list(list(&self.groups));
         }
     }
 

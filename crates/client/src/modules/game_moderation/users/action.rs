@@ -9,7 +9,7 @@ use super::super::actions::warn;
 use super::super::event::{Anchor, Recipient};
 use super::super::field::{Field, Typing};
 use super::super::look::{Look, caption};
-use super::super::menu::{Choice, Menu, MenuClick};
+use crate::windows::menu::{Choice, Menu, MenuClick};
 use super::super::sanction::{TOPICS, chosen_topic, describe, list_topics};
 use super::super::shelf::{Shelf, Tool, instantiate};
 use crate::host::{Ctx, Event, Frame};

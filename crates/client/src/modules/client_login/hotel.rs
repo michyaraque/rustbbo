@@ -73,6 +73,15 @@ pub fn hotel_for_environment(environment: &str) -> String {
     }
 }
 
+pub fn environment(hotel: &str) -> &str {
+    match hotel {
+        "com" => "en",
+        "com.br" => "pt",
+        "com.tr" => "tr",
+        other => other,
+    }
+}
+
 pub fn code(hotel: &str) -> &str {
     hotel.rsplit('.').next().unwrap_or(hotel)
 }
@@ -97,6 +106,13 @@ pub fn variables_url(hotel: &str, gamedata: &assets::gamedata::Gamedata) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_hotel_goes_back_to_its_environment() {
+        for hotel in HOTELS {
+            assert_eq!(hotel_for_environment(environment(hotel)), hotel);
+        }
+    }
 
     #[test]
     fn tickets() {

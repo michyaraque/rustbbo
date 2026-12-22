@@ -1,3 +1,4 @@
+pub mod avatar_effect;
 pub mod badge_slots;
 pub mod canvas;
 pub mod figure_container;
@@ -13,3 +14,4 @@ pub mod portrait;
 pub mod product_icon;
 pub mod recolor_palette;
 pub mod room_thumbnail;
+pub mod turning;

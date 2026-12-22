@@ -5,7 +5,7 @@ use super::super::actions::{NO_MESSAGE, warn};
 use super::super::event::{Anchor, Recipient};
 use super::super::field::{Field, Typing};
 use super::super::look::Look;
-use super::super::menu::{Choice, Menu, MenuClick};
+use crate::windows::menu::{Choice, Menu, MenuClick};
 use super::super::shelf::{Shelf, Tool, instantiate};
 use crate::host::{Ctx, Event, Frame};
 use crate::windows::dropdown::populate;

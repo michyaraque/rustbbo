@@ -1,3 +1,4 @@
+use std::iter;
 use std::sync::Arc;
 
 use assets::fetch::Http;
@@ -6,7 +7,7 @@ use crossbeam_channel::{Receiver, bounded};
 use platform::task;
 use proto::protocol::Protocol;
 
-use super::hotel::origin;
+use super::hotel::{environment, origin};
 use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
 use crate::views::Library;
@@ -44,7 +45,7 @@ pub fn start(http: Http, copy: String, client_assets: String, hotel: String, ove
 const HOTEL: &str = "{hotel}";
 const URL_PREFIX: &str = "url.prefix";
 const LOCALIZATION_BUNDLE: &str = "localization-com";
-const EMBEDDED_LOCALIZATIONS: [&str; 2] = ["default_localizations", "development_localizations"];
+const EMBEDDED_LOCALIZATIONS: [&str; 3] = ["default_localizations_en", "default_localizations", "development_localizations"];
 
 async fn boot(
     http: &Http,
@@ -66,19 +67,21 @@ async fn boot(
     if !gamedata.variables.boolean("furni.descriptions.enabled") {
         gamedata.furnidata.clear_descriptions();
     }
-    embedded_localizations(http, client_assets, &mut gamedata).await;
+    embedded_localizations(http, client_assets, environment(hotel), &mut gamedata).await;
     report(Progress::Step(STEPS[2]));
     let content = ClientContent::load(http, client_assets, &gamedata, views).await?;
     log::info!("protocol {} and gamedata ready", protocol.hello.release);
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
 }
 
-async fn embedded_localizations(http: &Http, client_assets: &str, gamedata: &mut Gamedata) {
+async fn embedded_localizations(http: &Http, client_assets: &str, environment: &str, gamedata: &mut Gamedata) {
     let bundle = match Bundle::load(http, client_assets, LOCALIZATION_BUNDLE).await {
         Ok(b) => b,
         Err(e) => return log::warn!("embedded localizations unavailable: {e}"),
     };
-    for name in EMBEDDED_LOCALIZATIONS {
+    let own = format!("default_localizations_{environment}");
+    let others = EMBEDDED_LOCALIZATIONS.into_iter().filter(|name| *name != own);
+    for name in iter::once(own.as_str()).chain(others) {
         match bundle.text(http, name).await {
             Ok(text) => gamedata.texts.fill_missing(&text),
             Err(e) => log::warn!("{name} unavailable: {e}"),

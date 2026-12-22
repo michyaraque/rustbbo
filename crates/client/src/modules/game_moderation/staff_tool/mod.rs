@@ -8,7 +8,7 @@ use proto::messages::RequestBadge;
 use self::sounds::{Beat, Tune};
 use self::view::{Counter, DURATION, Input, StaffClick, StaffWindow, Tab};
 use super::field::Typing;
-use super::menu::{Menu, MenuClick};
+use crate::windows::menu::{Menu, MenuClick};
 use super::shelf::{Shelf, instantiate};
 use crate::content::localization::fill;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, FRANK, Frame, Notice};

@@ -1,0 +1,171 @@
+<ui-window theme="classic" id="CollectibleReward" class="absolute skin-3 frame" params="input_event_processor mouse_dragging_target force_clipping" title="${collectibles.reward_box.notif.title}" margin_bottom="0" margin_left="0" margin_right="-430" margin_top="33">
+  <ui-border id="background" class="skin-3 frame" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <div id="top_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <div id="collector_hub_background" class="skin-3 frame" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <img id="gradient" src="collectables_score_background_gradient" class="skin-3 static-bitmap" params="use_parent_graphic_context relative_horizontal_scale_strech">gradient</img>
+      <ui-border id="dimmer" class="skin-3 static-bitmap" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    </div>
+    <div id="text_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech 0x4000">
+      <span id="title_text" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.reward_box.contains}</span>
+      <span id="product_name" class="skin-3 u-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Product Name</span>
+    </div>
+    <div id="product_container" class="skin-3" params="relative_horizontal_scale_center use_parent_graphic_context">
+      <img id="rotating_star" src="bg_star_300x300" class="skin-3" params="use_parent_graphic_context"/>
+      <ui-widget id="product_image" class="skin-3" params="use_parent_graphic_context" widget_type="product_image"/>
+    </div>
+  </div>
+  <div id="bottom_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-border id="highlight" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <span class="skin-3 text1" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.reward_box.info}</span>
+    <button id="ok_button" class="skin-3" params="relative_horizontal_scale_center on_resize_align_center input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${generic.ok}</button>
+  </div>
+  <div id="rarity_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <img id="flag_image" src="collectables_reward_rarity_flag" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <span id="rarity_title" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.item.rarity}</span>
+    <span id="rarity_text" class="skin-3 u-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">RARITY</span>
+  </div>
+</ui-window>
+
+<style>
+.frame {
+  --color: #5e696d00;
+}
+
+.static-bitmap {
+  --color: #00000000;
+  opacity: 0.5;
+}
+
+#CollectibleReward {
+  left: 59px;
+  top: 79px;
+  width: 424px;
+  height: 570px;
+}
+
+#background {
+  width: 424px;
+  height: 537px;
+}
+
+#top_container {
+  width: 424px;
+  height: 350px;
+  opacity: 0;
+}
+
+#collector_hub_background {
+  left: -2px;
+  width: 428px;
+  height: 565px;
+}
+
+#gradient {
+  width: 428px;
+  height: 348px;
+}
+
+#dimmer {
+  width: 428px;
+  height: 348px;
+}
+
+#text_container {
+  width: 424px;
+  height: 58px;
+}
+
+#title_text {
+  top: 4px;
+  width: 424px;
+  height: 24px;
+  --color: #00000000;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+#product_name {
+  top: 32px;
+  width: 424px;
+  height: 26px;
+  --color: #00000000;
+  font-size: 20px;
+  color: #f3cd03;
+}
+
+#product_container {
+  left: 62px;
+  top: 25px;
+  width: 300px;
+  height: 300px;
+}
+
+#rotating_star {
+  width: 300px;
+  height: 300px;
+  --color: #ffecac00;
+  opacity: 0.75;
+}
+
+#product_image {
+  width: 300px;
+  height: 300px;
+}
+
+#bottom_container {
+  top: 348px;
+  width: 424px;
+  height: 187px;
+}
+
+#highlight {
+  top: -2px;
+  width: 424px;
+  height: 50px;
+  background-color: #000fff00;
+  opacity: 0.1;
+}
+
+.text1 {
+  top: 80px;
+  width: 424px;
+  height: 19px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#ok_button {
+  left: 152px;
+  top: 124px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+}
+
+#rarity_container {
+  top: 300px;
+  width: 424px;
+  height: 96px;
+}
+
+#flag_image {
+  width: 424px;
+  height: 86px;
+}
+
+#rarity_title {
+  top: 30px;
+  width: 424px;
+  height: 19px;
+  font-size: 14px;
+  color: #440300;
+}
+
+#rarity_text {
+  top: 50px;
+  width: 424px;
+  height: 24px;
+  font-size: 18px;
+  color: #440300;
+}
+</style>

@@ -19,6 +19,7 @@ pub mod game_campaign;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_club;
+pub mod game_collectibles;
 pub mod game_floor_plan;
 pub mod game_friend;
 pub mod game_furni;
@@ -127,6 +128,10 @@ pub fn register(modules: &mut Modules) {
         .register::<game_catalog::Catalog>()
         .register::<game_catalog::builders_club::BuildersClubModule>()
         .register::<game_catalog::earnings::Earnings>()
+        .register::<game_catalog::collectible_order::CollectibleOrders>()
+        .register::<game_catalog::special::SpecialPages>()
+        .register::<game_collectibles::Collectibles>()
+        .register::<game_collectibles::reward_box::RewardBoxes>()
         .register::<game_snowwar::SnowWarGame>()
         .register::<game_offers::Offers>()
         .register::<game_offers::rewards::OfferRewards>()

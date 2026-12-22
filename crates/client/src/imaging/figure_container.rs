@@ -202,6 +202,15 @@ impl EditorFigure {
     }
 }
 
+pub fn dressed(figure: &str, gender: &str, sets: &[(PartKind, u32)]) -> String {
+    let mut container = EditorFigure::new(figure, Gender::or_male(gender));
+    for &(kind, id) in sets {
+        let colors = container.stored_colors(kind).unwrap_or_default().to_vec();
+        container.save_part(kind, id as i32, colors);
+    }
+    container.figure_string()
+}
+
 fn leading_int(text: &str) -> Option<i32> {
     let text = text.trim_start();
     let end =

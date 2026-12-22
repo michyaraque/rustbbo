@@ -127,6 +127,11 @@ impl Catalog {
     pub(super) fn show_page(&mut self, ctx: &mut Ctx) {
         let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
         let (layout, page_id) = (page.layout.clone(), page.page_id);
+        if let Some((code, name)) = super::special::layout(&layout).filter(|(code, _)| !view.knows(code))
+            && let Some(root) = ctx.state.views.root(name, &boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, &[])
+        {
+            view.learn(&boot.content.ui.catalog, code, root);
+        }
         let base = catalogue_url(&boot.gamedata);
         let image = |i: usize| page.images.get(i).filter(|n| !n.is_empty()).map(|n| format!("{base}{n}.gif"));
         let text = |i: usize| page.texts.get(i).map(|t| t.replace("\r\n", "\n")).unwrap_or_default();
@@ -202,6 +207,7 @@ impl Catalog {
             self.market.open(ctx, &layout, page_id, &mut view.window);
             if self.mode == super::mode::CatalogType::Normal {
                 self.club.open(ctx, &layout, page_id, &mut view.window);
+                self.special.open(ctx, view);
             }
         }
         if let Some(view) = self.view.as_mut().filter(|v| v.has(super::room_ad::WIDGET)) {

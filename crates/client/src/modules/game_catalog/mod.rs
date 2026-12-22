@@ -5,6 +5,7 @@ mod builder;
 pub mod builders_club;
 mod bundle;
 mod club;
+pub mod collectible_order;
 mod confirm;
 pub mod earnings;
 mod gift;
@@ -22,6 +23,7 @@ mod search;
 mod shelf;
 mod song_preview;
 mod spaces;
+pub mod special;
 mod suggestions;
 mod tree;
 mod trophy;
@@ -130,6 +132,7 @@ pub struct Catalog {
     market: market::Market,
     room_ads: room_ad::RoomAds,
     club: club::ClubPages,
+    special: special::Special,
     mode: CatalogType,
     parked: Box<mode::Pane>,
     placement: crate::scene::placement::PlacementSession,
@@ -173,6 +176,9 @@ impl ModuleDef<Client> for Catalog {
             "ClubOffers",
             "ClubGiftInfo",
             "OfficialSongId",
+            "RecyclerStatus",
+            "RecyclerFinished",
+            "RecyclerPrizes",
         ]);
 }
 
@@ -297,6 +303,9 @@ impl Catalog {
         }
         self.draw_images(ctx);
         self.draw_gift_images(ctx);
+        if self.mode == CatalogType::Normal {
+            self.special.draw(ctx);
+        }
         if let Some(view) = self.view.as_ref().filter(|_| self.mode == CatalogType::Normal) {
             self.market.prepare(ctx, &view.window);
             self.club.prepare(ctx, &view.window);
@@ -325,6 +334,9 @@ impl Catalog {
             slots.push((TEASER, &self.trophy_image));
             slots.push((spaces::CANVAS, &self.spaces_image));
             slots.extend(self.market.slots());
+            if self.mode == CatalogType::Normal {
+                self.special.slots(&mut slots);
+            }
             let club = &mut self.club;
             let texts: &[Quad] = if self.mode == CatalogType::Normal { club.html.quads(&view.window, &mut state.text) } else { &[] };
             slots.extend(club.icons.slots());
@@ -366,6 +378,12 @@ impl Module<Client> for Catalog {
         if let Some(view) = self.view.as_mut().filter(|v| v.has(room_ad::WIDGET)) {
             self.room_ads.observe(ctx, &mut view.window);
         }
+        self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+            let shown = c.visible;
+            if let Some(view) = c.view.as_mut() {
+                c.special.update(ctx, view, shown);
+            }
+        });
         if let Some(view) = self.view.as_mut() {
             self.market.observe(ctx, &mut view.window);
         }
@@ -481,6 +499,14 @@ impl Module<Client> for Catalog {
                 }
                 self.dirty |= std::mem::take(&mut self.market.changed);
             }
+            name if special::PACKETS.contains(&name) => {
+                self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+                    if let Err(e) = c.special.packet(ctx, name, r, c.view.as_mut()) {
+                        log::warn!("{name}: {e}");
+                    }
+                    c.dirty = true;
+                });
+            }
             name if club::PACKETS.contains(&name) => {
                 self.club.packet(ctx, name, r);
                 self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
@@ -508,6 +534,13 @@ impl Module<Client> for Catalog {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::Recycler(_) | Event::Release { .. } = event {
+            self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+                if let Some(view) = c.view.as_mut().filter(|_| c.visible) {
+                    c.special.event(ctx, view, event);
+                }
+            });
+        }
         match *event {
             Event::FocusNext { owner, field, backward } if owner == NAME => self.gift_tab(ctx, field, backward),
             Event::Authenticated { .. } => {

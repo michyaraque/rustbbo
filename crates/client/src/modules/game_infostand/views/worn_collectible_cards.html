@@ -1,0 +1,41 @@
+<ui-itemlist-vertical theme="classic" id="worn_collectible_cards" class="absolute" spacing="3">
+  <ui-border id="card" params="use_parent_graphic_context">
+    <canvas id="icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <span id="item_name" class="bold wrap" params="use_parent_graphic_context" multiline="true"/>
+    <span id="serial" class="regular wrap" params="use_parent_graphic_context" multiline="true"/>
+  </ui-border>
+</ui-itemlist-vertical>
+
+<style>
+#worn_collectible_cards {
+  width: 184px;
+  height: 48px;
+}
+
+#card {
+  width: 184px;
+  height: 48px;
+  --color: #ffffffff;
+}
+
+#icon {
+  left: 6px;
+  top: 5px;
+  width: 38px;
+  height: 38px;
+}
+
+#item_name {
+  left: 49px;
+  top: 7px;
+  width: 129px;
+  height: 16px;
+}
+
+#serial {
+  left: 49px;
+  top: 24px;
+  width: 129px;
+  height: 16px;
+}
+</style>

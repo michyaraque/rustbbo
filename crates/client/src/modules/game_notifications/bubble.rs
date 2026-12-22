@@ -4,6 +4,7 @@ use ui::window::Window;
 use super::config::ViewConfig;
 use super::face_icon::FaceImage;
 use super::pet_icon::PetIcon;
+use crate::imaging::product_icon::ProductIcons;
 use crate::session::notification::{NotificationId, NotificationStyle};
 
 pub const MAX_HEIGHT: i32 = 70;
@@ -55,6 +56,7 @@ pub struct Bubble {
     pub hovering: bool,
     pub pet: Option<PetIcon>,
     pub face: Option<FaceImage>,
+    pub prize: Option<ProductIcons>,
     pub id: Option<NotificationId>,
     pub stays: bool,
     pub toggle: Option<Toggle>,
@@ -84,6 +86,7 @@ impl Bubble {
             hovering: false,
             pet: None,
             face: None,
+            prize: None,
             id: None,
             stays: false,
             toggle: None,

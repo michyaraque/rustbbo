@@ -9,7 +9,7 @@ use self::view::{Checks, MESSAGE, RoomClick, RoomWindow, TEMPLATES};
 use super::actions::{NO_MESSAGE, StaffPage, go_to_room, open_staff_page, warn};
 use super::event::{Anchor, ModerationEvent, ToolKind};
 use super::field::Typing;
-use super::menu::{Choice, Menu, MenuClick};
+use crate::windows::menu::{Choice, Menu, MenuClick};
 use super::shelf::{Shelf, Tool, instantiate};
 use crate::host::{Client, Ctx, Event, Frame, State};
 

@@ -151,7 +151,7 @@ pub fn update_grid(full: &mut Node, inventory: &InventoryView, side: Side, party
     for (i, cell) in grid.children.iter_mut().enumerate() {
         cell.children.clear();
         let Some(group) = party.groups.get(i) else { continue };
-        let mut thumb = inventory.thumb_node(&Thumb { name: side.item(i), slot: side.slot(i), count: Some(group_count(group)), selected: false, overlay: None });
+        let mut thumb = inventory.thumb_node(&Thumb { name: side.item(i), slot: side.slot(i), count: Some(group_count(group)), selected: false, recyclable: false, overlay: None });
         thumb.resize(ITEM_SIZE, ITEM_SIZE);
         for child in &mut thumb.children {
             (child.rect.x, child.rect.y) = (0, 0);

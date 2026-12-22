@@ -5,7 +5,8 @@ use ui::skin::State;
 use super::model::{InvalidTransition, OfferedKind};
 use super::view::{self, Side, TradeClick};
 use super::{COMMIT_ERROR_ENABLED, COUNT_FIELD, enabled};
-use crate::host::{Ctx, Focus};
+use crate::host::{Ctx, Event, Focus};
+use crate::session::recycler::RecyclerEvent;
 use crate::modules::game_inventory::view::Category;
 use crate::modules::game_inventory::{Inventory, NAME};
 
@@ -138,7 +139,9 @@ impl Inventory {
     }
 
     pub(in crate::modules::game_inventory) fn current_action(&mut self, ctx: &mut Ctx) {
-        if self.trading.sub_view || self.wired.sub_view {
+        if self.recycler_runs {
+            ctx.emit(Event::Recycler(RecyclerEvent::Offer { slot: None }));
+        } else if self.trading.sub_view || self.wired.sub_view {
             self.offer_selected(ctx, 1, false);
         } else {
             self.place(ctx);
@@ -151,7 +154,7 @@ impl Inventory {
 
     pub(in crate::modules::game_inventory) fn unlocked_count(&self, index: usize) -> i32 {
         let group = &self.groups[index];
-        if group.category == POST_IT || (self.trading.locked_refs().is_empty() && self.selling.locked.is_empty()) {
+        if group.category == POST_IT || (self.trading.locked_refs().is_empty() && self.selling.locked.is_empty() && self.recycled.is_empty()) {
             return group.count();
         }
         group.items.iter().filter(|i| !self.is_locked(i.ref_id)).count() as i32

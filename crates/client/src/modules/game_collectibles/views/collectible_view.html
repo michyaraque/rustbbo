@@ -1,0 +1,2809 @@
+<ui-window theme="classic" id="CollectorHub" class="absolute skin-3" params="input_event_processor mouse_dragging_target force_clipping" title="${collectibles.title}" margin_bottom="6" margin_left="6" margin_right="6" margin_top="35">
+  <div id="collector_hub_header" class="skin-3" params="">
+    <ui-border id="collector_hub_background" class="skin-3" params="use_parent_graphic_context">
+      <img src="collectables_score_background_gradient" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_y="false"/>
+      <img id="collectable_bg_left" src="collectables_score_background" class="skin-1 static-bitmap" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <img id="collectable_bg_right" src="collectables_score_background_right" class="skin-1 static-bitmap" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img id="collector_level_bg2" src="collectables_score_element2" class="skin-3 static-bitmap-2" params="use_parent_graphic_context"/>
+      <img id="collector_level_bg" src="collectables_score_element" class="skin-3 static-bitmap-2" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="collectables_cabinet_element" class="skin-3 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <div id="score_container" class="skin-3" params="use_parent_graphic_context">
+        <span id="current_score_key" class="skin-3 weight-normal u-bold text" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.score}</span>
+        <span id="current_score_value" class="skin-3 u-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <span id="current_hiscore_key" class="skin-3 weight-normal u-bold text" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.high_score}</span>
+        <span id="current_hiscore_value" class="skin-3 weight-normal u-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <span id="caption_current_score" class="skin-3 u-bold text-2" params="use_parent_graphic_context" hidden auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">My Habbo Collector Score: 999999</span>
+        <span id="caption_all_time_high_score" class="skin-3 u-bold text-2" params="use_parent_graphic_context 0x100" hidden auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">My all time high score: 999999</span>
+      </div>
+      <img src="collectables_level_bg" class="skin-3 static-bitmap3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <div id="level_container" class="skin-3" params="use_parent_graphic_context">
+        <span id="collector_level" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <span id="level_title" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">LEVEL</span>
+      </div>
+      <ui-border id="silver_currency_border" class="skin-3 border" params="use_parent_graphic_context">
+        <ui-border id="silver_currency_container" class="skin-3 border-2" params="use_parent_graphic_context">
+          <span id="silver_currency_value" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+      </ui-border>
+      <img id="silver_currency_icon" src="pursearea_mid_silver_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center"/>
+      <ui-border id="emerald_currency_border" class="skin-3 border" params="use_parent_graphic_context">
+        <ui-border id="emerald_currency_container" class="skin-3 border-2" params="use_parent_graphic_context">
+          <span id="emerald_currency_value" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+      </ui-border>
+      <img id="emerald_currency_icon" src="pursearea_mid_emerald_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center"/>
+    </ui-border>
+    <ui-border id="tab_bg" class="skin-3" params="use_parent_graphic_context" hidden/>
+  </div>
+  <ui-tab-context id="top_view_select_tab_context" class="skin-3" params="">
+    <ui-tab-button id="top_view_rewards_button" class="skin-3" params="input_event_processor use_parent_graphic_context">Rewards</ui-tab-button>
+    <ui-tab-button id="top_view_collections_button" class="skin-3" params="input_event_processor use_parent_graphic_context">Collectibles</ui-tab-button>
+    <ui-tab-button id="top_view_shop_button" class="skin-3" params="input_event_processor use_parent_graphic_context">Shop</ui-tab-button>
+    <ui-tab-button id="top_view_minting_button" class="skin-3" params="input_event_processor use_parent_graphic_context">Minting</ui-tab-button>
+    <ui-tab-button id="top_view_transfer_button" class="skin-3" params="input_event_processor use_parent_graphic_context">Transfer</ui-tab-button>
+    <ui-tab-button id="top_view_info_button" class="skin-3" params="input_event_processor use_parent_graphic_context">Info</ui-tab-button>
+    <ui-tab-button id="top_view_profile_button" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>My Collector Profile</ui-tab-button>
+    <ui-tab-button id="top_view_levels_button" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>Levels</ui-tab-button>
+  </ui-tab-context>
+  <div id="mintingContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech force_clipping" hidden>
+    <ui-background name="loaded_content" class="skin-3 container background1" params="use_parent_graphic_context force_clipping">
+      <div id="category_minting_header_region" class="skin-3" tags="category_header" params="use_parent_graphic_context force_clipping">
+        <ui-region name="category_name_region" class="skin-1 region1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+          <span id="minting_header" class="skin-1 weight-bold u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${shop.minting.info.title}</span>
+        </ui-region>
+        <ui-region name="category_minting_description_region" class="skin-1 region2" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+          <span id="minting_description" class="skin-1 u-regular wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${shop.minting.info.description}</span>
+        </ui-region>
+      </div>
+      <div id="furniture_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-scrollable-itemgrid-vertical id="itemgrid_inventory" class="skin-3" tags="FURNI_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="1">
+          <ui-region name="item_template" class="region region3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+            <ui-border class="skin-2 border-3 border1" tags="ITEM_HILIGHT" params="use_parent_graphic_context">
+              <ui-border name="border_outline" class="skin-3 border-4 border2" params="use_parent_graphic_context">
+                <ui-border name="border_background" class="skin-3 border-5 border3" params="use_parent_graphic_context"/>
+              </ui-border>
+            </ui-border>
+            <canvas name="bitmap" class="skin-3 bitmap1" tags="BITMAP" params="use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget name="badge_image_widget" class="skin-3 widget1" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+            <img name="unknown_image" src="collectables_icon_curator_stamp_small" class="skin-3 static-bitmap4" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden/>
+            <ui-widget name="pet_image_widget" class="skin-3 widget2" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:shrink_on_overflow="true" widget_type="pet_image"/>
+            <div name="number_container" class="skin-3 container1" params="use_parent_graphic_context expand_to_accommodate_children">
+              <ui-border name="text_border" class="skin-3 border-6 border4" params="use_parent_graphic_context"/>
+              <span name="number" class="skin-3 text-3 text1" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">x10</span>
+            </div>
+            <img name="checkmark_icon" src="icon_checkmark_small" class="skin-3 static-bitmap5" params="use_parent_graphic_context" hidden/>
+          </ui-region>
+        </ui-scrollable-itemgrid-vertical>
+        <div name="preview_container" class="skin-3 container2" params="use_parent_graphic_context">
+          <ui-border name="collection_preview_bg" class="skin-3 border-7 border5" params="use_parent_graphic_context">
+            <img src="collectables_score_background" class="skin-3 static-bitmap-3 static-bitmap6" params="use_parent_graphic_context"/>
+            <img src="collectables_score_background_right" class="skin-3 static-bitmap-3 static-bitmap7" params="use_parent_graphic_context"/>
+            <img src="collectables_score_background_gradient2" class="skin-3 static-bitmap-4 static-bitmap8" params="use_parent_graphic_context"/>
+            <img name="bg_star" src="bg_star_300x300" class="skin-3 static-bitmap-5 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img name="placeholder_image" src="collectables_collection_default" class="skin-3 static-bitmap10" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+            <ui-widget name="avatar_image_widget" class="skin-3 widget3" params="use_parent_graphic_context" hidden widget_type="avatar_image"/>
+            <ui-widget name="badge_image_widget" class="skin-3 widget4" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:zoom_x="2" badge_image:zoom_y="2" widget_type="badge_image"/>
+            <img name="unknown_image" src="collectables_icon_curator_stamp_large" class="skin-3 static-bitmap11" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget name="pet_image_widget" class="skin-3 widget5" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:shrink_on_overflow="true" pet_image:zoomX="2" pet_image:zoomY="2" widget_type="pet_image"/>
+            <ui-widget name="effect_image_widget" class="skin-3 widget6" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden room_previewer:offsetx="2" room_previewer:offsety="36" widget_type="room_previewer"/>
+            <canvas name="product_preview" class="skin-3 bitmap2" params="use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <div name="product_name_container" class="skin-3 container-2 container3" params="input_event_processor use_parent_graphic_context">
+              <span name="preview_furni_name" class="skin-3 text-2 text2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Lorem ipsum hot air balloon</span>
+            </div>
+            <div id="collect_container" class="skin-3" params="use_parent_graphic_context">
+              <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" scale_to_fit_items="true">
+                <span id="stamp_pricing" class="skin-3 text-2" params="use_parent_graphic_context 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
+                <div name="spacing" class="skin-3 container4" params="use_parent_graphic_context"/>
+                <img src="collectables_icon_curator_stamp_small" class="skin-3 static-bitmap12" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                <div name="spacing" class="skin-3 container5" params="use_parent_graphic_context"/>
+                <button id="collect_button" class="skin-5 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${collectibles.collect}</button>
+              </ui-itemlist-horizontal>
+            </div>
+            <ui-border id="no_furni_notify" class="skin-3" params="use_parent_graphic_context">
+              <ui-html class="skin-3 wrap html html1" params="on_resize_align_center on_resize_align_middle input_event_processor" auto_size="center" editable="false" leading="0" selectable="false" spacing="0">${shop.minting.no_furni}</ui-html>
+            </ui-border>
+            <div id="mint_info_container" class="skin-3 container-3" params="use_parent_graphic_context">
+              <div id="right_box" class="skin-3" params="use_parent_graphic_context">
+                <ui-html id="mint_lock_text" class="skin-3 wrap html" params="on_resize_align_center input_event_processor" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">${shop.minting.region_unlocked}</ui-html>
+                <div name="progress_bar" class="skin-3 container-4 container6" params="use_parent_graphic_context">
+                  <div name="progress_padded_bar" class="skin-3 container7" params="use_parent_graphic_context">
+                    <div name="progress_bar_top" class="skin-3 container-5 container8" params="use_parent_graphic_context"/>
+                    <div name="progress_bar_bottom" class="skin-3 container-6 container9" params="use_parent_graphic_context"/>
+                  </div>
+                  <span name="progress_bar_text" class="skin-3 html text3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.preview.time_left}</span>
+                </div>
+              </div>
+            </div>
+            <img id="mint_lock_open_icon" src="collectables_lock_open" class="skin-3" params="use_parent_graphic_context"/>
+            <img id="mint_lock_closed_icon" src="collectables_lock_closed" class="skin-3" params="use_parent_graphic_context" hidden/>
+          </ui-border>
+        </div>
+      </div>
+      <div id="category_footer" class="skin-3" tags="category_header" params="use_parent_graphic_context force_clipping">
+        <ui-border id="large_border" class="skin-3 border-8" params="use_parent_graphic_context">
+          <div id="stamp_purchasing_container" class="skin-3" params="use_parent_graphic_context">
+            <ui-border id="stamps_container" class="skin-3 border-9" params="use_parent_graphic_context">
+              <img src="collectables_icon_curator_stamp_large" class="skin-3 static-bitmap13" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+              <span name="stamps_header" class="skin-3 weight-normal u-bold text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${shop.minting.tokens}</span>
+              <span id="mint_token_balance" class="skin-3 weight-normal u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            </ui-border>
+            <ui-border id="stamp_buying_container" class="skin-3 border-9" params="use_parent_graphic_context">
+              <ui-itemlist-horizontal class="skin-3 itemlist-horizontal2" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" scale_to_fit_items="true" spacing="6">
+                <span name="stamps_header" class="skin-3 weight-normal u-bold text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.buy.mint.tokens}</span>
+                <ui-border class="skin-5 fill border6" params="use_parent_graphic_context" hidden>
+                  <input id="stamps_purchase_input" class="skin-3 fill u-small" value="1" leading="0" margin_right="4" mouse_wheel_enabled="false" spacing="0"/>
+                </ui-border>
+                <select id="stamps_purchase_dropdown" params="input_event_processor use_parent_graphic_context">100</select>
+              </ui-itemlist-horizontal>
+              <ui-itemlist-horizontal class="skin-3 itemlist-horizontal3" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" scale_to_fit_items="true">
+                <span id="silver_cost_text" class="skin-3 weight-normal u-bold text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
+                <div name="spacing" class="skin-3 container10" params="use_parent_graphic_context"/>
+                <img src="pursearea_mid_silver_icon" class="skin-3 static-bitmap14" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                <div name="spacing" class="skin-3 container11" params="use_parent_graphic_context"/>
+                <button id="silver_buy_button" class="skin-5 button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.buy}</button>
+              </ui-itemlist-horizontal>
+            </ui-border>
+          </div>
+          <div id="no_wallet_container" class="skin-3" params="use_parent_graphic_context" hidden>
+            <span id="no_wallet_text" class="skin-3 wrap" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${shop.minting.no_wallet.description}</span>
+            <img src="image_connection_problem" class="skin-3 static-bitmap15" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+            <button id="create_wallet_button" class="skin-5 button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${shop.minting.create.wallet}</button>
+            <button id="more_info_button" class="skin-5 button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${shop.minting.link.wallet}</button>
+          </div>
+        </ui-border>
+      </div>
+    </ui-background>
+    <div name="loading_contents" class="skin-3 container12" params="use_parent_graphic_context" hidden>
+      <ui-border class="skin-2 border-10 border7" params="use_parent_graphic_context"/>
+      <img name="loading_icon" src="loading" class="skin-3 static-bitmap16" params="use_parent_graphic_context"/>
+    </div>
+  </div>
+  <div id="collectorProfileContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech force_clipping" hidden>
+    <ui-background name="category_content_background" class="skin-3 container background2" params="use_parent_graphic_context force_clipping">
+      <div name="category_collector_header_region" class="skin-3 container13" tags="category_header" params="use_parent_graphic_context force_clipping">
+        <ui-region name="category_name_region" class="skin-1 region4" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>
+          <span id="collector_profile_header" class="skin-1 weight-bold u-regular" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Collector Profile Header</span>
+        </ui-region>
+        <ui-region name="category_minting_description_region" class="skin-1 region5" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+          <span id="collector_profile_description" class="skin-1 u-regular wrap" params="use_parent_graphic_context" caption="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Cras porta felis sed libero rhoncus, at elementum metus sagittis. " auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+        </ui-region>
+      </div>
+    </ui-background>
+  </div>
+  <div id="collectionsContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech force_clipping">
+    <div name="loaded_content" class="skin-3 container14" params="resize_to_accommodate_children use_parent_graphic_context">
+      <select id="wallet_selection" class="skin-3" params="input_event_processor use_parent_graphic_context">Collector Wallet</select>
+      <select id="sort_selection" class="skin-3" params="input_event_processor use_parent_graphic_context">Sort</select>
+      <ui-border id="searchContainer" class="skin-105" params="use_parent_graphic_context">
+        <div id="buttonContainer" class="skin-100" params="use_parent_graphic_context">
+          <img id="search_icon" src="icons_close" class="skin-100" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-region id="search_clear_button" title="clear" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+        </div>
+        <input id="search_input" class="skin-100" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+        <span id="search_placeholder" class="skin-100" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${generic.search}</span>
+      </ui-border>
+      <div name="navigationContainer" class="skin-6 container15" params="use_parent_graphic_context relative_vertical_scale_strech">
+        Catalog
+        <ui-border class="skin-6 border-11 border8" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+        <ui-scrollable-itemlist-vertical name="navigationList" class="skin-3 scrollable-itemlist-vertical1" params="use_parent_graphic_context relative_vertical_scale_strech">
+          Catalog
+          <ui-region name="item_template" class="region-2 region6" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+            <ui-background class="skin-106 background background3" tags="SELECTION_HILIGHT" params="use_parent_graphic_context">
+              <ui-background name="item_hilight_outer" class="skin-3 background-2 background4" params="use_parent_graphic_context">
+                <ui-background name="item_hilight_inner" class="skin-3 background-3 background5" params="use_parent_graphic_context"/>
+              </ui-background>
+            </ui-background>
+            <span name="item_title" class="skin-3 u-bold text-5 text6" tags="ITEM_TITLE,SELECTION_COLOR" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" etching_color="0xffb4b4ae" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">item</span>
+            <div id="progress_container" class="skin-3" params="use_parent_graphic_context expand_to_accommodate_children">
+              <ui-border name="progress_color" class="skin-3 border-12 border9" params="use_parent_graphic_context"/>
+              <span name="progress_text" class="skin-3 text-3 text7" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">100%</span>
+            </div>
+            <div id="progress_color_hint" class="skin-3 container-5" params="use_parent_graphic_context"/>
+          </ui-region>
+        </ui-scrollable-itemlist-vertical>
+      </div>
+      <div name="collection_content" class="skin-3 container16" params="use_parent_graphic_context">
+        <ui-border id="collection_header_container" class="skin-3" params="use_parent_graphic_context">
+          <span id="collection_name" class="skin-3 text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Collection name</span>
+          <div id="progress_header_container" class="skin-3" params="use_parent_graphic_context expand_to_accommodate_children">
+            <ui-border name="progress_color" class="skin-3 border-12 border10" params="use_parent_graphic_context"/>
+            <span name="progress_text" class="skin-3 text-2 text8" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">88/88</span>
+          </div>
+        </ui-border>
+        <div name="preview_container" class="skin-3 container17" params="use_parent_graphic_context">
+          <ui-border name="collection_preview_bg" class="skin-3 border-7 border11" params="use_parent_graphic_context">
+            <img src="collectables_score_background" class="skin-3 static-bitmap-3 static-bitmap17" params="use_parent_graphic_context"/>
+            <img src="collectables_score_background_right" class="skin-3 static-bitmap-3 static-bitmap18" params="use_parent_graphic_context"/>
+            <img src="collectables_score_background_gradient2" class="skin-3 static-bitmap-4 static-bitmap19" params="use_parent_graphic_context"/>
+            <img name="bg_star" src="bg_star_300x300" class="skin-3 static-bitmap-5 static-bitmap20" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img name="placeholder_image" src="collectables_collection_default" class="skin-3 static-bitmap21" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+            <ui-widget name="avatar_image_widget" class="skin-3 widget7" params="use_parent_graphic_context" hidden widget_type="avatar_image"/>
+            <ui-widget name="badge_image_widget" class="skin-3 widget8" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:zoom_x="2" badge_image:zoom_y="2" widget_type="badge_image"/>
+            <img name="unknown_image" src="collectables_icon_curator_stamp_large" class="skin-3 static-bitmap22" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget name="pet_image_widget" class="skin-3 widget9" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:shrink_on_overflow="true" pet_image:zoomX="2" pet_image:zoomY="2" widget_type="pet_image"/>
+            <ui-widget name="effect_image_widget" class="skin-3 widget10" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden room_previewer:offsetx="2" room_previewer:offsety="36" widget_type="room_previewer"/>
+            <canvas name="product_preview" class="skin-3 bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <div name="product_name_container" class="skin-3 container-2 container18" params="input_event_processor use_parent_graphic_context" hidden>
+              <span name="preview_furni_name" class="skin-3 text-2 text9" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Lorem ipsum hot air balloon</span>
+            </div>
+            <div name="product_info_container" class="skin-3 container-7 container19" params="use_parent_graphic_context" hidden>
+              <ui-itemlist-vertical name="product_info_list" class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" spacing="2">
+                <div name="product_info_entry_template" class="skin-3 container-8 container20" params="use_parent_graphic_context">
+                  <span name="product_info_key" class="skin-3 text-6 text10" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">Type</span>
+                  <span name="product_info_value" class="skin-3 text-7 text11" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Floor item</span>
+                </div>
+              </ui-itemlist-vertical>
+            </div>
+            <div id="bonus_or_reward_container" class="skin-3" params="use_parent_graphic_context">
+              <div id="completion_header_container" class="skin-3 container-2" params="use_parent_graphic_context">
+                <div id="padded_cont" class="skin-3" params="use_parent_graphic_context">
+                  <span class="skin-3 text12" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.preview.completion_bonus}</span>
+                  <span id="reward_furni_name" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Lorem ipsum hot air balloon</span>
+                  <div name="progress_bar" class="skin-3 container-4 container21" params="use_parent_graphic_context">
+                    <div name="progress_padded_bar" class="skin-3 container22" params="use_parent_graphic_context">
+                      <div name="progress_bar_top" class="skin-3 container-5 container23" params="use_parent_graphic_context"/>
+                      <div name="progress_bar_bottom" class="skin-3 container-6 container24" params="use_parent_graphic_context"/>
+                    </div>
+                    <span name="progress_bar_text" class="skin-3 html text13" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${shop.minting.time_left}</span>
+                  </div>
+                </div>
+              </div>
+              <button name="claim_button" class="skin-5 button button1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${collectibles.claim}</button>
+            </div>
+            <div id="collection_progress_container" class="skin-3 container-3" params="use_parent_graphic_context" hidden>
+              <ui-html id="preview_score_text" class="skin-3 wrap text-2" params="on_resize_align_center input_event_processor" auto_size="center" editable="false" leading="0" selectable="false" spacing="0">${collectibles.preview.score}</ui-html>
+              <ui-border class="skin-3 border-13 border12" params="use_parent_graphic_context">
+                <ui-html id="preview_reward_text" class="skin-3 wrap html" params="on_resize_align_center on_resize_align_middle input_event_processor" auto_size="center" editable="false" leading="0" selectable="false" spacing="0">${collectibles.preview.reward}</ui-html>
+              </ui-border>
+            </div>
+            <div id="product_progress_container" class="skin-3 container-3" params="use_parent_graphic_context">
+              <ui-border class="skin-3 border-13 border13" params="use_parent_graphic_context">
+                <ui-html id="procuct_score_text" class="skin-3 wrap html" params="on_resize_align_center on_resize_align_middle input_event_processor" auto_size="center" editable="false" leading="0" selectable="false" spacing="0">${collectibles.preview.product.incomplete}</ui-html>
+              </ui-border>
+            </div>
+          </ui-border>
+        </div>
+        <div name="item_container" class="skin-3 container25" params="use_parent_graphic_context">
+          <ui-scrollable-itemgrid-vertical id="itemgrid_collection" class="skin-3" tags="FURNI_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="1">
+            <ui-region name="item_template" class="region region7" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+              <ui-border class="skin-2 border-3 border14" tags="ITEM_HILIGHT" params="use_parent_graphic_context">
+                <ui-border name="border_outline" class="skin-3 border-4 border15" params="use_parent_graphic_context">
+                  <ui-border name="border_background" class="skin-3 border-5 border16" params="use_parent_graphic_context"/>
+                </ui-border>
+              </ui-border>
+              <canvas name="bitmap" class="skin-3 bitmap4" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+              <ui-widget name="badge_image_widget" class="skin-3 widget11" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+              <img name="unknown_image" src="collectables_icon_curator_stamp_small" class="skin-3 static-bitmap23" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context"/>
+              <ui-widget name="pet_image_widget" class="skin-3 widget12" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:shrink_on_overflow="true" widget_type="pet_image"/>
+              <div name="number_container" class="skin-3 container26" params="use_parent_graphic_context expand_to_accommodate_children">
+                <ui-border name="text_border" class="skin-3 border-6 border17" params="use_parent_graphic_context"/>
+                <span name="number" class="skin-3 text-3 text14" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">x10</span>
+              </div>
+              <img name="checkmark_icon" src="icon_checkmark_small" class="skin-3 static-bitmap24" params="use_parent_graphic_context"/>
+            </ui-region>
+          </ui-scrollable-itemgrid-vertical>
+        </div>
+      </div>
+    </div>
+    <div name="loading_contents" class="skin-3 container27" params="use_parent_graphic_context" hidden>
+      <ui-border class="skin-2 border-10 border18" params="use_parent_graphic_context"/>
+      <img name="loading_icon" src="loading" class="skin-3 static-bitmap25" params="use_parent_graphic_context"/>
+    </div>
+  </div>
+  <div id="shopContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech force_clipping" hidden>
+    <div name="loaded_content" class="skin-3 container28" params="resize_to_accommodate_children use_parent_graphic_context">
+      <div name="navigationContainer" class="skin-6 container29" params="use_parent_graphic_context relative_vertical_scale_strech">
+        Catalog
+        <ui-border class="skin-6 border-11 border19" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+        <ui-scrollable-itemlist-vertical name="navigationList" class="skin-3 scrollable-itemlist-vertical2" params="use_parent_graphic_context relative_vertical_scale_strech">
+          Catalog
+          <ui-region name="item_template" class="region-2 region8" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+            <ui-background class="skin-106 background background6" tags="SELECTION_HILIGHT" params="use_parent_graphic_context">
+              <ui-background name="item_hilight_outer" class="skin-3 background-2 background7" params="use_parent_graphic_context" hidden>
+                <ui-background name="item_hilight_inner" class="skin-3 background-3 background8" params="use_parent_graphic_context"/>
+              </ui-background>
+            </ui-background>
+            <span name="item_title" class="skin-3 u-bold text-5 text15" tags="ITEM_TITLE,SELECTION_COLOR" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" etching_color="0xffb4b4ae" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">item</span>
+          </ui-region>
+        </ui-scrollable-itemlist-vertical>
+      </div>
+      <div name="collection_content" class="skin-3 container30" params="use_parent_graphic_context">
+        <div name="preview_container" class="skin-3 container31" params="use_parent_graphic_context">
+          <ui-border name="collection_preview_bg" class="skin-3 border-7 border20" params="use_parent_graphic_context">
+            <img src="collectables_score_background" class="skin-3 static-bitmap-3 static-bitmap26" params="use_parent_graphic_context"/>
+            <img src="collectables_score_background_right" class="skin-3 static-bitmap-3 static-bitmap27" params="use_parent_graphic_context"/>
+            <img src="collectables_score_background_gradient2" class="skin-3 static-bitmap-4 static-bitmap28" params="use_parent_graphic_context"/>
+            <img name="bg_star" src="bg_star_300x300" class="skin-3 static-bitmap-5 static-bitmap29" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img name="placeholder_image" src="collectables_collection_default" class="skin-3 static-bitmap30" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+            <ui-widget name="avatar_image_widget" class="skin-3 widget13" params="use_parent_graphic_context" hidden widget_type="avatar_image"/>
+            <ui-widget name="badge_image_widget" class="skin-3 widget14" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:zoom_x="2" badge_image:zoom_y="2" widget_type="badge_image"/>
+            <img name="unknown_image" src="collectables_icon_curator_stamp_large" class="skin-3 static-bitmap31" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget name="pet_image_widget" class="skin-3 widget15" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:shrink_on_overflow="true" pet_image:zoomX="2" pet_image:zoomY="2" widget_type="pet_image"/>
+            <ui-widget name="effect_image_widget" class="skin-3 widget16" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden room_previewer:offsetx="2" room_previewer:offsety="36" widget_type="room_previewer"/>
+            <canvas name="product_preview" class="skin-3 bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <div name="product_name_container" class="skin-3 container-2 container32" params="input_event_processor use_parent_graphic_context">
+              <span name="preview_furni_name" class="skin-3 text-2 text16" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Lorem ipsum hot air balloon</span>
+            </div>
+            <div name="product_info_container" class="skin-3 container-7 container33" params="use_parent_graphic_context" hidden>
+              <ui-itemlist-vertical name="product_info_list" class="skin-3 itemlist-vertical2" params="use_parent_graphic_context" spacing="2">
+                <div name="product_info_entry_template" class="skin-3 container-8 container34" params="use_parent_graphic_context">
+                  <span name="product_info_key" class="skin-3 text-6 text17" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">Type</span>
+                  <span name="product_info_value" class="skin-3 text-7 text18" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Floor item</span>
+                </div>
+              </ui-itemlist-vertical>
+            </div>
+            <ui-itemlist-horizontal class="skin-3 itemlist-horizontal4" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" resize_on_item_update="true" spacing="4">
+              <span id="price_text" class="skin-3 u-bold text-8" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">100</span>
+              <ui-icon name="emerald_icon" class="skin-70 icon1" params="use_parent_graphic_context"/>
+              <button id="buy_button" class="skin-5 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.buy}</button>
+            </ui-itemlist-horizontal>
+            <ui-itemlist-horizontal id="mintlimit_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" resize_on_item_update="true" spacing="4">
+              <span id="mintlimit_text" class="skin-3 u-bold text-8" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">100/1000</span>
+              <img src="collectables_icon_curator_stamp_small" class="skin-3 static-bitmap32" params="use_parent_graphic_context" pivot_point="center right" stretched_x="false" stretched_y="false"/>
+            </ui-itemlist-horizontal>
+          </ui-border>
+        </div>
+        <div name="item_container" class="skin-3 container35" params="use_parent_graphic_context">
+          <ui-scrollable-itemgrid-vertical id="itemgrid_shop" class="skin-3" tags="FURNI_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="1">
+            <ui-region name="item_template" class="region region9" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+              <ui-border class="skin-2 border-3 border21" tags="ITEM_HILIGHT" params="use_parent_graphic_context">
+                <ui-border name="border_outline" class="skin-3 border-4 border22" params="use_parent_graphic_context">
+                  <ui-border name="border_background" class="skin-3 border-5 border23" params="use_parent_graphic_context"/>
+                </ui-border>
+              </ui-border>
+              <canvas name="bitmap" class="skin-3 bitmap6" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+              <ui-widget name="badge_image_widget" class="skin-3 widget17" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+              <img name="unknown_image" src="collectables_icon_curator_stamp_small" class="skin-3 static-bitmap33" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context"/>
+              <ui-widget name="pet_image_widget" class="skin-3 widget18" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:shrink_on_overflow="true" widget_type="pet_image"/>
+              <div name="number_container" class="skin-3 container36" params="use_parent_graphic_context expand_to_accommodate_children">
+                <ui-border name="text_border" class="skin-3 border-6 border24" params="use_parent_graphic_context" hidden/>
+                <span name="number" class="skin-3 u-bold text19" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+                <img name="emerald_icon" src="pursearea_tiny_emerald_icon" class="skin-3 static-bitmap34" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+              </div>
+            </ui-region>
+          </ui-scrollable-itemgrid-vertical>
+        </div>
+      </div>
+    </div>
+    <div name="loading_contents" class="skin-3 container37" params="use_parent_graphic_context" hidden>
+      <ui-border class="skin-2 border-10 border25" params="use_parent_graphic_context"/>
+      <img name="loading_icon" src="loading" class="skin-3 static-bitmap35" params="use_parent_graphic_context"/>
+    </div>
+  </div>
+  <div id="transferContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" hidden>
+    <div name="loaded_content" class="skin-3 container38" params="use_parent_graphic_context">
+      <div name="headercontainer" class="skin-3 container39" params="use_parent_graphic_context">
+        <span class="skin-3 wrap text20" params="relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.transfer.description}</span>
+      </div>
+      <ui-border id="transfer_container" class="skin-3 border-8" params="use_parent_graphic_context">
+        <select id="transfer_wallet_selection" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        <ui-border class="skin-3 border26" params="use_parent_graphic_context">
+          <ui-itemlist-horizontal class="skin-3 itemlist-horizontal5" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" scale_to_fit_items="true">
+            <span id="transfer_fee_text" class="skin-3 weight-normal u-bold text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            <div name="spacing" class="skin-3 container40" params="use_parent_graphic_context"/>
+            <img id="transfer_fee_icon" src="pursearea_mid_silver_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <div name="spacing" class="skin-3 container41" params="use_parent_graphic_context"/>
+            <button id="transfer_button" class="skin-5 button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${collectibles.transfer}</button>
+          </ui-itemlist-horizontal>
+        </ui-border>
+      </ui-border>
+      <img src="collectables_transfer_safe" class="skin-3 static-bitmap36" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    </div>
+    <div name="loading_contents" class="skin-3 container42" params="use_parent_graphic_context" hidden>
+      <ui-border class="skin-2 border-10 border27" params="use_parent_graphic_context"/>
+      <img name="loading_icon" src="loading" class="skin-3 static-bitmap37" params="use_parent_graphic_context"/>
+    </div>
+  </div>
+  <div id="levelsContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" hidden>
+    <ui-background name="category_content_background" class="skin-3 container background9" params="use_parent_graphic_context force_clipping">
+      <div name="category_collector_header_region" class="skin-3 container43" tags="category_header" params="use_parent_graphic_context force_clipping">
+        <ui-region name="category_name_region" class="skin-1 region10" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+          <span id="collector_level_header" class="skin-1 weight-bold u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Levels Header</span>
+        </ui-region>
+        <ui-region name="category_minting_description_region" class="skin-1 region11" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+          <span id="collector_level_description" class="skin-1 u-regular wrap" params="use_parent_graphic_context" caption="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Cras porta felis sed libero rhoncus, at elementum metus sagittis. " auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+        </ui-region>
+      </div>
+    </ui-background>
+  </div>
+  <div id="infoContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech force_clipping" hidden>
+    <ui-scrollable-itemlist-vertical id="info_scroll" class="skin-3" params="input_event_processor use_parent_graphic_context" auto_arrange_items="true" spacing="3">
+      <span id="collector_collections_header" class="skin-1 weight-bold u-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.info.title}</span>
+      <ui-html id="info_desc" class="skin-3 wrap" params="input_event_processor force_clipping" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">${collectibles.info.description}</ui-html>
+      <ui-html id="transfer_desc" class="skin-3 wrap" params="input_event_processor force_clipping" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">${collectibles.info.trading}</ui-html>
+      <div id="info_illustration" class="skin-3" params="use_parent_graphic_context">
+        <img src="collectables_collection_default" class="skin-3 static-bitmap38" params="use_parent_graphic_context"/>
+      </div>
+    </ui-scrollable-itemlist-vertical>
+  </div>
+  <div id="rewardsContainer" class="skin-3 container" tags="TEMPLATE,category_container" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" hidden>
+    <div name="loaded_content" class="skin-3 container44" params="use_parent_graphic_context" hidden>
+      <div name="item_container" class="skin-3 container45" params="use_parent_graphic_context">
+        <ui-scrollable-itemlist-vertical id="itemlist" class="skin-3" params="use_parent_graphic_context" spacing="2">
+          <ui-region name="item_template" class="skin-3 region12" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+            <ui-border class="skin-2 border-3 border28" tags="ITEM_HILIGHT" params="use_parent_graphic_context">
+              <ui-border name="border_outline" class="skin-3 border-4 border29" params="use_parent_graphic_context">
+                <ui-border name="border_background" class="skin-3 border-5 border30" params="use_parent_graphic_context"/>
+              </ui-border>
+            </ui-border>
+            <ui-border id="item_border" class="skin-3 border-4" params="use_parent_graphic_context">
+              <ui-border class="skin-3 border-5 border31" params="use_parent_graphic_context"/>
+            </ui-border>
+            <ui-border id="name_border" class="skin-3 border-4" params="use_parent_graphic_context">
+              <span id="item_name" class="skin-3 u-bold text-2" tags="NAME_TITLE" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Item name</span>
+            </ui-border>
+            <canvas name="bitmap" class="skin-3 bitmap7" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget name="badge_image_widget" class="skin-3 widget19" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+            <img name="unknown_image" src="avatar_editor_avatar_editor_download_icon" class="static-bitmap39" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget name="pet_image_widget" class="skin-3 widget20" params="use_parent_graphic_context" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+            <span id="wallet_text" class="u-regular" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0x123123123123123</span>
+            <ui-html id="collection_text" class="skin-3 html-2" editable="false" leading="0" selectable="false" spacing="0">&lt;b&gt;Collection:&lt;/b&gt; test</ui-html>
+            <ui-html id="expires_text" class="skin-3 html-2" editable="false" leading="0" selectable="false" spacing="0">&lt;b&gt;Expires:&lt;/b&gt; test</ui-html>
+            <div id="amount_container" class="border-4" params="use_parent_graphic_context">
+              <ui-border class="skin-3 border-4 border32" params="use_parent_graphic_context"/>
+              <span id="amount_text" class="u-regular text-3" tags="AMOUNT_TITLE" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">x0</span>
+            </div>
+          </ui-region>
+        </ui-scrollable-itemlist-vertical>
+      </div>
+      <ui-border id="bottom_container" class="skin-3 border-8" params="use_parent_graphic_context">
+        <button name="claim_button" class="skin-5 button-2 button2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${collectibles.claim_all}</button>
+      </ui-border>
+    </div>
+    <div id="no_content_container" class="skin-3" params="use_parent_graphic_context">
+      <div name="headercontainer" class="skin-3 container46" params="use_parent_graphic_context">
+        <span class="skin-3 wrap text21" params="on_resize_align_center use_parent_graphic_context relative_vertical_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${collectibles.no_claims}</span>
+      </div>
+      <div id="image_container" class="skin-3" params="use_parent_graphic_context">
+        <img src="image_frank_dont_know" class="skin-3 static-bitmap40" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+    </div>
+    <div name="loading_contents" class="skin-3 container47" params="use_parent_graphic_context" hidden>
+      <ui-border class="skin-2 border-10 border33" params="use_parent_graphic_context"/>
+      <img name="loading_icon" src="loading" class="skin-3 static-bitmap41" params="use_parent_graphic_context"/>
+    </div>
+  </div>
+  <img src="talent_task_progress_bg" class="skin-3 static-bitmap42" params="use_parent_graphic_context" hidden/>
+</ui-window>
+
+<style>
+.static-bitmap {
+  background-color: #fc7c5a00;
+  opacity: 0.25;
+}
+
+.static-bitmap-2 {
+  --color: #7c8c9200;
+}
+
+.text {
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.text-2 {
+  color: #ffffff;
+}
+
+.border {
+  --color: #a9949000;
+}
+
+.border-2 {
+  --color: #3a2f2900;
+}
+
+.container {
+  background-color: #00000000;
+}
+
+.region {
+  --color: #feeeeeff;
+}
+
+.border-3 {
+  --color: #a1a19b00;
+}
+
+.border-4 {
+  --color: #8f9db100;
+}
+
+.border-5 {
+  --color: #c8cdd300;
+}
+
+.border-6 {
+  --color: #337c0000;
+}
+
+.text-3 {
+  font-size: 10px;
+  color: #ffffff;
+}
+
+.border-7 {
+  --color: #3d1f3900;
+}
+
+.static-bitmap-3 {
+  opacity: 0.3;
+}
+
+.static-bitmap-4 {
+  --color: #45ace200;
+  opacity: 0.7;
+}
+
+.static-bitmap-5 {
+  opacity: 0.35;
+}
+
+.container-2 {
+  background-color: #000000d6;
+}
+
+.button {
+  --color: #01a10100;
+}
+
+.html {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.container-3 {
+  background-color: #000000aa;
+}
+
+.container-4 {
+  background-color: #112e31ff;
+}
+
+.container-5 {
+  background-color: #00910aff;
+}
+
+.container-6 {
+  background-color: #037c00ff;
+}
+
+.border-8 {
+  --color: #bac3cd00;
+}
+
+.border-9 {
+  --color: #d6dbe100;
+}
+
+.text-4 {
+  font-size: 16px;
+}
+
+.button-2 {
+  --color: #2095d400;
+}
+
+.border-10 {
+  --color: #a4a49f00;
+}
+
+.border-11 {
+  opacity: 0.5;
+}
+
+.region-2 {
+  --color: #777777ff;
+}
+
+.background {
+  background-color: #b4b4aeff;
+}
+
+.background-2 {
+  background-color: #82d1edff;
+}
+
+.background-3 {
+  background-color: #63c5e9ff;
+}
+
+.text-5 {
+  color: #666666;
+}
+
+.border-12 {
+  --color: #00910a00;
+}
+
+.container-7 {
+  background-color: #3b182999;
+}
+
+.container-8 {
+  background-color: #110b14bb;
+}
+
+.text-6 {
+  color: #eb8f01;
+}
+
+.text-7 {
+  opacity: 0.8;
+  color: #ffffff;
+}
+
+.border-13 {
+  --color: #5a100300;
+}
+
+.text-8 {
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.html-2 {
+  font-size: 10px;
+}
+
+#CollectorHub {
+  left: 59px;
+  top: 79px;
+  width: 500px;
+  height: 600px;
+  min-width: 500px;
+  max-width: 500px;
+  min-height: 600px;
+  --color: #2a2a2aff;
+}
+
+#collector_hub_header {
+  left: -5px;
+  top: -2px;
+  width: 500px;
+  height: 122px;
+  background-color: #0b162d00;
+}
+
+#collector_hub_background {
+  width: 498px;
+  height: 125px;
+  --color: #2c1d2900;
+}
+
+.static-bitmap1 {
+  width: 498px;
+  height: 122px;
+  --color: #80413800;
+}
+
+#collectable_bg_left {
+  width: 166px;
+  height: 121px;
+}
+
+#collectable_bg_right {
+  left: 332px;
+  top: -160px;
+  width: 166px;
+  height: 286px;
+}
+
+#collector_level_bg2 {
+  top: 17px;
+  width: 300px;
+  height: 54px;
+}
+
+#collector_level_bg {
+  left: 299px;
+  top: 17px;
+  width: 92px;
+  height: 72px;
+}
+
+.static-bitmap2 {
+  left: -2px;
+  top: -1px;
+  width: 130px;
+  height: 128px;
+}
+
+#score_container {
+  left: 116px;
+  top: 21px;
+  width: 220px;
+  height: 45px;
+}
+
+#current_score_key {
+  width: 158px;
+  height: 18px;
+}
+
+#current_score_value {
+  left: 158px;
+  width: 10px;
+  height: 18px;
+}
+
+#current_hiscore_key {
+  top: 26px;
+  width: 158px;
+  height: 18px;
+}
+
+#current_hiscore_value {
+  left: 158px;
+  top: 26px;
+  width: 11px;
+  height: 18px;
+}
+
+#caption_current_score {
+  width: 197px;
+  height: 17px;
+}
+
+#caption_all_time_high_score {
+  top: 25px;
+  width: 197px;
+  height: 17px;
+}
+
+.static-bitmap3 {
+  left: 335px;
+  top: 2px;
+  width: 64px;
+  height: 68px;
+}
+
+#level_container {
+  left: 344px;
+  top: 16px;
+  width: 45px;
+  height: 35px;
+}
+
+#collector_level {
+  left: 2px;
+  width: 40px;
+  height: 26px;
+  max-width: 40px;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#level_title {
+  left: 3px;
+  top: 22px;
+  width: 41px;
+  height: 14px;
+  opacity: 0.41;
+  font-size: 9px;
+}
+
+#silver_currency_border {
+  left: 419px;
+  top: 18px;
+  width: 70px;
+  height: 22px;
+}
+
+#silver_currency_container {
+  left: 1px;
+  top: 1px;
+  width: 68px;
+  height: 20px;
+}
+
+#silver_currency_value {
+  left: 2px;
+  top: 1px;
+  width: 45px;
+  height: 17px;
+}
+
+#silver_currency_icon {
+  left: 466px;
+  top: 17px;
+  width: 24px;
+  height: 24px;
+}
+
+#emerald_currency_border {
+  left: 419px;
+  top: 48px;
+  width: 70px;
+  height: 22px;
+}
+
+#emerald_currency_container {
+  left: 1px;
+  top: 1px;
+  width: 68px;
+  height: 20px;
+}
+
+#emerald_currency_value {
+  left: 2px;
+  top: 1px;
+  width: 45px;
+  height: 17px;
+}
+
+#emerald_currency_icon {
+  left: 466px;
+  top: 47px;
+  width: 24px;
+  height: 24px;
+}
+
+#tab_bg {
+  left: -2px;
+  top: 91px;
+  width: 502px;
+  height: 39px;
+  --color: #00000000;
+  opacity: 0.4;
+}
+
+#top_view_select_tab_context {
+  left: -5px;
+  top: 89px;
+  width: 498px;
+  height: 34px;
+  --color: #dfdfe100;
+}
+
+#top_view_rewards_button {
+  width: 72px;
+  height: 32px;
+}
+
+#top_view_collections_button {
+  left: 72px;
+  width: 87px;
+  height: 32px;
+}
+
+#top_view_shop_button {
+  left: 159px;
+  width: 52px;
+  height: 32px;
+}
+
+#top_view_minting_button {
+  left: 211px;
+  width: 66px;
+  height: 32px;
+}
+
+#top_view_transfer_button {
+  left: 277px;
+  width: 70px;
+  height: 32px;
+}
+
+#top_view_info_button {
+  left: 347px;
+  width: 46px;
+  height: 32px;
+}
+
+#top_view_profile_button {
+  left: 393px;
+  width: 135px;
+  height: 32px;
+}
+
+#top_view_levels_button {
+  left: 528px;
+  width: 58px;
+  height: 32px;
+}
+
+#mintingContainer {
+  top: 125px;
+  width: 490px;
+  height: 430px;
+}
+
+.background1 {
+  width: 490px;
+  height: 430px;
+}
+
+#category_minting_header_region {
+  width: 490px;
+  height: 58px;
+}
+
+.region1 {
+  top: 4px;
+  width: 142px;
+  height: 17px;
+}
+
+#minting_header {
+  width: 130px;
+  height: 17px;
+  min-width: 2px;
+  max-width: 270px;
+}
+
+.region2 {
+  top: 22px;
+  width: 480px;
+  height: 35px;
+}
+
+#minting_description {
+  width: 480px;
+  height: 35px;
+  min-width: 2px;
+  max-width: 480px;
+  min-height: 35px;
+}
+
+#furniture_container {
+  left: 4px;
+  top: 60px;
+  width: 480px;
+  height: 262px;
+}
+
+#itemgrid_inventory {
+  width: 179px;
+  height: 260px;
+}
+
+.region3 {
+  width: 52px;
+  height: 61px;
+}
+
+.border1 {
+  width: 50px;
+  height: 60px;
+}
+
+.border2 {
+  width: 50px;
+  height: 60px;
+}
+
+.border3 {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 58px;
+}
+
+.bitmap1 {
+  left: 2px;
+  top: 4px;
+  width: 46px;
+  height: 40px;
+  min-width: 46px;
+  max-width: 46px;
+}
+
+.widget1 {
+  left: 5px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.static-bitmap4 {
+  left: 16px;
+  top: 15px;
+  width: 18px;
+  height: 18px;
+}
+
+.widget2 {
+  left: 5px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.container1 {
+  top: 45px;
+  width: 50px;
+  height: 16px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.border4 {
+  left: 3px;
+  top: 1px;
+  width: 44px;
+  height: 12px;
+}
+
+.text1 {
+  width: 50px;
+  height: 15px;
+}
+
+.static-bitmap5 {
+  left: 31px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.container2 {
+  left: 191px;
+  width: 290px;
+  height: 260px;
+}
+
+.border5 {
+  width: 290px;
+  height: 260px;
+}
+
+.static-bitmap6 {
+  left: -15px;
+  top: -8px;
+  width: 166px;
+  height: 286px;
+}
+
+.static-bitmap7 {
+  left: 139px;
+  top: -18px;
+  width: 166px;
+  height: 286px;
+}
+
+.static-bitmap8 {
+  width: 290px;
+  height: 260px;
+}
+
+.static-bitmap9 {
+  left: -5px;
+  top: -20px;
+  width: 300px;
+  height: 300px;
+}
+
+.static-bitmap10 {
+  left: 91px;
+  top: 64px;
+  width: 108px;
+  height: 132px;
+}
+
+.widget3 {
+  left: 100px;
+  top: 53px;
+  width: 90px;
+  height: 130px;
+}
+
+.widget4 {
+  left: 105px;
+  top: 90px;
+  width: 80px;
+  height: 80px;
+}
+
+.static-bitmap11 {
+  left: 121px;
+  top: 106px;
+  width: 48px;
+  height: 48px;
+}
+
+.widget5 {
+  left: 53px;
+  top: 60px;
+  width: 180px;
+  height: 140px;
+}
+
+.widget6 {
+  left: 93px;
+  width: 100px;
+  height: 260px;
+}
+
+.bitmap2 {
+  left: -5px;
+  top: -20px;
+  width: 300px;
+  height: 300px;
+}
+
+.container3 {
+  width: 290px;
+  height: 26px;
+}
+
+.text2 {
+  top: 5px;
+  width: 290px;
+  height: 17px;
+}
+
+#collect_container {
+  left: 82px;
+  top: 180px;
+  width: 200px;
+  height: 30px;
+}
+
+.itemlist-horizontal1 {
+  left: 100px;
+  width: 100px;
+  height: 30px;
+}
+
+#stamp_pricing {
+  top: 6px;
+  width: 10px;
+  height: 17px;
+}
+
+.container4 {
+  left: 10px;
+  width: 3px;
+  height: 30px;
+}
+
+.static-bitmap12 {
+  left: 13px;
+  width: 18px;
+  height: 30px;
+}
+
+.container5 {
+  left: 31px;
+  width: 7px;
+  height: 30px;
+}
+
+#collect_button {
+  left: 38px;
+  width: 62px;
+  height: 30px;
+}
+
+#no_furni_notify {
+  left: 4px;
+  top: 30px;
+  width: 282px;
+  height: 50px;
+  --color: #5a100300;
+  opacity: 0.82;
+}
+
+.html1 {
+  left: 4px;
+  top: 16px;
+  width: 274px;
+  height: 16px;
+  min-width: 274px;
+  max-width: 274px;
+}
+
+#mint_info_container {
+  top: 214px;
+  width: 290px;
+  height: 46px;
+}
+
+#right_box {
+  left: 64px;
+  width: 226px;
+  height: 46px;
+}
+
+#mint_lock_text {
+  top: 4px;
+  width: 290px;
+  height: 17px;
+  min-width: 290px;
+  max-width: 290px;
+  min-height: 17px;
+  max-height: 17px;
+}
+
+.container6 {
+  top: 24px;
+  width: 220px;
+  height: 18px;
+}
+
+.container7 {
+  left: 1px;
+  top: 1px;
+  width: 220px;
+  height: 16px;
+}
+
+.container8 {
+  width: 120px;
+  height: 8px;
+}
+
+.container9 {
+  top: 8px;
+  width: 120px;
+  height: 8px;
+}
+
+.text3 {
+  top: 1px;
+  width: 220px;
+  height: 16px;
+}
+
+#mint_lock_open_icon {
+  left: 7px;
+  top: 208px;
+  width: 51px;
+  height: 46px;
+}
+
+#mint_lock_closed_icon {
+  left: 7px;
+  top: 208px;
+  width: 52px;
+  height: 46px;
+}
+
+#category_footer {
+  top: 330px;
+  width: 488px;
+  height: 100px;
+}
+
+#large_border {
+  width: 488px;
+  height: 100px;
+}
+
+#stamp_purchasing_container {
+  width: 488px;
+  height: 100px;
+}
+
+#stamps_container {
+  left: 42px;
+  top: 14px;
+  width: 200px;
+  height: 72px;
+}
+
+.static-bitmap13 {
+  left: 12px;
+  top: 12px;
+  width: 48px;
+  height: 48px;
+}
+
+.text4 {
+  left: 68px;
+  top: 12px;
+  width: 122px;
+  height: 18px;
+  font-size: 13px;
+}
+
+#mint_token_balance {
+  left: 67px;
+  top: 26px;
+  width: 21px;
+  height: 37px;
+  font-size: 30px;
+}
+
+#stamp_buying_container {
+  left: 246px;
+  top: 14px;
+  width: 200px;
+  height: 72px;
+}
+
+.itemlist-horizontal2 {
+  left: 42px;
+  top: 4px;
+  width: 154px;
+  height: 30px;
+}
+
+.text5 {
+  top: 8px;
+  width: 100px;
+  height: 17px;
+}
+
+.border6 {
+  left: 106px;
+  top: 3px;
+  width: 30px;
+  height: 25px;
+}
+
+#stamps_purchase_input {
+  left: 3px;
+  top: 5px;
+  width: 23px;
+  height: 15px;
+}
+
+#stamps_purchase_dropdown {
+  left: 106px;
+  top: 5px;
+  width: 48px;
+  height: 21px;
+}
+
+.itemlist-horizontal3 {
+  left: 49px;
+  top: 36px;
+  width: 147px;
+  height: 30px;
+}
+
+#silver_cost_text {
+  top: 4px;
+  width: 13px;
+  height: 21px;
+}
+
+.container10 {
+  left: 13px;
+  width: 4px;
+  height: 30px;
+}
+
+.static-bitmap14 {
+  left: 17px;
+  width: 24px;
+  height: 30px;
+}
+
+.container11 {
+  left: 41px;
+  width: 6px;
+  height: 30px;
+}
+
+#silver_buy_button {
+  left: 47px;
+  width: 100px;
+  height: 30px;
+  min-width: 100px;
+}
+
+#no_wallet_container {
+  width: 488px;
+  height: 100px;
+}
+
+#no_wallet_text {
+  left: 10px;
+  width: 360px;
+  height: 17px;
+  max-height: 60px;
+}
+
+.static-bitmap15 {
+  left: 380px;
+  top: 5px;
+  width: 92px;
+  height: 90px;
+}
+
+#create_wallet_button {
+  left: 10px;
+  top: 62px;
+  width: 170px;
+  height: 30px;
+  min-width: 170px;
+  max-width: 170px;
+}
+
+#more_info_button {
+  left: 192px;
+  top: 62px;
+  width: 170px;
+  height: 30px;
+  min-width: 170px;
+  max-width: 170px;
+}
+
+.container12 {
+  width: 485px;
+  height: 429px;
+}
+
+.border7 {
+  left: 185px;
+  top: 155px;
+  width: 113px;
+  height: 116px;
+}
+
+.static-bitmap16 {
+  left: 205px;
+  top: 175px;
+  width: 75px;
+  height: 75px;
+}
+
+#collectorProfileContainer {
+  top: 125px;
+  width: 390px;
+  height: 400px;
+}
+
+.background2 {
+  width: 390px;
+  height: 400px;
+}
+
+.container13 {
+  width: 360px;
+  height: 56px;
+}
+
+.region4 {
+  top: 4px;
+  width: 142px;
+  height: 17px;
+}
+
+#collector_profile_header {
+  width: 141px;
+  height: 17px;
+  min-width: 2px;
+  max-width: 270px;
+}
+
+.region5 {
+  top: 22px;
+  width: 380px;
+  height: 30px;
+}
+
+#collector_profile_description {
+  width: 380px;
+  height: 30px;
+  min-width: 2px;
+  max-width: 380px;
+  min-height: 17px;
+}
+
+#collectionsContainer {
+  top: 125px;
+  width: 485px;
+  height: 429px;
+}
+
+.container14 {
+  width: 485px;
+  height: 429px;
+}
+
+#wallet_selection {
+  left: 4px;
+  top: 4px;
+  width: 184px;
+  height: 24px;
+}
+
+#sort_selection {
+  left: 4px;
+  top: 32px;
+  width: 184px;
+  height: 24px;
+}
+
+#searchContainer {
+  left: 4px;
+  top: 60px;
+  width: 184px;
+  height: 24px;
+}
+
+#buttonContainer {
+  left: 160px;
+  width: 24px;
+  height: 24px;
+}
+
+#search_icon {
+  left: 2px;
+  top: 2px;
+  width: 20px;
+  height: 20px;
+}
+
+#search_clear_button {
+  width: 24px;
+  height: 24px;
+}
+
+#search_input {
+  left: 4px;
+  top: 4px;
+  width: 156px;
+  height: 20px;
+}
+
+#search_placeholder {
+  left: 4px;
+  top: 4px;
+  width: 156px;
+  height: 20px;
+}
+
+.container15 {
+  left: 4px;
+  top: 88px;
+  width: 184px;
+  height: 341px;
+}
+
+.border8 {
+  width: 184px;
+  height: 341px;
+}
+
+.scrollable-itemlist-vertical1 {
+  left: 3px;
+  top: 5px;
+  width: 178px;
+  height: 331px;
+}
+
+.region6 {
+  width: 180px;
+  height: 22px;
+}
+
+.background3 {
+  left: 1px;
+  width: 178px;
+  height: 21px;
+}
+
+.background4 {
+  width: 178px;
+  height: 20px;
+}
+
+.background5 {
+  top: 2px;
+  width: 178px;
+  height: 16px;
+}
+
+.text6 {
+  left: 7px;
+  top: 2px;
+  width: 27px;
+  height: 17px;
+}
+
+#progress_container {
+  left: 120px;
+  top: 3px;
+  width: 36px;
+  height: 15px;
+  min-width: 36px;
+  max-width: 36px;
+}
+
+.border9 {
+  width: 36px;
+  height: 14px;
+}
+
+.text7 {
+  left: 2px;
+  width: 32px;
+  height: 15px;
+}
+
+#progress_color_hint {
+  top: 1px;
+  width: 4px;
+  height: 19px;
+  min-width: 4px;
+  max-width: 4px;
+  min-height: 19px;
+  max-height: 19px;
+}
+
+.container16 {
+  left: 195px;
+  top: 3px;
+  width: 290px;
+  height: 425px;
+}
+
+#collection_header_container {
+  width: 290px;
+  height: 30px;
+  --color: #cbd1d800;
+}
+
+#collection_name {
+  left: 4px;
+  top: 4px;
+  width: 121px;
+  height: 21px;
+}
+
+#progress_header_container {
+  left: 248px;
+  top: 2px;
+  width: 40px;
+  height: 26px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+.border10 {
+  width: 40px;
+  height: 26px;
+}
+
+.text8 {
+  left: 2px;
+  top: 4px;
+  width: 36px;
+  height: 17px;
+}
+
+.container17 {
+  top: 34px;
+  width: 290px;
+  height: 260px;
+}
+
+.border11 {
+  width: 290px;
+  height: 260px;
+}
+
+.static-bitmap17 {
+  left: -15px;
+  top: -8px;
+  width: 166px;
+  height: 286px;
+}
+
+.static-bitmap18 {
+  left: 139px;
+  top: -18px;
+  width: 166px;
+  height: 286px;
+}
+
+.static-bitmap19 {
+  width: 290px;
+  height: 260px;
+}
+
+.static-bitmap20 {
+  left: -5px;
+  top: -20px;
+  width: 300px;
+  height: 300px;
+}
+
+.static-bitmap21 {
+  left: 91px;
+  top: 64px;
+  width: 108px;
+  height: 132px;
+}
+
+.widget7 {
+  left: 100px;
+  top: 53px;
+  width: 90px;
+  height: 130px;
+}
+
+.widget8 {
+  left: 105px;
+  top: 90px;
+  width: 80px;
+  height: 80px;
+}
+
+.static-bitmap22 {
+  left: 121px;
+  top: 106px;
+  width: 48px;
+  height: 48px;
+}
+
+.widget9 {
+  left: 53px;
+  top: 60px;
+  width: 180px;
+  height: 140px;
+}
+
+.widget10 {
+  left: 93px;
+  width: 100px;
+  height: 260px;
+}
+
+.bitmap3 {
+  left: -5px;
+  top: -20px;
+  width: 300px;
+  height: 300px;
+}
+
+.container18 {
+  width: 290px;
+  height: 26px;
+}
+
+.text9 {
+  top: 5px;
+  width: 290px;
+  height: 17px;
+}
+
+.container19 {
+  top: 26px;
+  width: 290px;
+  height: 194px;
+}
+
+.itemlist-vertical1 {
+  left: 24px;
+  top: 24px;
+  width: 242px;
+  height: 140px;
+}
+
+.container20 {
+  width: 242px;
+  height: 20px;
+}
+
+.text10 {
+  top: 1px;
+  width: 136px;
+  height: 17px;
+}
+
+.text11 {
+  left: 140px;
+  top: 1px;
+  width: 102px;
+  height: 20px;
+}
+
+#bonus_or_reward_container {
+  width: 290px;
+  height: 200px;
+  opacity: 0.85;
+}
+
+#completion_header_container {
+  width: 290px;
+  height: 60px;
+}
+
+#padded_cont {
+  left: 4px;
+  top: 4px;
+  width: 282px;
+  height: 52px;
+}
+
+.text12 {
+  width: 282px;
+  height: 16px;
+  font-size: 11px;
+  color: #ffd300;
+}
+
+#reward_furni_name {
+  top: 14px;
+  width: 282px;
+  height: 17px;
+}
+
+.container21 {
+  top: 34px;
+  width: 282px;
+  height: 18px;
+}
+
+.container22 {
+  left: 1px;
+  top: 1px;
+  width: 280px;
+  height: 16px;
+}
+
+.container23 {
+  width: 120px;
+  height: 8px;
+}
+
+.container24 {
+  top: 8px;
+  width: 120px;
+  height: 8px;
+}
+
+.text13 {
+  top: 1px;
+  width: 282px;
+  height: 16px;
+}
+
+.button1 {
+  left: 186px;
+  top: 166px;
+  width: 97px;
+  height: 30px;
+}
+
+#collection_progress_container {
+  top: 200px;
+  width: 290px;
+  height: 60px;
+}
+
+#preview_score_text {
+  top: 3px;
+  width: 290px;
+  height: 17px;
+  min-width: 290px;
+  max-width: 290px;
+  min-height: 17px;
+  max-height: 17px;
+}
+
+.border12 {
+  left: 4px;
+  top: 24px;
+  width: 282px;
+  height: 32px;
+}
+
+#preview_reward_text {
+  left: 4px;
+  top: 2px;
+  width: 274px;
+  height: 28px;
+  min-width: 274px;
+  max-width: 274px;
+}
+
+#product_progress_container {
+  top: 220px;
+  width: 290px;
+  height: 40px;
+}
+
+.border13 {
+  left: 4px;
+  top: 4px;
+  width: 282px;
+  height: 32px;
+}
+
+#procuct_score_text {
+  left: 4px;
+  top: 8px;
+  width: 274px;
+  height: 16px;
+  min-width: 274px;
+  max-width: 274px;
+}
+
+.container25 {
+  top: 300px;
+  width: 290px;
+  height: 123px;
+}
+
+#itemgrid_collection {
+  width: 290px;
+  height: 123px;
+}
+
+.region7 {
+  width: 52px;
+  height: 61px;
+}
+
+.border14 {
+  width: 50px;
+  height: 60px;
+}
+
+.border15 {
+  width: 50px;
+  height: 60px;
+}
+
+.border16 {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 58px;
+}
+
+.bitmap4 {
+  left: 2px;
+  top: 4px;
+  width: 46px;
+  height: 40px;
+  min-width: 46px;
+  max-width: 46px;
+}
+
+.widget11 {
+  left: 5px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.static-bitmap23 {
+  left: 16px;
+  top: 15px;
+  width: 18px;
+  height: 18px;
+}
+
+.widget12 {
+  left: 5px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.container26 {
+  top: 45px;
+  width: 50px;
+  height: 16px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.border17 {
+  left: 3px;
+  top: 1px;
+  width: 44px;
+  height: 12px;
+}
+
+.text14 {
+  width: 50px;
+  height: 15px;
+}
+
+.static-bitmap24 {
+  left: 31px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+.container27 {
+  width: 485px;
+  height: 429px;
+}
+
+.border18 {
+  left: 185px;
+  top: 155px;
+  width: 113px;
+  height: 116px;
+}
+
+.static-bitmap25 {
+  left: 205px;
+  top: 175px;
+  width: 75px;
+  height: 75px;
+}
+
+#shopContainer {
+  left: -5px;
+  top: 125px;
+  width: 490px;
+  height: 428px;
+}
+
+.container28 {
+  width: 490px;
+  height: 428px;
+}
+
+.container29 {
+  left: 8px;
+  top: 3px;
+  width: 184px;
+  height: 425px;
+}
+
+.border19 {
+  width: 184px;
+  height: 425px;
+}
+
+.scrollable-itemlist-vertical2 {
+  left: 3px;
+  top: 5px;
+  width: 178px;
+  height: 415px;
+}
+
+.region8 {
+  width: 180px;
+  height: 22px;
+}
+
+.background6 {
+  left: 1px;
+  width: 178px;
+  height: 21px;
+}
+
+.background7 {
+  width: 178px;
+  height: 20px;
+}
+
+.background8 {
+  top: 2px;
+  width: 178px;
+  height: 16px;
+}
+
+.text15 {
+  left: 7px;
+  top: 2px;
+  width: 27px;
+  height: 17px;
+}
+
+.container30 {
+  left: 200px;
+  top: 3px;
+  width: 290px;
+  height: 425px;
+}
+
+.container31 {
+  width: 290px;
+  height: 260px;
+}
+
+.border20 {
+  width: 296px;
+  height: 260px;
+}
+
+.static-bitmap26 {
+  left: -15px;
+  top: -8px;
+  width: 166px;
+  height: 286px;
+}
+
+.static-bitmap27 {
+  left: 139px;
+  top: -18px;
+  width: 166px;
+  height: 286px;
+}
+
+.static-bitmap28 {
+  width: 290px;
+  height: 260px;
+}
+
+.static-bitmap29 {
+  left: -5px;
+  top: -20px;
+  width: 300px;
+  height: 300px;
+}
+
+.static-bitmap30 {
+  left: 91px;
+  top: 64px;
+  width: 108px;
+  height: 132px;
+}
+
+.widget13 {
+  left: 100px;
+  top: 53px;
+  width: 90px;
+  height: 130px;
+}
+
+.widget14 {
+  left: 105px;
+  top: 90px;
+  width: 80px;
+  height: 80px;
+}
+
+.static-bitmap31 {
+  left: 121px;
+  top: 106px;
+  width: 48px;
+  height: 48px;
+}
+
+.widget15 {
+  left: 53px;
+  top: 60px;
+  width: 180px;
+  height: 140px;
+}
+
+.widget16 {
+  left: 93px;
+  width: 100px;
+  height: 260px;
+}
+
+.bitmap5 {
+  left: -5px;
+  top: -20px;
+  width: 300px;
+  height: 300px;
+}
+
+.container32 {
+  width: 290px;
+  height: 26px;
+}
+
+.text16 {
+  top: 5px;
+  width: 290px;
+  height: 17px;
+}
+
+.container33 {
+  top: 26px;
+  width: 290px;
+  height: 194px;
+}
+
+.itemlist-vertical2 {
+  left: 24px;
+  top: 24px;
+  width: 242px;
+  height: 140px;
+}
+
+.container34 {
+  width: 242px;
+  height: 20px;
+}
+
+.text17 {
+  top: 1px;
+  width: 136px;
+  height: 17px;
+}
+
+.text18 {
+  left: 140px;
+  top: 1px;
+  width: 102px;
+  height: 20px;
+}
+
+.itemlist-horizontal4 {
+  left: 114px;
+  top: 226px;
+  width: 172px;
+  height: 30px;
+}
+
+#price_text {
+  top: 5px;
+  width: 50px;
+  height: 25px;
+  min-height: 25px;
+}
+
+.icon1 {
+  left: 54px;
+  top: 6px;
+  width: 26px;
+  height: 20px;
+}
+
+#buy_button {
+  left: 84px;
+  width: 88px;
+  height: 30px;
+}
+
+#mintlimit_container {
+  left: 184px;
+  top: 196px;
+  width: 102px;
+  height: 30px;
+}
+
+#mintlimit_text {
+  top: 5px;
+  width: 80px;
+  height: 25px;
+  min-height: 25px;
+}
+
+.static-bitmap32 {
+  left: 84px;
+  width: 18px;
+  height: 30px;
+}
+
+.container35 {
+  top: 270px;
+  width: 290px;
+  height: 153px;
+}
+
+#itemgrid_shop {
+  width: 290px;
+  height: 153px;
+}
+
+.region9 {
+  width: 52px;
+  height: 62px;
+}
+
+.border21 {
+  width: 50px;
+  height: 60px;
+}
+
+.border22 {
+  width: 50px;
+  height: 60px;
+}
+
+.border23 {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 58px;
+}
+
+.bitmap6 {
+  left: 2px;
+  top: 4px;
+  width: 46px;
+  height: 40px;
+  min-width: 46px;
+  max-width: 46px;
+}
+
+.widget17 {
+  left: 5px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.static-bitmap33 {
+  left: 16px;
+  top: 15px;
+  width: 18px;
+  height: 18px;
+}
+
+.widget18 {
+  left: 5px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.container36 {
+  top: 40px;
+  width: 50px;
+  height: 20px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.border24 {
+  left: 3px;
+  top: 5px;
+  width: 44px;
+  height: 12px;
+}
+
+.text19 {
+  width: 34px;
+  height: 17px;
+  --color: #00000000;
+}
+
+.static-bitmap34 {
+  left: 34px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+}
+
+.container37 {
+  left: 5px;
+  width: 485px;
+  height: 429px;
+}
+
+.border25 {
+  left: 185px;
+  top: 155px;
+  width: 113px;
+  height: 116px;
+}
+
+.static-bitmap35 {
+  left: 205px;
+  top: 175px;
+  width: 75px;
+  height: 75px;
+}
+
+#transferContainer {
+  top: 125px;
+  width: 485px;
+  height: 429px;
+}
+
+.container38 {
+  width: 485px;
+  height: 429px;
+}
+
+.container39 {
+  width: 485px;
+  height: 50px;
+}
+
+.text20 {
+  left: 19px;
+  top: 10px;
+  width: 450px;
+  height: 30px;
+  min-width: 450px;
+  max-width: 450px;
+}
+
+#transfer_container {
+  top: 380px;
+  width: 488px;
+  height: 50px;
+}
+
+#transfer_wallet_selection {
+  left: 10px;
+  top: 13px;
+  width: 260px;
+  height: 24px;
+}
+
+.border26 {
+  left: 315px;
+  top: 5px;
+  width: 170px;
+  height: 40px;
+  --color: #d6dbe100;
+  opacity: 0;
+}
+
+.itemlist-horizontal5 {
+  left: 11px;
+  top: 5px;
+  width: 146px;
+  height: 30px;
+}
+
+#transfer_fee_text {
+  top: 4px;
+  width: 12px;
+  height: 21px;
+}
+
+.container40 {
+  left: 12px;
+  width: 4px;
+  height: 30px;
+}
+
+#transfer_fee_icon {
+  left: 16px;
+  width: 24px;
+  height: 30px;
+}
+
+.container41 {
+  left: 40px;
+  width: 6px;
+  height: 30px;
+}
+
+#transfer_button {
+  left: 46px;
+  width: 100px;
+  height: 30px;
+  min-width: 100px;
+}
+
+.static-bitmap36 {
+  left: 42px;
+  top: 120px;
+  width: 400px;
+  height: 180px;
+}
+
+.container42 {
+  width: 485px;
+  height: 429px;
+}
+
+.border27 {
+  left: 185px;
+  top: 155px;
+  width: 113px;
+  height: 116px;
+}
+
+.static-bitmap37 {
+  left: 205px;
+  top: 175px;
+  width: 75px;
+  height: 75px;
+}
+
+#levelsContainer {
+  top: 125px;
+  width: 485px;
+  height: 429px;
+}
+
+.background9 {
+  width: 485px;
+  height: 429px;
+}
+
+.container43 {
+  width: 485px;
+  height: 80px;
+}
+
+.region10 {
+  top: 4px;
+  width: 142px;
+  height: 17px;
+}
+
+#collector_level_header {
+  width: 83px;
+  height: 17px;
+  min-width: 2px;
+  max-width: 270px;
+}
+
+.region11 {
+  top: 22px;
+  width: 380px;
+  height: 30px;
+}
+
+#collector_level_description {
+  width: 380px;
+  height: 30px;
+  min-width: 2px;
+  max-width: 380px;
+  min-height: 17px;
+}
+
+#infoContainer {
+  top: 125px;
+  width: 490px;
+  height: 429px;
+}
+
+#info_scroll {
+  top: 4px;
+  width: 485px;
+  height: 421px;
+}
+
+#collector_collections_header {
+  width: 270px;
+  height: 17px;
+  min-height: 17px;
+}
+
+#info_desc {
+  width: 466px;
+  height: 50px;
+  max-width: 466px;
+  min-height: 50px;
+}
+
+#transfer_desc {
+  width: 466px;
+  height: 60px;
+  max-width: 466px;
+  min-height: 60px;
+}
+
+#info_illustration {
+  width: 466px;
+  height: 279px;
+}
+
+.static-bitmap38 {
+  left: 128px;
+  top: 15px;
+  width: 216px;
+  height: 264px;
+}
+
+#rewardsContainer {
+  top: 125px;
+  width: 485px;
+  height: 429px;
+}
+
+.container44 {
+  width: 485px;
+  height: 429px;
+}
+
+.container45 {
+  width: 485px;
+  height: 374px;
+}
+
+#itemlist {
+  width: 485px;
+  height: 374px;
+}
+
+.region12 {
+  width: 466px;
+  height: 50px;
+}
+
+.border28 {
+  width: 466px;
+  height: 50px;
+}
+
+.border29 {
+  width: 466px;
+  height: 50px;
+}
+
+.border30 {
+  left: 1px;
+  top: 1px;
+  width: 464px;
+  height: 48px;
+}
+
+#item_border {
+  width: 50px;
+  height: 50px;
+}
+
+.border31 {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 48px;
+}
+
+#name_border {
+  left: 54px;
+  top: 4px;
+  width: 408px;
+  height: 16px;
+}
+
+#item_name {
+  left: 1px;
+  width: 405px;
+  height: 14px;
+}
+
+.bitmap7 {
+  left: 10px;
+  top: 9px;
+  width: 32px;
+  height: 32px;
+}
+
+.widget19 {
+  left: 10px;
+  top: 9px;
+  width: 32px;
+  height: 32px;
+}
+
+.static-bitmap39 {
+  left: 10px;
+  top: 9px;
+  width: 32px;
+  height: 32px;
+}
+
+.widget20 {
+  left: 10px;
+  top: 9px;
+  width: 32px;
+  height: 32px;
+}
+
+#wallet_text {
+  left: 204px;
+  top: 34px;
+  width: 260px;
+  height: 15px;
+  font-size: 10px;
+  color: #8f9db1;
+}
+
+#collection_text {
+  left: 52px;
+  top: 20px;
+  width: 340px;
+  height: 14px;
+}
+
+#expires_text {
+  left: 52px;
+  top: 33px;
+  width: 340px;
+  height: 14px;
+}
+
+#amount_container {
+  left: 27px;
+  top: 34px;
+  width: 20px;
+  height: 16px;
+}
+
+.border32 {
+  width: 20px;
+  height: 14px;
+}
+
+#amount_text {
+  width: 20px;
+  height: 15px;
+}
+
+#bottom_container {
+  top: 380px;
+  width: 486px;
+  height: 50px;
+}
+
+.button2 {
+  left: 180px;
+  top: 10px;
+  width: 137px;
+  height: 30px;
+  min-width: 100px;
+}
+
+#no_content_container {
+  width: 485px;
+  height: 429px;
+}
+
+.container46 {
+  width: 485px;
+  height: 100px;
+}
+
+.text21 {
+  left: 19px;
+  top: 28px;
+  width: 450px;
+  height: 17px;
+  min-width: 450px;
+  max-width: 450px;
+  min-height: 17px;
+  max-height: 200px;
+}
+
+#image_container {
+  top: 100px;
+  width: 485px;
+  height: 332px;
+}
+
+.static-bitmap40 {
+  top: 50px;
+  width: 485px;
+  height: 176px;
+}
+
+.container47 {
+  width: 485px;
+  height: 429px;
+}
+
+.border33 {
+  left: 185px;
+  top: 155px;
+  width: 113px;
+  height: 116px;
+}
+
+.static-bitmap41 {
+  left: 205px;
+  top: 175px;
+  width: 75px;
+  height: 75px;
+}
+
+.static-bitmap42 {
+  left: -8px;
+  top: 56px;
+  width: 410px;
+  height: 1px;
+}
+</style>

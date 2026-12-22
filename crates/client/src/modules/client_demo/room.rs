@@ -106,6 +106,7 @@ pub struct DemoRoom {
     pub(super) map: FloorMap,
     pub(super) furni: Vec<Furni>,
     pub(super) stock: Vec<super::stock::Stocked>,
+    pub(super) worn_sets: Vec<i32>,
     pub(super) wall: Vec<(i32, String, String)>,
     pub(super) photo: Option<FurniType>,
     pub(super) wired: super::wired::DemoWired,
@@ -183,6 +184,7 @@ impl DemoRoom {
             spectator: false,
             moderator: false,
             stock,
+            worn_sets: super::collectibles::worn_sets(furnidata),
             wall,
             photo: furnidata.find_wall(super::camera::PHOTO_CLASS).cloned(),
             wired,
@@ -301,7 +303,9 @@ impl DemoRoom {
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(-1).int(0);
             let figure = "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90.ha-1003-88";
             unit(w, UnitSpec { id: 3, name: "Ruth", motto: "robe", figure, index: 5, at: (12, 4), dir: 2, kind: 1 });
-            w.str("F").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(-1).int(0);
+            w.str("F").int(0).int(0).str("").str("").int(0).bool(false).str("");
+            super::collectibles::write_worn(w, &self.worn_sets);
+            w.int(-1).int(0);
             let figure = "hr-100-61.hd-190-1.ch-215-66.lg-275-82.sh-290-80";
             unit(w, UnitSpec { id: -3, name: "Rolly", motto: "rolling", figure, index: super::rollers::RIDER_INDEX, at: super::rollers::RIDER_START, dir: 2, kind: 3 });
             let figure = "hr-831-45.hd-180-1.ch-210-66.lg-270-82.sh-290-80";

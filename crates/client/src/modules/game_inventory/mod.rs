@@ -11,6 +11,7 @@ mod owned;
 mod pages;
 mod pets;
 mod pets_ui;
+mod recycling;
 mod selling;
 mod songs;
 mod trading;
@@ -127,6 +128,9 @@ pub struct Inventory {
     selling: selling::Selling,
     info: furni_info::FurniInfo,
     image_evictions: Option<u64>,
+    recycled: Vec<i32>,
+    recycler_runs: bool,
+    recycler_seen: Option<u32>,
 }
 
 impl ModuleDef<Client> for Inventory {
@@ -296,7 +300,7 @@ impl Inventory {
         self.selected_key = self.groups.get(self.selected).map(Group::key);
         self.apply_furni_filter(ctx);
         if ctx.state.owned_furni.is_listed() {
-            ctx.state.owned_furni = owned::list(&self.groups);
+            ctx.state.owned_furni.list(owned::list(&self.groups));
         }
     }
 
@@ -321,7 +325,7 @@ impl Inventory {
             .get(self.pages.range())
             .unwrap_or_default()
             .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, overlay: self.groups[i].overlay() })
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, recyclable: self.recycler_runs && self.recyclable_count(i) > 0, overlay: self.groups[i].overlay() })
             .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
@@ -428,7 +432,7 @@ impl Inventory {
         ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall, extra: item.extra });
         self.placement.begin();
         self.single_placement = false;
-        self.visible = false;
+        self.visible = self.recycler_runs;
         true
     }
 
@@ -929,6 +933,7 @@ impl Module<Client> for Inventory {
         self.tick_trading(ctx, dt);
         self.tick_wired(ctx, dt);
         self.share_owned(ctx);
+        self.follow_recycler(ctx);
         self.name_songs(ctx);
     }
 
@@ -1092,6 +1097,7 @@ impl Module<Client> for Inventory {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ClientLink(link) => self.link(ctx, link),
+            Event::Recycler(event) => self.recycler_event(ctx, event),
             Event::BadgeGranted(badge) => {
                 self.badges.update(badge.clone(), false, true);
                 self.refresh_badges(ctx);

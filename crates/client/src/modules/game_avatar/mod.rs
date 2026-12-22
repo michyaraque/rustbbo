@@ -17,15 +17,16 @@ mod rotation;
 #[cfg(test)]
 mod tests;
 
+use crate::imaging::avatar_effect::load_effect;
 use crate::wired::effects::{EffectTarget, GlowScratch, WiredEffects};
 use ahash::AHashMap;
 use avatar::compose::{Composer, Placed, Scale};
-use avatar::effects::{EffectAnimation, Effects};
+use avatar::effects::Effects;
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{
-    MovePoint, MoveType, PetExperience, PetFigureUpdate, PetLevelUpdate, PetStatusUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, parse_statuses, parse_units,
+    MovePoint, MoveType, PetExperience, PetFigureUpdate, PetLevelUpdate, PetStatusUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, WornCollectibles, parse_statuses, parse_units,
     parse_wired_movements,
 };
 
@@ -155,39 +156,6 @@ pub struct Avatars {
     icon: crate::scene::painter::Painter,
     guides: overhead::Guides,
     scratch: ::render::DrawList,
-}
-
-fn load_effect(
-    effects: &mut Effects,
-    key: &mut String,
-    content: &crate::content::AvatarContent,
-    gamedata: &assets::gamedata::Gamedata,
-    assets: &mut crate::engine::assets::AssetStore,
-    id: u32,
-) {
-    use std::fmt::Write;
-    key.clear();
-    let _ = write!(key, "fx.{id}");
-    if effects.find(key).is_some() {
-        return;
-    }
-    let name_key = &key[3..];
-    let libraries = content.effect_map.libraries(name_key);
-    let mut parsed = Vec::new();
-    for &lib in libraries {
-        let (name, rev) = (content.map.name(lib), content.map.revision(lib));
-        if assets.is_failed(name) {
-            continue;
-        }
-        let Some(loaded) = assets.library(name, || gamedata.figure_url(name, rev)) else { return };
-        parsed.extend(loaded.library.animations.as_ref().and_then(EffectAnimation::from_animations));
-    }
-    if !parsed.iter().any(|a| *a.name == *key) {
-        parsed.push(EffectAnimation::empty(key));
-    }
-    for animation in parsed {
-        effects.register(animation);
-    }
 }
 
 fn set_move_posture(u: &mut Unit, kind: MoveType) {
@@ -455,12 +423,16 @@ impl Units {
                 let index = r.int()?;
                 let figure = r.string()?;
                 let details = (r.str(), r.string(), r.int());
+                let worn = WornCollectibles::parse(r);
                 if let Some(u) = self.map.get_mut(&index) {
                     u.figure = parse_figure(&figure);
                     u.info.figure = figure;
                     if let (Ok(_), Ok(motto), Ok(score)) = details {
                         u.info.motto = motto;
                         u.info.achievement_score = score;
+                    }
+                    if let Ok(worn) = worn {
+                        u.info.collectibles = worn;
                     }
                 }
             }

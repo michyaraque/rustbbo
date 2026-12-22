@@ -6,7 +6,6 @@ pub mod evidence;
 pub mod field;
 pub mod issues;
 pub mod look;
-pub mod menu;
 pub mod panel;
 pub mod reveal;
 pub mod rooms;

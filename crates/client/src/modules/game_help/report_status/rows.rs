@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use proto::messages::{Appeal, CfhReport};
 
-use crate::modules::game_help::dates::day;
+use crate::content::dates::day;
 use crate::windows::table::{Cell, TableRow};
 
 const DELETED_COLOR: u32 = 13_762_560;

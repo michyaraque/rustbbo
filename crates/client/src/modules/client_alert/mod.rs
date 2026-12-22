@@ -15,6 +15,7 @@ const BUTTON_LIST: &str = "_alert_button_list";
 const UNUSED_BUTTONS: [&str; 2] = ["_alert_button_cancel", "_alert_button_custom"];
 const DESCRIPTION: &str = "DESCRIPTION";
 const CLIENT_LINK: &str = "event:";
+const COLLECTIBLES_TITLE: u32 = 0x2A_2A_2A;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Answer {
@@ -57,9 +58,16 @@ impl ModuleDef<Client> for Alerts {
     const MANIFEST: Manifest = Manifest::new("client_alert").views(views::VIEWS).describe("Alert and confirm dialogs").autoload(15).layer(200);
 }
 
+fn title_color(kind: &AlertKind) -> Option<u32> {
+    matches!(kind, AlertKind::ConfirmThen(ConfirmAction::MintCollectible | ConfirmAction::TransferCollectibles)).then_some(COLLECTIBLES_TITLE)
+}
+
 fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Window {
     let mut root = template.clone();
     root.set_caption(&text(&alert.title));
+    if let Some(color) = title_color(&alert.kind) {
+        root.colorize(color);
+    }
     if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
         summary.caption = text(&alert.summary);
     }

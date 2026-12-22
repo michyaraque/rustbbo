@@ -26,10 +26,10 @@ const BADGE: &str = "badge_image_widget";
 const PET: &str = "pet_image_widget";
 const UNKNOWN: &str = "unknown_image";
 const ICON: &str = "icon";
-const BITMAP_CENTER: [f32; 2] = [23.0, 20.0];
-const PET_AREA: (i32, i32) = (48, 44);
 const SOUTH: u8 = 3;
+const PET_DIRECTION: &str = "pet_image:direction";
 const PET_SOUTH: i32 = 135;
+const PET_SOUTH_EAST: i32 = 90;
 const PET_SCALE: i32 = 64;
 const PET_POSTURE: &str = "std";
 const HEAD: Portrait = Portrait { scale: Scale::Large, dir: SOUTH, head_only: true };
@@ -85,7 +85,15 @@ enum Drawing {
 struct Slot {
     name: String,
     drawing: Drawing,
+    area: (i32, i32),
+    direction: i32,
     quads: Vec<Quad>,
+}
+
+impl Slot {
+    fn center(&self) -> [f32; 2] {
+        [(self.area.0 / 2) as f32, (self.area.1 / 2) as f32]
+    }
 }
 
 pub struct Catalogue<'a> {
@@ -126,25 +134,48 @@ fn show_currency(root: &mut Node, ui: &UiContent, style: i32) {
     icon.resize_aligned(width, height);
 }
 
-fn draw_pet(
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PetCanvas {
+    pub area: (i32, i32),
+    pub direction: i32,
+    pub zoom: i32,
+}
+
+impl PetCanvas {
+    pub fn of(node: &Node) -> Self {
+        let direction = if node.var(PET_DIRECTION) == Some("south") { PET_SOUTH } else { PET_SOUTH_EAST };
+        let zoom = node.var("pet_image:zoomX").and_then(|zoom| zoom.parse().ok()).unwrap_or(1);
+        Self { area: (node.rect.w, node.rect.h), direction, zoom }
+    }
+}
+
+pub fn draw_pet(
     pets: &mut PetImages,
     figure: &PetFigure,
+    canvas: PetCanvas,
     gamedata: &Gamedata,
     assets: &mut crate::engine::assets::AssetStore,
     compositions: &mut Compositions,
     quads: &mut Vec<Quad>,
 ) {
-    let look = PetLook { figure, direction: PET_SOUTH, scale: PET_SCALE, full_body: true, posture: Some(PET_POSTURE) };
+    let look = PetLook { figure, direction: canvas.direction, scale: PET_SCALE, full_body: true, posture: Some(PET_POSTURE) };
     let Some(size) = pets.render(assets, gamedata, look, quads) else { return };
-    let centred = |w: i32, h: i32| (((PET_AREA.0 - w) / 2) as f32, ((PET_AREA.1 - h) / 2) as f32);
-    if size.w <= PET_AREA.0 && size.h <= PET_AREA.1 {
-        let (x, y) = centred(size.w, size.h);
-        place(quads, x, y, 1.0);
+    let (width, height) = canvas.area;
+    let centred = |w: i32, h: i32| (((width - w) / 2) as f32, ((height - h) / 2) as f32);
+    let fits = size.w * canvas.zoom <= width && size.h * canvas.zoom <= height;
+    let zoom = match (fits, canvas.zoom) {
+        (true, zoom) => Some(zoom),
+        (false, 1) => None,
+        (false, zoom) => Some(zoom / 2),
+    };
+    if let Some(zoom) = zoom {
+        let (x, y) = centred(size.w * zoom, size.h * zoom);
+        place(quads, x, y, zoom as f32);
         return;
     }
     let half = ((size.w / 2).max(1), (size.h / 2).max(1));
     let mut hasher = AHasher::default();
-    (PET, figure.type_id, figure.palette_id, &figure.color).hash(&mut hasher);
+    (PET, canvas.direction, figure.type_id, figure.palette_id, &figure.color).hash(&mut hasher);
     for part in &figure.custom_parts {
         (part.layer_id, part.part_id, part.palette_id).hash(&mut hasher);
     }
@@ -154,9 +185,9 @@ fn draw_pet(
     quads.push(Quad::sprite(image, x, y, false));
 }
 
-fn centred_image(image: TexRect) -> Quad {
-    let x = (BITMAP_CENTER[0] - f32::from(image.w) / 2.0).floor();
-    let y = (BITMAP_CENTER[1] - f32::from(image.h) / 2.0).floor();
+fn centred_image(image: TexRect, center: [f32; 2]) -> Quad {
+    let x = (center[0] - f32::from(image.w) / 2.0).floor();
+    let y = (center[1] - f32::from(image.h) / 2.0).floor();
     Quad::sprite(image, x, y, false)
 }
 
@@ -170,22 +201,27 @@ impl ProductIcons {
     }
 
     pub fn show(&mut self, widget: &mut Node, name: &str, product: &Product, catalogue: &Catalogue) {
-        self.remove(name);
         let mut root = catalogue.ui.product_icon.root.clone();
+        self.fill_in(&mut root, name, product, catalogue);
+        widget.kind = CONTAINER.into();
+        widget.children = vec![root];
+    }
+
+    pub fn fill_in(&mut self, root: &mut Node, name: &str, product: &Product, catalogue: &Catalogue) {
+        self.remove(name);
         for part in [BITMAP, BADGE, PET, UNKNOWN, ICON] {
             if let Some(node) = root.find_mut(part) {
                 node.visible = false;
             }
         }
-        if let Some((part, drawing)) = Self::fill(&mut root, product, catalogue)
-            && let Some(node) = show(&mut root, part)
+        if let Some((part, drawing)) = Self::fill(root, product, catalogue)
+            && let Some(node) = show(root, part)
         {
+            let PetCanvas { area, direction, .. } = PetCanvas::of(node);
             node.kind = BITMAP.into();
             node.name = name.into();
-            self.slots.push(Slot { name: name.to_owned(), drawing, quads: Vec::new() });
+            self.slots.push(Slot { name: name.to_owned(), drawing, area, direction, quads: Vec::new() });
         }
-        widget.kind = CONTAINER.into();
-        widget.children = vec![root];
     }
 
     fn fill(root: &mut Node, product: &Product, catalogue: &Catalogue) -> Option<(&'static str, Drawing)> {
@@ -231,20 +267,25 @@ impl ProductIcons {
     pub fn draw(&mut self, state: &mut State) {
         let Some(boot) = state.boot.as_ref() else { return };
         let gamedata = &boot.gamedata;
-        for Slot { drawing, quads, .. } in &mut self.slots {
+        for slot in &mut self.slots {
+            let center = slot.center();
+            let Slot { drawing, quads, area, direction, .. } = slot;
             quads.clear();
             match drawing {
-                Drawing::Furni { class, color } => self.furni.icon(&mut state.assets, gamedata, class, *color, BITMAP_CENTER, quads),
-                Drawing::Pet(figure) => draw_pet(&mut self.pets, figure, gamedata, &mut state.assets, &mut state.compositions, quads),
+                Drawing::Furni { class, color } => self.furni.icon(&mut state.assets, gamedata, class, *color, center, quads),
+                Drawing::Pet(figure) => {
+                    let canvas = PetCanvas { area: *area, direction: *direction, zoom: 1 };
+                    draw_pet(&mut self.pets, figure, canvas, gamedata, &mut state.assets, &mut state.compositions, quads);
+                }
                 Drawing::Head(figure) => {
                     let mut faces = Faces { avatar: &boot.content.avatar, gamedata, assets: &mut state.assets };
-                    faces.cropped(&mut self.composer, &parse_figure(figure), HEAD, BITMAP_CENTER, quads);
+                    faces.cropped(&mut self.composer, &parse_figure(figure), HEAD, center, quads);
                 }
                 Drawing::Habbicon(id) => {
                     quads.push(match state.habbicons.library.image(&mut state.assets, HabbiconKey::preview(*id)) {
-                        Some(image) => centred_image(image),
+                        Some(image) => centred_image(image, center),
                         None => {
-                            let corner = [BITMAP_CENTER[0] - HABBICON_SIZE / 2.0, BITMAP_CENTER[1] - HABBICON_SIZE / 2.0];
+                            let corner = [center[0] - HABBICON_SIZE / 2.0, center[1] - HABBICON_SIZE / 2.0];
                             Quad::sprite(state.screen.white, corner[0], corner[1], false)
                                 .scaled(HABBICON_SIZE, HABBICON_SIZE)
                                 .tint(HABBICON_PLACEHOLDER, u8::MAX)

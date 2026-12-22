@@ -27,6 +27,7 @@ pub enum FurniWidget {
     Vimeo,
     Placeholder,
     Crafting,
+    LootBox,
 }
 
 impl FurniWidget {
@@ -53,6 +54,7 @@ impl FurniWidget {
             "furniture_vimeo" => Some(Self::Vimeo),
             "furniture_placeholder" => Some(Self::Placeholder),
             "furniture_crafting_gizmo" => Some(Self::Crafting),
+            "furniture_nft_reward_box" => Some(Self::LootBox),
             _ => None,
         }
     }

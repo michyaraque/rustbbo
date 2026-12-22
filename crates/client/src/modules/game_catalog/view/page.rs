@@ -246,6 +246,32 @@ impl CatalogView {
         }
         page
     }
+    pub fn knows(&self, code: &str) -> bool {
+        self.templates.pages.iter().any(|(known, _)| *known == code)
+    }
+    pub fn learn(&mut self, layouts: &CatalogLayouts, code: &'static str, root: Node) {
+        self.templates.pages.push((code, assemble_page(layouts, root, self.builder)));
+    }
+    pub fn plain_cell(&self, name: &str, picture: Option<&str>, bundled: Option<usize>) -> Node {
+        let mut node = self.templates.grid_plain.clone();
+        node.name = name.into();
+        for part in GRID_HIDDEN {
+            if let Some(n) = node.find_mut(part) {
+                n.visible = false;
+            }
+        }
+        if let Some(hilight) = node.find_tag_mut("ITEM_HILIGHT") {
+            hilight.visible = false;
+        }
+        if let Some(outline) = node.find_mut("border_outline") {
+            outline.color = Some(SELECTED_OUTLINE);
+        }
+        show_picture(&mut node, format!("{name}:picture"), picture);
+        if let Some(counter) = node.find_mut("bundleCounter") {
+            counter.caption = bundled.map(|count| count.to_string()).unwrap_or_default();
+        }
+        node
+    }
     pub fn group_colours(&mut self) {
         if let Some(page) = self.window.node_mut("layoutContainer") {
             group_colours(page);

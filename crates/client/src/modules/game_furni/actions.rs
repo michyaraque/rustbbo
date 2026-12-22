@@ -20,6 +20,8 @@ pub const STICKIE_LOGIC: &str = "furniture_stickie";
 const ONE_WAY_DOOR_LOGIC: &str = "furniture_one_way_door";
 const RANDOM_STATE_LOGIC: &str = "furniture_randomstate";
 const EXTERNAL_IMAGE_LOGIC: &str = "furniture_external_image_wallitem";
+const LOOT_BOX_LOGIC: &str = "furniture_nft_reward_box";
+const LOOT_BOX_CLOSED: i32 = 0;
 const WHEEL_LOGIC: &str = "furniture_habbowheel";
 pub const CLOTHING_LOGIC: &str = "furniture_purchasable_clothing";
 pub const PLANT_SEED_LOGIC: &str = "furniture_monsterplant_seed";
@@ -88,6 +90,7 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
                 });
             }
         }
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(LOOT_BOX_LOGIC) && !is_in_state(ctx.state, id, LOOT_BOX_CLOSED) => {}
         Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
             w.int(id);
         }),

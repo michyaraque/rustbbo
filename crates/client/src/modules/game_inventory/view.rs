@@ -55,6 +55,7 @@ pub struct Thumb {
     pub slot: String,
     pub count: Option<i32>,
     pub selected: bool,
+    pub recyclable: bool,
     pub overlay: Option<Overlay>,
 }
 
@@ -400,6 +401,9 @@ impl InventoryView {
         }
         if let Some(n) = node.find_mut("outline") {
             n.visible = thumb.selected;
+        }
+        if let Some(n) = node.find_mut("recyclable_container") {
+            n.visible = thumb.recyclable;
         }
         if let Some(overlay) = thumb.overlay {
             self.add_overlay(&mut node, overlay, &number_slot(&thumb.slot));

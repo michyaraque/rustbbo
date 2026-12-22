@@ -88,6 +88,7 @@ pub const DEFERRED: &[Deferred] = &[
             "wordquiz_question_xml",
             "wordquiz_result_xml",
             "wordquiz_unlike_xml",
+            "worn_collectible_cards",
         ],
     },
     Deferred {
@@ -146,16 +147,13 @@ pub const DEFERRED: &[Deferred] = &[
     Deferred {
         bundle: NOTIFICATIONS_BUNDLE,
         layouts: &[
+            "layout_notification_nft_opening_xml",
             "layout_notification_treasurehunt_xml",
             "new_feature_notification_xml",
             "new_feature_notification_countdown_xml",
             "new_feature_notification_promo_xml",
             "safety_locked_notification_xml",
         ],
-    },
-    Deferred {
-        bundle: CATALOG_BUNDLE,
-        layouts: &["offer_center_xml"],
     },
     Deferred {
         bundle: QUEST_BUNDLE,
@@ -166,6 +164,18 @@ pub const DEFERRED: &[Deferred] = &[
             "AchievementsResolutions",
             "RoomCompetition",
             "SeasonalCalendar",
+        ],
+    },
+    Deferred {
+        bundle: CATALOG_BUNDLE,
+        layouts: &[
+            "collectible_reward_xml",
+            "collectible_view_xml",
+            "layout_recycler",
+            "layout_recycler_prizes",
+            "offer_center_xml",
+            "recyclerPrizesWidgetLevelItem",
+            "recyclerWidget",
         ],
     },
     Deferred {
@@ -187,7 +197,10 @@ pub const DEFERRED: &[Deferred] = &[
     },
     Deferred {
         bundle: WINDOW_BUNDLE,
-        layouts: &["running_number_xml"],
+        layouts: &[
+            "product_image_xml",
+            "running_number_xml",
+        ],
     },
     Deferred {
         bundle: ROOM_UI_BUNDLE,

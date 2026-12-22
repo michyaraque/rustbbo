@@ -5,6 +5,7 @@ mod face_icon;
 mod incoming;
 pub mod new_feature;
 mod pet_icon;
+mod prize;
 pub mod safety_lock;
 mod stack;
 mod views;
@@ -36,6 +37,8 @@ const WIRED_LAYOUT: &str = "layout_notification_wired_xml";
 const FRIEND_LAYOUT: &str = "layout_notification_friendonline_xml";
 const HUNT_LAYOUT: &str = "layout_notification_treasurehunt_xml";
 const HUNT_VIEW: &str = "layout_notification_treasurehunt";
+const OPENING_LAYOUT: &str = "layout_notification_nft_opening_xml";
+const OPENING_VIEW: &str = "layout_notification_nft_opening";
 const HUNT_PICTURE: &str = "treasure_hunt_image";
 const SWIPE_AWAY: &str = "slide_notification_away";
 const ACHIEVEMENTS_LINK: &str = "questengine/achievements";
@@ -87,7 +90,7 @@ fn build(
     text: &mut TextCache,
     config: &Config,
     n: &Notification,
-    hunt: Option<&Node>,
+    deferred: Option<&Node>,
     texts: impl Fn(&str) -> Option<String>,
 ) -> Option<Bubble> {
     let style = config.style(n.style.key())?;
@@ -95,7 +98,7 @@ fn build(
     let (layout, view) = match (from_url, style.layout.as_deref()) {
         (false, Some(WIRED_LAYOUT)) => (&ui.notifications.wired.root, config.view(style.view.as_deref())),
         (false, Some(FRIEND_LAYOUT)) => (&ui.notifications.friend_online.root, config.view(style.view.as_deref())),
-        (false, Some(HUNT_LAYOUT)) => (hunt?, config.view(style.view.as_deref())),
+        (false, Some(HUNT_LAYOUT | OPENING_LAYOUT)) => (deferred?, config.view(style.view.as_deref())),
         (false, Some(_)) => return None,
         (true, _) | (false, None) => (&ui.notifications.bubble.root, config.view(if from_url { None } else { style.view.as_deref() })),
     };
@@ -113,7 +116,7 @@ fn build(
         NotificationIcon::Url(url) => static_icon(&mut root, url),
         NotificationIcon::Pet(_) => pet_icon::name_slot(&mut root),
         NotificationIcon::Face(_) | NotificationIcon::Head(_) => face_icon::name_slot(&mut root),
-        NotificationIcon::Style => {}
+        NotificationIcon::Style | NotificationIcon::Collectible(_) => {}
     }
     let content = localize(&n.text, &texts);
     if let Some(t) = root.find_tag_mut(TEXT_TAG) {
@@ -302,8 +305,15 @@ impl Module<Client> for Notifications {
         if !self.queue.is_empty() && self.stack.has_space(&desk) {
             let n = self.queue.pop_front().expect("queued notification");
             let texts = |k: &str| boot.gamedata.texts.get(k);
-            let hunt = if n.style == NotificationStyle::TreasureHunt { ctx.state.instantiate(HUNT_VIEW) } else { None };
-            if let Some(mut bubble) = build(ui, &mut ctx.state.text, config, &n, hunt.as_ref(), texts) {
+            let deferred = match n.style {
+                NotificationStyle::TreasureHunt => ctx.state.instantiate(HUNT_VIEW),
+                NotificationStyle::NftOpening => ctx.state.instantiate(OPENING_VIEW),
+                _ => None,
+            };
+            if let Some(mut bubble) = build(ui, &mut ctx.state.text, config, &n, deferred.as_ref(), texts) {
+                if let NotificationIcon::Collectible(item) = &n.icon {
+                    bubble.prize = Some(prize::show(&mut bubble.window, item, &boot));
+                }
                 bubble.face = FaceImage::of(&n.icon);
                 self.stack.show(bubble, &desk);
             }
@@ -323,9 +333,13 @@ impl Module<Client> for Notifications {
             if let Some(face) = b.face.as_mut() {
                 face.refresh(state, &mut self.composer);
             }
+            if let Some(prize) = b.prize.as_mut() {
+                prize.draw(state);
+            }
             let images = [
                 (pet_icon::SLOT, b.pet.as_ref().map_or(&[][..], PetIcon::image)),
                 (face_icon::SLOT, b.face.as_ref().map_or(&[][..], FaceImage::quads)),
+                b.prize.as_ref().and_then(|prize| prize.bitmaps().next()).unwrap_or_default(),
             ];
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&images)

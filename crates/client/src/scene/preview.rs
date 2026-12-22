@@ -78,6 +78,14 @@ pub fn view_offset(canvas: (i32, i32), bounds: [i32; 4]) -> (i32, i32) {
     (x, y)
 }
 
+pub fn avatar_offset(canvas: (i32, i32), bounds: [i32; 4]) -> (i32, i32) {
+    let [left, top, right, bottom] = bounds;
+    let y = -((top + bottom) >> 1);
+    let room = (canvas.1 - (bottom - top)) >> 1;
+    let shift = if room > 10 { (room - 10).min(15) } else { (room / 2).min(0) - 5 };
+    (-((left + right) >> 1), y + shift)
+}
+
 impl RoomPreview {
     pub fn set_walls_hidden(&mut self, hidden: bool) {
         if self.walls_hidden != hidden {
@@ -189,6 +197,12 @@ mod tests {
     fn small_objects_sit_slightly_below_the_canvas_centre() {
         assert_eq!(view_offset((360, 240), [-20, -60, 20, 0]), (0, 45));
         assert_eq!(view_offset((360, 240), [-20, -230, 20, 0]), (0, 118));
+    }
+
+    #[test]
+    fn avatars_that_fill_the_canvas_are_lifted() {
+        assert_eq!(avatar_offset((100, 260), [-45, -130, 45, 0]), (0, 80));
+        assert_eq!(avatar_offset((100, 130), [-45, -130, 45, 0]), (0, 60));
     }
 
     #[test]

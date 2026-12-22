@@ -1,10 +1,11 @@
 use render::{DrawList, Quad};
+use ui::html::StyleSheet;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
 use ui::window::Window;
 
-use super::rich_html::RichText;
+use super::rich_html::{RichText, link_style};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 
@@ -34,11 +35,19 @@ impl HtmlLabels {
     }
 
     pub fn attach(&mut self, node: &mut Node, slot: &str, html: &str, ui: &UiContent, cache: &mut TextCache) {
+        self.attach_styled(node, slot, html, None, ui, cache);
+    }
+
+    pub fn attach_with_links(&mut self, node: &mut Node, slot: &str, html: &str, ui: &UiContent, cache: &mut TextCache) {
+        self.attach_styled(node, slot, html, Some(&link_style()), ui, cache);
+    }
+
+    fn attach_styled(&mut self, node: &mut Node, slot: &str, html: &str, links: Option<&StyleSheet>, ui: &UiContent, cache: &mut TextCache) {
         self.retain(|name| name != slot);
         let [left, top, right, bottom] = node.margins;
         let wraps = node.var("word_wrap") == Some("true");
         let width = wraps.then(|| f64::from(node.rect.w - left - right));
-        let text = RichText::new(ui, cache, node, html, None, width);
+        let text = RichText::new(ui, cache, node, html, links, width);
         let size = (text.width(), text.height());
         let inner = node.rect.w - left - right;
         let x = match node.var("auto_size") {

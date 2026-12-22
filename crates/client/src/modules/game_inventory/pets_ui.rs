@@ -168,7 +168,7 @@ impl Inventory {
         let locations = Location::ALL.iter().map(|l| l.label(texts)).collect();
         view.populate(Menu::PetLocation, locations, Location::ALL.iter().position(|l| *l == pets.location).unwrap_or(0));
         let thumbs: Vec<Thumb> =
-            visible.iter().map(|&id| Thumb { name: thumb(id), slot: slot(id), count: None, selected: pets.selected == Some(id), overlay: None }).collect();
+            visible.iter().map(|&id| Thumb { name: thumb(id), slot: slot(id), count: None, selected: pets.selected == Some(id), recyclable: false, overlay: None }).collect();
         view.set_grid(Category::Pets, GRID, &thumbs);
         let pet = pets.selected_pet();
         view.window.caption("preview_text", pet.map(|p| p.name.clone()).unwrap_or_default());

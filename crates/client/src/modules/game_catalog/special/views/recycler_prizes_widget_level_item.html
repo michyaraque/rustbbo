@@ -1,0 +1,93 @@
+<div theme="classic" id="bg" class="absolute skin-3" params="use_parent_graphic_context">
+  <ui-border id="border" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_vertical_resize_to_parent">
+    <ui-itemlist-vertical id="content" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true">
+      <ui-itemlist-horizontal id="header_bar" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true">
+        <img id="star_icon" src="star_small_gold" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="level_title" class="skin-3 weight-bold" params="use_parent_graphic_context bound_to_parent_rect" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Title</span>
+        <span id="level_splitter" class="skin-3" params="use_parent_graphic_context" caption=" -" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+        <span id="level_chances" class="skin-3 italic" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Chances</span>
+      </ui-itemlist-horizontal>
+      <ui-background class="skin-3 background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <div class="skin-3 container container1" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent">
+        <ui-itemgrid-vertical id="itemGrid" class="skin-3 container" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="2"/>
+      </div>
+    </ui-itemlist-vertical>
+  </ui-border>
+</div>
+
+<style>
+.container {
+  background-color: #eaeaeaff;
+}
+
+#bg {
+  width: 348px;
+  height: 78px;
+}
+
+#border {
+  width: 348px;
+  height: 78px;
+}
+
+#content {
+  left: 5px;
+  top: 5px;
+  width: 338px;
+  height: 68px;
+}
+
+#header_bar {
+  width: 106px;
+  height: 23px;
+  min-height: 23px;
+  max-height: 23px;
+}
+
+#star_icon {
+  top: 3px;
+  width: 18px;
+  height: 17px;
+}
+
+#level_title {
+  left: 18px;
+  top: 3px;
+  width: 28px;
+  height: 17px;
+}
+
+#level_splitter {
+  left: 46px;
+  top: 3px;
+  width: 10px;
+  height: 17px;
+}
+
+#level_chances {
+  left: 56px;
+  top: 3px;
+  width: 50px;
+  height: 17px;
+}
+
+.background1 {
+  top: 23px;
+  width: 338px;
+  height: 1px;
+  background-color: #00000050;
+}
+
+.container1 {
+  top: 24px;
+  width: 338px;
+  height: 44px;
+}
+
+#itemGrid {
+  left: 5px;
+  top: 5px;
+  width: 328px;
+  height: 36px;
+}
+</style>

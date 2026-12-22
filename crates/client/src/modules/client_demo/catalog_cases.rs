@@ -126,6 +126,8 @@ impl CatalogCases {
             Case { name: "case_pets", title: "Pets", layout: "pets", offers: pets(FIRST_PAGE + 3) },
             Case { name: "case_unknown", title: "Unknown layout", layout: "camera1", offers: product_kinds(furnidata, FIRST_PAGE + 4) },
             Case { name: "trax_songs", title: "Song disks", layout: "soundmachine", offers: songs(furnidata, FIRST_PAGE + 5) },
+            Case { name: "case_recycler", title: "Recycler", layout: "recycler", offers: Vec::new() },
+            Case { name: "case_prizes", title: "Recycler prizes", layout: "recycler_prizes", offers: Vec::new() },
         ];
         let (mut children, mut pages) = (Vec::new(), Vec::new());
         for (page_id, case) in (FIRST_PAGE..).zip(cases) {

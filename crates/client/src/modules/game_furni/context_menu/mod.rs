@@ -21,6 +21,7 @@ use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
 use crate::modules::game_furni::widget::FurniWidget;
+use crate::imaging::figure_container::dressed;
 use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
@@ -171,7 +172,7 @@ impl FurniContextMenu {
             FIGURE_PURCHASABLE_SET => clothing::wearable_sets(&data.custom_params, &boot.content.avatar.figure, &me.gender),
             _ => Vec::new(),
         };
-        let figure = clothing::dressed(&me.figure, &me.gender, &sets);
+        let figure = dressed(&me.figure, &me.gender, &sets);
         if self.bound.iter().any(|name| **name == *data.classname) {
             let gender = me.gender.clone();
             ctx.post(&UpdateFigureData { figure, gender });

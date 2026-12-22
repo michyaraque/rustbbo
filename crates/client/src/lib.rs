@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod chat;
+pub mod collectibles;
 pub mod content;
 pub mod engine;
 pub mod habbicons;

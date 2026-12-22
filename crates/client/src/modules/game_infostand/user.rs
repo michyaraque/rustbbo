@@ -2,15 +2,16 @@ use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::{
     ChangeMotto, GetExtendedProfile, GetRelationshipStatusInfo, GetSelectedBadges, MAX_WORN_BADGES, RelationshipStatusInfo, UnitKind,
-    UserBadges,
+    UserBadges, WornCollectibles,
 };
 use ui::window::Window;
 
 use super::badge_glows::{self, BadgeGlows};
 use super::bot_view::{self, Kind};
 use super::place;
+use super::worn_collectibles::WornCards;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
-use crate::host::{Ctx, Event, Focus, Frame};
+use crate::host::{Ctx, Event, Focus, Frame, State};
 use crate::content::localization::fill;
 use crate::imaging::portrait::Faces;
 use crate::modules::game_avatar::moving;
@@ -78,6 +79,8 @@ pub struct UserStand {
     avatar_size: (i32, i32),
     kind: Kind,
     glows: BadgeGlows,
+    worn: WornCollectibles,
+    cards: WornCards,
 }
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -145,6 +148,10 @@ impl UserStand {
         if kind == Kind::Rentable {
             bot_view::prepare_rentable(&mut window);
         }
+        if kind == Kind::User {
+            self.worn.clone_from(&unit.info.collectibles);
+            self.cards.update(&mut window, &self.worn, &boot.gamedata.furnidata);
+        }
         self.avatar_template = window.root.find(AVATAR_SLOT).map(|n| n.rect).unwrap_or_default();
         self.avatar_size = (0, 0);
         self.window = Some(window);
@@ -165,7 +172,30 @@ impl UserStand {
         true
     }
 
+    fn follow_worn(&mut self, state: &State) {
+        let (Some(unit), Some(window), Some(boot)) = (state.units.get(self.index), self.window.as_mut(), state.boot.as_ref()) else { return };
+        if self.kind != Kind::User || unit.info.collectibles == self.worn {
+            return;
+        }
+        self.worn.clone_from(&unit.info.collectibles);
+        if let Some(image) = window.node_mut(AVATAR_SLOT) {
+            image.rect = self.avatar_template;
+        }
+        self.cards.update(window, &self.worn, &boot.gamedata.furnidata);
+        self.avatar_template = window.root.find(AVATAR_SLOT).map(|n| n.rect).unwrap_or_default();
+        self.avatar_size = (0, 0);
+    }
+
+    pub fn event(&mut self, ctx: &Ctx, event: &Event) {
+        if let Event::KeyDown { .. } | Event::Press { .. } = event {
+            let at = if let Event::Press { x, y } = *event { (x as i32, y as i32) } else { (0, 0) };
+            let path = self.window.as_ref().and_then(|window| window.hit(at.0, at.1)).unwrap_or_default();
+            self.cards.event(&ctx.state.ui, &path, event);
+        }
+    }
+
     pub fn close(&mut self, ctx: &mut Ctx) {
+        self.cards.close();
         self.window = None;
         self.details = None;
         self.glows.clear();
@@ -326,7 +356,9 @@ impl UserStand {
             w.hover(x, y, false);
             user_view::hover_name(w);
         }
-        let target = self.window.as_ref().and_then(|w| w.hit(x, y)).and_then(|p| hovered(&p)).filter(|t| self.has_details(ctx, *t));
+        let path = self.window.as_ref().and_then(|w| w.hit(x, y)).unwrap_or_default();
+        self.cards.hover(ctx, &path, x, y);
+        let target = hovered(&path).filter(|t| self.has_details(ctx, *t));
         if target == self.details.as_ref().map(|d| d.target) {
             return;
         }
@@ -402,6 +434,9 @@ impl UserStand {
         if self.kind != Kind::User {
             return;
         }
+        if self.cards.click(ctx.state, &path) {
+            return;
+        }
         if has(GROUP_BADGE) {
             if let Some(group_id) = ctx.state.units.get(self.index).map(|u| u.info.group_id).filter(|id| *id >= 0) {
                 ctx.emit(Event::ShowGroupBadgeInfo { group_id });
@@ -426,6 +461,7 @@ impl UserStand {
             self.close(ctx);
             return;
         };
+        self.follow_worn(ctx.state);
         let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.clone() else { return };
@@ -462,6 +498,8 @@ impl UserStand {
             painter = painter.without_placeholders();
         }
         painter.window(window, &mut state.ui);
+        self.cards.draw(state, window, frame, now_ms / 1000.0);
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         let Some(details) = self.details.as_mut() else { return };
         let Some(rect) = window.rect_of(&node_name(details.target)) else { return };
         if !details.placed {

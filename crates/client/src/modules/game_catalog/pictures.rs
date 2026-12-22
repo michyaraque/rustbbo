@@ -5,7 +5,7 @@ use assets::aliases::ObjectAliases;
 use assets::gamedata::{Furnidata, Gamedata};
 use avatar::compose::{Composer, Expression, Gesture, Pose};
 use avatar::figure::{FigureEntry, parse_figure};
-use proto::messages::{CatalogOffer, CatalogProduct};
+use proto::messages::{CatalogOffer, CatalogProduct, PrizeProduct};
 use render::{ComposeKind, Quad};
 use ui::window::Window;
 
@@ -136,6 +136,20 @@ impl<'a> Pictures<'a> {
             },
             _ => Picture::Empty,
         }
+    }
+
+    pub fn prize(&self, product: &PrizeProduct) -> Picture {
+        self.product(&CatalogProduct {
+            kind: product.kind.clone(),
+            class_id: product.type_id,
+            extra: if product.kind == CHAT_STYLE { product.type_id.to_string() } else { String::new() },
+            count: 1,
+            limited: None,
+        })
+    }
+
+    pub fn deal(&self) -> Picture {
+        self.bundled(DEAL.into())
     }
 
     pub fn search_result(&self, offer: &CatalogOffer) -> Picture {

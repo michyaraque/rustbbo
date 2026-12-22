@@ -1,8 +1,6 @@
 use avatar::figure::{FigureData, SetGender};
 use avatar::kind::PartKind;
 
-use crate::imaging::figure_container::{EditorFigure, Gender};
-
 pub const FIGURE_PURCHASABLE_SET: i32 = 23;
 const PENDING_TIMEOUT_MS: f64 = 5000.0;
 
@@ -26,15 +24,6 @@ pub fn wearable_sets(params: &str, figures: &FigureData, gender: &str) -> Vec<(P
         .filter_map(leading_int)
         .filter_map(|id| figures.find_set(id).filter(|(_, set)| fits(set.gender, gender)).map(|(kind, _)| (kind, id)))
         .collect()
-}
-
-pub fn dressed(figure: &str, gender: &str, sets: &[(PartKind, u32)]) -> String {
-    let mut container = EditorFigure::new(figure, Gender::or_male(gender));
-    for &(kind, id) in sets {
-        let colors = container.stored_colors(kind).unwrap_or_default().to_vec();
-        container.save_part(kind, id as i32, colors);
-    }
-    container.figure_string()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -77,7 +66,7 @@ mod tests {
     fn dressing_replaces_the_part_and_keeps_its_colours() {
         let ch = PartKind::new("ch").unwrap();
         let ha = PartKind::new("ha").unwrap();
-        let figure = dressed("hd-180-1.ch-215-66.lg-270-82", "M", &[(ch, 3002), (ha, 4001)]);
+        let figure = crate::imaging::figure_container::dressed("hd-180-1.ch-215-66.lg-270-82", "M", &[(ch, 3002), (ha, 4001)]);
         assert_eq!(figure, "hd-180-1.ch-3002-66.lg-270-82.ha-4001");
     }
 
