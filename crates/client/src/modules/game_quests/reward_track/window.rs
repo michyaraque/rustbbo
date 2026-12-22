@@ -248,6 +248,9 @@ impl TrackWindow {
         }
         if std::mem::take(&mut self.dirty) {
             autosize(&mut self.window, ui, &mut state.text);
+            if super::tasks::clear_premium_button(&mut self.window.root) {
+                autosize(&mut self.window, ui, &mut state.text);
+            }
             if self.details.reveal_active_level(&mut self.window.root) {
                 self.window.arrange();
             }

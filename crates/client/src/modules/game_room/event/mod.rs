@@ -13,6 +13,9 @@ use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame, RoomAdExtension};
 use crate::windows::WindowPainter;
 
+const LINKS_THAT_RESIZE_THE_PANEL: [&str; 2] = ["get_event", "create_link"];
+const MODIFY_LINK: &str = "modify_link_region";
+const LINK_LEFT: i32 = 5;
 const ROOM_AD_PAGE: &str = "room_ad";
 const ROOM_CONTROLLER: i32 = 1;
 const MODERATOR: i32 = 5;
@@ -38,6 +41,13 @@ impl Default for RoomEvent {
     fn default() -> Self {
         Self { window: None, event: None, owner: false, expanded: true, attached: false, room_name: String::new(), editor: None }
     }
+}
+
+fn widen_modify_link(window: &mut Window) {
+    let Some(region) = window.node_mut(MODIFY_LINK) else { return };
+    let Some(link) = region.children.first_mut() else { return };
+    link.rect.x = link.rect.x.max(LINK_LEFT);
+    region.rect.w = region.rect.w.max(link.rect.x + link.rect.w);
 }
 
 impl ModuleDef<Client> for RoomEvent {
@@ -101,11 +111,12 @@ impl RoomEvent {
             return;
         };
         let event = self.event.as_ref().map(|e| (e.data.event_name.clone(), e.data.event_description.clone()));
+        let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(window) = self.prepare(ctx) else { return };
         window.show("event_bg_owner", panel.owner_background);
         window.show("event_bg_visitor", panel.visitor_background);
         window.show("event_bg_contracted", panel.contracted_background);
-        window.show("modify_link_region", panel.modify);
+        window.show(MODIFY_LINK, panel.modify);
         window.show("extend_event_region", panel.extend);
         window.show("get_event", panel.get_event);
         window.show("create_link", false);
@@ -120,6 +131,8 @@ impl RoomEvent {
         let background = if panel.tall { "event_bg_visitor" } else { "event_bg_contracted" };
         window.root.rect.h = window.rect_of(background).map_or(window.root.rect.h, |r| r.h);
         let height = window.root.rect.h;
+        crate::windows::autosize(window, &boot.content.ui, &mut ctx.state.text);
+        widen_modify_link(window);
         ctx.state.extensions.attach_before(Extension::RoomEvent, height, |e| matches!(e, Extension::QuestTracker(_)));
         self.attached = true;
     }
@@ -127,7 +140,13 @@ impl RoomEvent {
     fn prepare(&mut self, ctx: &Ctx) -> Option<&mut Window> {
         if self.window.is_none() {
             let layout = &ctx.state.boot.as_ref()?.content.ui.event_info;
-            self.window = Some(Window::new(layout.root.clone()));
+            let mut window = Window::new(layout.root.clone());
+            for name in LINKS_THAT_RESIZE_THE_PANEL {
+                if let Some(link) = window.node_mut(name) {
+                    link.params &= !ui::param::REFLECT_H;
+                }
+            }
+            self.window = Some(window);
         }
         self.window.as_mut()
     }
@@ -204,7 +223,7 @@ impl RoomEvent {
 
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
         let on = |name: &str| path.iter().any(|p| p == name);
-        if on("modify_link_region") {
+        if on(MODIFY_LINK) {
             self.toggle_editor(ctx);
         } else if on("extend_event_region") {
             let room_name = self.room_name.clone();

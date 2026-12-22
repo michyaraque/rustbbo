@@ -1,3 +1,4 @@
+mod captions;
 mod info;
 mod list;
 mod share;
@@ -11,6 +12,7 @@ use proto::wire::Reader;
 use ui::layout::Node;
 use ui::window::Window;
 
+use self::captions::Widening;
 use self::info::{RoomInfo, Surroundings};
 use self::list::HistoryList;
 use self::share::{EnteredRoom, ShareWindow};
@@ -18,7 +20,7 @@ use self::visits::RoomVisits;
 use crate::host::{CameraOrigin, Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::modules::game_settings::UiFlag;
 use crate::widgets::spotlight::Source;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, fitting_width};
 
 const LEFT: i32 = -5;
 const FROM_BOTTOM: i32 = 55;
@@ -46,12 +48,23 @@ struct HistoryButtons {
     list: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Fitted {
+    zoom: i32,
+    achievements: bool,
+    camera: bool,
+    like: bool,
+    fonts: u64,
+}
+
 #[derive(Default)]
 pub struct RoomTools {
     window: Option<Window>,
     zoom_caption: String,
     zoom: i32,
     captioned: Option<i32>,
+    widening: Widening,
+    fitted: Option<Fitted>,
     laid_out: Option<(ui::window::Print, bool, i32)>,
     collapsed: bool,
     visits: RoomVisits,
@@ -385,6 +398,8 @@ impl Module<Client> for RoomTools {
             self.window = Some(window);
             self.zoom_caption = caption;
             self.captioned = None;
+            self.widening = Widening::default();
+            self.fitted = None;
         }
         self.zoom = ctx.state.screen.room_level;
         if let Some(window) = self.window.as_mut() {
@@ -401,6 +416,16 @@ impl Module<Client> for RoomTools {
             window.show(CAMERA, self.camera);
             window.show(LIKE, self.like);
             window.enable(LIKE, !self.liked);
+            let shown = Fitted {
+                zoom: self.zoom,
+                achievements: self.achievements,
+                camera: self.camera,
+                like: self.like,
+                fonts: ctx.state.text.epoch(),
+            };
+            if self.fitted.replace(shown) != Some(shown) {
+                self.widening.fit(window, |text| fitting_width(ui, &mut ctx.state.text, text));
+            }
         }
         self.layout(ctx.state.screen.height as i32);
         ctx.state.hud.room_tools_right = self.right();

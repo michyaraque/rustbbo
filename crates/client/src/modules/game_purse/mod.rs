@@ -4,6 +4,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
+use ui::layout::Node;
 use ui::window::Window;
 
 use self::club::ClubArea;
@@ -15,7 +16,7 @@ use crate::session::club::open_center;
 use crate::session::notification::HelpRequest;
 use crate::session::wallet::{self, DUCKETS, Wallet};
 use crate::widgets::spotlight::Source;
-use crate::windows::WindowPainter;
+use crate::windows::{GUTTER, WindowPainter, autosize, fitting_width};
 
 const DUCKETS_INFO: &str = "ducket_info";
 const LOYALTY_POINTS_INFO: &str = "loyalty_info";
@@ -23,6 +24,8 @@ const VAULT_LINK: &str = "habboUI/open/vault";
 const CONTENTS: &str = "purse_contents";
 const SETTINGS_BUTTON: &str = "settings_button";
 const CINEMATIC_SETTINGS: &str = "cinematic_settings_button";
+const EARNINGS: &str = "earnings_button";
+const EARNINGS_TITLE: &str = "earnings";
 const EARNINGS_UNSEEN: &str = "earnings_unseen_indicator";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +47,7 @@ fn classify(path: &[String]) -> Option<PurseClick> {
         "logout_button" => Some(PurseClick::Logout),
         "ducket_count_button" => Some(PurseClick::Duckets),
         "diamond_count_button" => Some(PurseClick::Diamonds),
-        "earnings_button" => Some(PurseClick::Earnings),
+        EARNINGS => Some(PurseClick::Earnings),
         "hc_join_button" => Some(PurseClick::Club),
         "credit_count_button" => Some(PurseClick::Credits),
         _ => None,
@@ -58,6 +61,14 @@ pub struct Purse {
     seasonal: Vec<SeasonalIndicator>,
     earnings_unseen: bool,
     club: ClubArea,
+}
+
+fn fit_earnings(window: &mut Window, fitting: impl FnOnce(&Node) -> i32) {
+    let Some(button) = window.node_mut(EARNINGS) else { return };
+    let width = button.rect.w;
+    if let Some(title) = button.find_mut(EARNINGS_TITLE) {
+        title.rect.x = title.rect.x.min(width - fitting(title) + GUTTER as i32);
+    }
 }
 
 impl ModuleDef<Client> for Purse {
@@ -100,7 +111,7 @@ impl Purse {
             .map(|kind| {
                 let mut indicator = SeasonalIndicator::new(&ui.purse_seasonal.root, kind, &boot.gamedata);
                 indicator.on_balance(ctx.state.wallet.points(kind));
-                crate::windows::autosize(&mut indicator.window, ui, &mut ctx.state.text);
+                autosize(&mut indicator.window, ui, &mut ctx.state.text);
                 indicator
             })
             .collect();
@@ -239,7 +250,8 @@ impl Module<Client> for Purse {
         if self.dirty {
             self.refresh(&ctx.state.wallet);
             if let Some(window) = self.window.as_mut() {
-                crate::windows::autosize(window, ui, &mut ctx.state.text);
+                autosize(window, ui, &mut ctx.state.text);
+                fit_earnings(window, |title| fitting_width(ui, &mut ctx.state.text, title));
             }
         }
         let state = &mut *ctx.state;
@@ -259,6 +271,18 @@ impl Module<Client> for Purse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_earnings_title_moves_left_to_end_inside_its_button() {
+        let rect = |x, w| ui::skin::Rect { x, y: 0, w, h: 17 };
+        let title = Node { name: EARNINGS_TITLE.into(), rect: rect(25, 79), ..Node::default() };
+        let button = Node { name: EARNINGS.into(), rect: rect(64, 101), children: vec![title], ..Node::default() };
+        let mut window = Window::new(Node { children: vec![button], ..Node::default() });
+        for (width, left) in [(70, 25), (81, 22), (70, 22)] {
+            fit_earnings(&mut window, |_| width);
+            assert_eq!(window.root.find(EARNINGS_TITLE).unwrap().rect.x, left);
+        }
+    }
 
     fn path(names: &[&str]) -> Vec<String> {
         names.iter().map(|n| n.to_string()).collect()

@@ -96,6 +96,7 @@ impl InventoryView {
         window.caption("badgeDescription", description);
         window.show("badgeRarityTag", details.is_some());
         if let Some(d) = details {
+            window.caption("badgeRarityBorder", d.rarity.clone());
             window.caption("badgeRarity", d.rarity.clone());
             if let Some(tag) = window.node_mut("badgeRarityTag") {
                 tag.color = Some(d.rarity_color);

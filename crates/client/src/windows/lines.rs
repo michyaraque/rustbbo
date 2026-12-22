@@ -183,6 +183,11 @@ pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     cache.width(style(&spec, 0), &node.caption).round() as i32
 }
 
+pub fn fitting_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
+    let [left, _, right, _] = ui::spec::text_margins(node);
+    text_width(ui, cache, node) + left + right + 2 * GUTTER as i32
+}
+
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
     let mut fonts = AHasher::default();
     (ui as *const UiContent as usize, text.epoch()).hash(&mut fonts);

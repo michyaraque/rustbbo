@@ -3,6 +3,7 @@ use ui::window::Window;
 
 use super::view::badge_widget;
 use crate::content::GroupLayouts;
+use crate::windows::GUTTER;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -22,6 +23,13 @@ pub fn classify(path: &[String]) -> Option<Action> {
             _ => return None,
         })
     })
+}
+
+pub fn clear_icon(window: &mut Window) {
+    let Some(icon) = window.root.find("group_base_icon").map(|icon| icon.rect) else { return };
+    if let Some(header) = window.node_mut("header_txt") {
+        header.rect.x = header.rect.x.max(icon.x + icon.w - GUTTER as i32);
+    }
 }
 
 pub struct RoomGroupInfo {

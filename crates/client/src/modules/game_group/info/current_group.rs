@@ -1,7 +1,7 @@
 use proto::messages::GroupDetails;
 use ui::window::Window;
 
-use super::{DELETION_ENABLED, Groups, MODERATOR, details, overview, texts, view};
+use super::{DELETION_ENABLED, Groups, MODERATOR, details, overview, room_info, texts, view};
 use crate::host::Ctx;
 
 const ROOM_INFO_ENABLED: &str = "groupRoomInfo.enabled";
@@ -76,6 +76,7 @@ impl Groups {
         self.room.refresh(&boot.content.ui.groups, badge.as_deref());
         if let Some(window) = self.room.window.as_mut() {
             crate::windows::autosize(window, &boot.content.ui, &mut ctx.state.text);
+            room_info::clear_icon(window);
         }
     }
 

@@ -49,6 +49,21 @@ impl EarningsView {
         Self { window }
     }
 
+    pub fn wrap_labels(&mut self, mut fitting: impl FnMut(&Node) -> i32) {
+        for name in CATEGORIES {
+            let Some(border) = self.window.node_mut(&format!("{name}_border")) else { continue };
+            let (width, height) = (border.rect.w, border.rect.h);
+            let Some(label) = border.find_mut(&format!("{name}_label")) else { continue };
+            if label.rect.x + fitting(label) <= width {
+                continue;
+            }
+            (label.rect.y, label.rect.w, label.rect.h) = (0, width - label.rect.x, height);
+            for variable in ["word_wrap", "multiline"] {
+                label.vars.insert(variable.into(), "true".into());
+            }
+        }
+    }
+
     pub fn enabled(&self, name: &str) -> bool {
         self.window.root.find(name).is_some_and(|n| n.state != State::Disabled)
     }

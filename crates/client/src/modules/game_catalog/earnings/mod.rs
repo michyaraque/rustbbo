@@ -69,6 +69,7 @@ impl Earnings {
         };
         let mut view = EarningsView::build(&boot.content.ui.catalog.earnings.root, features);
         crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
+        view.wrap_labels(|label| crate::windows::fitting_width(&boot.content.ui, &mut ctx.state.text, label));
         self.view = Some(view);
         self.placed = false;
         self.activate = true;

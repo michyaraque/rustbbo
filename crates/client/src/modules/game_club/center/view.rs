@@ -70,6 +70,7 @@ pub struct CenterView {
     pub dialog: Dialog,
     payday: Payday,
     html: HtmlTexts,
+    gift_info: String,
 }
 
 pub struct Writer<'a> {
@@ -124,7 +125,7 @@ impl CenterView {
             html.set(&mut window, writer.ui, writer.cache, name, &text);
         }
         crate::windows::autosize(&mut window, writer.ui, writer.cache);
-        Self { dialog: Dialog::new(window), payday, html }
+        Self { dialog: Dialog::new(window), payday, html, gift_info: String::new() }
     }
 
     pub fn populate(&mut self, writer: &mut Writer, facts: &Facts) {
@@ -144,6 +145,15 @@ impl CenterView {
             self.show_buttons(writer, status, facts.gifts);
         }
         crate::windows::autosize(&mut self.dialog.window, writer.ui, writer.cache);
+        self.clear_gift_button(writer);
+    }
+
+    fn clear_gift_button(&mut self, writer: &mut Writer) {
+        let window = &mut self.dialog.window;
+        let Some(button) = window.root.find("btn_gift").map(|button| button.rect.x) else { return };
+        let Some(info) = window.node_mut("gift_info").filter(|info| info.rect.x + info.rect.w > button) else { return };
+        info.rect.w = button - info.rect.x;
+        self.html.set(window, writer.ui, writer.cache, "gift_info", &self.gift_info);
     }
 
     fn show_payday(window: &mut Window, writer: &Writer, kickback: &KickbackInfo) {
@@ -173,6 +183,7 @@ impl CenterView {
             ("hccenter.btn.gifts.view", writer.text("hccenter.gift.info"))
         };
         self.html.set(window, writer.ui, writer.cache, "gift_info", &info);
+        self.gift_info = info;
         let buy = if active { "hccenter.btn.extend" } else { "hccenter.btn.buy" };
         for (name, key) in [("btn_gift", button), ("btn_buy", buy)] {
             if let Some(node) = window.node_mut(name) {
