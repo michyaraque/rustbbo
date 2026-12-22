@@ -32,17 +32,22 @@ pub struct Overlay {
     pub paging: Paging,
     chunks: Vec<(i32, Chunk)>,
     pub subscribed_variable: Option<String>,
+    pub edited_entries: Option<i32>,
     pub dirty: bool,
 }
 
 impl Overlay {
     pub fn new(descriptor: LeaderboardDescriptor) -> Self {
         let paging = Paging::new(descriptor.entries_per_page() as i32);
-        Self { descriptor, selected: None, paging, chunks: Vec::new(), subscribed_variable: None, dirty: true }
+        Self { descriptor, selected: None, paging, chunks: Vec::new(), subscribed_variable: None, edited_entries: None, dirty: true }
     }
 
     pub fn id(&self) -> i32 {
         self.descriptor.overlay_id
+    }
+
+    pub fn entries(&self) -> i32 {
+        self.edited_entries.unwrap_or(self.descriptor.entries_per_page() as i32)
     }
 
     pub fn offers(&self, variable: &str) -> bool {

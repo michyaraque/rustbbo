@@ -92,6 +92,7 @@ pub struct View {
     extra: (i32, i32),
     pub dropdown: bool,
     pub hovered_choice: Option<usize>,
+    selection: Option<String>,
     pub figures: Vec<String>,
 }
 
@@ -103,7 +104,7 @@ impl View {
         let row = take(&mut root, ROW_TEMPLATE);
         let choice = take(&mut root, CHOICE_TEMPLATE);
         let window = Window::new(root).in_context(Context::Room);
-        Self { window, header, row, choice, extra, dropdown: false, hovered_choice: None, figures: Vec::new() }
+        Self { window, header, row, choice, extra, dropdown: false, hovered_choice: None, selection: None, figures: Vec::new() }
     }
 
     pub fn present(
@@ -131,6 +132,10 @@ impl View {
         root.resize(width, entries as i32 * row_height + self.extra.1);
         self.headers(&columns);
         self.rows(overlay, body, &columns, entries, rows_width, text, now_ms);
+        if self.selection != overlay.selected {
+            self.selection.clone_from(&overlay.selected);
+            self.dropdown = false;
+        }
         self.choices(d, overlay);
         self.title(d, overlay);
         let root = &mut self.window.root;

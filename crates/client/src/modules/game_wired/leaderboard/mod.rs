@@ -4,6 +4,8 @@ mod format;
 mod overlay;
 mod paging;
 mod projector;
+#[cfg(test)]
+mod tests;
 mod view;
 mod views;
 
@@ -94,15 +96,13 @@ impl VariableLeaderboards {
         let edit = ctx.state.leaderboard_edit.clone();
         let mut out = Vec::new();
         let edited = edit.as_ref().filter(|e| e.published()).map(|e| e.overlay_id);
-        if let Some(previous) = self.edited.filter(|p| Some(*p) != edited)
-            && let Some(entries) = self.boards.overlays().iter().find(|o| o.id() == previous).map(|o| o.descriptor.entries_per_page())
-        {
-            self.boards.set_entries(previous, entries as i32, &mut out);
+        if let Some(previous) = self.edited.filter(|p| Some(*p) != edited) {
+            self.boards.edit_entries(previous, None, &mut out);
         }
         self.edited = edited;
         if let (Some(id), Some(edit)) = (edited, edit.as_ref()) {
             let entries = draft::descriptor(&edit.draft).entries_per_page() as i32;
-            self.boards.set_entries(id, entries, &mut out);
+            self.boards.edit_entries(id, Some(entries), &mut out);
         }
         for overlay in self.boards.overlays_mut() {
             overlay.dirty = true;
@@ -318,13 +318,17 @@ impl Module<Client> for VariableLeaderboards {
                 }
             }
             "VariableLeaderboardSnapshot" => {
-                if let Ok(Some(snapshot)) = VariableLeaderboardSnapshot::parse(r) {
-                    self.boards.on_snapshot(snapshot, &mut out);
+                match VariableLeaderboardSnapshot::parse(r) {
+                    Ok(Some(snapshot)) => self.boards.on_snapshot(snapshot, &mut out),
+                    Ok(None) => {}
+                    Err(e) => log::warn!("leaderboard snapshot: {e}"),
                 }
             }
             "VariableLeaderboardChunkUpdate" => {
-                if let Ok(Some(chunk)) = VariableLeaderboardChunkUpdate::parse(r) {
-                    self.boards.on_chunk(chunk, &mut out);
+                match VariableLeaderboardChunkUpdate::parse(r) {
+                    Ok(Some(chunk)) => self.boards.on_chunk(chunk, &mut out),
+                    Ok(None) => {}
+                    Err(e) => log::warn!("leaderboard rows: {e}"),
                 }
             }
             _ => {}
@@ -355,7 +359,7 @@ impl Module<Client> for VariableLeaderboards {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::RoomLeft | Event::Disconnected { .. } => self.clear(),
+            Event::RoomLeft | Event::RoomSessionStarted { .. } | Event::Disconnected { .. } => self.clear(),
             Event::Press { x, y } => self.start_drag(ctx, x as i32, y as i32),
             Event::Release { .. } => self.drag = None,
             Event::Hover { x, y } => {

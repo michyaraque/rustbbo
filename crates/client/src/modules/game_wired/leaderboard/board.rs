@@ -180,19 +180,15 @@ impl Leaderboards {
         true
     }
 
-    pub fn set_entries(&mut self, overlay_id: i32, entries: i32, out: &mut Vec<Subscription>) {
+    pub fn edit_entries(&mut self, overlay_id: i32, entries: Option<i32>, out: &mut Vec<Subscription>) {
         let Some(i) = self.overlays.iter().position(|o| o.id() == overlay_id) else { return };
-        let overlay = &mut self.overlays[i];
-        if overlay.paging.entries_per_page() != entries {
-            overlay.paging.set_entries_per_page(entries);
-            overlay.dirty = true;
-            self.reconcile(i, out);
-        }
+        self.overlays[i].edited_entries = entries;
+        self.sync_page_size(i, out);
     }
 
     fn sync_page_size(&mut self, i: usize, out: &mut Vec<Subscription>) {
         let overlay = &mut self.overlays[i];
-        let entries = overlay.descriptor.entries_per_page() as i32;
+        let entries = overlay.entries();
         if overlay.paging.entries_per_page() != entries {
             overlay.paging.set_entries_per_page(entries);
             overlay.dirty = true;
@@ -326,6 +322,61 @@ mod tests {
         assert_eq!(boards.overlays()[0].row(0), None);
         boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![] }, &mut out);
         assert!(boards.overlays().is_empty());
+    }
+
+    fn update(revision: i32, total: i32, rows: Vec<LeaderboardRow>) -> VariableLeaderboardChunkUpdate {
+        VariableLeaderboardChunkUpdate {
+            overlay_id: 5,
+            query_revision: revision,
+            selected_variable_id: "11".into(),
+            chunk_index: 0,
+            total_count: total,
+            rows,
+        }
+    }
+
+    #[test]
+    fn every_pushed_chunk_replaces_the_shown_rows() {
+        let (mut boards, mut out) = entered();
+        boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![descriptor(5, 1, &["11"])] }, &mut out);
+        out.clear();
+        boards.on_chunk(update(1, 2, vec![row(1), row(2)]), &mut out);
+        boards.overlays_mut()[0].dirty = false;
+        let mut leader = row(1);
+        leader.raw_value = "500".into();
+        boards.on_chunk(update(1, 3, vec![leader, row(2), row(3)]), &mut out);
+        let overlay = &boards.overlays()[0];
+        assert!(overlay.dirty);
+        assert_eq!(overlay.row(0).map(|r| r.raw_value.as_str()), Some("500"));
+        assert_eq!(overlay.row(2).map(|r| r.rank), Some(3));
+        boards.on_chunk(update(1, 0, Vec::new()), &mut out);
+        assert_eq!(boards.overlays()[0].body(), super::super::overlay::Body::NoEntries);
+        assert!(out.is_empty());
+    }
+
+    #[test]
+    fn a_new_revision_restarts_the_query_and_the_same_one_keeps_the_rows() {
+        let (mut boards, mut out) = entered();
+        boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![descriptor(5, 1, &["11"])] }, &mut out);
+        boards.on_chunk(update(1, 1, vec![row(1)]), &mut out);
+        out.clear();
+        boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![descriptor(5, 1, &["11"])] }, &mut out);
+        assert!(out.is_empty());
+        assert_eq!(boards.overlays()[0].row(0).map(|r| r.rank), Some(1));
+        boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![descriptor(5, 2, &["11"])] }, &mut out);
+        assert_eq!(out, vec![Subscription { overlay_id: 5, query_revision: 2, variable_id: "11".into(), chunks: vec![0] }]);
+        assert_eq!(boards.overlays()[0].body(), super::super::overlay::Body::Loading);
+    }
+
+    #[test]
+    fn a_descriptor_received_while_editing_keeps_the_drafts_page_size() {
+        let (mut boards, mut out) = entered();
+        boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![descriptor(5, 1, &["11"])] }, &mut out);
+        boards.edit_entries(5, Some(20), &mut out);
+        boards.on_snapshot(VariableLeaderboardSnapshot { descriptors: vec![descriptor(5, 2, &["11"])] }, &mut out);
+        assert_eq!(boards.overlays()[0].paging.entries_per_page(), 20);
+        boards.edit_entries(5, None, &mut out);
+        assert_eq!(boards.overlays()[0].paging.entries_per_page(), 10);
     }
 
     #[test]

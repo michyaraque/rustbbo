@@ -128,6 +128,7 @@ fn serve(
     let mut habbicons = DemoHabbicons::default();
     let mut avatar_actions = DemoAvatarActions::default();
     let mut variable_fx = DemoVariableFx::default();
+    let mut variable_leaderboard = super::variable_leaderboard::DemoVariableLeaderboard::default();
     let mut floor_plan = DemoFloorPlan::default();
     let mut stickies = DemoStickies::new(&room);
     let mut names = super::names::DemoNames::default();
@@ -179,7 +180,7 @@ fn serve(
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
-                super::variable_leaderboard::REQUEST => super::variable_leaderboard::handle(&mut out, &mut r, room.overlays)?,
+                super::variable_leaderboard::REQUEST => variable_leaderboard.handle(&mut out, &mut r, room.overlays)?,
                 name if progression::HANDLED.contains(&name) => progression.handle(&mut out, name, &mut r)?,
                 name if forums::HANDLED.contains(&name) => forums.handle(&mut out, name, &mut r)?,
                 name if earnings::HANDLED.contains(&name) => earnings.handle(&mut out, name, &mut r)?,
@@ -430,6 +431,7 @@ fn serve(
             avatar_actions.tick(&mut out)?;
             quests.tick(&mut out)?;
             variable_fx.tick(&mut out)?;
+            variable_leaderboard.tick(&mut out)?;
         }
     }
 }
