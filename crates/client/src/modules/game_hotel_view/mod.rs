@@ -120,6 +120,7 @@ impl HotelView {
             Request::ExpiringPage => ctx.post(&GetCatalogPageWithEarliestExpiry),
             Request::NextLimited => ctx.post(&GetLimitedOfferAppearingNext),
             Request::Articles => ctx.post(&GetPromoArticles),
+            Request::AllowRoomCompetition => ctx.emit(Event::RoomCompetitionAllowed),
             Request::Competition(goal) => ctx.post(&GetIsUserPartOfCompetition(goal)),
             Request::SubmittableRoom => ctx.post(&ForwardToSubmittableRoom),
             Request::CompetitionRoom(room) => ctx.post(&room),

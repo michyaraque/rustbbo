@@ -1,0 +1,89 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor mouse_dragging_target 0x4000" title="${resolution.completed.title}" margin_bottom="0" margin_left="3" margin_right="0" margin_top="36">
+  <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="5">
+    <label class="skin-100 il-heading-title label1" params="use_parent_graphic_context">${resolution.completed.header}</label>
+    <span class="skin-100 wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${resolution.completed.description}</span>
+    <div class="skin-100 container1" params="resize_to_accommodate_children use_parent_graphic_context">
+      <img src="common_hilight_big" class="skin-100 static-bitmap1" params="on_resize_align_center use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <img src="icons_hilighter_yellow" class="skin-100 static-bitmap2" params="on_resize_align_center use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <ui-widget id="achievement_badge" class="skin-100" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+    </div>
+    <ui-region id="cancel_button" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <span class="skin-100 il-link-regular wrap text2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${resolution.completed.close}</span>
+    </ui-region>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 1px;
+  top: 1px;
+  width: 340px;
+  height: 273px;
+  min-width: 340px;
+  max-height: 525px;
+}
+
+.itemlist-vertical1 {
+  left: 20px;
+  top: 10px;
+  width: 294px;
+  height: 222px;
+}
+
+.label1 {
+  width: 254px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+}
+
+.text1 {
+  top: 29px;
+  width: 294px;
+  height: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.container1 {
+  left: 85px;
+  top: 74px;
+  width: 125px;
+  height: 120px;
+}
+
+.static-bitmap1 {
+  left: 5px;
+  width: 120px;
+  height: 120px;
+  min-height: 120px;
+  max-height: 120px;
+}
+
+.static-bitmap2 {
+  left: 24px;
+  top: 20px;
+  width: 81px;
+  height: 90px;
+  min-height: 90px;
+  max-height: 90px;
+}
+
+#achievement_badge {
+  left: 39px;
+  top: 37px;
+  width: 50px;
+  height: 50px;
+}
+
+#cancel_button {
+  top: 199px;
+  width: 294px;
+  height: 23px;
+}
+
+.text2 {
+  width: 294px;
+  height: 16px;
+}
+</style>

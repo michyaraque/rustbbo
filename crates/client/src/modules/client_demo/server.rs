@@ -11,6 +11,7 @@ use super::achievements;
 use super::avatar_actions::DemoAvatarActions;
 use super::badges::DemoBadges;
 use super::camera::{self, DemoCamera};
+use super::campaigns::{self, DemoCampaigns};
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
 use super::earnings::{self, DemoEarnings};
@@ -132,6 +133,7 @@ async fn serve(
     let mut names = super::names::DemoNames::default();
     let mut earnings = DemoEarnings::default();
     let mut camera = DemoCamera::default();
+    let mut campaigns = DemoCampaigns::default();
     let mut progression = DemoProgression::default();
     let mut forums = DemoForums::default();
     let mut help = super::help::DemoHelp::default();
@@ -186,6 +188,7 @@ async fn serve(
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
                     progression.send_login(&mut out)?;
+                    campaigns.send_login(&mut out)?;
                     presents.send_login(&mut out)?;
                     if room.moderator {
                         moderation.promote(&mut out)?;
@@ -201,6 +204,7 @@ async fn serve(
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
+                name if campaigns::HANDLED.contains(&name) => campaigns.handle(&mut out, name, &mut r)?,
                 name if camera::HANDLED.contains(&name) => camera.handle(&mut out, &mut room, name, &mut r)?,
                 name if super::help::HANDLED.contains(&name) => help.handle(&mut out, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
@@ -444,7 +448,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room_widgets.command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room_widgets.command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

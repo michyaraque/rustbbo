@@ -235,6 +235,13 @@ impl QuestTracker {
         self.next_when_done = !show_dialog;
     }
 
+    pub fn close_after_animations(&mut self) {
+        self.close_after_animations = self.status != Status::Idle;
+        if !self.close_after_animations {
+            self.set_visible(false);
+        }
+    }
+
     pub fn on_cancelled(&mut self, locale: &Locale) {
         self.quest = None;
         if self.window.is_none() {

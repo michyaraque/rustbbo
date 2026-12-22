@@ -53,9 +53,33 @@ pub fn clock(template: &Node, digits: usize, seconds: i32, localize: impl Fn(&st
     clock
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Timer {
+    seconds: i32,
+    since: f64,
+    shown: Option<i32>,
+}
+
+impl Timer {
+    pub fn new(seconds: i32, now: f64) -> Self {
+        Self { seconds, since: now, shown: None }
+    }
+
+    pub fn changed(&mut self, now: f64) -> Option<i32> {
+        let left = (self.seconds - (now - self.since) as i32).max(0);
+        (self.shown.replace(left) != Some(left)).then_some(left)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_timer_reports_each_second_once_and_stops_at_zero() {
+        let mut timer = Timer::new(2, 10.0);
+        assert_eq!([10.0, 10.5, 11.2, 12.0, 15.0].map(|now| timer.changed(now)), [Some(2), None, Some(1), Some(0), None]);
+    }
 
     fn read(seconds: i32) -> Vec<(i32, &'static str)> {
         readings(seconds, DIGITS).collect()

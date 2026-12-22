@@ -7,6 +7,9 @@ mod locale;
 mod nodes;
 mod progress;
 pub mod reward_track;
+pub mod room_competition;
+mod rooms;
+pub mod seasonal_calendar;
 mod tracker;
 mod views;
 
@@ -18,7 +21,7 @@ use proto::wire::Reader;
 use render::Quad;
 
 use self::completed::{CATALOG_LINK, MORE, NEXT, QuestCompleted, TWINKLE_CANVAS, TWINKLE_IMAGE_COUNT, twinkle_image};
-use self::details::{DetailsClick, Link, QuestDetails};
+use self::details::{DetailsClick, Link, Origin, QuestDetails};
 use self::list::{ListClick, Quest, QuestsList};
 use self::locale::Locale;
 use self::tracker::{MORE_INFO_REGION, QuestTracker, TrackerRequest};
@@ -36,6 +39,21 @@ const REMINDER: WelcomePrompt =
 const EXPIRED_TITLE: &str = "${quests.expired.title}";
 const EXPIRED_BODY: &str = "${quests.expired.body}";
 const MSECS: f64 = 1000.0;
+
+const QUESTS_LINK: &str = "questengine/quests";
+const ROOMS_LINK: &str = "questengine/gotorooms";
+const CALENDAR_ENABLED: &str = "seasonalQuestCalendar.enabled";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QuestsEvent {
+    ToggleCalendar,
+    CloseCalendar,
+    ShowDetails(Box<QuestData>),
+}
+
+fn opens(link: &str, pattern: &str) -> bool {
+    link.split('/').take(2).eq(pattern.split('/'))
+}
 
 #[derive(Default)]
 pub struct Quests {
@@ -76,6 +94,11 @@ impl Quests {
     }
 
     fn show_quests(&mut self, ctx: &mut Ctx) {
+        if boot(ctx).is_some_and(|boot| boot.gamedata.variables.boolean(CALENDAR_ENABLED)) {
+            ctx.emit(Event::Quests(QuestsEvent::ToggleCalendar));
+            self.list.close();
+            return;
+        }
         if self.list.on_toolbar_click() {
             self.request_quests(ctx);
         }
@@ -97,6 +120,9 @@ impl Quests {
         let in_room = self.in_room;
         if let Some(tracker) = self.tracker_mut(&q.campaign_chain_code(), true) {
             tracker.on_completed(q.clone(), show_dialog, &locale, in_room);
+            if locale.is_seasonal(&q) {
+                tracker.close_after_animations();
+            }
         }
         self.details.on_completed(&q);
         self.completed.on_completed(q, show_dialog, layouts, &locale);
@@ -128,6 +154,14 @@ impl Quests {
     fn show_details(&mut self, ctx: &Ctx, q: QuestData) {
         let Some(boot) = boot(ctx) else { return };
         self.details.show(q, &boot.content.ui.quests, &Locale::new(&boot.gamedata));
+    }
+
+    fn show_calendar_details(&mut self, ctx: &mut Ctx, q: &QuestData) {
+        let Some(boot) = boot(ctx) else { return };
+        self.details.open(q.clone(), Origin::Calendar, &boot.content.ui.quests, &Locale::new(&boot.gamedata));
+        if let Some(window) = self.details.window.as_ref() {
+            ctx.state.ui.activate(window.id());
+        }
     }
 
     fn open_catalog(ctx: &mut Ctx, q: &QuestData) {
@@ -226,6 +260,7 @@ impl Quests {
         if let Some(link) = self.details.link_at(path, &locale) {
             match (link, self.details.quest.clone()) {
                 (Link::Catalog, Some(q)) => Self::open_catalog(ctx, &q),
+                (Link::Room, _) => rooms::visit_any(ctx),
                 (other, _) => log::info!("quests: {other:?} link is not ported yet"),
             }
             return;
@@ -238,6 +273,11 @@ impl Quests {
                     w.int(id);
                 });
                 self.details.close();
+                ctx.emit(Event::Quests(QuestsEvent::CloseCalendar));
+                let seasonal = self.details.quest.as_ref().is_some_and(|q| locale.is_seasonal(q));
+                if seasonal && self.details.origin == Origin::Calendar {
+                    rooms::visit_any(ctx);
+                }
             }
             Some(DetailsClick::Reject(id)) => ctx.send("RejectQuest", |w| {
                 w.int(id);
@@ -361,6 +401,9 @@ impl Module<Client> for Quests {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::ClientLink(ref link) if opens(link, QUESTS_LINK) => self.show_quests(ctx),
+            Event::ClientLink(ref link) if opens(link, ROOMS_LINK) => rooms::visit_any(ctx),
+            Event::Quests(QuestsEvent::ShowDetails(ref quest)) => self.show_calendar_details(ctx, quest),
             Event::Progression(ProgressionItem::Quests) if !self.list.is_visible() => self.show_quests(ctx),
             Event::RoomEntered { .. } => self.in_room = true,
             Event::RoomLeft => self.on_room_exit(),

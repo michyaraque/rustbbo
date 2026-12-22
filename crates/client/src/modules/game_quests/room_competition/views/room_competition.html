@@ -1,0 +1,157 @@
+<div theme="classic" class="absolute container1">
+  <ui-border id="dont_show_again_container" class="skin-1" params="relative_horizontal_scale_strech">
+    <ui-formatted-text id="dont_show_info_txt" class="skin-100 u-regular" tags="COLORABLE" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">You will see this again adad adada ad</ui-formatted-text>
+    <ui-formatted-text id="dont_show_again_txt" class="skin-100 u-bold underline" tags="COLORABLE" params="relative_horizontal_scale_center on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${roomcompetition.dontshowagain.dontshow}</ui-formatted-text>
+    <ui-region id="dont_show_again_region" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+  </ui-border>
+  <ui-border id="normal_container" class="skin-104" params="relative_horizontal_scale_strech">
+    <ui-formatted-text id="caption_txt" class="skin-100 il-heading-2 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Caption txt PH</ui-formatted-text>
+    <ui-region id="info_region" params="input_event_processor use_parent_graphic_context">
+      <ui-formatted-text id="info_txt" class="skin-100 wrap" tags="COLORABLE" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Link text ph</ui-formatted-text>
+    </ui-region>
+    <button id="action_button" class="skin-100" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">Submit Btn PH</button>
+    <ui-region id="close_region" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right">
+      <img id="close_icon" src="icons_close" class="skin-102" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    </ui-region>
+    <img id="vote_image" src="${image.library.url}reception/vote_placeholder.png" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    <img id="submit_image" src="${image.library.url}reception/your_room_placeholder.png" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    <ui-itemgrid-vertical id="required_furnis_itemgrid" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right reflect_vertical_resize_to_parent" scale_to_fit_items="true" spacing="5">
+      <div id="furni_container" class="skin-100" params="use_parent_graphic_context">
+        <img src="common_chisel" class="skin-100 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+        <canvas id="furni_icon" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+        <img id="tick_icon" src="icons_tickmark" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+      </div>
+    </ui-itemgrid-vertical>
+    <ui-formatted-text id="button_info_txt" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">kjhlk jh lkj hklj</ui-formatted-text>
+  </ui-border>
+</div>
+
+<style>
+.container1 {
+  width: 448px;
+  height: 86px;
+}
+
+#dont_show_again_container {
+  width: 448px;
+  height: 86px;
+}
+
+#dont_show_info_txt {
+  left: 122px;
+  top: 24px;
+  width: 205px;
+  height: 17px;
+  color: #bbbbbb;
+}
+
+#dont_show_again_txt {
+  left: 101px;
+  top: 40px;
+  width: 247px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#dont_show_again_region {
+  top: 46px;
+  width: 448px;
+  height: 21px;
+}
+
+#normal_container {
+  width: 448px;
+  height: 96px;
+}
+
+#caption_txt {
+  left: 57px;
+  top: 14px;
+  width: 250px;
+  height: 17px;
+}
+
+#info_region {
+  left: 57px;
+  top: 46px;
+  width: 250px;
+  height: 50px;
+}
+
+#info_txt {
+  width: 250px;
+  height: 50px;
+}
+
+#action_button {
+  left: 295px;
+  top: 24px;
+  width: 150px;
+  height: 55px;
+  min-width: 150px;
+  max-width: 150px;
+}
+
+#close_region {
+  left: 431px;
+  top: 5px;
+  width: 11px;
+  height: 12px;
+}
+
+#close_icon {
+  width: 11px;
+  height: 12px;
+}
+
+#vote_image {
+  left: 3px;
+  top: 16px;
+  width: 55px;
+  height: 52px;
+}
+
+#submit_image {
+  left: 2px;
+  top: 9px;
+  width: 55px;
+  height: 60px;
+}
+
+#required_furnis_itemgrid {
+  left: 315px;
+  top: 32px;
+  width: 115px;
+  height: 36px;
+}
+
+#furni_container {
+  width: 32px;
+  height: 35px;
+}
+
+.static-bitmap1 {
+  top: 4px;
+  width: 32px;
+  height: 31px;
+}
+
+#furni_icon {
+  top: 4px;
+  width: 32px;
+  height: 31px;
+}
+
+#tick_icon {
+  left: 21px;
+  width: 11px;
+  height: 10px;
+}
+
+#button_info_txt {
+  left: 294px;
+  top: 16px;
+  width: 153px;
+  height: 16px;
+}
+</style>

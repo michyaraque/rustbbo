@@ -4,6 +4,7 @@ mod avatar_actions;
 mod badges;
 mod builders_club;
 mod camera;
+mod campaigns;
 mod catalog;
 mod catalog_cases;
 mod chests;

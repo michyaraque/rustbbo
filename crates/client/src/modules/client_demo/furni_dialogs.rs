@@ -9,7 +9,7 @@ use super::room::{DemoRoom, Furni, Sink};
 use super::special::Stuff;
 
 pub const DIALOGS: &str = "demo.furni_dialogs";
-pub const HANDLED: [&str; 12] = [
+pub const HANDLED: [&str; 11] = [
     "RoomDimmerGetPresets",
     "RoomDimmerSavePreset",
     "RoomDimmerChangeState",
@@ -21,10 +21,10 @@ pub const HANDLED: [&str; 12] = [
     "OpenMysteryTrophy",
     "RecolorFurniture",
     "GetBadgeInfo",
-    "GetResolutionAchievements",
 ];
 
 const VISITOR: &str = "visitor";
+const RESOLUTION: &str = "ach_resolution_test";
 const AWAY: i32 = -100;
 const SOUTH: i32 = 4;
 const EAST: i32 = 2;
@@ -117,6 +117,8 @@ fn placements(furnidata: &Furnidata, guest: Guest) -> Vec<Furni> {
             place("gift_mysterytrophy", (12, 6), SOUTH, Stuff::Legacy),
             place("tile_stackmagic", (10, 6), SOUTH, Stuff::Legacy),
             place("tile_walkmagic", (9, 10), SOUTH, Stuff::Legacy),
+            place(RESOLUTION, (9, 7), SOUTH, Stuff::Strings(&["0"])),
+            place(RESOLUTION, (10, 8), SOUTH, Stuff::Strings(&["3"])),
             place("badge_display", (9, 5), SOUTH, Stuff::Strings(&BADGE)),
             place(TONER, (11, 5), EAST, Stuff::Ints(&[0, 140, 200, 90])),
         ]

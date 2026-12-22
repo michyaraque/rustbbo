@@ -107,6 +107,9 @@ pub enum Event {
     ConfirmWithdrawn(ConfirmAction),
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
+    Quests(crate::modules::game_quests::QuestsEvent),
+    RoomCompetitionAllowed,
+    LeaveToHotelView,
     Sound(SoundRequest),
     Music(MusicEvent),
     FriendList(FriendListAction),
@@ -205,10 +208,26 @@ pub enum AlertKind {
     ModalAlert,
     Confirm,
     Simple { subtitle: String },
-    SimpleThen { subtitle: String, action: ConfirmAction },
+    Notice(Box<Notice>),
     ConfirmThen(ConfirmAction),
     ConfirmLabelled { action: ConfirmAction, ok: String, cancel: Option<String> },
     AlertThen(ConfirmAction),
+}
+
+pub const FRANK: &str = "illumina_alert_illustrations_frank_neutral_png";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AlertLink {
+    pub caption: String,
+    pub url: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Notice {
+    pub subtitle: String,
+    pub illustration: Option<&'static str>,
+    pub link: Option<AlertLink>,
+    pub on_close: Option<ConfirmAction>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -243,6 +262,8 @@ pub enum ConfirmAction {
     DownloadTranslation(crate::modules::game_chat::translate::engine::Pair),
     ModerationNoticeClosed,
     JoinGuidedUser,
+    PickResolution,
+    ResetResolution(i32),
     FollowRoomLink,
 }
 

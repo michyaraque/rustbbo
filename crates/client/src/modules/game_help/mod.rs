@@ -36,7 +36,7 @@ use self::report::{
 };
 use self::view::{Click, Templates, UserData};
 use crate::engine::browser;
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
+use crate::host::{Alert, AlertKind, AlertLink, Client, Ctx, Event, Focus, Frame, Notice, tab_next};
 use crate::session::notification::HelpRequest;
 use crate::windows::{self, WindowPainter, view_panel as panel};
 
@@ -590,9 +590,13 @@ impl Module<Client> for Help {
                 }
             }
             "CallForHelpDisabledNotify" => {
-                let _ = r.string();
+                let link = AlertLink { caption: "${help.emergency.global_mute.link}".into(), url: r.string().unwrap_or_default() };
                 ctx.emit(Event::Alert(Alert {
-                    kind: AlertKind::Simple { subtitle: "${help.emergency.global_mute.subtitle}".into() },
+                    kind: AlertKind::Notice(Box::new(Notice {
+                        subtitle: "${help.emergency.global_mute.subtitle}".into(),
+                        link: Some(link),
+                        ..Notice::default()
+                    })),
                     title: "${help.emergency.global_mute.caption}".into(),
                     summary: Self::text(ctx, "help.emergency.global_mute.message"),
                 }));

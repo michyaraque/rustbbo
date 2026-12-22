@@ -1,0 +1,423 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="TBD">
+  <div id="calendar_cont" params="">
+    <canvas id="background_slice" params="use_parent_graphic_context"/>
+    <div id="entity_template" params="use_parent_graphic_context">
+      <canvas id="entity_bitmap" params="use_parent_graphic_context"/>
+      <ui-border id="entity_indicator_edge" class="skin-3" params="use_parent_graphic_context"/>
+      <ui-border id="entity_indicator" class="skin-3" params="use_parent_graphic_context">
+        <span id="entity_indicator_text" class="u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">date</span>
+        <canvas id="entity_indicator_status" params="use_parent_graphic_context" handle_bitmap_disposing="false"/>
+      </ui-border>
+      <canvas id="entity_mouseover" params="use_parent_graphic_context"/>
+      <ui-region id="entity_mouse_region" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <canvas id="stripe_mask_left" params="use_parent_graphic_context"/>
+    <canvas id="stripe_mask_right" params="use_parent_graphic_context"/>
+    <canvas id="button_right" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" handle_bitmap_disposing="false"/>
+    <canvas id="button_left" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" handle_bitmap_disposing="false"/>
+  </div>
+  <div id="footer_cont" params="use_parent_graphic_context">
+    <div id="catalog_promo_cont" params="use_parent_graphic_context">
+      <ui-background name="bg" class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-background name="top" class="background2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-background name="bottom" class="background3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <div id="promo_info_cont" params="use_parent_graphic_context">
+        <span id="promo_header" class="u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${quests.seasonalcalendar.promo.header}</span>
+        <span id="promo_info" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+        <button id="buy_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${quests.seasonalcalendar.promo.buy}</button>
+        <div id="currency_icon_cont" params="use_parent_graphic_context">
+          <ui-icon id="currency_icon_1" class="skin-27" params="use_parent_graphic_context"/>
+          <ui-icon id="currency_icon_2" class="skin-29" params="use_parent_graphic_context"/>
+          <ui-icon id="currency_icon_101" class="skin-27" params="use_parent_graphic_context"/>
+        </div>
+        <span id="your_balance_txt" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${quests.seasonalcalendar.promo.balance}</span>
+      </div>
+      <img id="furni_preview_background" src="${image.library.questing.url}calendar_promobg.png" params="use_parent_graphic_context"/>
+      <canvas id="furni_preview" params=""/>
+    </div>
+    <div id="rare_teaser_cont" params="input_event_processor use_parent_graphic_context">
+      <ui-background name="bg" class="background4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-background name="top" class="background5" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-background name="bottom" class="background6" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <div id="rare_cont_1" params="use_parent_graphic_context">
+        <ui-border name="locked_bg" class="skin-2 border border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-border name="open_bg" class="skin-2 border2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-icon name="locked_icon" class="skin-28 icon1" params="use_parent_graphic_context"/>
+        <img name="furni_pic" class="static-bitmap1" params="use_parent_graphic_context"/>
+        <ui-region name="click_region" class="region1" params="input_event_processor use_parent_graphic_context"/>
+      </div>
+      <div id="rare_cont_2" params="use_parent_graphic_context">
+        <ui-border name="locked_bg" class="skin-2 border border3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-border name="open_bg" class="skin-2 border4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-icon name="locked_icon" class="skin-28 icon2" params="use_parent_graphic_context"/>
+        <img name="furni_pic" class="static-bitmap2" params="use_parent_graphic_context"/>
+        <ui-region name="click_region" class="region2" params="input_event_processor use_parent_graphic_context"/>
+      </div>
+      <div id="rare_cont_3" params="use_parent_graphic_context">
+        <ui-border name="locked_bg" class="skin-2 border border5" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-border name="open_bg" class="skin-2 border6" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-icon name="locked_icon" class="skin-28 icon3" params="use_parent_graphic_context"/>
+        <img name="furni_pic" class="static-bitmap3" params="use_parent_graphic_context"/>
+        <ui-region name="click_region" class="region3" params="input_event_processor use_parent_graphic_context"/>
+      </div>
+      <span id="teaser_header" class="u-bold text" params="on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${quests.seasonalcalendar.rareteaser.header}</span>
+      <span id="teaser_info" class="u-regular text" params="on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${quests.seasonalcalendar.rareteaser.info}</span>
+    </div>
+  </div>
+</ui-window>
+
+<style>
+.border {
+  --color: #9cb0b600;
+}
+
+.text {
+  font-size: 11px;
+}
+
+.frame1 {
+  width: 642px;
+  height: 465px;
+  --color: #418db0ff;
+}
+
+#calendar_cont {
+  left: -2px;
+  top: -3px;
+  width: 640px;
+  height: 320px;
+}
+
+#background_slice {
+  width: 640px;
+  height: 320px;
+}
+
+#entity_template {
+  left: 29px;
+  width: 79px;
+  height: 312px;
+}
+
+#entity_bitmap {
+  width: 79px;
+  height: 289px;
+}
+
+#entity_indicator_edge {
+  left: 5px;
+  top: 293px;
+  width: 67px;
+  height: 18px;
+}
+
+#entity_indicator {
+  left: 6px;
+  top: 294px;
+  width: 65px;
+  height: 16px;
+  --color: #40803000;
+}
+
+#entity_indicator_text {
+  top: -2px;
+  width: 66px;
+  height: 18px;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#entity_indicator_status {
+  left: 50px;
+  top: 3px;
+  width: 16px;
+  height: 14px;
+}
+
+#entity_mouseover {
+  top: 53px;
+  width: 79px;
+  height: 81px;
+}
+
+#entity_mouse_region {
+  width: 79px;
+  height: 313px;
+}
+
+#stripe_mask_left {
+  top: 291px;
+  width: 43px;
+  height: 22px;
+}
+
+#stripe_mask_right {
+  left: 597px;
+  top: 291px;
+  width: 43px;
+  height: 22px;
+}
+
+#button_right {
+  left: 613px;
+  top: 287px;
+  width: 20px;
+  height: 30px;
+}
+
+#button_left {
+  left: 6px;
+  top: 287px;
+  width: 20px;
+  height: 30px;
+}
+
+#footer_cont {
+  top: 320px;
+  width: 636px;
+  height: 135px;
+}
+
+#catalog_promo_cont {
+  left: 5px;
+  top: 1px;
+  width: 384px;
+  height: 97px;
+}
+
+.background1 {
+  width: 384px;
+  height: 97px;
+  background-color: #04bdc8ff;
+}
+
+.background2 {
+  left: 2px;
+  top: 2px;
+  width: 380px;
+  height: 93px;
+  background-color: #95dfe4ff;
+}
+
+.background3 {
+  left: 2px;
+  top: 48px;
+  width: 380px;
+  height: 47px;
+  background-color: #70d7ddff;
+}
+
+#promo_info_cont {
+  left: 106px;
+  width: 276px;
+  height: 97px;
+}
+
+#promo_header {
+  top: 7px;
+  width: 223px;
+  height: 17px;
+}
+
+#promo_info {
+  top: 27px;
+  width: 4px;
+  height: 4px;
+}
+
+#buy_button {
+  left: 145px;
+  top: 51px;
+  width: 110px;
+  height: 23px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#currency_icon_cont {
+  left: 77px;
+  top: 71px;
+  width: 30px;
+  height: 30px;
+}
+
+#currency_icon_1 {
+  width: 21px;
+  height: 20px;
+}
+
+#currency_icon_2 {
+  top: 2px;
+  width: 18px;
+  height: 18px;
+}
+
+#currency_icon_101 {
+  width: 21px;
+  height: 20px;
+}
+
+#your_balance_txt {
+  top: 72px;
+  width: 223px;
+  height: 17px;
+}
+
+#furni_preview_background {
+  left: 2px;
+  top: 2px;
+  width: 93px;
+  height: 93px;
+}
+
+#furni_preview {
+  left: 2px;
+  top: 2px;
+  width: 93px;
+  height: 93px;
+}
+
+#rare_teaser_cont {
+  left: 395px;
+  top: 1px;
+  width: 235px;
+  height: 97px;
+}
+
+.background4 {
+  width: 235px;
+  height: 97px;
+  background-color: #9cb0b6ff;
+}
+
+.background5 {
+  left: 2px;
+  top: 2px;
+  width: 231px;
+  height: 93px;
+  background-color: #d4e4e8ff;
+}
+
+.background6 {
+  left: 2px;
+  top: 48px;
+  width: 231px;
+  height: 47px;
+  background-color: #c6d7ddff;
+}
+
+#rare_cont_1 {
+  left: 57px;
+  top: 28px;
+  width: 36px;
+  height: 36px;
+}
+
+.border1 {
+  width: 36px;
+  height: 36px;
+}
+
+.border2 {
+  width: 36px;
+  height: 36px;
+}
+
+.icon1 {
+  left: 8px;
+  top: 6px;
+  width: 20px;
+  height: 24px;
+}
+
+.static-bitmap1 {
+  width: 36px;
+  height: 36px;
+}
+
+.region1 {
+  width: 36px;
+  height: 36px;
+}
+
+#rare_cont_2 {
+  left: 99px;
+  top: 28px;
+  width: 36px;
+  height: 36px;
+}
+
+.border3 {
+  width: 36px;
+  height: 36px;
+}
+
+.border4 {
+  width: 36px;
+  height: 36px;
+}
+
+.icon2 {
+  left: 8px;
+  top: 6px;
+  width: 20px;
+  height: 24px;
+}
+
+.static-bitmap2 {
+  width: 36px;
+  height: 36px;
+}
+
+.region2 {
+  width: 36px;
+  height: 36px;
+}
+
+#rare_cont_3 {
+  left: 141px;
+  top: 28px;
+  width: 36px;
+  height: 36px;
+}
+
+.border5 {
+  width: 36px;
+  height: 36px;
+}
+
+.border6 {
+  width: 36px;
+  height: 36px;
+}
+
+.icon3 {
+  left: 8px;
+  top: 6px;
+  width: 20px;
+  height: 24px;
+}
+
+.static-bitmap3 {
+  width: 36px;
+  height: 36px;
+}
+
+.region3 {
+  width: 36px;
+  height: 36px;
+}
+
+#teaser_header {
+  top: 8px;
+  width: 230px;
+  height: 16px;
+}
+
+#teaser_info {
+  left: 11px;
+  top: 71px;
+  width: 212px;
+  height: 16px;
+}
+</style>

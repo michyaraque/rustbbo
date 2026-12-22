@@ -44,6 +44,15 @@ pub struct Toolbar {
     promos: Option<Promos>,
 }
 
+fn leave_room(ctx: &mut Ctx, bar: &mut BottomBar) {
+    if ctx.state.room.is_some() {
+        ctx.send("Quit", |_| {});
+        ctx.state.room = None;
+        ctx.emit(Event::RoomLeft);
+        bar.set_state(BarState::Hotel);
+    }
+}
+
 impl ModuleDef<Client> for Toolbar {
     const MANIFEST: Manifest =
         Manifest::new("client_toolbar").views(views::VIEWS).describe("Bottom bar with the main icons").autoload(30).layer(95).packets(&["GetGuestRoomResult", "PerkAllowances"]);
@@ -78,12 +87,7 @@ impl Toolbar {
         }
         let Some(icon) = path.iter().rev().find(|n| bar.bar.root.find(n).is_some_and(|n| n.has_tag(TOGGLE))) else { return };
         if icon == RECEPTION {
-            if ctx.state.room.is_some() {
-                ctx.send("Quit", |_| {});
-                ctx.state.room = None;
-                ctx.emit(Event::RoomLeft);
-                bar.set_state(BarState::Hotel);
-            }
+            leave_room(ctx, bar);
         } else {
             match ToolbarIcon::from_region(icon) {
                 Some(icon) => ctx.emit(Event::Toolbar(icon)),
@@ -167,6 +171,7 @@ impl Module<Client> for Toolbar {
                 bar.set_state(BarState::Room);
             }
             Event::RoomLeft => bar.set_state(BarState::Hotel),
+            Event::LeaveToHotelView => leave_room(ctx, bar),
             Event::WiredMenuButtonChanged => {
                 bar.wired_menu = ctx.state.wired_menu_button();
                 bar.set_state(Self::state(ctx));

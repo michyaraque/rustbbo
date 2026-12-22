@@ -26,11 +26,15 @@ pub fn resolve(site: &str, url: &str) -> String {
     }
 }
 
-pub fn open_site_page(variables: &Variables, page: &str) {
-    let url = resolve(&variables.get(SITE).unwrap_or_default(), &variables.get(page).unwrap_or_default());
+pub fn open_link(variables: &Variables, url: &str) {
+    let url = resolve(&variables.get(SITE).unwrap_or_default(), url);
     if url.starts_with("http") {
         open(&url);
     }
+}
+
+pub fn open_site_page(variables: &Variables, page: &str) {
+    open_link(variables, &variables.get(page).unwrap_or_default());
 }
 
 #[cfg(test)]

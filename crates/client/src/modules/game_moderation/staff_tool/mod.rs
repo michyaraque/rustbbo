@@ -11,7 +11,7 @@ use super::field::Typing;
 use super::menu::{Menu, MenuClick};
 use super::shelf::{Shelf, instantiate};
 use crate::content::localization::fill;
-use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, FRANK, Frame, Notice};
 use crate::modules::game_sound::{SoundRequest, Volumes};
 use crate::session::notification::{Notification, NotificationStyle};
 
@@ -119,7 +119,8 @@ impl StaffTool {
             Tab::HotelAlert => {
                 let summary = staff.text(Input::HotelAlert).to_owned();
                 staff.write(Input::HotelAlert, "");
-                ask(ctx, AlertKind::Simple { subtitle: String::new() }, "${notifications.broadcast.title}", summary);
+                let notice = Notice { illustration: Some(FRANK), ..Notice::default() };
+                ask(ctx, AlertKind::Notice(Box::new(notice)), "${notifications.broadcast.title}", summary);
                 self.complete(ctx, tab);
             }
             Tab::Warning => {

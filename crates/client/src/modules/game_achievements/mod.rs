@@ -1,6 +1,7 @@
 mod categories;
 mod controller;
 mod progress;
+pub mod resolution;
 mod view;
 mod views;
 
@@ -18,6 +19,14 @@ const NEW_ACHIEVEMENTS: &str = "achievements.new";
 const LOG_CATEGORY: &str = "Achievements";
 const LEVELED: &str = "Leveled";
 const WHEEL_STEP: i32 = 21;
+const LINK: &str = "questengine/achievements";
+
+fn linked_category(link: &str) -> Option<Option<&str>> {
+    match link.strip_prefix(LINK)? {
+        "" => Some(None),
+        rest => rest.strip_prefix('/').map(Some),
+    }
+}
 
 #[derive(Default)]
 pub struct Achievements {
@@ -134,6 +143,11 @@ impl Module<Client> for Achievements {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
+            Event::ClientLink(link) => {
+                if let Some(category) = linked_category(link) {
+                    self.show(ctx, category);
+                }
+            }
             Event::ShowAchievements { category } => self.show(ctx, category.as_deref()),
             Event::Progression(ProgressionItem::Achievements) => self.show(ctx, None),
             Event::RoomLeft => self.model.close(),

@@ -1,0 +1,154 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor mouse_dragging_target" title="${resolution.title}" margin_bottom="0" margin_left="3" margin_right="3" margin_top="36">
+  <ui-border class="skin-103 border1" params="use_parent_graphic_context"/>
+  <ui-itemlist id="element_list" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="10">
+    <span id="title" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${resolution.header}</span>
+    <ui-itemgrid-vertical id="achievements" class="skin-100" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="6"/>
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context">
+      <div class="skin-100 container1" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img src="common_star" class="skin-100 static-bitmap1" params="on_resize_align_center use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        <ui-widget id="achievement_badge" class="skin-100" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+      </div>
+      <ui-itemlist class="skin-100 itemlist1" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="5">
+        <span name="achievement.name" class="skin-100 il-heading-2 wrap text1" params="use_parent_graphic_context" caption="Achievement name " auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+        <span name="achievement.description" class="skin-100 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Achievement description</span>
+        <ui-itemlist-horizontal class="skin-100 itemlist-horizontal2" params="use_parent_graphic_context" spacing="2">
+          <label class="skin-100 label1" params="use_parent_graphic_context">${resolution.achievement.level}</label>
+          <label name="achievement.level" class="skin-100 il-heading-3 label2" params="use_parent_graphic_context">0</label>
+        </ui-itemlist-horizontal>
+      </ui-itemlist>
+    </ui-itemlist-horizontal>
+  </ui-itemlist>
+  <button id="save_button" class="skin-102" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${resolution.button.ok}</button>
+  <span name="disabled.reason" class="skin-100 il-border wrap text3" params="use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Disabled for reason.</span>
+  <ui-widget id="countdown_widget" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" widget_type="countdown"/>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 1px;
+  top: 1px;
+  width: 312px;
+  height: 525px;
+  min-width: 312px;
+  max-width: 312px;
+  max-height: 525px;
+}
+
+.border1 {
+  top: 50px;
+  width: 310px;
+  height: 389px;
+  min-width: 310px;
+  max-width: 310px;
+}
+
+#element_list {
+  width: 310px;
+  height: 390px;
+  max-width: 310px;
+}
+
+#title {
+  left: 10px;
+  width: 264px;
+  height: 50px;
+  min-height: 50px;
+  max-height: 50px;
+}
+
+#achievements {
+  left: 10px;
+  top: 60px;
+  width: 290px;
+  height: 230px;
+}
+
+.itemlist-horizontal1 {
+  left: 5px;
+  top: 300px;
+  width: 295px;
+  height: 90px;
+}
+
+.container1 {
+  width: 75px;
+  height: 90px;
+}
+
+.static-bitmap1 {
+  width: 75px;
+  height: 90px;
+  min-height: 90px;
+  max-height: 90px;
+}
+
+#achievement_badge {
+  left: 13px;
+  top: 14px;
+  width: 50px;
+  height: 50px;
+}
+
+.itemlist1 {
+  left: 75px;
+  top: 4px;
+  width: 220px;
+  height: 63px;
+  max-width: 220px;
+}
+
+.text1 {
+  width: 220px;
+  height: 17px;
+  max-width: 220px;
+}
+
+.text2 {
+  top: 22px;
+  width: 220px;
+  height: 16px;
+  max-width: 220px;
+}
+
+.itemlist-horizontal2 {
+  top: 43px;
+  width: 220px;
+  height: 20px;
+}
+
+.label1 {
+  width: 153px;
+  height: 16px;
+}
+
+.label2 {
+  left: 155px;
+  top: 1px;
+  width: 173px;
+  height: 15px;
+}
+
+#save_button {
+  left: 63px;
+  top: 395px;
+  width: 180px;
+  height: 30px;
+  min-width: 180px;
+  max-width: 180px;
+}
+
+.text3 {
+  left: 5px;
+  top: 403px;
+  width: 300px;
+  height: 15px;
+  max-width: 300px;
+}
+
+#countdown_widget {
+  left: 103px;
+  top: 444px;
+  width: 99px;
+  height: 37px;
+}
+</style>

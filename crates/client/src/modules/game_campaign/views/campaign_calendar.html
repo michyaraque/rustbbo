@@ -1,0 +1,233 @@
+<ui-window theme="classic" class="absolute skin-3 frame1">
+  <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <div id="spinner_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <ui-itemlist-horizontal id="calendar_itemlist" class="skin-3" params="observe_parent_input_events use_parent_graphic_context relative_horizontal_scale_strech" spacing="4">
+        <div id="btn_slot" class="skin-3" params="observe_parent_input_events use_parent_graphic_context">
+          <img id="bitmap_item" src="campaign_calendar_day_generic_bg" class="skin-3" params="route_input_events_to_parent use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <div id="btn_present" params="use_parent_graphic_context">
+            <img id="bitmap_bg" class="skin-3" params="route_input_events_to_parent resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img id="bitmap_opened_bg" src="campaign_calendar_opened" class="skin-3" params="route_input_events_to_parent resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <canvas id="bitmap_icon2" class="skin-3" params="route_input_events_to_parent resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img id="bitmap_icon" src="" class="skin-3" params="route_input_events_to_parent resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </div>
+          <img id="bitmap_lock" src="campaign_calendar_generic_lock" class="skin-3" params="route_input_events_to_parent resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </div>
+        <div class="skin-3 container1" params="use_parent_graphic_context">
+          <img src="campaign_calendar_day_generic_bg" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        </div>
+        <div class="skin-3 container2" params="use_parent_graphic_context">
+          <img src="campaign_calendar_day_generic_bg" class="skin-3 static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        </div>
+        <div class="skin-3 container3" params="use_parent_graphic_context">
+          <img src="campaign_calendar_day_generic_bg" class="skin-3 static-bitmap3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        </div>
+        <div class="skin-3 container4" params="use_parent_graphic_context">
+          <img src="campaign_calendar_day_generic_bg" class="skin-3 static-bitmap4" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        </div>
+      </ui-itemlist-horizontal>
+      <canvas id="gradient1" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" fit_size_to_contents="true"/>
+      <canvas id="gradient2" class="skin-3" params="relative_vertical_scale_strech" fit_size_to_contents="true"/>
+    </div>
+  </ui-background>
+  <img src="campaign_calendar_icon" class="skin-3 static-bitmap5" params="use_parent_graphic_context"/>
+  <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" spacing="3">
+    <span id="info_heading" class="skin-3 ubuntu-condensed-title wrap" params="resize_to_accommodate_children use_parent_graphic_context bound_to_parent_rect on_resize_align_bottom reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">December 20th</span>
+    <span id="info_body" class="skin-3 wrap" params="use_parent_graphic_context bound_to_parent_rect on_resize_align_bottom reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">This spell will produce xxxxxx xxx xxxxx</span>
+  </ui-itemlist-vertical>
+  <ui-region id="btn_forward" class="skin-100" params="resize_to_accommodate_children input_event_processor">
+    <img src="icons_forward" class="skin-100 static-bitmap6" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  </ui-region>
+  <ui-region id="btn_back" class="skin-100" params="resize_to_accommodate_children input_event_processor">
+    <img src="icons_back" class="skin-100 static-bitmap7" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  </ui-region>
+  <button id="btn_force_open" class="skin-6" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>FORCE OPEN</button>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 1033px;
+  height: 607px;
+  --color: #418db0ff;
+}
+
+.background1 {
+  width: 1033px;
+  height: 607px;
+  background-color: #0e0f1fff;
+}
+
+#spinner_container {
+  top: 106px;
+  width: 1033px;
+  height: 463px;
+}
+
+#calendar_itemlist {
+  top: 15px;
+  width: 1033px;
+  height: 447px;
+}
+
+#btn_slot {
+  width: 202px;
+  height: 447px;
+}
+
+#bitmap_item {
+  width: 202px;
+  height: 447px;
+}
+
+#btn_present {
+  left: 7px;
+  top: 115px;
+  width: 192px;
+  height: 192px;
+}
+
+#bitmap_bg {
+  width: 192px;
+  height: 192px;
+}
+
+#bitmap_opened_bg {
+  width: 192px;
+  height: 192px;
+}
+
+#bitmap_icon2 {
+  width: 192px;
+  height: 192px;
+}
+
+#bitmap_icon {
+  width: 192px;
+  height: 192px;
+}
+
+#bitmap_lock {
+  width: 47px;
+  height: 51px;
+}
+
+.container1 {
+  left: 206px;
+  width: 202px;
+  height: 447px;
+}
+
+.static-bitmap1 {
+  width: 202px;
+  height: 447px;
+}
+
+.container2 {
+  left: 412px;
+  width: 202px;
+  height: 447px;
+}
+
+.static-bitmap2 {
+  width: 202px;
+  height: 447px;
+}
+
+.container3 {
+  left: 618px;
+  width: 202px;
+  height: 447px;
+}
+
+.static-bitmap3 {
+  width: 202px;
+  height: 447px;
+}
+
+.container4 {
+  left: 824px;
+  width: 202px;
+  height: 447px;
+}
+
+.static-bitmap4 {
+  width: 202px;
+  height: 447px;
+}
+
+#gradient1 {
+  top: 15px;
+  width: 408px;
+  height: 447px;
+}
+
+#gradient2 {
+  left: 618px;
+  top: 15px;
+  width: 408px;
+  height: 447px;
+}
+
+.static-bitmap5 {
+  left: 31px;
+  top: 32px;
+  width: 47px;
+  height: 51px;
+}
+
+.itemlist-vertical1 {
+  left: 95px;
+  top: 28px;
+  width: 500px;
+  height: 50px;
+  max-height: 120px;
+}
+
+#info_heading {
+  width: 500px;
+  height: 26px;
+  max-width: 500px;
+  --color: #7ecaed00;
+  font-size: 20px;
+  color: #7ecaed;
+}
+
+#info_body {
+  top: 29px;
+  width: 500px;
+  height: 17px;
+  max-width: 500px;
+  color: #ffffff;
+}
+
+#btn_forward {
+  left: 991px;
+  top: 325px;
+  width: 33px;
+  height: 34px;
+}
+
+.static-bitmap6 {
+  width: 33px;
+  height: 34px;
+}
+
+#btn_back {
+  left: 4px;
+  top: 325px;
+  width: 33px;
+  height: 34px;
+}
+
+.static-bitmap7 {
+  width: 33px;
+  height: 34px;
+}
+
+#btn_force_open {
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+  --color: #299f3a00;
+}
+</style>

@@ -5,7 +5,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
-use crate::host::{Alert, AlertKind, ConfirmAction};
+use crate::host::{Alert, AlertKind, AlertLink, ConfirmAction, FRANK, Notice};
 use crate::content::localization::fill;
 use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
@@ -89,6 +89,15 @@ fn simple(title: &str, subtitle: &str, message: String) -> Outcome {
     Outcome::Alert(Alert { kind: AlertKind::Simple { subtitle: subtitle.into() }, title: title.into(), summary: message })
 }
 
+fn from_frank(title: &str, message: String, notice: Notice) -> Outcome {
+    let kind = AlertKind::Notice(Box::new(Notice { illustration: Some(FRANK), ..notice }));
+    Outcome::Alert(Alert { kind, title: title.into(), summary: message })
+}
+
+fn link(caption: &str, url: &str) -> Option<AlertLink> {
+    (!url.is_empty()).then(|| AlertLink { caption: caption.into(), url: url.into() })
+}
+
 fn alert(title: &str, message: String) -> Outcome {
     Outcome::Alert(Alert { kind: AlertKind::Alert, title: title.into(), summary: message })
 }
@@ -133,7 +142,7 @@ impl Incoming<'_> {
         let items = self.flag(ITEMS_ENABLED);
         let outcome = match name {
             "MOTDNotification" => parse_motd(r).ok().filter(|m| !m.is_empty() && items).map(Outcome::Motd),
-            "Broadcast" => r.string().ok().map(|t| simple("${notifications.broadcast.title}", "", returns(&t))),
+            "Broadcast" => r.string().ok().map(|t| from_frank("${notifications.broadcast.title}", returns(&t), Notice::default())),
             "NotificationDialog" => NotificationDialog::parse(r).ok().map(|d| self.dialog(&d)),
             "AchievementNotification" => parse_achievement_level_up(r).ok().map(|up| {
                 let name = badge_name(|k| self.gamedata.texts.get(k), &up.badge.code);
@@ -177,14 +186,16 @@ impl Incoming<'_> {
             }),
             "InfoFeedEnable" => r.bool().ok().map(Outcome::Enabled),
             "ModeratorCaution" | "Moderator" | "UserBanned" => {
-                let message = if name == "UserBanned" { r.string().ok() } else { ModerationMessage::parse(r).ok().map(|m| m.message) };
-                let kind = |subtitle: String| match name {
-                    "Moderator" => AlertKind::Simple { subtitle },
-                    _ => AlertKind::SimpleThen { subtitle, action: ConfirmAction::ModerationNoticeClosed },
+                let notice = if name == "UserBanned" {
+                    r.string().ok().map(|message| ModerationMessage { message, url: String::new() })
+                } else {
+                    ModerationMessage::parse(r).ok()
                 };
-                message
-                    .filter(|_| items || name == "UserBanned")
-                    .map(|m| Outcome::Alert(Alert { kind: kind("${mod.alert.title}".into()), title: String::new(), summary: returns(&m) }))
+                let on_close = (name != "Moderator").then_some(ConfirmAction::ModerationNoticeClosed);
+                notice.filter(|_| items || name == "UserBanned").map(|m| {
+                    let link = link("${mod.alert.link}", &m.url);
+                    from_frank("", returns(&m.message), Notice { subtitle: "${mod.alert.title}".into(), link, on_close, ..Notice::default() })
+                })
             }
             "MaintenanceStatus" => MaintenanceStatus::parse(r).ok().map(|m| {
                 let text = self.with("maintenance.shutdown", &[("m", &m.minutes_until.to_string()), ("d", &m.duration.to_string())]);
@@ -277,7 +288,9 @@ impl Incoming<'_> {
 
     pub fn dialog(&self, dialog: &NotificationDialog) -> Outcome {
         if dialog.kind == CFH_CREATED {
-            return simple("${help.cfh.sent.title}", "", returns(dialog.get("message").unwrap_or_default()));
+            let link = link("${help.main.faq.link.text}", dialog.get("linkUrl").unwrap_or_default());
+            let message = returns(dialog.get("message").unwrap_or_default());
+            return from_frank("${help.cfh.sent.title}", message, Notice { link, ..Notice::default() });
         }
         let mut params = dialog.parameters.clone();
         let config = self.gamedata.variables.get(&format!("notification.{}", dialog.kind));
@@ -444,8 +457,10 @@ mod tests {
         });
         assert!(matches!(&popup[0], Outcome::Popup(p) if p.message == "a\nb"));
         let cfh = handle("NotificationDialog", |w| {
-            w.str("cfh.created").int(1).str("message").str("thanks");
+            w.str("cfh.created").int(2).str("message").str("thanks").str("linkUrl").str("/help");
         });
         assert!(matches!(&cfh[0], Outcome::Alert(a) if a.title == "${help.cfh.sent.title}" && a.summary == "thanks"));
+        let Outcome::Alert(Alert { kind: AlertKind::Notice(notice), .. }) = &cfh[0] else { panic!("the reply is not a notice: {cfh:?}") };
+        assert_eq!((notice.illustration, notice.link.as_ref().map(|link| link.url.as_str())), (Some(FRANK), Some("/help")));
     }
 }

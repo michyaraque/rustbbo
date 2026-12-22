@@ -73,6 +73,7 @@ pub enum Request {
     NextLimited,
     Articles,
     Competition(String),
+    AllowRoomCompetition,
     SubmittableRoom,
     CompetitionRoom(ForwardToCompetitionRoom),
     ConcurrentUsers,

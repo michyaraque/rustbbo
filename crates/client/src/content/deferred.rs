@@ -11,6 +11,8 @@ pub struct Deferred {
 }
 
 const ROOM_UI_BUNDLE: &str = "room-ui-com";
+const QUEST_BUNDLE: &str = "quest-engine-com";
+const TOOLBAR_BUNDLE: &str = "toolbar-com";
 
 pub const DEFERRED: &[Deferred] = &[
     Deferred {
@@ -108,6 +110,18 @@ pub const DEFERRED: &[Deferred] = &[
             "welcome_tour_popup_xml",
         ],
     },
+    Deferred {
+        bundle: QUEST_BUNDLE,
+        layouts: &[
+            "AchievementResolutionCompleted",
+            "AchievementResolutionProgress",
+            "AchievementSimple",
+            "AchievementsResolutions",
+            "RoomCompetition",
+            "SeasonalCalendar",
+        ],
+    },
+    Deferred { bundle: TOOLBAR_BUNDLE, layouts: &["campaign_calendar_xml"] },
     Deferred {
         bundle: MODERATION_BUNDLE,
         layouts: &[

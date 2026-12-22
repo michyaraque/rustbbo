@@ -23,6 +23,13 @@ pub enum Link {
     Room,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Origin {
+    #[default]
+    Quests,
+    Calendar,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DetailsClick {
     Close,
@@ -35,6 +42,7 @@ pub struct QuestDetails {
     pub window: Option<Window>,
     pub quest: Option<QuestData>,
     pub open_for_next_quest: bool,
+    pub origin: Origin,
     pub layout_pending: bool,
     pub centered: bool,
     quest_height: i32,
@@ -54,7 +62,7 @@ impl QuestDetails {
     pub fn on_quest(&mut self, q: &QuestData, layouts: &QuestLayouts, locale: &Locale) {
         if self.open_for_next_quest {
             self.open_for_next_quest = false;
-            self.open(q.clone(), layouts, locale);
+            self.open(q.clone(), Origin::Quests, layouts, locale);
         } else if self.quest.is_none() {
             self.close();
         }
@@ -77,10 +85,10 @@ impl QuestDetails {
             self.close();
             return;
         }
-        self.open(q, layouts, locale);
+        self.open(q, Origin::Quests, layouts, locale);
     }
 
-    fn open(&mut self, q: QuestData, layouts: &QuestLayouts, locale: &Locale) {
+    pub fn open(&mut self, q: QuestData, origin: Origin, layouts: &QuestLayouts, locale: &Locale) {
         let window = self.window.get_or_insert_with(|| Window::new(layouts.details.root.clone()));
         let Some(content) = window.root.find_tag_mut(CONTENT_TAG) else { return };
         content.children.retain(|c| &*c.name != ENTRY);
@@ -99,6 +107,7 @@ impl QuestDetails {
         content.children.push(entry);
         window.visible = true;
         self.quest = Some(q);
+        self.origin = origin;
         self.layout_pending = true;
     }
 

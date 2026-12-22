@@ -15,7 +15,7 @@ use self::niko::Niko;
 use super::dialog::Dialog;
 use super::widget::FurniWidget;
 use crate::engine::browser;
-use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, State};
+use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, Notice, State};
 use crate::session::badges::UNCOMMON_ENABLED;
 use crate::windows::WindowPainter;
 use crate::windows::dialog::named;
@@ -26,6 +26,7 @@ const TITLE: &str = "widget.furni.trophy.title";
 const TITLE_DEFAULT: &str = "Trophy";
 const RESOLUTION_ACHIEVED: i32 = 2;
 const RESOLUTION_FAILED: i32 = 3;
+const FAILED_ILLUSTRATION: &str = "help_error_state";
 
 struct Pending {
     code: String,
@@ -113,12 +114,16 @@ impl Trophies {
             RESOLUTION_FAILED => {
                 self.pending = None;
                 ctx.emit(Event::Alert(Alert {
-                    kind: AlertKind::Simple { subtitle: "${resolution.failed.subtitle}".into() },
+                    kind: AlertKind::Notice(Box::new(Notice {
+                        subtitle: "${resolution.failed.subtitle}".into(),
+                        illustration: Some(FAILED_ILLUSTRATION),
+                        ..Notice::default()
+                    })),
                     title: "${resolution.failed.title}".into(),
                     summary: "${resolution.failed.text}".into(),
                 }));
             }
-            0 | 1 => ctx.post(&GetResolutionAchievements(furni_id)),
+            0 | 1 => ctx.post(&GetResolutionAchievements { furni_id, achievement_id: None }),
             _ => {}
         }
     }

@@ -1,0 +1,36 @@
+<div theme="classic" id="achievement_container" class="absolute" params="use_parent_graphic_context">
+  <img id="bg_unselected_bitmap" src="common_item_unselected" params="input_event_processor use_parent_graphic_context"/>
+  <img id="bg_selected_bitmap" src="common_item_selected" params="use_parent_graphic_context" hidden/>
+  <ui-widget id="achievement_pic_bitmap" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+  <ui-region id="bg_region" tags="FIT:achievementsSelectSpecific" params="input_event_processor use_parent_graphic_context"/>
+</div>
+
+<style>
+#achievement_container {
+  width: 52px;
+  height: 50px;
+  --color: #c9c9c900;
+}
+
+#bg_unselected_bitmap {
+  width: 52px;
+  height: 50px;
+}
+
+#bg_selected_bitmap {
+  width: 52px;
+  height: 50px;
+}
+
+#achievement_pic_bitmap {
+  left: 6px;
+  top: 5px;
+  width: 40px;
+  height: 40px;
+}
+
+#bg_region {
+  width: 52px;
+  height: 50px;
+}
+</style>

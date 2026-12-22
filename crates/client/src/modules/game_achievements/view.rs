@@ -97,7 +97,7 @@ fn achieved_badge(a: &Achievement) -> String {
     format!("{base}{}", level.saturating_sub(1).max(1))
 }
 
-fn badge_image(node: &mut Node, code: &str, greyscale: bool) {
+pub(super) fn badge_image(node: &mut Node, code: &str, greyscale: bool) {
     let vars: Vec<(Box<str>, Box<str>)> =
         node.vars.iter().filter_map(|(k, v)| Some((k.strip_prefix(BADGE_VAR_PREFIX)?.into(), v.clone()))).collect();
     node.kind = "static_bitmap".into();

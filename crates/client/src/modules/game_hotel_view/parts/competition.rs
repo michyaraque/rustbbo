@@ -45,6 +45,7 @@ impl Live for Submission {
     }
 
     fn click(&mut self, _: &[String], out: &mut Outbox) {
+        out.push(Request::AllowRoomCompetition);
         out.push(if self.entry.submitted { Request::Room(self.entry.room_id) } else { Request::SubmittableRoom });
     }
 }

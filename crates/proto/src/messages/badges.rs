@@ -76,6 +76,7 @@ impl UserBadges {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AchievementLevelUp {
+    pub kind: i32,
     pub level: i32,
     pub badge: Badge,
     pub points: i32,
@@ -85,11 +86,19 @@ pub struct AchievementLevelUp {
 }
 
 pub fn parse_achievement_level_up(r: &mut Reader) -> WireResult<AchievementLevelUp> {
-    let (_kind, level, badge_id, code, points) = (r.int()?, r.int()?, r.int()?, r.string()?, r.int()?);
+    let (kind, level, badge_id, code, points) = (r.int()?, r.int()?, r.int()?, r.string()?, r.int()?);
     let (_reward, _reward_type, _user, _achievement) = (r.int()?, r.int()?, r.int()?, r.int()?);
     let (removed_badge, category, show_dialog) = (r.string()?, r.string()?, r.bool()?);
     let (owner_count, rarity) = (r.int()?, r.int()?);
-    Ok(AchievementLevelUp { level, badge: Badge { id: badge_id, code, owner_count, rarity }, points, removed_badge, category, show_dialog })
+    Ok(AchievementLevelUp {
+        kind,
+        level,
+        badge: Badge { id: badge_id, code, owner_count, rarity },
+        points,
+        removed_badge,
+        category,
+        show_dialog,
+    })
 }
 
 pub fn write_activated_badges(w: &mut Writer, worn: &[&str]) {

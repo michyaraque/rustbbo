@@ -15,6 +15,7 @@ pub mod game_achievements;
 pub mod game_area_hide;
 pub mod game_avatar;
 pub mod game_camera;
+pub mod game_campaign;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_club;
@@ -130,9 +131,13 @@ pub fn register(modules: &mut Modules) {
         .register::<game_club::required::ClubRequired>()
         .register::<game_inventory::Inventory>()
         .register::<game_achievements::Achievements>()
+        .register::<game_achievements::resolution::Resolutions>()
         .register::<game_quests::Quests>()
         .register::<game_quests::daily_tasks::DailyTasks>()
         .register::<game_quests::reward_track::RewardTrackModule>()
+        .register::<game_quests::seasonal_calendar::SeasonalCalendar>()
+        .register::<game_quests::room_competition::RoomCompetition>()
+        .register::<game_campaign::Campaigns>()
         .register::<game_talent::Talents>()
         .register::<game_talent::track::Track>()
         .register::<game_talent::level_up::LevelUp>()

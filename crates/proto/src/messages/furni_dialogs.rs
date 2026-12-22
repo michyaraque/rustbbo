@@ -249,17 +249,6 @@ impl BadgeInfo {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct GetResolutionAchievements(pub i32);
-
-impl Outgoing for GetResolutionAchievements {
-    const NAME: &'static str = "GetResolutionAchievements";
-
-    fn write(&self, w: &mut Writer) {
-        w.int(self.0).int(0);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
