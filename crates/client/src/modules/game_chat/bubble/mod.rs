@@ -159,6 +159,15 @@ fn column_stops(text: &mut TextCache, body: Style, label: f32, pieces: &[Piece],
         .collect()
 }
 
+fn broken(word: &str, whole: f32, width: f32, mut measure: impl FnMut(&str) -> f32) -> Vec<(&str, f32)> {
+    if whole <= width {
+        return vec![(word, whole)];
+    }
+    let mut parts = Vec::new();
+    ui::wrap::wrap_paragraph(word, width, &mut measure, &mut parts);
+    parts.into_iter().map(|part| (part, measure(part))).collect()
+}
+
 fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], stops: &[f32], width: f32) -> Vec<Line> {
     let mut lines = vec![Line { width: label.width, runs: vec![label] }];
     for piece in pieces {
@@ -185,8 +194,15 @@ fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], stops: 
             let w = text.width(style, word);
             let line = lines.last_mut().expect("one line");
             let gap = if i > 0 { space } else { 0.0 };
-            if line.width + gap + w > width && line.width > 0.0 && !word.is_empty() {
-                lines.push(Line { runs: vec![Run { text: word.to_string(), style, width: w, underline: look.underline }], width: w });
+            let is_first = line.width == 0.0;
+            if !word.is_empty() && (w > width || (!is_first && line.width + gap + w > width)) {
+                if is_first {
+                    lines.pop();
+                }
+                lines.extend(broken(word, w, width, |part| text.width(style, part)).into_iter().map(|(part, w)| Line {
+                    runs: vec![Run { text: part.to_string(), style, width: w, underline: look.underline }],
+                    width: w,
+                }));
                 continue;
             }
             let joined = if i > 0 { format!(" {word}") } else { word.to_string() };
@@ -435,6 +451,13 @@ mod tests {
     fn every_width_setting_leaves_the_bubble_margin() {
         let widths = [BubbleWidth::Normal, BubbleWidth::Thin, BubbleWidth::Wide].map(max_width);
         assert_eq!(widths, [335.0, 225.0, 1985.0]);
+    }
+
+    #[test]
+    fn a_word_wider_than_the_bubble_breaks_into_lines() {
+        let measure = |part: &str| part.len() as f32 * 6.0;
+        assert_eq!(broken("abc", 18.0, 24.0, measure), [("abc", 18.0)]);
+        assert_eq!(broken("abcdefghij", 60.0, 24.0, measure), [("abcd", 24.0), ("efgh", 24.0), ("ij", 12.0)]);
     }
 
     #[test]
