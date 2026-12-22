@@ -14,6 +14,7 @@ use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, Window
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::window::{CursorIcon, Window, WindowId};
 
+use super::alt_code::AltCode;
 use super::gpu::{Gpu, TICK, present_mode};
 use super::keys::{bound_key, edit_key, key_code};
 use super::recovery::{REOPEN_AFTER, Remedy, SurfaceHealth, Trouble};
@@ -103,6 +104,7 @@ pub struct App {
     occluded: bool,
     health: SurfaceHealth,
     journal: Journal,
+    alt_code: AltCode,
     watchdog: Watchdog,
     server_silent: bool,
 }
@@ -114,6 +116,7 @@ impl App {
             health: SurfaceHealth::default(),
             watchdog: Watchdog::start(journal.clone(), &Stage::NAMES, PATIENCE),
             journal,
+            alt_code: AltCode::default(),
             server_silent: false,
             engine,
             settings,
@@ -381,6 +384,11 @@ impl App {
         if self.health.is_repeated() { Shown::Occluded } else { Shown::Retry }
     }
 
+    fn takes_alt_code(&self) -> bool {
+        let modifiers = &self.engine.state.modifiers;
+        cfg!(windows) && modifiers.alt && !modifiers.ctrl
+    }
+
     fn note_silence(&mut self) {
         let silent = self.engine.server_silence().is_some_and(|silence| silence >= SERVER_PATIENCE);
         if std::mem::replace(&mut self.server_silent, silent) != silent {
@@ -504,6 +512,11 @@ impl ApplicationHandler for App {
                 self.ctrl = state.control_key();
                 self.shortcut = if cfg!(target_os = "macos") { state.super_key() } else { state.control_key() && !state.alt_key() };
                 self.engine.state.modifiers = Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
+                if !state.alt_key()
+                    && let Some(typed) = self.alt_code.release()
+                {
+                    self.engine.state.type_text(typed.encode_utf8(&mut [0; 4]));
+                }
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.engine.state.screen.native_zoom = native_zoom(scale_factor);
@@ -547,6 +560,8 @@ impl ApplicationHandler for App {
                     self.engine.emit(Event::KeyUp { code });
                 }
             }
+            WindowEvent::KeyboardInput { event: KeyEvent { physical_key, state: ElementState::Pressed, .. }, .. }
+                if self.takes_alt_code() && self.alt_code.press(physical_key) => {}
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => {
                 if let Some(code) = key_code(&logical_key) {
                     self.engine.emit(Event::KeyDown { code });

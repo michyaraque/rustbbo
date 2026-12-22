@@ -1,3 +1,4 @@
+mod alt_code;
 mod app;
 mod gpu;
 mod keys;
