@@ -46,8 +46,15 @@ fn resize_to_fit_contents(window: &mut Window) {
     let Some(content) = window.root.find_tag_mut(CONTENT_TAG) else { return };
     content.rect.h = content.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
     let height = content.rect.y + content.rect.h + bottom_margin;
-    window.root.rect.h = height;
+    grow_frame(&mut window.root, height);
     window.arrange();
+}
+
+fn grow_frame(root: &mut Node, height: i32) {
+    let growth = height - root.rect.h;
+    root.rect.h = height;
+    let size = (root.rect.w, height);
+    root.children.iter_mut().filter(|child| !child.has_tag(CONTENT_TAG)).for_each(|child| child.follow_parent(0, growth, size));
 }
 
 fn disable_section(node: &mut Node, disabled: bool) {
@@ -82,4 +89,31 @@ fn disable_tab(node: &mut Node, disabled: bool) {
 
 pub fn tab_disabled(window: &Window, name: &str) -> bool {
     window.root.find("tabs").and_then(|t| t.find(name)).is_some_and(|t| t.state == State::Disabled)
+}
+
+#[cfg(test)]
+mod tests {
+    use ui::param::{H_MOVE, V_MOVE};
+    use ui::skin::Rect;
+
+    use super::*;
+
+    #[test]
+    fn the_resize_corner_stays_in_its_place_through_a_trade() {
+        let named = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
+        let content = Node {
+            tags: vec![CONTENT_TAG.into()],
+            children: vec![named(TOP_CONTENT, Rect::new(0, 0, 300, 200)), named(SUB_CONTENT, Rect::new(0, 200, 300, 0))],
+            ..named("content", Rect::new(5, 30, 300, 200))
+        };
+        let corner = Node { params: H_MOVE | V_MOVE, tags: vec!["_SCALER".into()], ..named("corner", Rect::new(290, 220, 20, 20)) };
+        let root = Node { height_limits: (240, 0), margins: [0, 0, 0, 10], children: vec![content, corner], ..named("frame", Rect::new(0, 0, 310, 240)) };
+        let mut window = Window::new(root);
+        let below = |window: &Window| window.root.rect.h - window.root.find("corner").map_or(0, |corner| corner.rect.y);
+        let trade = Node { rect: Rect::new(0, 0, 300, 150), ..Node::default() };
+        set_sub_view(&mut window, Some(trade));
+        assert_eq!((window.root.rect.h, below(&window)), (395, 20));
+        set_sub_view(&mut window, None);
+        assert_eq!((window.root.rect.h, below(&window)), (240, 20));
+    }
 }
