@@ -264,6 +264,7 @@ impl DemoRoom {
         })?;
         super::wired_variable_fx::enter(out, &self.wired.boxes)?;
         super::room_selectors::enter(out, &self.wired)?;
+        self.wired.contracts.enter(out)?;
         out.send("Items", |w| {
             w.int(1).int(1).str("Demo");
             let hung = || self.wall.iter().enumerate().filter(|(_, (type_id, _, _))| *type_id != super::stickies::REMOVED);

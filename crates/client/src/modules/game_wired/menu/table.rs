@@ -1,3 +1,4 @@
+use ahash::AHashMap;
 use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
@@ -232,9 +233,10 @@ impl<R: TableRow> Table<R> {
         if rows.is_empty() {
             return self.clear();
         }
-        for row in &rows {
+        let known: AHashMap<String, usize> = self.rows.iter().enumerate().map(|(i, o)| (o.id(), i)).collect();
+        for row in rows.iter().filter(|_| !known.is_empty()) {
             let id = row.id();
-            let Some(old) = self.rows.iter().find(|o| o.id() == id) else { continue };
+            let Some(old) = known.get(&id).and_then(|i| self.rows.get(*i)) else { continue };
             for c in 0..self.columns.len() {
                 if row.updated(c, old) {
                     if self.editing.as_ref().is_some_and(|e| e.column == c && self.rows.get(e.row).is_some_and(|r| r.id() == id)) {

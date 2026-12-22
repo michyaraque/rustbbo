@@ -1,3 +1,4 @@
+use render::Quad;
 use ui::window::Window;
 
 use super::form::{Caption, Control, ControlId, Form, Pick};
@@ -30,6 +31,13 @@ pub struct FormWindow {
     visible: bool,
     dirty: bool,
     activate: bool,
+    start: Start,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Start {
+    Centre { dx: i32 },
+    At((i32, i32)),
 }
 
 impl FormWindow {
@@ -48,7 +56,16 @@ impl FormWindow {
             visible: false,
             dirty: true,
             activate: false,
+            start: Start::Centre { dx: 0 },
         }
+    }
+
+    pub fn set_start(&mut self, start: Start) {
+        self.start = start;
+    }
+
+    pub fn window(&self) -> Option<&Window> {
+        self.shown()
     }
 
     pub fn visible(&self) -> bool {
@@ -93,12 +110,20 @@ impl FormWindow {
             self.dirty = true;
             return;
         };
-        let Some(input) = self.form.input_mut(id).filter(|t| t.text != text) else { return };
-        input.type_text(&text);
-        if input.text != text
-            && let Some(focus) = ctx.state.focus.as_mut()
-        {
-            focus.text = input.text.clone();
+        let accepted = match self.form.control_mut(id) {
+            Some(Control::Input(input)) if input.text != text => {
+                input.type_text(&text);
+                input.text.clone()
+            }
+            Some(Control::Number(number)) if number.text != text => {
+                let allowed: String = text.chars().filter(|&c| number.allows(c)).collect();
+                number.edit(&allowed);
+                allowed
+            }
+            _ => return,
+        };
+        if let Some(focus) = ctx.state.focus.as_mut().filter(|f| f.text != accepted) {
+            focus.text = accepted;
         }
         self.dirty = true;
     }
@@ -133,6 +158,15 @@ impl FormWindow {
             window.origin = (x - dx, y - dy);
         }
         window.hover(x, y, false);
+        let over = match window.hit(x, y).and_then(|p| Hit::from_path(&p)) {
+            Some(Hit::Rule(id, part)) => Some((id, part)),
+            _ => None,
+        };
+        for (i, control) in self.form.controls.iter_mut().enumerate() {
+            if let Control::Rule(rule) = control {
+                self.dirty |= rule.hover(over.filter(|(id, _)| id.0 == i).map(|(_, part)| part));
+            }
+        }
     }
 
     pub fn wheel(&mut self, x: i32, y: i32, steps: i32) {
@@ -166,11 +200,30 @@ impl FormWindow {
             Hit::Save => Some(FormEvent::Saved),
             Hit::Button(id) => Some(FormEvent::Pressed(id)),
             Hit::Input(id) => {
-                let text = self.form.input(id).filter(|t| !t.disabled)?.text.clone();
+                let text = self.form.input(id).filter(|t| !t.disabled && !t.readonly)?.text.clone();
                 self.focused = Some(id);
                 ctx.state.focus = Some(Focus::new(self.owner, self.field, text));
                 self.dirty = true;
                 None
+            }
+            Hit::Number(id) => {
+                let text = self.form.number(id)?.text.clone();
+                self.focused = Some(id);
+                ctx.state.focus = Some(Focus::new(self.owner, self.field, text));
+                self.dirty = true;
+                None
+            }
+            Hit::Radio(id, option) => {
+                let radio = self.form.radio_mut(id).filter(|r| !r.is_disabled(option))?;
+                radio.select(option);
+                self.dirty = true;
+                Some(FormEvent::Changed(id))
+            }
+            Hit::Rule(id, part) => {
+                if let Some(Control::Rule(rule)) = self.form.control_mut(id) {
+                    rule.press(part);
+                }
+                Some(FormEvent::Pressed(id))
             }
             Hit::Check(id, option) => {
                 let checks = self.form.checks_mut(id)?;
@@ -225,23 +278,40 @@ impl FormWindow {
                 window.origin = old.origin;
                 set_scroll_offset(&mut window, scroll_offset(old));
             }
-            None => window.center(state.screen.size()),
+            None => {
+                window.center(state.screen.size());
+                match self.start {
+                    Start::Centre { dx } => window.origin.0 += dx,
+                    Start::At(origin) => window.origin = origin,
+                }
+            }
         }
         self.dirty = env.pending;
         self.window = Some(window);
     }
 
-    pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+    pub fn prepare(&mut self, ctx: &mut Ctx) -> Option<&mut Window> {
         if !self.visible {
-            return;
+            return None;
         }
         if self.dirty || self.window.is_none() {
             self.rebuild(ctx);
         }
+        self.window.as_mut()
+    }
+
+    pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_with(ctx, frame, &[]);
+    }
+
+    pub fn draw_with(&mut self, ctx: &mut Ctx, frame: &mut Frame, bitmaps: &[(&str, &[Quad])]) {
+        if self.prepare(ctx).is_none() {
+            return;
+        }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
         let Some(window) = self.window.as_mut() else { return };
-        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(bitmaps);
         painter.window(window, &mut state.ui);
         if std::mem::take(&mut self.activate) {
             state.ui.activate(window.id());

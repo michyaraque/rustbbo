@@ -3,7 +3,7 @@ use proto::messages::{UI_CONFIRMATION, UI_NOTIFICATION, UI_WARNING, WiredUiConfi
 use ui::window::{Context, Window};
 
 use super::inputs::{CLOSE, PRIMARY, SECONDARY};
-use crate::chat::markup::{Piece, parse};
+use crate::chat::markup::{Markup, Piece, parse};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 
@@ -24,10 +24,11 @@ fn text(texts: &Variables, key: &str) -> String {
 
 pub fn plain_body(body: &str, color: u32) -> String {
     let mut out = String::new();
-    for piece in parse(body, true, color) {
+    for piece in parse(body, Markup::Tags, color) {
         match piece {
             Piece::Text(t, _) => out.push_str(&t),
             Piece::Break => out.push('\n'),
+            Piece::Tab => {}
         }
     }
     out

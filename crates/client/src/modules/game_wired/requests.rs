@@ -29,7 +29,7 @@ impl Wired {
                         });
                     }
                 }
-                Request::OpenMessageEditor(_) | Request::HideMessageEditor => {}
+                Request::InsertText { area, text } => self.insert_message(ctx, area, &text),
                 Request::GenerateApiKey { read } => {
                     if let Some(id) = self.editor.as_ref().map(|e| e.def.id) {
                         ctx.send("WiredGenerateWebApiKey", |w| {

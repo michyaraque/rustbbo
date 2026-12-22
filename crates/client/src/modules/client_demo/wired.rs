@@ -294,6 +294,7 @@ const UI_INPUT_PATHS: [&str; 7] =
 pub struct DemoWired {
     pub(super) boxes: Vec<WiredDefinition>,
     added: Vec<(usize, Furni)>,
+    pub(super) contracts: super::wired_contracts::DemoContracts,
 }
 
 fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
@@ -350,7 +351,8 @@ impl DemoWired {
             boxes.push(definition(id, kind.id, b));
         }
         boxes.extend(super::wired_variable_fx::definitions(furnidata));
-        Self { boxes, added: Vec::new() }
+        let contracts = super::wired_contracts::DemoContracts::place(furnidata, &mut boxes);
+        Self { boxes, added: Vec::new(), contracts }
     }
 
     pub fn add(&mut self, index: usize, furni: Furni, definition: WiredDefinition) {
@@ -363,7 +365,7 @@ impl DemoWired {
     }
 
     pub fn use_furni(&self, out: &mut impl Sink, id: i32) -> Result<bool, String> {
-        let Some(def) = self.boxes.iter().find(|d| d.id == id) else { return Ok(false) };
+        let Some(def) = self.boxes.iter().find(|d| d.id == id) else { return self.contracts.use_furni(out, id) };
         out.send(def.kind().event(), |w| def.write(w))?;
         Ok(true)
     }

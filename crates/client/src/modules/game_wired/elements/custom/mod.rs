@@ -6,9 +6,11 @@ mod context_menu;
 mod cinematics;
 mod definitions;
 mod conditions;
+mod contracts;
 mod groups;
 mod highlight;
 mod level_up;
+mod link_dataframe;
 mod messages;
 mod place_furni;
 mod placeholders;
@@ -16,6 +18,7 @@ mod projectile;
 mod speech;
 mod progress;
 mod room_selectors;
+mod rewards;
 mod time;
 mod trax;
 mod triggers;
@@ -28,10 +31,9 @@ mod tests;
 
 use proto::messages::WiredDefinition;
 
-pub use self::messages::OpenMessageEditor;
-
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
 use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, collapsible, section};
+use crate::modules::game_wired::message_editor::Preview;
 use crate::modules::game_wired::varpick::History;
 
 pub struct Def<'a> {
@@ -70,8 +72,7 @@ pub enum Request {
     CaptureHandItem,
     CaptureFigure,
     SynchronizeSharedAddons,
-    OpenMessageEditor(OpenMessageEditor),
-    HideMessageEditor,
+    InsertText { area: ControlId, text: String },
     GenerateApiKey { read: bool },
     Copy { text: String, notice: &'static str },
     Area(super::super::area::AreaRequest),
@@ -155,6 +156,14 @@ pub trait Logic: Sized {
     fn guilds(&mut self, _form: &mut Form, _guilds: &[proto::messages::GroupEntry]) {}
 
     fn validate(&self, _form: &Form) -> Option<String> {
+        None
+    }
+
+    fn message_preview(&self, _form: &Form) -> Option<(ControlId, Preview)> {
+        None
+    }
+
+    fn form_problem(&self, _form: &Form) -> Option<Caption> {
         None
     }
 
@@ -250,6 +259,14 @@ macro_rules! customs {
 
             pub fn validate(&self, form: &Form) -> Option<String> {
                 match self { $(Self::$name(l) => l.validate(form)),* }
+            }
+
+            pub fn message_preview(&self, form: &Form) -> Option<(ControlId, Preview)> {
+                match self { $(Self::$name(l) => l.message_preview(form)),* }
+            }
+
+            pub fn form_problem(&self, form: &Form) -> Option<Caption> {
+                match self { $(Self::$name(l) => l.form_problem(form)),* }
             }
 
             pub fn finalize(&mut self, form: &mut Form, history: &mut History) {
@@ -387,6 +404,11 @@ customs! {
     InArea => room_selectors::InArea,
     PlaceFurni => place_furni::PlaceFurni,
     InNeighborhood => room_selectors::InNeighborhood,
+    GiveReward => rewards::GiveReward,
+    InitiateTransaction => contracts::InitiateTransaction,
+    CustomContract => contracts::CustomContract,
+    SendLinkDataframe => link_dataframe::SendLinkDataframe,
+    ReceiveLinkDataframe => link_dataframe::ReceiveLinkDataframe,
 }
 
 pub fn p(name: &str) -> Caption {

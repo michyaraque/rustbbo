@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 const COLOURS: [(&str, u32); 8] = [
     ("red", 9115929),
     ("orange", 10238720),
@@ -19,10 +21,14 @@ const COLOURS_ON_WHITE: [(&str, u32); 8] = [
     ("pink", 16745919),
 ];
 const WHITE: u32 = 0xFFFFFF;
+const TAB_TOKEN: &str = "[a]";
+const LITERAL_TAB: &str = "    ";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Look {
     pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
     pub color: Option<u32>,
 }
 
@@ -30,6 +36,14 @@ pub struct Look {
 pub enum Piece {
     Text(String, Look),
     Break,
+    Tab,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Markup {
+    Literal,
+    Tags,
+    TagsAndColumns,
 }
 
 fn palette(text_color: u32) -> &'static [(&'static str, u32); 8] {
@@ -70,19 +84,21 @@ fn is_markup(token: &str) -> bool {
 #[derive(Clone, Copy)]
 enum Tag {
     Bold,
-    Plain,
+    Italic,
+    Underline,
     Colour(u32),
 }
 
 fn tag(name: &str, text_color: u32) -> Option<Tag> {
     match name {
         "b" => Some(Tag::Bold),
-        "i" | "u" => Some(Tag::Plain),
+        "i" => Some(Tag::Italic),
+        "u" => Some(Tag::Underline),
         other => colour(other, text_color).map(Tag::Colour),
     }
 }
 
-fn pair_tags(tokens: &[&str], text_color: u32) -> Vec<Option<Tag>> {
+fn pair_tags(tokens: &[Cow<str>], text_color: u32) -> Vec<Option<Tag>> {
     let mut paired = vec![None; tokens.len()];
     let mut stack: Vec<(String, usize)> = Vec::new();
     for (i, token) in tokens.iter().enumerate().filter(|(_, t)| is_markup(t)) {
@@ -113,39 +129,91 @@ fn push_text(out: &mut Vec<Piece>, text: &str, look: Look) {
     }
 }
 
-pub fn parse(text: &str, notification: bool, text_color: u32) -> Vec<Piece> {
+fn is_tab(token: &str) -> bool {
+    token.eq_ignore_ascii_case(TAB_TOKEN)
+}
+
+fn tokens_with_columns(text: &str) -> Vec<Cow<'_, str>> {
+    let blank = [' ', '\t'];
+    let mut tokens: Vec<Cow<str>> = tokenize(text).into_iter().map(Cow::Borrowed).collect();
+    if !tokens.iter().any(|t| is_tab(t)) {
+        return tokens;
+    }
+    for i in 0..tokens.len() {
+        if !is_tab(&tokens[i]) {
+            continue;
+        }
+        if let Some(before) = i.checked_sub(1).and_then(|p| tokens.get_mut(p)) {
+            *before = Cow::Owned(before.trim_end_matches(blank).to_string());
+        }
+        if let Some(after) = tokens.get_mut(i + 1) {
+            *after = Cow::Owned(after.trim_start_matches(blank).to_string());
+        }
+    }
+    tokens.into_iter().map(|t| Cow::Owned(t.replace('\t', LITERAL_TAB))).collect()
+}
+
+fn drop_terminal_tabs(pieces: Vec<Piece>) -> Vec<Piece> {
+    let mut out: Vec<Piece> = Vec::with_capacity(pieces.len());
+    let mut last_tab = None;
+    for piece in pieces.into_iter().map(Some).chain([None]) {
+        match &piece {
+            None | Some(Piece::Break) => {
+                if let Some(at) = last_tab.take() {
+                    out.remove(at);
+                }
+            }
+            Some(Piece::Tab) => last_tab = Some(out.len()),
+            Some(Piece::Text(text, _)) if text.contains(|c| c != ' ' && c != '\t') => last_tab = None,
+            Some(Piece::Text(..)) => {}
+        }
+        out.extend(piece);
+    }
+    out
+}
+
+pub fn parse(text: &str, markup: Markup, text_color: u32) -> Vec<Piece> {
     let (text, base) = leading_colour(text, text_color);
     let mut out = Vec::new();
-    if !notification {
-        push_text(&mut out, text, base);
-        return out;
-    }
-    let tokens = tokenize(text);
+    let tokens = match markup {
+        Markup::Literal => {
+            push_text(&mut out, text, base);
+            return out;
+        }
+        Markup::Tags => tokenize(text).into_iter().map(Cow::Borrowed).collect(),
+        Markup::TagsAndColumns => tokens_with_columns(text),
+    };
     let paired = pair_tags(&tokens, text_color);
-    let (mut bold, mut colours) = (0usize, Vec::new());
+    let (mut bold, mut italic, mut underline, mut colours) = (0usize, 0usize, 0usize, Vec::new());
     for (token, pairing) in tokens.iter().zip(&paired) {
-        let closing = token.starts_with("[/");
+        let count = |depth: usize| if token.starts_with("[/") { depth.saturating_sub(1) } else { depth + 1 };
         match pairing {
-            Some(Tag::Bold) if closing => bold = bold.saturating_sub(1),
-            Some(Tag::Bold) => bold += 1,
-            Some(Tag::Colour(_)) if closing => {
+            Some(Tag::Bold) => bold = count(bold),
+            Some(Tag::Italic) => italic = count(italic),
+            Some(Tag::Underline) => underline = count(underline),
+            Some(Tag::Colour(_)) if token.starts_with("[/") => {
                 colours.pop();
             }
             Some(Tag::Colour(c)) => colours.push(*c),
-            Some(Tag::Plain) => {}
+            None if markup == Markup::TagsAndColumns && is_tab(token) => out.push(Piece::Tab),
             None => {
-                let look = Look { bold: base.bold || bold > 0, color: colours.last().copied().or(base.color) };
+                let look = Look {
+                    bold: bold > 0,
+                    italic: italic > 0,
+                    underline: underline > 0,
+                    color: colours.last().copied().or(base.color),
+                };
                 push_text(&mut out, token, look);
             }
         }
     }
-    out
+    if markup == Markup::TagsAndColumns { drop_terminal_tabs(out) } else { out }
 }
 
 fn leading_colour(text: &str, text_color: u32) -> (&str, Look) {
     for (name, c) in palette(text_color) {
         if let Some(rest) = text.strip_prefix('@').and_then(|t| t.strip_prefix(name)).and_then(|t| t.strip_prefix('@')) {
-            return (rest.strip_prefix(' ').unwrap_or(rest), Look { bold: false, color: Some(*c) });
+            return (rest.strip_prefix(' ').unwrap_or(rest), Look { color: Some(*c), ..Look::default() });
         }
     }
     (text, Look::default())
@@ -156,12 +224,12 @@ mod tests {
     use super::*;
 
     fn text(s: &str, bold: bool, color: Option<u32>) -> Piece {
-        Piece::Text(s.into(), Look { bold, color })
+        Piece::Text(s.into(), Look { bold, color, ..Look::default() })
     }
 
     #[test]
     fn notification_markup_becomes_bold_and_coloured_runs() {
-        let pieces = parse("Hi [b]big[/b] [red]hot[/red]\rnext", true, 0);
+        let pieces = parse("Hi [b]big[/b] [red]hot[/red]\rnext", Markup::Tags, 0);
         assert_eq!(
             pieces,
             vec![
@@ -177,13 +245,40 @@ mod tests {
 
     #[test]
     fn markup_is_literal_outside_notifications_and_unpaired_tags_stay() {
-        assert_eq!(parse("[b]x[/b]", false, 0), vec![text("[b]x[/b]", false, None)]);
-        assert_eq!(parse("[b]x", true, 0), vec![text("[b]", false, None), text("x", false, None)]);
-        assert_eq!(parse("[blue]x[/blue]", true, WHITE), vec![text("x", false, Some(7057151))]);
+        assert_eq!(parse("[b]x[/b]", Markup::Literal, 0), vec![text("[b]x[/b]", false, None)]);
+        assert_eq!(parse("[b]x", Markup::Tags, 0), vec![text("[b]", false, None), text("x", false, None)]);
+        assert_eq!(parse("[blue]x[/blue]", Markup::Tags, WHITE), vec![text("x", false, Some(7057151))]);
     }
 
     #[test]
     fn leading_colour_tags_apply_to_every_style() {
-        assert_eq!(parse("@green@ hola", false, 0), vec![text("hola", false, Some(32768))]);
+        assert_eq!(parse("@green@ hola", Markup::Literal, 0), vec![text("hola", false, Some(32768))]);
+    }
+
+    #[test]
+    fn italic_and_underlined_runs_nest_with_the_others() {
+        let look = |italic, underline| Look { italic, underline, ..Look::default() };
+        assert_eq!(
+            parse("[i]a[u]b[/u][/i]c", Markup::Tags, 0),
+            vec![Piece::Text("a".into(), look(true, false)), Piece::Text("b".into(), look(true, true)), text("c", false, None)]
+        );
+    }
+
+    #[test]
+    fn column_tags_lose_the_spaces_around_them() {
+        let plain = |s: &str| text(s, false, None);
+        assert_eq!(
+            parse("Red [a] 3\nBlue\tteam[A]12", Markup::TagsAndColumns, 0),
+            vec![plain("Red"), Piece::Tab, plain("3"), Piece::Break, plain("Blue    team"), Piece::Tab, plain("12")]
+        );
+        assert_eq!(parse("Red [a] 3", Markup::Tags, 0), vec![plain("Red "), plain("[a]"), plain(" 3")]);
+        assert_eq!(parse("a\tb", Markup::TagsAndColumns, 0), vec![plain("a\tb")]);
+    }
+
+    #[test]
+    fn a_column_without_content_at_the_end_of_a_row_is_dropped() {
+        let plain = |s: &str| text(s, false, None);
+        assert_eq!(parse("a[a]b[a]", Markup::TagsAndColumns, 0), vec![plain("a"), Piece::Tab, plain("b")]);
+        assert_eq!(parse("a[a]\n[a]b", Markup::TagsAndColumns, 0), vec![plain("a"), Piece::Break, Piece::Tab, plain("b")]);
     }
 }

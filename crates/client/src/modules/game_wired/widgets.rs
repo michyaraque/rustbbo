@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 
 use super::controls::{Invalid, NumberInput, SliderBar};
-use super::form::{AssetButton, Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
+use super::form::{AssetButton, Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text};
 use super::hit::Hit;
 use super::input_sources::SourceView;
 use super::layout::{AVATAR_VIEW, Env, Layouter, at, container, row, stack};
@@ -121,6 +121,9 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Variable(picker)) => {
                 let mut node = picker.inline(e);
                 node.name = Hit::Picker(id).name().into();
+                if picker.is_input_sized() {
+                    node.resize(e, self.style.text_input().rect.h);
+                }
                 at(node, 0, 0)
             }
             Some(Control::Value(value)) => self.value_input(id, value, e),
@@ -214,14 +217,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Picture(asset)) => self.image(asset),
             Some(Control::Toggle(button)) => self.toggle_asset(id, *button),
             Some(Control::Floor(drawing)) => self.floor(id, drawing, e),
-            Some(Control::Link(caption)) => {
-                let caption = self.localize(caption);
-                let link = Text { mode: TextMode::Stretch, underline: true, ..Text::multiline(Caption::Raw(String::new())) };
-                let text = self.text(&link, &caption, 0);
-                let mut textual = container(text.rect.w, text.rect.h, vec![text]);
-                textual.name = Hit::Button(id).name().into();
-                textual.kind = "region".into();
-                textual.params |= ui::param::INPUT_PROCESSOR;
+            Some(Control::Link(_)) => {
+                let textual = self.link(id);
                 let x = ((e - textual.rect.w) as f32 / 2.0).max(0.0) as i32;
                 let h = textual.rect.h;
                 container(e, h, vec![at(textual, x, 0)])
@@ -271,6 +268,10 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::PackIcon(pack)) => super::trax::pack_icon(id, *pack),
             Some(Control::Samples(pad)) => self.sample_pad(id, *pad, e),
             Some(Control::Packs(grid)) => self.pack_grid(id, grid, e),
+            Some(Control::MessageToolbar(toolbar)) => self.message_toolbar(id, toolbar, e),
+            Some(Control::MessagePreview(bubble)) => self.message_preview(id, *bubble, e),
+            Some(Control::Rule(rule)) => self.trade_rule(id, rule, e),
+            Some(Control::ItemIcon) => self.item_icon(id),
             Some(Control::Anchor) | None => Node::default(),
         }
     }
@@ -285,6 +286,18 @@ impl<'a, E: Env> Layouter<'a, E> {
             image.vars.insert("asset_uri".into(), asset.into());
         }
         at(node, 0, 0)
+    }
+
+    pub(super) fn link(&mut self, id: ControlId) -> Node {
+        let Some(Control::Link(caption)) = self.form.control(id) else { return Node::default() };
+        let caption = self.localize(caption);
+        let link = Text { underline: true, ..Text::stretch(Caption::Raw(String::new())) };
+        let text = self.text(&link, &caption, 0);
+        let mut textual = container(text.rect.w, text.rect.h, vec![text]);
+        textual.name = Hit::Button(id).name().into();
+        textual.kind = "region".into();
+        textual.params |= ui::param::INPUT_PROCESSOR;
+        textual
     }
 
     fn checks(&mut self, id: ControlId, checks: &'a Checks, e: i32) -> Node {

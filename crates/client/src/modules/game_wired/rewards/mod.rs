@@ -1,4 +1,4 @@
-mod nodes;
+pub(super) mod nodes;
 mod store;
 mod view;
 

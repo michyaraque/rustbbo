@@ -202,6 +202,7 @@ pub const RULES: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Addon, 15, Kind::VariablePlaceholder) },
     Spec { force_hide_pick_furni: true, ..custom(Addon, 18, Kind::ChestItemTypeScanner) },
     Spec { force_hide_pick_furni: true, ..custom(Addon, 19, Kind::FurniNamePlaceholder) },
+    Spec { force_hide_pick_furni: true, width_modifier: 1.2, scrolling: true, ..custom(Addon, 20, Kind::CustomContract) },
     custom(Variable, 0, Kind::FurniVariable),
     custom(Variable, 1, Kind::UserVariable),
     custom(Variable, 2, Kind::GlobalVariable),

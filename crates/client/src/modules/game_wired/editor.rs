@@ -34,7 +34,7 @@ impl Confirmation {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SaveStep {
     Confirm(Confirmation),
-    Invalid(String),
+    Invalid(Caption),
     Send(WiredUpdate),
 }
 
@@ -337,16 +337,16 @@ impl Editor {
         self.element.finalize(&mut self.form, history);
     }
 
-    fn form_error(&self) -> Option<String> {
-        self.form.enabled_controls().into_iter().find_map(|id| self.form.value(id)?.error()).map(|e| e.key().0.to_string())
+    fn form_error(&self) -> Option<Caption> {
+        self.form.enabled_controls().into_iter().find_map(|id| self.form.value(id)?.error()).map(|e| Caption::key(e.key().0))
     }
 
-    pub fn update(&self) -> Result<WiredUpdate, String> {
-        if let Some(error) = self.form_error() {
+    pub fn update(&self) -> Result<WiredUpdate, Caption> {
+        if let Some(error) = self.element.form_problem(&self.form).or_else(|| self.form_error()) {
             return Err(error);
         }
         if let Some(error) = self.element.validate(&self.form) {
-            return Err(error);
+            return Err(Caption::Key(error));
         }
         let extra = match self.def.specifics {
             Specifics::Action { .. } => UpdateExtra::Delay(self.delay.and_then(|id| self.form.delay(id)).map_or(0, |d| d.encoded())),

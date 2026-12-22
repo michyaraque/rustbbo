@@ -7,7 +7,7 @@ use render::{Blend, Clip, DrawList, Quad, TexRect};
 
 use crate::chat::markup;
 
-use self::markup::{Look, Piece};
+use self::markup::{Look, Markup, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::Compositions;
@@ -21,6 +21,7 @@ const WHISPER_ALPHA: u8 = 153;
 const MAX_WIDTH_MARGIN: f32 = 15.0;
 const TEXT_GUTTER: f32 = 2.0;
 const TEXT_CLIP_EXTRA: f32 = 5.0;
+const COLUMN_GAP: f64 = 8.0;
 pub const MAX_HEIGHT: f32 = 108.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -67,6 +68,12 @@ pub fn max_width(width: BubbleWidth) -> f32 {
     width - MAX_WIDTH_MARGIN
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Images {
+    Loading,
+    Loaded,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub enum Anchor {
     User { max_width: f32 },
@@ -106,6 +113,7 @@ struct Run {
     text: String,
     style: Style,
     width: f32,
+    underline: bool,
 }
 
 #[derive(Default)]
@@ -117,15 +125,51 @@ struct Line {
 const BUBBLE_ANTIALIAS: Antialias = Antialias::Advanced { sharpness: 80, thickness: -15 };
 
 fn piece_style(body: Style, look: Look) -> Style {
-    Style { face: if look.bold { body.face.bold() } else { body.face }, color: look.color.unwrap_or(body.color), ..body }
+    let face = if look.bold { body.face.bold() } else { body.face };
+    Style { face: if look.italic { italic(face) } else { face }, color: look.color.unwrap_or(body.color), ..body }
 }
 
-fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], width: f32) -> Vec<Line> {
+fn column_stops(text: &mut TextCache, body: Style, label: f32, pieces: &[Piece], gap: f32) -> Vec<f32> {
+    let mut widths: Vec<f32> = Vec::new();
+    let (mut column, mut width) = (0, label);
+    for piece in pieces {
+        match piece {
+            Piece::Text(content, look) => width += text.width(piece_style(body, *look), content),
+            Piece::Tab => {
+                match widths.get_mut(column) {
+                    Some(widest) => *widest = widest.max(width),
+                    None => widths.push(width),
+                }
+                (column, width) = (column + 1, 0.0);
+            }
+            Piece::Break => (column, width) = (0, 0.0),
+        }
+    }
+    let mut at = 0.0;
+    widths
+        .into_iter()
+        .map(|w| {
+            at += w.ceil() + gap;
+            at
+        })
+        .collect()
+}
+
+fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], stops: &[f32], width: f32) -> Vec<Line> {
     let mut lines = vec![Line { width: label.width, runs: vec![label] }];
     for piece in pieces {
         let (content, look) = match piece {
             Piece::Break => {
                 lines.push(Line::default());
+                continue;
+            }
+            Piece::Tab => {
+                if let Some(line) = lines.last_mut() {
+                    let from = line.width;
+                    let to = stops.iter().copied().find(|stop| *stop > from).unwrap_or(from);
+                    line.runs.push(Run { text: String::new(), style: body, width: to - from, underline: false });
+                    line.width = to;
+                }
                 continue;
             }
             Piece::Text(content, look) => (content, *look),
@@ -137,12 +181,12 @@ fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], width: 
             let line = lines.last_mut().expect("one line");
             let gap = if i > 0 { space } else { 0.0 };
             if line.width + gap + w > width && line.width > 0.0 && !word.is_empty() {
-                lines.push(Line { runs: vec![Run { text: word.to_string(), style, width: w }], width: w });
+                lines.push(Line { runs: vec![Run { text: word.to_string(), style, width: w, underline: look.underline }], width: w });
                 continue;
             }
             let joined = if i > 0 { format!(" {word}") } else { word.to_string() };
             line.width += gap + w;
-            line.runs.push(Run { text: joined, style, width: gap + w });
+            line.runs.push(Run { text: joined, style, width: gap + w, underline: look.underline });
         }
     }
     lines
@@ -200,6 +244,19 @@ impl BubblePainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
+    pub fn images(&mut self, style: i32) -> Images {
+        let (asset, skin) = self.skins.style(style);
+        let assets = StyleAssets::of(asset);
+        let used = [
+            (true, &assets.base),
+            (!skin.anonymous, &assets.pointer),
+            (skin.emblem.is_some(), &assets.emblem),
+            (skin.emblem_multiline.is_some(), &assets.emblem_multiline),
+        ];
+        let loading = |(used, name): (bool, &String)| used && self.image(name).is_none() && !self.assets.is_failed(name);
+        if used.into_iter().any(loading) { Images::Loading } else { Images::Loaded }
+    }
+
     pub fn paint_anchored(&mut self, bubble: Bubble, anchor: Anchor, top: f32, composer: &mut Composer) -> Painted {
         let max_width = match anchor {
             Anchor::User { max_width } | Anchor::Left { max_width, .. } => max_width,
@@ -229,11 +286,13 @@ impl BubblePainter<'_> {
         let bold = Style { face: face.bold(), ..plain };
         let body = if shout { bold } else { plain };
         let label = if skin.anonymous || bubble.hide_name { String::new() } else { format!("{}: ", bubble.name) };
-        let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
+        let label = Run { width: self.text.width(bold, &label), text: label, style: bold, underline: false };
         let inner = max_width - (ml + mr) as f32;
         let notification = self.skins.is_notification(bubble.style);
-        let pieces = markup::parse(bubble.text, notification, skin.text_color);
-        let lines = wrap(self.text, body, label, &pieces, inner - 2.0 * TEXT_GUTTER);
+        let pieces = markup::parse(bubble.text, if notification { Markup::TagsAndColumns } else { Markup::Literal }, skin.text_color);
+        let gap = (COLUMN_GAP * self.font_scale).round().max(1.0) as f32;
+        let stops = column_stops(self.text, body, label.width, &pieces, gap);
+        let lines = wrap(self.text, body, label, &pieces, &stops, inner - 2.0 * TEXT_GUTTER);
         let line_h = self.text.line_height(body).round();
         let text_width = lines.iter().map(|l| l.width).fold(0.0, f32::max);
         let text_height = lines.len() as f32 * line_h;
@@ -336,6 +395,9 @@ impl BubblePainter<'_> {
             let mut pen = tx + TEXT_GUTTER;
             for run in &line.runs {
                 self.text.draw(self.out, run.style, pen, ly, &run.text);
+                if run.underline {
+                    self.text.underline(self.out, run.style, pen, ly, run.width);
+                }
                 pen += run.width;
             }
         }

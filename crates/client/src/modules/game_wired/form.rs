@@ -23,6 +23,7 @@ pub enum Caption {
     Params { key: String, params: Vec<(&'static str, String)> },
     Replaced { key: String, replacements: Vec<(String, String)> },
     Joined(Vec<Caption>),
+    Filled { key: String, params: Vec<(&'static str, Caption)> },
 }
 
 impl Caption {
@@ -34,17 +35,16 @@ impl Caption {
         Self::Key(format!("wiredfurni.params.{}", key.into()))
     }
 
-    pub fn localize(&self, text: &impl Fn(&str) -> Option<String>) -> String {
-        let find = |key: &String| text(key).unwrap_or_else(|| key.clone());
+    pub fn localized<F: Fn(&str) -> Option<String>>(&self, text: &F) -> String {
+        let named = |key: &String| text(key).unwrap_or_else(|| key.clone());
         match self {
-            Self::Raw(text) => text.clone(),
-            Self::Key(key) => find(key),
-            Self::Replaced { key, replacements } => {
-                replacements.iter().fold(find(key), |text, (from, to)| text.replace(from.as_str(), to))
-            }
-            Self::Joined(parts) => parts.iter().map(|p| p.localize(text)).collect::<Vec<_>>().join(" "),
-            Self::Params { key, params } => {
-                params.iter().fold(find(key), |text, (name, value)| text.replace(&format!("%{name}%"), value))
+            Self::Raw(raw) => raw.clone(),
+            Self::Key(key) => named(key),
+            Self::Replaced { key, replacements } => replacements.iter().fold(named(key), |text, (from, to)| text.replace(from.as_str(), to)),
+            Self::Joined(parts) => parts.iter().map(|p| p.localized(text)).collect::<Vec<_>>().join(" "),
+            Self::Params { key, params } => params.iter().fold(named(key), |text, (name, value)| text.replace(&format!("%{name}%"), value)),
+            Self::Filled { key, params } => {
+                params.iter().fold(named(key), |filled, (name, value)| filled.replace(&format!("%{name}%"), &value.localized(text)))
             }
         }
     }
@@ -118,6 +118,14 @@ impl Checks {
         let beside = vec![None; options.len()];
         let icons = vec![None; options.len()];
         Self { options, selected, disabled, under, beside, icons, columns: 1, last_toggled: None }
+    }
+
+    pub fn bare() -> Self {
+        Self::new(vec![(0, Caption::Raw(String::new()))])
+    }
+
+    pub fn is_bare(&self) -> bool {
+        matches!(self.options.as_slice(), [(_, Caption::Raw(text))] if text.is_empty())
     }
 
     pub fn with_beside(mut self, id: i32, block: Block) -> Self {
@@ -279,6 +287,10 @@ pub enum Control {
     FxPreview(Box<FxPreview>),
     Label(Text),
     Picture(&'static str),
+    MessageToolbar(super::message_editor::Toolbar),
+    MessagePreview(Option<(i32, i32)>),
+    Rule(Box<super::contracts::RuleEditor>),
+    ItemIcon,
     Anchor,
 }
 
@@ -302,6 +314,8 @@ pub enum HeaderOption {
     SourceType(ControlId),
     Text(Caption),
     Fill(ControlId),
+    Link(ControlId),
+    Icon(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -455,6 +469,7 @@ pub enum Block {
     Center(Box<Block>),
     Footer { save_disabled: bool },
     List(List),
+    Columns(Vec<Block>),
     Spacer,
     Gap(i32),
     Bordered(Box<Block>),
@@ -531,6 +546,10 @@ impl Form {
         if let Some(d) = self.detached.get_mut(id.0) {
             d.recentered = true;
         }
+    }
+
+    pub fn is_detached_visible(&self, id: DetachedId) -> bool {
+        self.detached.get(id.0).is_some_and(|d| d.visible)
     }
 
     pub fn show_detached(&mut self, id: DetachedId, visible: bool) {
@@ -801,7 +820,8 @@ impl Form {
                     | HeaderOption::DelayMode(id)
                     | HeaderOption::Expand(id)
                     | HeaderOption::SourceType(id)
-                    | HeaderOption::Fill(id)) = o
+                    | HeaderOption::Fill(id)
+                    | HeaderOption::Link(id)) = o
                     else {
                         continue;
                     };
@@ -820,6 +840,7 @@ impl Form {
             }
             Block::Center(child) | Block::Bordered(child) | Block::Right(child) => self.collect_enabled(child, out),
             Block::Padded(padded) => self.collect_enabled(&padded.child, out),
+            Block::Columns(sections) => sections.iter().for_each(|s| self.collect_enabled(s, out)),
             Block::Control(id) => {
                 out.push(*id);
                 if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {

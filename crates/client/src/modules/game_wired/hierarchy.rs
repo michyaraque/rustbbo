@@ -268,7 +268,7 @@ impl Hierarchy {
                         });
                         let inert = !choice.branch() && choice.value.is_none();
                         if let Some(label) = r.find_mut("node_label") {
-                            label.caption = choice.label.localize(text);
+                            label.caption = choice.label.localized(text);
                             label.rect.w = (w - LABEL_INSET).max(0);
                             if inert {
                                 label.blend = 0.5;
@@ -340,7 +340,7 @@ mod tests {
         assert_eq!((h.columns[0].scroll, h.columns[1].scroll), (40, 0));
         assert_eq!(h.choose(1, 1).as_deref(), Some("warning.secondary"));
         assert!(!h.is_open());
-        assert_eq!(h.caption().localize(&|_| None), "warning > secondary");
+        assert_eq!(h.caption().localized(&|_| None), "warning > secondary");
         h.select("unknown");
         assert_eq!(h.caption(), Caption::Raw("unknown".into()));
     }

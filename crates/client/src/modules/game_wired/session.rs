@@ -5,6 +5,7 @@ use ui::window::Window;
 
 use super::style::StyleKind;
 use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
+use super::form::Caption;
 use super::frame_menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
 use crate::host::{Ctx, Event};
@@ -42,6 +43,7 @@ impl Wired {
         self.knob = None;
         self.drawn_floor = None;
         self.drag = None;
+        self.selection = None;
         self.popup = None;
         if self.searching.take().is_some() && ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
             ctx.state.focus = None;
@@ -177,7 +179,7 @@ impl Wired {
     fn apply(&mut self, ctx: &mut Ctx, step: SaveStep) {
         match step {
             SaveStep::Confirm(kind) => self.ask(ctx, kind),
-            SaveStep::Invalid(key) => invalid(ctx, key),
+            SaveStep::Invalid(problem) => invalid(ctx, &problem),
             SaveStep::Send(_) => self.send(ctx, UpdateMode::Normal, None),
         }
     }
@@ -188,7 +190,7 @@ impl Wired {
         editor.finalize(&mut ctx.state.wired_variable_history);
         let mut update = match editor.update() {
             Ok(update) => update,
-            Err(key) => return invalid(ctx, key),
+            Err(problem) => return invalid(ctx, &problem),
         };
         self.update_mode = mode;
         if editor.element.time_based() {
@@ -267,12 +269,13 @@ impl Wired {
                 self.dirty = true;
                 toast(ctx, "${notification.wired.copied}");
             }
-            Err(key) => invalid(ctx, key),
+            Err(problem) => invalid(ctx, &problem),
         }
     }
 }
 
-fn invalid(ctx: &mut Ctx, key: String) {
-    let message = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(&key)).unwrap_or(key);
+fn invalid(ctx: &mut Ctx, problem: &Caption) {
+    let boot = ctx.state.boot.clone();
+    let message = problem.localized(&|key: &str| boot.as_ref().and_then(|b| b.gamedata.texts.get(key)));
     alert(ctx, format!("${{{ERROR_TITLE}}}"), message);
 }

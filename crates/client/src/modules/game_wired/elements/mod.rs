@@ -417,6 +417,20 @@ impl Element {
         input.and_then(|id| form.input(id)).map(|t| t.text.clone()).unwrap_or_default()
     }
 
+    pub fn message_preview(&self, form: &Form) -> Option<(ControlId, super::message_editor::Preview)> {
+        match self {
+            Self::Custom(custom) => custom.message_preview(form),
+            _ => None,
+        }
+    }
+
+    pub fn form_problem(&self, form: &Form) -> Option<Caption> {
+        match self {
+            Self::Custom(custom) => custom.form_problem(form),
+            _ => None,
+        }
+    }
+
     pub fn validate(&self, form: &Form) -> Option<String> {
         match self {
             Self::Message { input } if form.input(*input).is_some_and(|t| t.text.chars().count() > MESSAGE_MAX_CHARS) => {

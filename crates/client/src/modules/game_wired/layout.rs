@@ -126,7 +126,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     pub fn localize(&self, caption: &Caption) -> String {
-        caption.localize(&|key| self.env.text(key))
+        caption.localized(&|key: &str| self.env.text(key))
     }
 
     pub(super) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
@@ -210,6 +210,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 Some(Control::Palette(p)) => Some(p.width()),
                 Some(Control::SourceType(_)) => Some(self.source_selector(*id, Hit::Source).rect.w),
                 Some(Control::Picture(asset)) => self.env.image_size(asset).map(|(w, _)| w).or(Some(0)),
+                Some(Control::Checks(c)) if c.is_bare() => Some(self.style.checkbox().rect.w),
                 Some(Control::PackIcon(_)) => Some(super::trax::ICON_SIZE),
                 Some(Control::Container(child)) => {
                     self.static_width(child).map(|w| w + 2 * self.style.m.container_button_padding_left)
@@ -291,7 +292,9 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     pub fn detached(&mut self, detached: &Detached) -> Node {
         let title = self.localize(&detached.title);
-        self.titled(&title, &detached.blocks, detached.width, None)
+        let mut frame = self.titled(&title, &detached.blocks, detached.width, None);
+        self.open_palette(&mut frame, detached);
+        frame
     }
 
     pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {
@@ -480,6 +483,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Center(child) => self.center(child, e),
             Block::Footer { save_disabled } => self.footer(*save_disabled, e),
             Block::List(l) => self.list(l, e),
+            Block::Columns(sections) => self.columns(sections, e),
             Block::Spacer => container(e, 0, Vec::new()),
             Block::Gap(height) => container(e, *height, Vec::new()),
             Block::Bordered(child) => self.bordered(child, e),
@@ -724,6 +728,8 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let caption = self.localize(caption);
                 self.text(&Text::stretch(Caption::Raw(String::new())), &caption, 0)
             }
+            HeaderOption::Link(id) => self.link(id),
+            HeaderOption::Icon(id) => self.floating_icon(id),
             HeaderOption::Expand(id) => {
                 let expanded = self.form.expanded(id);
                 let mut region = self.style.element("expand_collapse_region");
