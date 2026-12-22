@@ -1,9 +1,7 @@
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, OnceLock};
-
 use assets::fetch::Http;
 use assets::image::{Rgba, decode_png};
+use async_lock::OnceCell;
+use platform::local::{self, Response};
 use proto::messages::{HabbiconCollection, HabbiconData, HabbiconShopData, HabbiconState, RoomUseHabbicon, UserHabbicon, UserHabbicons};
 use proto::wire::Reader;
 
@@ -278,13 +276,13 @@ fn metadata() -> String {
     format!(r#"{{"habbicons":[{}],"collectionIcons":[{}]}}"#, entries.join(","), icons.join(","))
 }
 
-fn build(http: &Http, base: &str) -> Option<Files> {
-    let bundle = crate::content::Bundle::load(http, base, BUNDLE).ok()?;
-    let fetch = |file: &str| bundle.url(file.rsplit_once('.').map_or(file, |(stem, _)| stem)).and_then(|u| http.get(&u).ok());
-    let image = |file: &str| fetch(file).and_then(|b| decode_png(&b).ok());
+async fn build(http: &Http, base: &str) -> Option<Files> {
+    let bundle = crate::content::Bundle::load(http, base, BUNDLE).await.ok()?;
+    let fetch = async |file: &str| http.get(&bundle.url(file.rsplit_once('.').map_or(file, |(stem, _)| stem))?).await.ok();
+    let image = async |file: &str| decode_png(&fetch(file).await?).ok();
     let mut sheet = Rgba { width: CELL * ICONS.len() as u32, height: CELL, pixels: vec![0; (CELL * CELL * 4) as usize * ICONS.len()] };
     for (i, icon) in ICONS.iter().enumerate() {
-        let source = image(icon.source)?;
+        let source = image(icon.source).await?;
         let picture = match icon.crop {
             Some(rect) => crop(&source, rect),
             None => source,
@@ -294,46 +292,30 @@ fn build(http: &Http, base: &str) -> Option<Files> {
     let mut collections =
         Rgba { width: ICON * COLLECTION_ICONS.len() as u32, height: ICON, pixels: vec![0; (ICON * ICON * 4) as usize * COLLECTION_ICONS.len()] };
     for (i, (_, file)) in COLLECTION_ICONS.iter().enumerate() {
-        paste(&mut collections, &image(file)?, (i as u32 * ICON, 0), ICON);
+        paste(&mut collections, &image(file).await?, (i as u32 * ICON, 0), ICON);
     }
-    Some(Files { metadata: metadata().into_bytes(), sheet: encode(&sheet), collections: encode(&collections), animation: fetch(DUCK_SHEET)?.to_vec() })
+    Some(Files { metadata: metadata().into_bytes(), sheet: encode(&sheet), collections: encode(&collections), animation: fetch(DUCK_SHEET).await?.to_vec() })
 }
 
-fn respond(mut stream: TcpStream, files: &OnceLock<Option<Files>>, http: &Http, base: &str) {
-    let mut line = String::new();
-    if BufReader::new(&stream).read_line(&mut line).is_err() {
-        return;
-    }
-    let path = line.split_whitespace().nth(1).unwrap_or_default();
-    let file = path.rsplit_once(&format!("/{HASH}/")).map(|(_, f)| f).unwrap_or_default();
-    let files = files.get_or_init(|| build(http, base));
-    let body = files.as_ref().and_then(|f| match file {
-        "habbicons.json" => Some((&f.metadata, "application/json")),
-        "habbicons_spritesheet.png" => Some((&f.sheet, "image/png")),
-        "collection_icons_spritesheet.png" => Some((&f.collections, "image/png")),
-        _ if file == format!("animation/{ANIMATED}.png") => Some((&f.animation, "image/png")),
-        _ => None,
-    });
-    let _ = match body {
-        Some((bytes, kind)) => {
-            let head = format!("HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", bytes.len());
-            stream.write_all(head.as_bytes()).and_then(|_| stream.write_all(bytes))
-        }
-        None => stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
+fn answer(files: Option<&Files>, path: &str) -> Option<Response> {
+    let (files, (_, file)) = (files?, path.rsplit_once(&format!("/{HASH}/"))?);
+    let (bytes, kind) = match file {
+        "habbicons.json" => (&files.metadata, "application/json"),
+        "habbicons_spritesheet.png" => (&files.sheet, "image/png"),
+        "collection_icons_spritesheet.png" => (&files.collections, "image/png"),
+        _ if file == format!("animation/{ANIMATED}.png") => (&files.animation, "image/png"),
+        _ => return None,
     };
+    Some(Response::ok(kind, bytes.clone()))
 }
 
 pub fn serve_assets(http: Http, client_assets: String) -> std::io::Result<Vec<String>> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let root = format!("http://{}/habbicons", listener.local_addr()?);
-    let files = Arc::new(OnceLock::new());
-    std::thread::Builder::new().name("demo-habbicons".into()).spawn(move || {
-        for stream in listener.incoming().flatten() {
-            let (files, http, base) = (files.clone(), http.clone(), client_assets.clone());
-            std::thread::spawn(move || respond(stream, &files, &http, &base));
-        }
+    let files = OnceCell::new();
+    let root = local::serve("demo-habbicons", async move |request| {
+        let files = files.get_or_init(|| build(&http, &client_assets)).await;
+        answer(files.as_ref(), &request.path).unwrap_or_else(|| Response::refused(404))
     })?;
-    Ok(vec!["habbicons.enabled=true".into(), format!("habbicons.url={root}"), format!("habbicons.hash={HASH}")])
+    Ok(vec!["habbicons.enabled=true".into(), format!("habbicons.url={root}/habbicons"), format!("habbicons.hash={HASH}")])
 }
 
 #[cfg(test)]

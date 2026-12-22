@@ -1,8 +1,8 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
-use std::time::Instant;
 
 use num_bigint::BigUint;
+use web_time::Instant;
 
 use crate::crypto::{CryptoError, DiffieHellman, Random, Rc4, RsaKey, hex_decode, hex_encode, parse_decimal};
 use crate::protocol::Protocol;

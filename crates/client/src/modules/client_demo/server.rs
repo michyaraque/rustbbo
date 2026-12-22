@@ -1,12 +1,11 @@
-use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
+use platform::clock::{Duration, Instant};
+use platform::local::{Listener, Peer, Received, Visitor};
+use platform::task;
 use proto::messages::{GiftPurchase, PurchaseRoomAd, parse_activated_badges, write_event_categories};
 use proto::protocol::Protocol;
 use proto::wire::{Deframer, Writer};
-use tungstenite::handshake::server::{Request, Response};
-use tungstenite::{Message, WebSocket};
 
 use super::achievements;
 use super::avatar_actions::DemoAvatarActions;
@@ -41,6 +40,7 @@ use super::variable_fx::DemoVariableFx;
 use super::wired_menu::DemoWiredMenu;
 
 const TICK: Duration = Duration::from_millis(500);
+const PATIENCE: Duration = Duration::from_millis(20);
 
 pub fn spawn(
     protocol: Arc<Protocol>,
@@ -50,24 +50,24 @@ pub fn spawn(
     marketplace: DemoMarketplace,
     landing: DemoLanding,
 ) -> std::io::Result<String> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let url = format!("ws://{}/websocket", listener.local_addr()?);
-    std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
-        for stream in listener.incoming().flatten() {
+    let mut listener = Listener::bind(&protocol.subprotocol)?;
+    let url = listener.url().to_string();
+    task::spawn("demo-hotel", async move || {
+        while let Some(visitor) = listener.accept().await {
             let (protocol, room, catalog, trading, marketplace) =
                 (protocol.clone(), room.clone(), catalog.clone(), trading.clone(), marketplace.clone());
-            std::thread::spawn(move || {
-                if let Err(e) = serve(stream, &protocol, room, catalog, trading, marketplace, landing) {
+            task::spawn("demo-guest", async move || {
+                if let Err(e) = serve(visitor, &protocol, room, catalog, trading, marketplace, landing).await {
                     log::info!("demo hotel: {e}");
                 }
             });
         }
-    })?;
+    });
     Ok(url)
 }
 
 struct Out<'a> {
-    socket: &'a mut WebSocket<TcpStream>,
+    peer: &'a mut Peer,
     protocol: &'a Protocol,
     buf: Vec<u8>,
 }
@@ -81,17 +81,12 @@ impl Sink for Out<'_> {
         let mut w = Writer::begin(&mut self.buf, id);
         body(&mut w);
         w.finish();
-        self.socket.send(Message::Binary(self.buf.clone().into())).map_err(|e| e.to_string())
+        self.peer.send(self.buf.clone())
     }
 }
 
-fn read_timeout(error: &std::io::Error) -> bool {
-    matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut | std::io::ErrorKind::Interrupted)
-        || matches!(error.raw_os_error(), Some(995 | 997))
-}
-
-fn serve(
-    stream: TcpStream,
+async fn serve(
+    visitor: Visitor,
     protocol: &Protocol,
     mut room: DemoRoom,
     mut catalog: DemoCatalog,
@@ -99,15 +94,9 @@ fn serve(
     mut marketplace: DemoMarketplace,
     landing: DemoLanding,
 ) -> Result<(), String> {
-    let subprotocol = protocol.subprotocol.clone();
-    let mut socket = tungstenite::accept_hdr(stream, move |_: &Request, mut response: Response| {
-        response.headers_mut().insert("Sec-WebSocket-Protocol", subprotocol.parse().expect("header value"));
-        Ok(response)
-    })
-    .map_err(|e| e.to_string())?;
-    socket.get_mut().set_read_timeout(Some(Duration::from_millis(20))).map_err(|e| e.to_string())?;
+    let mut peer = visitor.greet(PATIENCE)?;
     let mut deframer = Deframer::default();
-    let mut out = Out { socket: &mut socket, protocol, buf: Vec::new() };
+    let mut out = Out { peer: &mut peer, protocol, buf: Vec::new() };
     let mut last_tick = Instant::now();
     let mut saved = navigator::DemoNavigator::default();
     let mut badges = DemoBadges::default();
@@ -136,12 +125,10 @@ fn serve(
     let mut progression = DemoProgression::default();
     let mut forums = DemoForums::default();
     loop {
-        match out.socket.read() {
-            Ok(Message::Binary(data)) => deframer.push(&data),
-            Ok(Message::Close(_)) => return Ok(()),
-            Ok(_) => {}
-            Err(tungstenite::Error::Io(e)) if read_timeout(&e) => {}
-            Err(e) => return Err(e.to_string()),
+        match out.peer.receive().await? {
+            Received::Data(data) => deframer.push(&data),
+            Received::Nothing => {}
+            Received::Closed => return Ok(()),
         }
         while let Some(frame) = deframer.next_frame().map_err(|e| e.to_string())? {
             let Some(name) = protocol.composer_name(frame.id) else {

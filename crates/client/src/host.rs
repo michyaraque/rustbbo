@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
 use framework::Host;
+use platform::socket::Endpoint;
 use proto::protocol::Protocol;
 use proto::session::Credentials;
 use render::{DrawList, TexRect};
@@ -12,7 +13,6 @@ use ui::edit::{Editor, FieldLayout, Key, Modifiers as EditModifiers, Outcome, Ru
 use crate::content::ClientContent;
 use crate::windows::editing::FieldId;
 use crate::engine::assets::AssetStore;
-use crate::engine::net::Endpoint;
 use crate::engine::pick::{Hit, Target};
 use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
@@ -819,7 +819,7 @@ impl Phase {
 }
 
 impl Stats {
-    pub fn record(&mut self, phase: Phase, start: std::time::Instant) {
+    pub fn record(&mut self, phase: Phase, start: platform::clock::Instant) {
         let ms = start.elapsed().as_secs_f32() * 1000.0;
         let slot = &mut self.phases[phase as usize];
         *slot += (ms - *slot) * PHASE_SMOOTHING;

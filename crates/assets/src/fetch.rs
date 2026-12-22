@@ -1,15 +1,14 @@
 use std::sync::{Arc, RwLock};
-use std::time::Duration;
 
 use ahash::{AHashMap, AHashSet};
 use bytes::Bytes;
-use crossbeam_channel::{Receiver, Sender, unbounded};
+use crossbeam_channel::{Receiver, unbounded};
+use platform::http::Client;
+pub use platform::http::RequestError;
+use platform::task::{self, Portable};
 
-use crate::cache::DiskCache;
+use crate::cache::{ResponseCache, keep_for};
 use crate::hab::HabArchive;
-
-const MAX_BODY: u64 = 64 << 20;
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36";
 
 #[derive(Debug, Clone, thiserror::Error)]
 #[error("{url}: {reason}")]
@@ -18,40 +17,26 @@ pub struct FetchError {
     pub reason: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum RequestError {
-    #[error("http status {0}")]
-    Status(u16),
-    #[error("{0}")]
-    Transport(String),
-}
-
-impl From<ureq::Error> for RequestError {
-    fn from(error: ureq::Error) -> Self {
-        match error {
-            ureq::Error::StatusCode(status) => Self::Status(status),
-            other => Self::Transport(other.to_string()),
-        }
-    }
-}
-
 pub fn absolute(url: &str) -> String {
     if url.starts_with("//") { format!("https:{url}") } else { url.to_string() }
+}
+
+fn text(body: Vec<u8>) -> Result<String, RequestError> {
+    String::from_utf8(body).map_err(|_| RequestError::Transport("not utf-8".into()))
 }
 
 type Mounts = AHashMap<String, (Arc<HabArchive>, usize)>;
 
 #[derive(Clone)]
 pub struct Http {
-    agent: ureq::Agent,
-    disk: Option<Arc<DiskCache>>,
+    client: Client,
+    kept: Option<ResponseCache>,
     mounts: Arc<RwLock<Mounts>>,
 }
 
 impl Http {
-    pub fn new(disk: Option<DiskCache>) -> Self {
-        let agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).user_agent(USER_AGENT).build().new_agent();
-        Self { agent, disk: disk.map(Arc::new), mounts: Arc::default() }
+    pub fn new(kept: Option<ResponseCache>) -> Self {
+        Self { client: Client::new(), kept, mounts: Arc::default() }
     }
 
     pub fn mount(&self, prefix: &str, archive: Arc<HabArchive>) {
@@ -67,48 +52,56 @@ impl Http {
         Some(archive.read(&archive.entries[*index]).map_err(|e| FetchError { url: url.into(), reason: e.to_string() }))
     }
 
-    pub fn get(&self, url: &str) -> Result<Bytes, FetchError> {
-        self.fetch(url, true)
+    pub async fn get(&self, url: &str) -> Result<Bytes, FetchError> {
+        self.fetch(url, Freshness::Kept).await
     }
 
-    pub fn get_fresh(&self, url: &str) -> Result<Bytes, FetchError> {
-        self.fetch(url, false)
+    pub async fn get_fresh(&self, url: &str) -> Result<Bytes, FetchError> {
+        self.fetch(url, Freshness::Live).await
     }
 
-    fn fetch(&self, url: &str, cached: bool) -> Result<Bytes, FetchError> {
+    async fn fetch(&self, url: &str, freshness: Freshness) -> Result<Bytes, FetchError> {
         let url = absolute(url);
         if let Some(entry) = self.mounted(&url) {
             return entry;
         }
         if let Some(path) = url.strip_prefix("file://") {
-            return std::fs::read(path).map(Bytes::from).map_err(|e| FetchError { url: url.clone(), reason: e.to_string() });
+            return platform::files::read(path).map(Bytes::from).map_err(|e| FetchError { url: url.clone(), reason: e.to_string() });
         }
-        let disk = self.disk.as_ref().filter(|_| cached);
-        if let Some(hit) = disk.and_then(|d| d.get(&url)) {
+        let kept = match freshness {
+            Freshness::Kept => self.kept.as_ref().zip(keep_for(&url)),
+            Freshness::Live => None,
+        };
+        if let Some((cache, keep)) = kept
+            && let Some(hit) = cache.get(&url, keep).await
+        {
             return Ok(Bytes::from(hit));
         }
-        let error = |reason: String| FetchError { url: url.clone(), reason };
-        let mut response = self.agent.get(&url).call().map_err(|e| error(e.to_string()))?;
-        let body = response.body_mut().with_config().limit(MAX_BODY).read_to_vec().map_err(|e| error(e.to_string()))?;
-        if let Some(d) = disk {
-            d.put(&url, &body);
+        let body = self.client.get(&url).await.map_err(|e| FetchError { url: url.clone(), reason: e.to_string() })?;
+        if let Some((cache, _)) = kept {
+            cache.put(&url, &body).await;
         }
         Ok(Bytes::from(body))
     }
 
-    pub fn read_text(&self, url: &str) -> Result<String, RequestError> {
-        Ok(self.agent.get(absolute(url)).call()?.body_mut().with_config().limit(MAX_BODY).read_to_string()?)
+    pub async fn read_text(&self, url: &str) -> Result<String, RequestError> {
+        text(self.client.get(&absolute(url)).await?)
     }
 
-    pub fn post_json(&self, url: &str, body: &str) -> Result<String, RequestError> {
-        let request = self.agent.post(absolute(url)).header("Content-Type", "application/json");
-        Ok(request.send(body)?.body_mut().with_config().limit(MAX_BODY).read_to_string()?)
+    pub async fn post_json(&self, url: &str, body: &str) -> Result<String, RequestError> {
+        text(self.client.post_json(&absolute(url), body).await?)
     }
 
-    pub fn get_text(&self, url: &str) -> Result<String, FetchError> {
-        let bytes = self.get(url)?;
+    pub async fn get_text(&self, url: &str) -> Result<String, FetchError> {
+        let bytes = self.get(url).await?;
         String::from_utf8(bytes.to_vec()).map_err(|_| FetchError { url: url.into(), reason: "not utf-8".into() })
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Freshness {
+    Kept,
+    Live,
 }
 
 pub struct Done<T> {
@@ -125,29 +118,29 @@ struct Job<T> {
 }
 
 pub struct Fetcher<T> {
-    jobs: Sender<Job<T>>,
+    jobs: async_channel::Sender<Job<T>>,
     done: Receiver<Done<T>>,
     inflight: AHashSet<String>,
 }
 
-impl<T: Send + 'static> Fetcher<T> {
+impl<T: Portable + 'static> Fetcher<T> {
     pub fn new(http: Http, workers: usize) -> Self {
-        let (jobs, job_rx) = unbounded::<Job<T>>();
-        let (done_tx, done) = unbounded();
+        let (jobs, waiting) = async_channel::unbounded::<Job<T>>();
+        let (sender, done) = unbounded();
         for i in 0..workers.max(1) {
-            let (rx, tx, http) = (job_rx.clone(), done_tx.clone(), http.clone());
-            std::thread::Builder::new()
-                .name(format!("fetch-{i}"))
-                .spawn(move || {
-                    for Job { key, url, decode } in rx {
-                        let result =
-                            http.get(&url).and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
-                        if tx.send(Done { key, result }).is_err() {
-                            break;
-                        }
+            let (waiting, sender, http) = (waiting.clone(), sender.clone(), http.clone());
+            task::spawn(&format!("fetch-{i}"), async move || {
+                while let Ok(Job { key, url, decode }) = waiting.recv().await {
+                    let result = http
+                        .get(&url)
+                        .await
+                        .and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
+                    if sender.send(Done { key, result }).is_err() {
+                        break;
                     }
-                })
-                .expect("spawn fetch worker");
+                    task::breathe().await;
+                }
+            });
         }
         Self { jobs, done, inflight: AHashSet::new() }
     }
@@ -156,7 +149,7 @@ impl<T: Send + 'static> Fetcher<T> {
         if !self.inflight.insert(key.to_string()) {
             return false;
         }
-        self.jobs.send(Job { key: key.to_string(), url: url.to_string(), decode }).is_ok()
+        self.jobs.try_send(Job { key: key.to_string(), url: url.to_string(), decode }).is_ok()
     }
 
     pub fn is_pending(&self, key: &str) -> bool {

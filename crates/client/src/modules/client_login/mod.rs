@@ -5,9 +5,10 @@ pub mod hotel;
 use std::sync::Arc;
 
 use framework::{Manifest, Module, ModuleDef};
+use platform::notice::{Failure, failed};
+use platform::socket::Endpoint;
 use proto::session::Credentials;
 
-use crate::engine::net::Endpoint;
 use crate::host::{Boot, Client, Ctx, Event, NetCommand};
 
 const CLIENT_URL: &str = "flash.client.url";
@@ -119,7 +120,7 @@ impl Module<Client> for Login {
                 ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata, content: booted.content });
                 self.connect(ctx);
             }
-            Err(e) => log::error!("boot failed: {e}"),
+            Err(e) => failed(Failure::Loading, &format!("boot failed: {e}")),
         }
     }
 

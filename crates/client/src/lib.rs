@@ -9,6 +9,7 @@ pub mod imaging;
 pub mod modules;
 pub mod scene;
 pub mod session;
+pub mod shell;
 pub mod views;
 pub mod widgets;
 pub mod windows;

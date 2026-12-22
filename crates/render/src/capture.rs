@@ -1,4 +1,5 @@
 use std::ops::Range;
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use crate::atlas::{Region, TexRect};
 use crate::filter::FilterTable;
@@ -244,10 +245,10 @@ impl Renderer {
         self.shown = None;
     }
 
-    pub fn capture_pixels(&mut self, list: &DrawList, scene: &CaptureScene, size: (u32, u32)) -> Vec<u8> {
+    pub fn capture_pixels(&mut self, list: &DrawList, scene: &CaptureScene, size: (u32, u32)) -> Option<Readback> {
         self.stage_capture(list, scene, size);
         self.capture.upload(&self.device, &self.queue, scene.origin, size);
-        let Some(target) = &self.capture.target else { return Vec::new() };
+        let target = self.capture.target.as_ref()?;
         let row = (size.0 * PIXEL_BYTES).next_multiple_of(ROW_ALIGNMENT);
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("capture readback"),
@@ -260,20 +261,45 @@ impl Renderer {
         let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(size.1) };
         encoder.copy_texture_to_buffer(target.texture.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &buffer, layout }, extent(size));
         self.queue.submit([encoder.finish()]);
-        let slice = buffer.slice(..);
-        slice.map_async(wgpu::MapMode::Read, |_| {});
-        if let Err(e) = self.device.poll(wgpu::PollType::wait_indefinitely()) {
-            log::warn!("capture readback: {e}");
-            return Vec::new();
+        let (sender, mapped) = channel();
+        buffer.map_async(wgpu::MapMode::Read, .., move |result| {
+            let _ = sender.send(result);
+        });
+        Some(Readback { buffer, mapped, row: row as usize, line: (size.0 * PIXEL_BYTES) as usize })
+    }
+
+    pub fn read_back(&self, readback: &Readback) -> Pixels {
+        let polled = self.device.poll(if CAN_WAIT { wgpu::PollType::wait_indefinitely() } else { wgpu::PollType::Poll });
+        if let Err(e) = polled {
+            return Pixels::Lost(e.to_string());
         }
-        match slice.get_mapped_range() {
-            Ok(data) => data.chunks_exact(row as usize).flat_map(|line| &line[..(size.0 * PIXEL_BYTES) as usize]).copied().collect(),
-            Err(e) => {
-                log::warn!("capture readback: {e}");
-                Vec::new()
-            }
+        match readback.mapped.try_recv() {
+            Err(TryRecvError::Empty) => return Pixels::Waiting,
+            Err(TryRecvError::Disconnected) => return Pixels::Lost("the device dropped the readback".into()),
+            Ok(Err(e)) => return Pixels::Lost(e.to_string()),
+            Ok(Ok(())) => {}
+        }
+        match readback.buffer.get_mapped_range(..) {
+            Ok(data) => Pixels::Ready(data.chunks_exact(readback.row).flat_map(|line| &line[..readback.line]).copied().collect()),
+            Err(e) => Pixels::Lost(e.to_string()),
         }
     }
+}
+
+const CAN_WAIT: bool = cfg!(not(target_family = "wasm"));
+
+pub struct Readback {
+    buffer: wgpu::Buffer,
+    mapped: Receiver<Result<(), wgpu::BufferAsyncError>>,
+    row: usize,
+    line: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pixels {
+    Waiting,
+    Ready(Vec<u8>),
+    Lost(String),
 }
 
 #[cfg(test)]
@@ -292,7 +318,8 @@ mod tests {
         let white = renderer.white();
         list.push(Quad::sprite(white, 0.0, 0.0, false).scaled(100.0, 100.0));
         list.push(Quad::sprite(white, 5.0, 5.0, false).tint(0xFF_00_00, 255));
-        let pixels = renderer.capture_pixels(&list, &scene(1..2, [4.0, 5.0]), (3, 2));
+        let readback = renderer.capture_pixels(&list, &scene(1..2, [4.0, 5.0]), (3, 2)).expect("capture target");
+        let Pixels::Ready(pixels) = renderer.read_back(&readback) else { panic!("the capture was not read back") };
         let at = |x: usize, y: usize| &pixels[(y * 3 + x) * 4..(y * 3 + x) * 4 + 4];
         assert_eq!(at(1, 0), &[255, 0, 0, 255]);
         assert_eq!(at(0, 0), &[0x10, 0x20, 0x30, 255]);

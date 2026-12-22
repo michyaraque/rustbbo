@@ -1,4 +1,4 @@
-use std::time::Instant;
+use platform::clock::Instant;
 
 use ahash::AHashMap;
 use proto::messages::InventoryItem;

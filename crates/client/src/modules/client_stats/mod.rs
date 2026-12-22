@@ -1,8 +1,8 @@
 use std::fmt::Write;
 
 use framework::{Manifest, Module, ModuleDef};
+use platform::usage::{Meter, Usage};
 use render::Quad;
-use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::host::{Client, Ctx, Frame, Phase, State, Stats};
 
@@ -16,17 +16,10 @@ const MIB: f64 = 1024.0 * 1024.0;
 const PHASES_PER_LINE: usize = 4;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-struct Process {
-    ram: u64,
-    cpu: f32,
-}
-
 #[derive(Default)]
 pub struct PerfOverlay {
-    system: Option<System>,
-    pid: Option<Pid>,
-    process: Process,
+    meter: Meter,
+    usage: Usage,
     clock: f32,
     lines: Vec<String>,
     width: f32,
@@ -41,7 +34,7 @@ fn mib(bytes: u64) -> f64 {
     bytes as f64 / MIB
 }
 
-fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, process: Process) {
+fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, usage: Usage) {
     lines.resize_with(9, String::new);
     for line in lines.iter_mut() {
         line.clear();
@@ -61,7 +54,10 @@ fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, process
         Some(bytes) => write!(lines[5], "VRAM {:.1} MiB  atlas {:.1} MiB / {}", mib(bytes), mib(stats.atlas_bytes), stats.atlas_pages),
         None => write!(lines[5], "Atlas {:.1} MiB / {} pages", mib(stats.atlas_bytes), stats.atlas_pages),
     };
-    let _ = write!(lines[6], "RAM {:.1} MiB  CPU {:.0}%", mib(process.ram), process.cpu);
+    let _ = match usage.cpu {
+        Some(cpu) => write!(lines[6], "RAM {:.1} MiB  CPU {cpu:.0}%", mib(usage.memory)),
+        None => write!(lines[6], "RAM {:.1} MiB", mib(usage.memory)),
+    };
     let _ = write!(lines[7], "Quads {}  draws {}", stats.quads, stats.draw_calls);
     if stats.adapter.is_empty() {
         lines.truncate(8);
@@ -84,14 +80,8 @@ fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, process
 
 impl PerfOverlay {
     fn sample(&mut self) {
-        let system = self.system.get_or_insert_with(System::new);
-        if self.pid.is_none() {
-            self.pid = sysinfo::get_current_pid().ok();
-        }
-        let Some(pid) = self.pid else { return };
-        system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), false, ProcessRefreshKind::nothing().with_memory().with_cpu());
-        if let Some(p) = system.process(pid) {
-            self.process = Process { ram: p.memory(), cpu: p.cpu_usage() };
+        if let Some(usage) = self.meter.sample() {
+            self.usage = usage;
         }
     }
 
@@ -113,7 +103,7 @@ impl Module<Client> for PerfOverlay {
         self.clock = SAMPLE_PERIOD;
         self.sample();
         let state = &mut *ctx.state;
-        compose(&mut self.lines, &state.stats, state.net.latency_ms, self.process);
+        compose(&mut self.lines, &state.stats, state.net.latency_ms, self.usage);
         let Some(css) = state.boot.as_ref().and_then(|b| b.content.ui.theme.text.get(ui::text::REGULAR)) else { return };
         let style = crate::windows::css_style(css, TEXT_COLOR);
         self.width = self.lines.iter().map(|l| state.text.width(style, l)).fold(0.0, f32::max);
@@ -159,7 +149,7 @@ mod tests {
             ..Stats::default()
         };
         let mut lines = Vec::new();
-        compose(&mut lines, &stats, Some(42), Process { ram: 300 << 20, cpu: 12.0 });
+        compose(&mut lines, &stats, Some(42), Usage { memory: 300 << 20, cpu: Some(12.0) });
         assert_eq!(
             lines[..9],
             [
@@ -175,7 +165,7 @@ mod tests {
             ]
         );
         let capacity = lines[0].capacity();
-        compose(&mut lines, &Stats::default(), None, Process::default());
+        compose(&mut lines, &Stats::default(), None, Usage::default());
         assert_eq!(lines[3], "Ping -");
         assert_eq!(lines[4], "GPU -");
         assert_eq!(lines.len(), 10);

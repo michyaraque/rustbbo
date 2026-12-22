@@ -5,19 +5,7 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::ClientRequestBuilder;
 use tokio_tungstenite::tungstenite::http::Uri;
 
-#[derive(Debug, Clone)]
-pub struct Endpoint {
-    pub url: String,
-    pub subprotocol: String,
-    pub origin: Option<String>,
-}
-
-#[derive(Debug)]
-pub enum NetEvent {
-    Opened,
-    Data(Vec<u8>),
-    Closed(String),
-}
+use crate::exchange::{Endpoint, NetEvent};
 
 pub struct Transport {
     outgoing: mpsc::UnboundedSender<Vec<u8>>,

@@ -2,15 +2,10 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use fxtranslate::cache::Cache;
-use fxtranslate::engine::Translation;
-use fxtranslate::loader::load_translation;
+use platform::task;
 
-use super::fetch::ModelFetch;
-use super::text;
 use super::language::Pair;
-
-const RESIDENT_MODELS: usize = 3;
+use super::models::Models;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Ticket(pub u32);
@@ -40,24 +35,20 @@ pub enum Done {
 }
 
 pub struct Worker {
-    jobs: Sender<Job>,
+    jobs: async_channel::Sender<Job>,
     done: Receiver<Done>,
 }
 
 impl Worker {
-    pub fn spawn(models: PathBuf) -> Option<Worker> {
-        let (jobs, inbox) = unbounded();
+    pub fn spawn(models: PathBuf) -> Worker {
+        let (jobs, inbox) = async_channel::unbounded();
         let (outbox, done) = unbounded();
-        std::thread::Builder::new()
-            .name("translation".into())
-            .spawn(move || run(&Cache::with_root(models), &inbox, &outbox))
-            .map_err(|e| log::warn!("translation worker: {e}"))
-            .ok()?;
-        Some(Worker { jobs, done })
+        task::spawn("translation", async move || run(Models::new(models), &inbox, &outbox).await);
+        Worker { jobs, done }
     }
 
     pub fn send(&self, job: Job) {
-        let _ = self.jobs.send(job);
+        let _ = self.jobs.try_send(job);
     }
 
     pub fn poll(&self) -> Option<Done> {
@@ -65,50 +56,24 @@ impl Worker {
     }
 }
 
-struct Resident {
-    loaded: Vec<(Pair, Translation)>,
-}
-
-impl Resident {
-    fn get(&mut self, fetch: &ModelFetch, cache: &Cache, pair: Pair) -> Result<&Translation, String> {
-        match self.loaded.iter().position(|(p, _)| *p == pair) {
-            Some(at) => {
-                let entry = self.loaded.remove(at);
-                self.loaded.insert(0, entry);
-            }
-            None => {
-                let translation = load_translation(fetch, cache, pair.from.tag(), pair.to.tag())?;
-                self.loaded.truncate(RESIDENT_MODELS - 1);
-                self.loaded.insert(0, (pair, translation));
-            }
-        }
-        Ok(&self.loaded[0].1)
-    }
-}
-
-fn run(cache: &Cache, inbox: &Receiver<Job>, outbox: &Sender<Done>) {
-    let fetch = ModelFetch::new();
-    let mut resident = Resident { loaded: Vec::with_capacity(RESIDENT_MODELS) };
+async fn run(mut models: Models, inbox: &async_channel::Receiver<Job>, outbox: &Sender<Done>) {
     let mut queue = VecDeque::new();
     loop {
         if queue.is_empty() {
-            match inbox.recv() {
+            match inbox.recv().await {
                 Ok(job) => queue.push_back(job),
                 Err(_) => return,
             }
         }
-        queue.extend(inbox.try_iter());
+        queue.extend(std::iter::from_fn(|| inbox.try_recv().ok()));
         let Some(job) = next(&mut queue) else { continue };
         let done = match job {
-            Job::Load(pair) => match resident.get(&fetch, cache, pair) {
-                Ok(_) => Done::Loaded(pair),
+            Job::Load(pair) => match models.load(pair) {
+                Ok(()) => Done::Loaded(pair),
                 Err(error) => Done::Failed { pair, ticket: None, error },
             },
-            Job::Translate { ticket, pair, text, .. } => match resident.get(&fetch, cache, pair) {
-                Ok(translation) => {
-                    let translated = text::translate_with(&text, |run| translation.translate_long(run));
-                    Done::Translated { ticket, pair, source: text, text: translated }
-                }
+            Job::Translate { ticket, pair, text, .. } => match models.translate(pair, &text) {
+                Ok(translated) => Done::Translated { ticket, pair, source: text, text: translated },
                 Err(error) => Done::Failed { pair, ticket: Some(ticket), error },
             },
         };

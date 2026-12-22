@@ -1,0 +1,59 @@
+use js_sys::{ArrayBuffer, Uint8Array};
+use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::JsFuture;
+use web_sys::{AbortSignal, Headers, RequestInit, Response};
+
+use super::local;
+use crate::exchange::{Method, Request, RequestError};
+
+const TIMEOUT_MS: u32 = 60_000;
+
+#[derive(Debug, Clone, Default)]
+pub struct Client;
+
+fn failure(error: JsValue) -> RequestError {
+    RequestError::Transport(super::reason(&error))
+}
+
+async fn fetch(url: &str, init: &RequestInit) -> Result<Vec<u8>, RequestError> {
+    let window = web_sys::window().ok_or_else(|| RequestError::Transport("no window".into()))?;
+    init.set_signal(Some(&AbortSignal::timeout_with_u32(TIMEOUT_MS)));
+    let response: Response = JsFuture::from(window.fetch_with_str_and_init(url, init)).await.map_err(failure)?.unchecked_into();
+    if !response.ok() {
+        return Err(RequestError::Status(response.status()));
+    }
+    let body = JsFuture::from(response.array_buffer().map_err(failure)?).await.map_err(failure)?;
+    Ok(Uint8Array::new(body.unchecked_ref::<ArrayBuffer>()).to_vec())
+}
+
+async fn ask(url: &str, method: Method, json: &str) -> Option<Result<Vec<u8>, RequestError>> {
+    let (service, path) = local::service(url)?;
+    let response = service.answer(Request { method, path, body: json.to_string() }).await;
+    Some(if response.status == 200 { Ok(response.body) } else { Err(RequestError::Status(response.status)) })
+}
+
+impl Client {
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub async fn get(&self, url: &str) -> Result<Vec<u8>, RequestError> {
+        match ask(url, Method::Get, "").await {
+            Some(answered) => answered,
+            None => fetch(url, &RequestInit::new()).await,
+        }
+    }
+
+    pub async fn post_json(&self, url: &str, json: &str) -> Result<Vec<u8>, RequestError> {
+        if let Some(answered) = ask(url, Method::Post, json).await {
+            return answered;
+        }
+        let headers = Headers::new().map_err(failure)?;
+        headers.set("Content-Type", "application/json").map_err(failure)?;
+        let init = RequestInit::new();
+        init.set_method("POST");
+        init.set_headers(&headers);
+        init.set_body(&JsValue::from_str(json));
+        fetch(url, &init).await
+    }
+}

@@ -66,7 +66,8 @@ impl UpdateNotice {
 
 impl Module<Client> for UpdateNotice {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        if !self.started
+        if !platform::RUNS_IN_A_PAGE
+            && !self.started
             && let Some(boot) = ctx.state.boot.as_ref()
         {
             self.started = true;

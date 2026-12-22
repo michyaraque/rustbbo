@@ -1,5 +1,5 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use platform::clock::{Duration, Instant};
 
 use sound::SAMPLE_RATE;
 use sound::decode::Pcm;

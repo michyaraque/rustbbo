@@ -3,10 +3,8 @@ pub mod extensions;
 pub mod input;
 pub mod keybinds;
 
-use std::time::Instant;
 pub mod assets;
 pub mod compose;
-pub mod net;
 pub mod options;
 pub mod pace;
 pub mod pick;
@@ -14,8 +12,10 @@ pub mod text;
 
 const CONNECTING: &str = "Connecting to game";
 
-use ::assets::cache::DiskCache;
+use ::assets::cache::ResponseCache;
 use ::assets::fetch::Http;
+use platform::clock::Instant;
+use platform::socket::{NetEvent, Transport};
 use proto::crypto::OsRandom;
 use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer};
@@ -26,7 +26,6 @@ use self::options::{InterfaceScale, LARGEST_SCALE, Options, OptionsFile};
 use crate::windows::editing::{FieldId, FieldMemory};
 use crate::host::{ToolbarIcon, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
 use ui::edit::Selection;
-use net::{NetEvent, Transport};
 
 const GPU_MEMORY_PERIOD: f32 = 0.5;
 
@@ -59,7 +58,7 @@ enum Pumped {
 
 impl Engine {
     pub fn new(settings: Settings, register: impl FnOnce(&mut Modules)) -> Self {
-        let disk = settings.cache_dir.clone().map(DiskCache::new);
+        let disk = settings.cache_dir.clone().map(ResponseCache::new);
         let (options_file, options) = OptionsFile::load(settings.cache_dir.as_deref());
         let mut state = State {
             assets: AssetStore::new(Http::new(disk), 4, options.display.image_bytes()),

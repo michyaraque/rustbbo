@@ -1,7 +1,6 @@
-use std::time::Instant;
-
 use ahash::{AHashMap, AHashSet};
 use proto::wire::Reader;
+use web_time::Instant;
 
 use crate::ctx::{Bus, Ctx, Request};
 use crate::module::{Host, Manifest, Module, ModuleDef};

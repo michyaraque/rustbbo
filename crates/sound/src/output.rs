@@ -1,11 +1,8 @@
-use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
-
-use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{FromSample, SampleFormat, SizedSample};
 
 use crate::SAMPLE_RATE;
 use crate::decode::Pcm;
+use crate::device::{self, Device};
 use crate::trax::{BUFFER_LENGTH, TraxMixer};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -165,7 +162,7 @@ impl Mixer {
         Self { voices: Vec::new(), finished: Vec::new(), rate, gain: 1.0 }
     }
 
-    fn render(&mut self, out: &mut [f32], channels: usize) {
+    pub(crate) fn render(&mut self, out: &mut [f32], channels: usize) {
         out.fill(0.0);
         let channels = channels.max(1);
         let step = SAMPLE_RATE as f64 / self.rate.max(1) as f64;
@@ -208,19 +205,16 @@ impl Mixer {
     }
 }
 
-struct Device {
-    _stop: Sender<()>,
-}
-
 pub struct Output {
     mixer: Arc<Mutex<Mixer>>,
     device: Option<Device>,
+    waiting: Option<Option<String>>,
     next: u64,
 }
 
 impl Output {
     pub fn headless() -> Self {
-        Self { mixer: Arc::new(Mutex::new(Mixer::new(SAMPLE_RATE))), device: None, next: 0 }
+        Self { mixer: Arc::new(Mutex::new(Mixer::new(SAMPLE_RATE))), device: None, waiting: None, next: 0 }
     }
 
     pub fn open(device: Option<&str>) -> Self {
@@ -231,10 +225,14 @@ impl Output {
 
     pub fn switch(&mut self, device: Option<&str>) {
         self.device = None;
-        match start_device(self.mixer.clone(), device.map(str::to_string)) {
-            Ok((rate, stop)) => {
+        if !device::allowed() {
+            self.waiting = Some(device.map(str::to_string));
+            return;
+        }
+        match device::start(self.mixer.clone(), device.map(str::to_string)) {
+            Ok((rate, started)) => {
                 self.lock().rate = rate;
-                self.device = Some(Device { _stop: stop });
+                self.device = Some(started);
                 log::info!("audio output at {rate} Hz");
             }
             Err(e) => {
@@ -297,6 +295,9 @@ impl Output {
     }
 
     pub fn update(&mut self, seconds: f64, finished: &mut Vec<VoiceId>) {
+        if let Some(device) = self.waiting.take_if(|_| device::allowed()) {
+            self.switch(device.as_deref());
+        }
         let mut mixer = self.lock();
         if self.device.is_none() {
             mixer.advance(seconds);
@@ -308,81 +309,6 @@ impl Output {
     fn render(&mut self, out: &mut [f32], channels: usize) {
         self.lock().render(out, channels);
     }
-}
-
-fn name(device: &cpal::Device) -> Option<String> {
-    device.description().ok().map(|description| description.name().to_string())
-}
-
-pub fn device_names() -> Vec<String> {
-    let devices = cpal::default_host().output_devices().map_err(|e| log::warn!("audio devices: {e}"));
-    let mut names: Vec<String> = devices.into_iter().flatten().filter_map(|device| name(&device)).collect();
-    names.dedup();
-    names
-}
-
-fn start_device(mixer: Arc<Mutex<Mixer>>, device: Option<String>) -> Result<(u32, Sender<()>), String> {
-    let (ready_tx, ready_rx) = channel();
-    let (stop_tx, stop_rx) = channel::<()>();
-    std::thread::Builder::new()
-        .name("audio".into())
-        .spawn(move || match build(mixer, device.as_deref()) {
-            Ok((stream, rate)) => {
-                let _ = ready_tx.send(Ok(rate));
-                let _ = stop_rx.recv();
-                drop(stream);
-            }
-            Err(e) => {
-                let _ = ready_tx.send(Err(e));
-            }
-        })
-        .map_err(|e| e.to_string())?;
-    let rate = ready_rx.recv().map_err(|e| e.to_string())??;
-    Ok((rate, stop_tx))
-}
-
-fn build(mixer: Arc<Mutex<Mixer>>, wanted: Option<&str>) -> Result<(cpal::Stream, u32), String> {
-    let host = cpal::default_host();
-    let chosen = wanted.and_then(|wanted| host.output_devices().ok()?.find(|device| name(device).as_deref() == Some(wanted)));
-    let device = chosen.or_else(|| host.default_output_device()).ok_or("no default output device")?;
-    let supported = device.default_output_config().map_err(|e| e.to_string())?;
-    let config = supported.config();
-    let rate = config.sample_rate;
-    let stream = match supported.sample_format() {
-        SampleFormat::F32 => stream::<f32>(&device, config, mixer),
-        SampleFormat::I16 => stream::<i16>(&device, config, mixer),
-        SampleFormat::U16 => stream::<u16>(&device, config, mixer),
-        SampleFormat::I32 => stream::<i32>(&device, config, mixer),
-        other => Err(format!("unsupported sample format {other:?}")),
-    }?;
-    stream.play().map_err(|e| e.to_string())?;
-    Ok((stream, rate))
-}
-
-fn stream<T: SizedSample + FromSample<f32>>(
-    device: &cpal::Device,
-    config: cpal::StreamConfig,
-    mixer: Arc<Mutex<Mixer>>,
-) -> Result<cpal::Stream, String> {
-    let channels = config.channels as usize;
-    let mut scratch: Vec<f32> = Vec::new();
-    device
-        .build_output_stream::<T, _, _>(
-            config,
-            move |out: &mut [T], _| {
-                scratch.resize(out.len(), 0.0);
-                match mixer.lock() {
-                    Ok(mut m) => m.render(&mut scratch, channels),
-                    Err(_) => scratch.fill(0.0),
-                }
-                for (o, s) in out.iter_mut().zip(&scratch) {
-                    *o = T::from_sample(*s);
-                }
-            },
-            |e| log::warn!("audio stream: {e}"),
-            None,
-        )
-        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

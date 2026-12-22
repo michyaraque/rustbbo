@@ -91,14 +91,14 @@ impl FxAssets {
     }
 }
 
-fn load(http: &Http, root: &str) -> Result<Loaded, String> {
-    let bundle = Bundle::load(http, root, BUNDLE)?;
-    let mapping = bundle.text(http, MAPPING_ASSET)?;
-    let icons = bundle.text(http, ICON_METADATA_ASSET).unwrap_or_default();
+async fn load(http: &Http, root: &str) -> Result<Loaded, String> {
+    let bundle = Bundle::load(http, root, BUNDLE).await?;
+    let mapping = bundle.text(http, MAPPING_ASSET).await?;
+    let icons = bundle.text(http, ICON_METADATA_ASSET).await.unwrap_or_default();
     let mut images = Vec::new();
     for name in bundle.files().keys().filter(|n| n.starts_with(ASSET_PREFIX) && &***n != MAPPING_ASSET && &***n != ICON_METADATA_ASSET) {
         let Some(url) = bundle.url(name) else { continue };
-        let bytes = http.get(&url).map_err(|e| format!("{name}: {e}"))?;
+        let bytes = http.get(&url).await.map_err(|e| format!("{name}: {e}"))?;
         let image = decode_png(&bytes).map_err(|e| format!("{name}: {e}"))?;
         images.push((name.to_string(), Bitmap::from_rgba(&image)));
     }
@@ -107,8 +107,8 @@ fn load(http: &Http, root: &str) -> Result<Loaded, String> {
 
 pub fn spawn(http: Http, root: String) -> Receiver<Result<Loaded, String>> {
     let (tx, rx) = channel();
-    std::thread::spawn(move || {
-        let _ = tx.send(load(&http, &root));
+    platform::task::spawn("variable-fx", async move || {
+        let _ = tx.send(load(&http, &root).await);
     });
     rx
 }
