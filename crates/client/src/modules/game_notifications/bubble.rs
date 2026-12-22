@@ -4,7 +4,7 @@ use ui::window::Window;
 use super::config::ViewConfig;
 use super::face_icon::FaceImage;
 use super::pet_icon::PetIcon;
-use crate::session::notification::NotificationStyle;
+use crate::session::notification::{NotificationId, NotificationStyle};
 
 pub const MAX_HEIGHT: i32 = 70;
 const SIDE_MARGIN: i32 = 5;
@@ -12,6 +12,9 @@ const MOVE_DURATION_MS: f64 = 220.0;
 const START_MARGIN: i32 = 4;
 pub const TEXT_TAG: &str = "notification_text";
 pub const ICON_TAG: &str = "notification_icon";
+pub const BUTTON: &str = "button";
+const STOP: &str = "${notification.stop}";
+const RESUME: &str = "${notification.resume}";
 pub const STATIC_ICON_TAG: &str = "notification_icon_static";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +24,21 @@ pub enum Phase {
     Display,
     FadeOut,
     SwipeOut,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Toggle {
+    Running,
+    Stopped,
+}
+
+impl Toggle {
+    pub fn caption(self) -> &'static str {
+        match self {
+            Self::Running => STOP,
+            Self::Stopped => RESUME,
+        }
+    }
 }
 
 pub struct Bubble {
@@ -37,6 +55,9 @@ pub struct Bubble {
     pub hovering: bool,
     pub pet: Option<PetIcon>,
     pub face: Option<FaceImage>,
+    pub id: Option<NotificationId>,
+    pub stays: bool,
+    pub toggle: Option<Toggle>,
     swipe_start: i32,
 }
 
@@ -63,6 +84,9 @@ impl Bubble {
             hovering: false,
             pet: None,
             face: None,
+            id: None,
+            stays: false,
+            toggle: None,
             swipe_start: 0,
         };
         bubble.window.root.blend = 0.0;
@@ -119,11 +143,25 @@ impl Bubble {
     }
 
     pub fn clicked(&mut self) -> Option<String> {
-        self.fade_out();
+        if !self.stays {
+            self.fade_out();
+        }
         self.link.clone()
     }
 
+    pub fn toggled(&mut self) -> Option<Toggle> {
+        let next = match self.toggle.filter(|_| self.phase == Phase::Display)? {
+            Toggle::Running => Toggle::Stopped,
+            Toggle::Stopped => Toggle::Running,
+        };
+        self.toggle = Some(next);
+        Some(next)
+    }
+
     pub fn swipe_out(&mut self) {
+        if self.stays {
+            return;
+        }
         self.elapsed = 0.0;
         self.phase = Phase::SwipeOut;
     }
@@ -157,7 +195,7 @@ impl Bubble {
             }
             Phase::Display => {
                 self.elapsed += dt_ms;
-                if self.elapsed > self.display_ms && !self.hovering {
+                if self.elapsed > self.display_ms && !self.hovering && !self.stays {
                     self.fade_out();
                 }
             }
@@ -260,6 +298,23 @@ mod tests {
         assert_eq!((b.phase(), b.window.origin.0), (Phase::SwipeOut, 800 - 190 - 5 + 170));
         b.update(151.0);
         assert!(b.ready() && !b.window.visible);
+    }
+
+    #[test]
+    fn a_staying_bubble_only_leaves_when_it_is_removed() {
+        let mut b = bubble();
+        b.stays = true;
+        b.toggle = Some(Toggle::Running);
+        b.start();
+        assert_eq!(b.toggled(), None);
+        b.update(1100.0);
+        b.update(60_000.0);
+        b.clicked();
+        b.swipe_out();
+        assert_eq!(b.phase(), Phase::Display);
+        assert_eq!((b.toggled(), b.toggled()), (Some(Toggle::Stopped), Some(Toggle::Running)));
+        b.remove();
+        assert_eq!(b.phase(), Phase::FadeOut);
     }
 
     #[test]

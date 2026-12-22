@@ -23,8 +23,15 @@ pub enum Highlight {
     Darken,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Owner {
+    AreaHide,
+    WiredEditor,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AreaSelection {
+    owner: Option<Owner>,
     phase: Phase,
     start: (i32, i32),
     target: (i32, i32),
@@ -55,14 +62,19 @@ impl AreaSelection {
         matches!(self.phase, Phase::AwaitingMouseDown | Phase::Selecting)
     }
 
-    pub fn take_selected(&mut self) -> Option<Area> {
-        self.selected.take()
+    pub fn is_owned_by(&self, owner: Owner) -> bool {
+        self.owner == Some(owner)
     }
 
-    pub fn activate(&mut self, kind: Highlight) -> bool {
+    pub fn take_selected(&mut self, owner: Owner) -> Option<Area> {
+        if self.is_owned_by(owner) { self.selected.take() } else { None }
+    }
+
+    pub fn activate(&mut self, owner: Owner, kind: Highlight) -> bool {
         if self.phase != Phase::NotActive {
             return false;
         }
+        self.owner = Some(owner);
         self.kind = kind;
         self.phase = Phase::NotSelecting;
         self.revision += 1;
@@ -73,6 +85,7 @@ impl AreaSelection {
         if self.phase != Phase::NotActive {
             self.clear_highlight();
             self.selected = None;
+            self.owner = None;
             self.phase = Phase::NotActive;
             self.revision += 1;
         }
@@ -148,14 +161,14 @@ mod tests {
     #[test]
     fn dragging_spans_the_rectangle_between_the_two_tiles() {
         let mut s = AreaSelection::default();
-        assert!(s.activate(Highlight::Darken));
+        assert!(s.activate(Owner::AreaHide, Highlight::Darken));
         assert!(s.look_through());
         assert!(!s.mouse_down((3, 3), false));
         s.start_selecting();
         assert!(s.mouse_down((5, 4), false));
         s.mouse_move((2, 6));
         assert!(s.finish());
-        assert_eq!(s.take_selected(), Some(Area { x: 2, y: 4, width: 4, length: 3 }));
+        assert_eq!(s.take_selected(Owner::AreaHide), Some(Area { x: 2, y: 4, width: 4, length: 3 }));
         assert_eq!(s.phase(), Phase::NotSelecting);
     }
 
@@ -163,12 +176,27 @@ mod tests {
     fn shift_starts_a_selection_and_clearing_reports_an_empty_area() {
         let mut s = AreaSelection::default();
         assert!(!s.mouse_down((1, 1), true));
-        s.activate(Highlight::Darken);
+        s.activate(Owner::AreaHide, Highlight::Darken);
         assert!(s.mouse_down((1, 1), true));
         s.clear_highlight();
-        assert_eq!(s.take_selected(), Some(Area::default()));
+        assert_eq!(s.take_selected(Owner::AreaHide), Some(Area::default()));
         assert_eq!(s.highlight(), None);
         s.deactivate();
         assert!(!s.look_through());
+    }
+
+    #[test]
+    fn only_the_owner_receives_the_selected_area() {
+        let mut s = AreaSelection::default();
+        assert!(s.activate(Owner::WiredEditor, Highlight::Brighten));
+        assert!(!s.activate(Owner::AreaHide, Highlight::Darken));
+        assert!(s.is_owned_by(Owner::WiredEditor) && !s.is_owned_by(Owner::AreaHide));
+        s.set_highlight(Area { x: 1, y: 1, width: 2, length: 2 });
+        s.clear_highlight();
+        assert_eq!(s.take_selected(Owner::AreaHide), None);
+        assert_eq!(s.take_selected(Owner::WiredEditor), Some(Area::default()));
+        s.deactivate();
+        assert!(!s.is_owned_by(Owner::WiredEditor));
+        assert!(s.activate(Owner::AreaHide, Highlight::Darken));
     }
 }

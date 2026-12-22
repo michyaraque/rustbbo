@@ -87,6 +87,7 @@ impl Engine {
             cinematic: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),
+            wired_clicks: Default::default(),
             wired_style: Default::default(),
             compositions: Default::default(),
             capture: Default::default(),

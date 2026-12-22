@@ -1,4 +1,4 @@
-use proto::messages::WiredEnvironment as Environment;
+use proto::messages::{CLICK_FURNI_PASS_THROUGH, CLICK_USER_PASS_THROUGH, WiredClickSettings, WiredEnvironment as Environment};
 use proto::wire::Writer;
 
 use crate::engine::Engine;
@@ -7,7 +7,9 @@ use crate::host::{Event, Settings};
 use crate::modules::game_avatar::Avatars;
 use crate::modules::game_room::Room;
 
-use super::WiredEnvironment;
+use super::{SETTINGS_CHANGED, SETTINGS_IGNORED, WiredEnvironment, notification};
+use crate::session::notification::NotificationId;
+use crate::wired::clicks::Notice;
 
 const INDEX: i32 = 3;
 
@@ -68,4 +70,28 @@ fn leaving_the_room_forgets_the_click_user_wired() {
     engine.modules.emit(&mut engine.state, Event::RoomLeft);
     assert!(!engine.state.wired_environment.has_click_user_wired);
     assert_eq!(engine.state.wired_environment.enabled_achievements.len(), 1);
+}
+
+#[test]
+fn click_settings_pass_clicks_through_until_the_room_is_left() {
+    let mut engine = engine(false);
+    let through = WiredClickSettings { user_option: CLICK_USER_PASS_THROUGH, furni_option: CLICK_FURNI_PASS_THROUGH };
+    feed(&mut engine, "WiredClickSettings", |w| through.write(w));
+    assert!(!engine.state.clickable(Target::Unit(INDEX)) && !engine.state.clickable(Target::Furni(1)));
+    let id = NotificationId::WiredClickSettings;
+    engine.modules.emit(&mut engine.state, Event::NotificationToggled { id, stopped: true });
+    assert!(engine.state.clickable(Target::Unit(INDEX)));
+    engine.modules.emit(&mut engine.state, Event::NotificationToggled { id, stopped: false });
+    assert!(!engine.state.clickable(Target::Unit(INDEX)));
+    engine.modules.emit(&mut engine.state, Event::RoomLeft);
+    assert!(engine.state.clickable(Target::Unit(INDEX)) && engine.state.clickable(Target::Furni(1)));
+}
+
+#[test]
+fn only_the_switchable_notice_stays_with_its_button() {
+    let switchable = notification(Notice::Switchable);
+    assert_eq!((switchable.id, switchable.stays, switchable.toggles), (Some(NotificationId::WiredClickSettings), true, true));
+    let ignored = notification(Notice::Ignored);
+    assert_eq!((ignored.text.as_str(), ignored.id, ignored.stays), (SETTINGS_IGNORED, None, false));
+    assert_eq!(notification(Notice::Changed).text, SETTINGS_CHANGED);
 }

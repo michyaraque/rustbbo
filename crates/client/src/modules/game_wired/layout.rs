@@ -205,7 +205,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 }
                 Some(Control::Number(n)) => (n.width >= 0).then(|| self.number_width(n.width)),
                 Some(Control::Input(t)) => t.width.map(|w| self.number_width(w)),
-                Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
+                Some(Control::Asset(_) | Control::Toggle(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 Some(Control::Palette(p)) => Some(p.width()),
                 Some(Control::SourceType(_)) => Some(self.source_selector(*id, Hit::Source).rect.w),
@@ -217,6 +217,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 _ => None,
             },
             Block::Image(asset) => self.env.image_size(asset).map(|(w, _)| w).or(Some(0)),
+            Block::VerticalSplitter => Some(self.vertical_splitter().rect.w),
             Block::List(l) if !l.vertical => {
                 let widths = l.items.iter().map(|i| self.static_width(i)).collect::<Option<Vec<i32>>>()?;
                 let spacing = l.spacing.unwrap_or(self.style.m.generic_vertical_spacing);
@@ -488,6 +489,8 @@ impl<'a, E: Env> Layouter<'a, E> {
                 splitter.resize(e, splitter.rect.h);
                 at(splitter, 0, 0)
             }
+            Block::Right(child) => self.right(child, e),
+            Block::VerticalSplitter => self.vertical_splitter(),
             Block::Image(asset) => self.image(asset),
         }
     }
@@ -518,6 +521,13 @@ impl<'a, E: Env> Layouter<'a, E> {
         border.resize(e, child.rect.h + 2 * top);
         border.children = vec![at(child, left, top)];
         at(border, 0, 0)
+    }
+
+    fn right(&mut self, child: &Block, e: i32) -> Node {
+        let width = self.static_width(child).unwrap_or(e);
+        let child = self.block(child, width);
+        let h = child.rect.h;
+        container(e, h, vec![at(child, (e - width).max(0), 0)])
     }
 
     fn center(&mut self, child: &Block, e: i32) -> Node {

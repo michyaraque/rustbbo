@@ -50,6 +50,7 @@ pub struct Setup {
     pub achievements: Vec<String>,
     pub darken_levels: String,
     pub sound_packs: Arc<[SoundPack]>,
+    pub neighborhood: super::neighborhood::Size,
     pub style: StyleKind,
 }
 
@@ -149,6 +150,7 @@ impl Editor {
             achievements: &self.setup.achievements,
             darken_levels: &self.setup.darken_levels,
             sound_packs: &self.setup.sound_packs,
+            neighborhood: self.setup.neighborhood,
         };
         self.element.edit_start(&def, context, &mut self.form);
         self.start_sources();
@@ -205,7 +207,7 @@ impl Editor {
     }
 
     pub fn width_modifier(&self) -> f32 {
-        self.spec.width_modifier
+        self.element.width_modifier().unwrap_or(self.spec.width_modifier)
     }
 
     pub fn scrolling(&self) -> bool {

@@ -148,7 +148,8 @@ impl DemoRoom {
             .chain(super::special::floor(furnidata))
             .chain(super::rollers::furni(furnidata))
             .collect();
-        let wired = super::wired::DemoWired::place(furnidata, &mut furni);
+        let mut wired = super::wired::DemoWired::place(furnidata, &mut furni);
+        super::room_selectors::place(furnidata, &mut wired);
         furni.extend(super::chests::floor(furnidata));
         let wall = WALL
             .iter()
@@ -262,6 +263,7 @@ impl DemoRoom {
             }
         })?;
         super::wired_variable_fx::enter(out, &self.wired.boxes)?;
+        super::room_selectors::enter(out, &self.wired)?;
         out.send("Items", |w| {
             w.int(1).int(1).str("Demo");
             let hung = || self.wall.iter().enumerate().filter(|(_, (type_id, _, _))| *type_id != super::stickies::REMOVED);

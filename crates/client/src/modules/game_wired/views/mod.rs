@@ -2,6 +2,7 @@ use framework::View;
 
 pub const VIEWS: &[View] = framework::views![
     "avatar_image_view",
+    "border_view",
     "hierarchical_dropdown",
     "value_or_variable_input_icons",
     "vertical_scroll_list_view",

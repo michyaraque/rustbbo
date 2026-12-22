@@ -262,6 +262,8 @@ pub enum Control {
     Button(Caption),
     Container(Box<Block>),
     Asset(AssetButton),
+    Toggle(ToggleAsset),
+    Floor(Box<super::neighborhood::FloorDrawing>),
     Link(Caption),
     Expand(bool),
     Variable(Box<VariablePicker>),
@@ -284,6 +286,12 @@ pub enum Control {
 pub struct AssetButton {
     pub asset: &'static str,
     pub tooltip: &'static str,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ToggleAsset {
+    pub asset: &'static str,
+    pub selected: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -452,6 +460,8 @@ pub enum Block {
     Bordered(Box<Block>),
     Padded(Padded),
     Splitter,
+    Right(Box<Block>),
+    VerticalSplitter,
     Image(&'static str),
 }
 
@@ -552,7 +562,7 @@ impl Form {
                 (_, Block::Control(id)) => Some(*id),
                 _ => None,
             },
-            Block::Center(child) | Block::Bordered(child) => Self::primary(child),
+            Block::Center(child) | Block::Bordered(child) | Block::Right(child) => Self::primary(child),
             Block::Padded(padded) => Self::primary(&padded.child),
             Block::Text(t) => t.key,
             Block::List(l) => l.key,
@@ -808,7 +818,7 @@ impl Form {
                     self.collect_enabled(item, out);
                 }
             }
-            Block::Center(child) | Block::Bordered(child) => self.collect_enabled(child, out),
+            Block::Center(child) | Block::Bordered(child) | Block::Right(child) => self.collect_enabled(child, out),
             Block::Padded(padded) => self.collect_enabled(&padded.child, out),
             Block::Control(id) => {
                 out.push(*id);

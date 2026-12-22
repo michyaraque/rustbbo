@@ -1,5 +1,6 @@
 mod cinematic;
 mod context;
+mod click_settings;
 mod context_menu;
 mod definition;
 mod labels;
@@ -16,6 +17,7 @@ mod variable_fx;
 mod visual;
 
 pub use cinematic::*;
+pub use click_settings::*;
 pub use context::*;
 pub use context_menu::*;
 pub use definition::*;

@@ -10,10 +10,12 @@ mod groups;
 mod highlight;
 mod level_up;
 mod messages;
+mod place_furni;
 mod placeholders;
 mod projectile;
 mod speech;
 mod progress;
+mod room_selectors;
 mod time;
 mod trax;
 mod triggers;
@@ -72,6 +74,8 @@ pub enum Request {
     HideMessageEditor,
     GenerateApiKey { read: bool },
     Copy { text: String, notice: &'static str },
+    Area(super::super::area::AreaRequest),
+    PreferNeighborhood(super::super::neighborhood::Size),
     PreviewSample(i32),
     StopSamplePreview,
     RememberVariable(ControlId),
@@ -81,6 +85,8 @@ pub enum Request {
 pub enum Captured {
     HandItem(i32),
     Figure(String),
+    AreaReady,
+    Area(crate::scene::area_selection::Area),
     ApiKey { read: bool, key: String },
 }
 
@@ -110,8 +116,16 @@ pub trait Logic: Sized {
         Request::None
     }
 
+    fn opened(&self) -> Request {
+        Request::None
+    }
+
     fn closed(&self) -> Request {
         Request::None
+    }
+
+    fn width_modifier(&self) -> Option<f32> {
+        None
     }
 
     fn user_sources(&self, _form: &Form, _sources: &mut Vec<i32>) {}
@@ -190,8 +204,16 @@ macro_rules! customs {
                 match self { $(Self::$name(l) => l.detached_closed(form, detached)),* }
             }
 
+            pub fn opened(&self) -> Request {
+                match self { $(Self::$name(l) => l.opened()),* }
+            }
+
             pub fn closed(&self) -> Request {
                 match self { $(Self::$name(l) => l.closed()),* }
+            }
+
+            pub fn width_modifier(&self) -> Option<f32> {
+                match self { $(Self::$name(l) => l.width_modifier()),* }
             }
 
             pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
@@ -362,6 +384,9 @@ customs! {
     VariableFxNumberDisplay => variable_fx::NumberDisplay,
     VariableLevelUp => level_up::VariableLevelUp,
     Projectile => projectile::Projectile,
+    InArea => room_selectors::InArea,
+    PlaceFurni => place_furni::PlaceFurni,
+    InNeighborhood => room_selectors::InNeighborhood,
 }
 
 pub fn p(name: &str) -> Caption {

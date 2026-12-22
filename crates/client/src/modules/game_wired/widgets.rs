@@ -13,7 +13,7 @@ use super::style as s;
 use super::value::ValueOrVariable;
 
 pub(super) const ASSET_BUTTON: &str = "asset_button";
-const ASSET_IMAGE: &str = "asset";
+pub(super) const ASSET_IMAGE: &str = "asset";
 
 const NUMBER_WIDTH: i32 = 40;
 const WHITE: u32 = 0xFFFFFF;
@@ -212,6 +212,8 @@ impl<'a, E: Env> Layouter<'a, E> {
                 self.text(text, &caption, e)
             }
             Some(Control::Picture(asset)) => self.image(asset),
+            Some(Control::Toggle(button)) => self.toggle_asset(id, *button),
+            Some(Control::Floor(drawing)) => self.floor(id, drawing, e),
             Some(Control::Link(caption)) => {
                 let caption = self.localize(caption);
                 let link = Text { mode: TextMode::Stretch, underline: true, ..Text::multiline(Caption::Raw(String::new())) };

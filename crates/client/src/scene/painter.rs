@@ -101,7 +101,8 @@ impl Painter {
         self.hits.clear();
     }
 
-    pub fn plane(&mut self, shape: &PlaneShape, center: [f32; 2], fill: PlaneFill) {
+    pub fn plane(&mut self, shape: &PlaneShape, center: [f32; 2], fill: PlaneFill, filter: Option<&Filter>) {
+        let filter = filter.map(|f| render::intern(&mut self.filters, f));
         let quad = Quad {
             origin: [shape.origin[0] + center[0], shape.origin[1] + center[1]],
             axis_x: shape.axis_u,
@@ -114,7 +115,7 @@ impl Painter {
             clip: render::Clip::None,
             greyscale: false,
             blend: Blend::Normal,
-            filter: None,
+            filter,
             opacity: 1.0,
         }
         .tint(multiply(fill.color, self.colors.planes), 255);

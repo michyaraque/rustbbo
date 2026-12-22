@@ -293,6 +293,7 @@ const UI_INPUT_PATHS: [&str; 7] =
 #[derive(Clone, Default)]
 pub struct DemoWired {
     pub(super) boxes: Vec<WiredDefinition>,
+    added: Vec<(usize, Furni)>,
 }
 
 fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
@@ -349,7 +350,16 @@ impl DemoWired {
             boxes.push(definition(id, kind.id, b));
         }
         boxes.extend(super::wired_variable_fx::definitions(furnidata));
-        Self { boxes }
+        Self { boxes, added: Vec::new() }
+    }
+
+    pub fn add(&mut self, index: usize, furni: Furni, definition: WiredDefinition) {
+        self.added.push((index, furni));
+        self.boxes.push(definition);
+    }
+
+    pub fn added(&self) -> &[(usize, Furni)] {
+        &self.added
     }
 
     pub fn use_furni(&self, out: &mut impl Sink, id: i32) -> Result<bool, String> {
