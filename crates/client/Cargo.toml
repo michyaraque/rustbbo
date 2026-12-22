@@ -22,6 +22,7 @@ platform = { path = "../platform" }
 proto = { path = "../proto" }
 render = { path = "../render" }
 room = { path = "../room" }
+snowwar = { path = "../snowwar" }
 sound = { path = "../sound" }
 png = "0.18.1"
 serde = { version = "1.0.230", features = ["derive"] }

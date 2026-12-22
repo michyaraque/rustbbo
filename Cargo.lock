@@ -493,6 +493,7 @@ dependencies = [
  "room",
  "serde",
  "serde_json",
+ "snowwar",
  "sound",
  "text",
  "ui",
@@ -3216,6 +3217,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd538fb6910ac1099850255cf94a94df6551fbdd602454387d0adb2d1ca6dead"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "snowwar"
+version = "0.9.1"
+dependencies = [
+ "flate2",
+ "proto",
+ "serde_json",
 ]
 
 [[package]]

@@ -143,6 +143,7 @@ async fn serve(
     let mut forums = DemoForums::default();
     let mut help = super::help::DemoHelp::default();
     let mut promos = super::landing_promos::DemoPromos::default();
+    let mut snowstorm = super::snowstorm::DemoSnowstorm::default();
     loop {
         match out.peer.receive().await? {
             Received::Data(data) => deframer.push(&data),
@@ -234,6 +235,7 @@ async fn serve(
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_widgets::HANDLED.contains(&name) => room_widgets.handle(&mut out, name, &mut r)?,
                 name if room_owner::HANDLED.contains(&name) => room_owner.handle(&mut out, name, &mut r)?,
+                name if super::snowstorm::HANDLED.contains(&name) => snowstorm.handle(&mut out, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
@@ -472,6 +474,7 @@ async fn serve(
                 _ => {}
             }
         }
+        snowstorm.tick(&mut out, Instant::now())?;
         if last_tick.elapsed() >= TICK {
             last_tick = Instant::now();
             room.tick(&mut out)?;

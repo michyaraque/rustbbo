@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1602 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 259 800 |
-| largest file | | 1261 lines; 40 files over the 600 hard limit, see phase E |
+| files | 6411 | 1645 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 266 008 |
+| largest file | | 1261 lines; 43 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,18 +19,18 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **79.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **84.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 515 | 653 | 78.9 |
-| outgoing messages sent | 507 | 636 | 79.7 |
-| protocol (overall) | 1022 | 1289 | 79.3 |
+| incoming messages handled | 552 | 653 | 84.5 |
+| outgoing messages sent | 534 | 636 | 84.0 |
+| protocol (overall) | 1086 | 1289 | 84.3 |
 | interfaces (window layouts the reference uses, ported as views) | 500 | 634 | 78.9 |
-| roadmap items checked (only what has been planned so far) | 179 | 222 | 80.6 |
-| mapping rows (section 2) | 28 done, 23 partial, 0 missing | 51 | |
+| roadmap items checked (only what has been planned so far) | 180 | 224 | 80.4 |
+| mapping rows (section 2) | 28 done, 24 partial, 0 missing | 52 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -114,6 +114,7 @@ Status: done, partial, missing.
 | game/campaign | client::game_campaign, proto::messages::campaign_calendar, ui::animation::Wiggle | done: campaign calendar with doors, rewards and staff opening, openView/calendar |
 | nux, friendbar/onBoardingHc | client::game_nux (gifts, lobby, returning users), client::game_nux::onboarding, proto::messages::new_user | done: gift selection, lobby offer, returning users, onboarding (looks, name, room picker) with the reference's own oddities (a name refused by the server is skipped, the room picker alone overflows small screens until resized) |
 | game/phonenumber | client::game_phone, client::session::phone, proto::messages::phone | done: numbers and codes are never logged nor stored; phonenumber_verify_minimized is never opened by the reference |
+| game/game (HabboGameManager, snowwar), messages game/* | proto::messages::games, snowwar, client::game_snowwar, client_demo::snowstorm | partial: messages, deterministic simulation with checksums and resync (goldens against the original classes, tools/parity/snowwar.mjs), session, leaderboard data, demo match in the three modes (`--link demo/snowstorm/teams`, `free` or `snowman`); no arena drawing, input or windows. The checksum is summed without 32-bit wrapping as in the reference, so a very large user id could never match a 32-bit server value |
 | room zoom, camera follow | client::game_room (zoom), render::zoom_proxy | partial: pan, reference zoom levels as RoomDesktop.ROOM_ZOOM_SCALES with ctrl+wheel around the cursor pivot and the animated log2 steps of RoomDesktop.update (room tools buttons and `:zoom` animate around the canvas centre), scales under 1 through the zoom proxy (scene drawn at scale 1, sampled linearly, a 2x2 average at 0.5) or halved quads when blended sprites are present, pet and bot placement preview (half transparent unit on the hovered room tile, mover image at the cursor elsewhere), normal zoom on entry, spritesheets larger than an atlas page repacked on the decode worker; no small avatars at level 0, label overlays not scaled at level 0 |
 
 ## 3. Roadmap
@@ -232,6 +233,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] simple alerts with their picture and link (client_alert, AlertKind::Notice)
 - [x] music interface: playlist editor, jukebox and song disk infostands, song disk shop page, song names in the inventory (demo `--var demo.music=true`)
 - [ ] song names in the trading item popup (needs the popup), jukebox and sound machine playlists side by side
+- [x] SnowWar: messages, simulation and session
+- [ ] SnowWar: arena drawing, input, games-com windows, token purchase confirmation, arena chat bubbles
 - [x] report user (help and moderation)
 - [x] help: guide tool and sessions, guardian reviews, booklets, quizzes, sanctions, own reports, welcome prompts and tour popup
 - [x] third-party licenses view (toolbar/third-party-licenses link)

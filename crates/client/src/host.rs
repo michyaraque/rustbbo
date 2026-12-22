@@ -113,6 +113,7 @@ pub enum Event {
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Quests(crate::modules::game_quests::QuestsEvent),
+    SnowWar(crate::modules::game_snowwar::SnowWarEvent),
     RoomCompetitionAllowed,
     LeaveToHotelView,
     Sound(SoundRequest),
@@ -499,6 +500,7 @@ pub struct State {
     pub avatar_effects: crate::modules::game_avatar::avatar_effects::AvatarEffects,
     pub moderation: crate::modules::game_moderation::state::ModerationState,
     pub builders_club: crate::session::builders_club::BuildersClub,
+    pub snow_war: crate::modules::game_snowwar::SnowWar,
     pub club: crate::session::club::Club,
     pub translation: crate::modules::game_chat::translate::engine::Translation,
 }

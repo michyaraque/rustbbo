@@ -18,6 +18,7 @@ mod floor_plan;
 mod friend_furni;
 mod friends;
 mod furni_dialogs;
+pub mod games;
 mod group_forums;
 mod group_invitations;
 mod group_manage;

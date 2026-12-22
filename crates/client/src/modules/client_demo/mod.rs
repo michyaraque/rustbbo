@@ -48,6 +48,7 @@ mod room_selectors;
 mod room_settings;
 mod room_widgets;
 mod server;
+mod snowstorm;
 mod special;
 mod stickies;
 mod stock;
@@ -102,11 +103,14 @@ impl Module<Client> for Demo {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::ClientLink(link) = event
-            && ctx.state.settings.demo
-            && let Some(request) = help::linked(link)
-        {
+        let Event::ClientLink(link) = event else { return };
+        if !ctx.state.settings.demo {
+            return;
+        }
+        if let Some(request) = help::linked(link) {
             ctx.emit(Event::Help(request));
+        } else if let Some(join) = snowstorm::linked(link) {
+            ctx.post(&join);
         }
     }
 

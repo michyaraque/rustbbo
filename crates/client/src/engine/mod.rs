@@ -133,6 +133,7 @@ impl Engine {
             avatar_effects: Default::default(),
             moderation: Default::default(),
             builders_club: Default::default(),
+            snow_war: Default::default(),
             club: Default::default(),
             translation: Default::default(),
         };

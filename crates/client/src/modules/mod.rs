@@ -42,6 +42,7 @@ pub mod game_quests;
 pub mod game_room;
 pub mod game_session;
 pub mod game_settings;
+pub mod game_snowwar;
 pub mod game_sound;
 pub mod game_talent;
 pub mod game_tracking;
@@ -126,6 +127,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_catalog::Catalog>()
         .register::<game_catalog::builders_club::BuildersClubModule>()
         .register::<game_catalog::earnings::Earnings>()
+        .register::<game_snowwar::SnowWarGame>()
         .register::<game_offers::Offers>()
         .register::<game_offers::rewards::OfferRewards>()
         .register::<game_club::Club>()
