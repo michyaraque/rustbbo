@@ -263,6 +263,8 @@ pub struct UnitStatus {
     pub sit_can_stand_up: bool,
     pub actions: Vec<(String, String)>,
     pub posture_update: PostureUpdate,
+    pub jumping_power: i32,
+    pub keeps_place: bool,
 }
 
 impl UnitStatus {
@@ -272,7 +274,7 @@ impl UnitStatus {
         let z = float(&r.str()?);
         let head = (r.int()? % 8) * 45;
         let body = (r.int()? % 8) * 45;
-        r.int()?;
+        let jumping_power = r.int()?;
         let status = r.string()?;
         r.int()?;
         let mut target = None;
@@ -297,13 +299,29 @@ impl UnitStatus {
                 }
                 "sit" | "lay" => {
                     sit_can_stand_up = key == "sit" && words.next() == Some("1");
-                    posture = Some((key.to_string(), float(param).abs()));
+                    let lift = float(param);
+                    posture = Some((key.to_string(), if key == "lay" { lift.abs() } else { lift }));
                 }
                 _ => actions.push((key.to_string(), param.to_string())),
             }
         }
+        let keeps_place = all.iter().any(|(key, _)| *key == "wf");
         let posture_update = PostureUpdate::from_actions(all.into_iter());
-        Ok(Self { index, x, y, z, head, body, target, posture, sit_can_stand_up, actions, posture_update })
+        Ok(Self {
+            index,
+            x,
+            y,
+            z,
+            head,
+            body,
+            target,
+            posture,
+            sit_can_stand_up,
+            actions,
+            posture_update,
+            jumping_power,
+            keeps_place,
+        })
     }
 }
 

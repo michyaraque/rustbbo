@@ -1,5 +1,7 @@
+use glam::DVec3;
 use proto::messages::UnitKind;
 use proto::wire::{Reader, Writer};
+use room::motion::Move;
 
 use super::Units;
 
@@ -13,7 +15,45 @@ fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
 
 fn feed(units: &mut Units, name: &str, now_ms: f64, f: impl FnOnce(&mut Writer)) {
     let b = body(f);
-    units.handle(name, &mut Reader::new(&b), now_ms, &mut Default::default()).unwrap();
+    units.handle(name, &mut Reader::new(&b), now_ms, &mut Default::default(), None).unwrap();
+}
+
+#[test]
+fn a_status_marked_as_keeping_its_place_does_not_interrupt_a_slide() {
+    let mut units = Units::default();
+    feed(&mut units, "Users", 0.0, |w| {
+        w.int(1).int(77).str("Rex").str("").str("0 2 ffffff").int(5).int(3).int(4).str("0.0").int(2).int(2);
+        w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+    });
+    let unit = units.map.get_mut(&5).unwrap();
+    let step = Move { animation_time: Some(1000), ..Move::to(Some(DVec3::new(7.0, 4.0, 0.0))) };
+    unit.motion.move_to(DVec3::new(3.0, 4.0, 0.0), step, 100);
+    let status = |units: &mut Units, now_ms: f64, status: &str| {
+        feed(units, "UserUpdate", now_ms, |w| {
+            w.int(1).int(5).int(7).int(4).str("0.0").int(4).int(2).int(0).str(status).int(0);
+        });
+        let unit = units.map.get_mut(&5).unwrap();
+        unit.motion.update(350);
+        unit.motion.position()
+    };
+    assert_eq!(status(&mut units, 200.0, "/wf/"), DVec3::new(4.0, 4.0, 0.0));
+    assert_eq!(units.map[&5].body, 90);
+    assert_eq!(status(&mut units, 300.0, "//"), DVec3::new(7.0, 4.0, 0.0));
+}
+
+#[test]
+fn walking_with_jumping_power_draws_an_arc() {
+    let mut units = Units::default();
+    feed(&mut units, "Users", 0.0, |w| {
+        w.int(1).int(77).str("Rex").str("").str("0 2 ffffff").int(5).int(3).int(4).str("0.0").int(2).int(2);
+        w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+    });
+    feed(&mut units, "UserUpdate", 1000.0, |w| {
+        w.int(1).int(5).int(3).int(4).str("0.0").int(2).int(2).int(100).str("/mv 4,4,0.0/").int(0);
+    });
+    let unit = units.map.get_mut(&5).unwrap();
+    unit.motion.update(1251);
+    assert!(unit.motion.position().z > 0.2, "{:?}", unit.motion.position());
 }
 
 #[test]

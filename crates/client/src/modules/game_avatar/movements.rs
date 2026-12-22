@@ -26,7 +26,7 @@ fn set_move_posture(u: &mut Unit, kind: MoveType) {
 }
 
 pub(super) fn wired_movements(units: &mut Units, view: &RoomView, m: &WiredMovements, now: i64) {
-    let point = |p: MovePoint| view.round_location(DVec3::new(p.x as f64, p.y as f64, p.z));
+    let point = |p: MovePoint| view.fixed_user_location(view.round_location(DVec3::new(p.x as f64, p.y as f64, p.z)));
     for mv in &m.user_moves {
         let Some(u) = units.map.get_mut(&mv.user_index) else { continue };
         let (body, head) = ((mv.body_direction % 8) * 45, (mv.head_direction % 8) * 45);
@@ -43,6 +43,7 @@ pub(super) fn wired_movements(units: &mut Units, view: &RoomView, m: &WiredMovem
             curve: mv.jump_power.map(f64::from),
         };
         u.motion.move_to(point(mv.source), step, now);
+        u.base_y = 0.0;
         set_move_posture(u, mv.move_type);
     }
     for d in &m.user_direction_updates {
@@ -61,6 +62,7 @@ pub(super) fn roller_slide(units: &mut Units, view: &RoomView, m: &SlideObjectBu
     let Some(u) = units.map.get_mut(&slide.id) else { return };
     let point = |(x, y, z): (i32, i32, f64)| view.fixed_user_location(DVec3::new(x as f64, y as f64, z));
     u.motion.move_to(point(slide.source), Move::to(Some(point(slide.target))), now);
+    u.base_y = 0.0;
     u.can_stand_up = false;
     set_move_posture(u, kind);
 }

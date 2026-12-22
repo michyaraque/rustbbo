@@ -11,6 +11,7 @@ use super::movements::{roller_slide, wired_movements};
 use super::overhead::{self, leading_int};
 use super::{Avatars, POSTURE_DEFAULT, Unit, Units, carry, own_unit};
 use crate::host::Ctx;
+use crate::modules::game_room::RoomView;
 use crate::wired::effects::{EffectTarget, WiredEffects};
 
 const MAX_FLAT_CONTROL: i32 = 5;
@@ -65,7 +66,7 @@ impl Avatars {
             }
             _ => {}
         }
-        if let Err(e) = state.units.handle(name, r, now_ms, &mut state.wired_effects) {
+        if let Err(e) = state.units.handle(name, r, now_ms, &mut state.wired_effects, state.room.as_ref()) {
             log::warn!("{name}: {e}");
         }
         if name == "Users" {
@@ -75,7 +76,15 @@ impl Avatars {
 }
 
 impl Units {
-    pub(super) fn handle(&mut self, name: &str, r: &mut Reader, now_ms: f64, effects: &mut WiredEffects) -> WireResult<()> {
+    pub(super) fn handle(
+        &mut self,
+        name: &str,
+        r: &mut Reader,
+        now_ms: f64,
+        effects: &mut WiredEffects,
+        view: Option<&RoomView>,
+    ) -> WireResult<()> {
+        let on_floor = |place: DVec3| view.map_or(place, |view| view.fixed_user_location(place));
         match name {
             "Expression" => {
                 let (index, kind) = (r.int()?, r.int()?);
@@ -131,7 +140,9 @@ impl Units {
             "Users" => {
                 for info in parse_units(r)? {
                     let index = info.index;
-                    self.insert(index, Unit::new(info, now_ms));
+                    let mut unit = Unit::new(info, now_ms);
+                    unit.motion.set_location(on_floor(unit.motion.position()));
+                    self.insert(index, unit);
                     effects.restore(EffectTarget::Unit(index), now_ms as i32);
                 }
             }
@@ -143,7 +154,10 @@ impl Units {
                     let lift = s.posture.as_ref().map_or(0.0, |p| p.1);
                     let here = DVec3::new(s.x as f64, s.y as f64, s.z + lift);
                     let target = s.target.map(|(tx, ty, tz)| DVec3::new(tx as f64, ty as f64, tz));
-                    u.motion.move_to(here, Move::to(target), now_ms as i64);
+                    if !s.keeps_place {
+                        let step = Move { curve: s.target.map(|_| f64::from(s.jumping_power)), ..Move::to(target.map(on_floor)) };
+                        u.motion.move_to(on_floor(here), step, now_ms as i64);
+                    }
                     u.base_y = lift;
                     u.body = s.body;
                     u.head = s.head;
