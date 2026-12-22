@@ -1,3 +1,5 @@
+mod likeness;
+
 use assets::gamedata::Gamedata;
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
@@ -7,6 +9,7 @@ use render::{Blend, Clip, DrawList, Quad, TexRect};
 
 use crate::chat::markup;
 
+pub use self::likeness::{Likeness, Portrayed};
 use self::markup::{Look, Markup, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
@@ -92,7 +95,8 @@ pub struct Bubble<'a> {
     pub name: &'a str,
     pub text: &'a str,
     pub style: i32,
-    pub figure: Option<&'a [FigureEntry]>,
+    pub figure: Option<Portrayed<'a>>,
+    pub color: Option<u32>,
     pub user_x: f32,
     pub kind: ChatKind,
     pub hide_name: bool,
@@ -135,7 +139,7 @@ fn column_stops(text: &mut TextCache, body: Style, label: f32, pieces: &[Piece],
     for piece in pieces {
         match piece {
             Piece::Text(content, look) => width += text.width(piece_style(body, *look), content),
-            Piece::Tab => {
+            Piece::Tab | Piece::MeasuredTab => {
                 match widths.get_mut(column) {
                     Some(widest) => *widest = widest.max(width),
                     None => widths.push(width),
@@ -172,6 +176,7 @@ fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], stops: 
                 }
                 continue;
             }
+            Piece::MeasuredTab => continue,
             Piece::Text(content, look) => (content, *look),
         };
         let style = piece_style(body, look);
@@ -229,10 +234,6 @@ pub struct Layout {
 }
 
 impl Layout {
-    pub fn colored(self, color: u32) -> Self {
-        Self { color, ..self }
-    }
-
     pub fn selectable(&self) -> bool {
         !self.skin.anonymous
     }
@@ -310,7 +311,12 @@ impl BubblePainter<'_> {
             }
         }
         let height = height.max(base.h as f32).round();
-        let color = bubble.figure.and_then(|f| self.avatar.figure.part_color(f, kind!("ch"))).unwrap_or(0);
+        let color = match (bubble.color, bubble.figure) {
+            (Some(color), _) => color,
+            (None, Some(Portrayed::Person(figure))) => self.avatar.figure.part_color(figure, kind!("ch")).unwrap_or(0),
+            (None, Some(Portrayed::Pet(face))) => face.color,
+            (None, None) => 0,
+        };
         let mut bounds = [0.0, 0.0, width, height];
         if !skin.anonymous
             && let Some(p) = self.image(&assets.pointer)
@@ -339,7 +345,7 @@ impl BubblePainter<'_> {
         x: f32,
         top: f32,
         pointer_x: i32,
-        figure: Option<&[FigureEntry]>,
+        figure: Option<Portrayed>,
         composer: &mut Composer,
     ) -> Painted {
         let Layout { assets, skin, notification, width, height, .. } = layout;
@@ -370,7 +376,8 @@ impl BubblePainter<'_> {
             let icon = self.image(&assets.icon);
             let image = match (icon, figure) {
                 (Some(icon), _) => Some(icon),
-                (None, Some(figure)) => self.face(composer, figure, height as i32),
+                (None, Some(Portrayed::Person(figure))) => self.face(composer, figure, height as i32),
+                (None, Some(Portrayed::Pet(face))) => face.image(self, height as u16),
                 (None, None) => None,
             };
             if let Some(tex) = image {

@@ -171,12 +171,12 @@ impl Stage for RoomStage<'_> {
 
     fn focus(&self) -> [f64; 2] {
         let screen = &self.state.screen;
-        screen.pan.map(|v| -f64::from(v) / f64::from(screen.room_scale))
+        screen.pan.map(|v| -f64::from(v) / f64::from(screen.room_factor()))
     }
 
     fn set_focus(&mut self, focus: [f64; 2]) {
         let screen = &mut self.state.screen;
-        screen.pan = focus.map(|v| -(v as f32) * screen.room_scale);
+        screen.pan = focus.map(|v| -(v as f32) * screen.room_factor());
     }
 
     fn point(&self, location: [f64; 3]) -> Option<[f64; 2]> {

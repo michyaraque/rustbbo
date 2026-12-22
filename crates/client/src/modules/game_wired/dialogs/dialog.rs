@@ -28,7 +28,7 @@ pub fn plain_body(body: &str, color: u32) -> String {
         match piece {
             Piece::Text(t, _) => out.push_str(&t),
             Piece::Break => out.push('\n'),
-            Piece::Tab => {}
+            Piece::Tab | Piece::MeasuredTab => {}
         }
     }
     out

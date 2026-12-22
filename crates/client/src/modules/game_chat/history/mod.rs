@@ -4,11 +4,13 @@ mod scroll;
 mod tray;
 
 use avatar::compose::Composer;
+use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
-use crate::modules::game_chat::bubble::{ChatKind, font_scale};
-use crate::modules::game_chat::system;
+use crate::modules::game_chat::bubble::{ChatKind, Likeness, font_scale};
+use crate::modules::game_chat::{PLAYER_INDEX, arena_style, system};
+use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
 use proto::wire::Reader;
 use render::DrawList;
 use ui::skin::Rect;
@@ -26,6 +28,7 @@ const TRAY_HANDLE_OFFSET_FROM_BOTTOM: i32 = 215;
 const LEGACY_WHEEL_DELTA: f64 = 120.0;
 const LEGACY_WHEEL_DELTA_DIVISOR: f64 = 40.0;
 
+const NOT_A_ROOM: i32 = -1;
 const IGNORE_TITLE: &str = "chat.ignore_user.confirm.title";
 const IGNORE_INFO: &str = "chat.ignore_user.confirm.info";
 
@@ -133,12 +136,32 @@ impl ChatHistory {
             room_id,
             user_index: message.index,
             name: unit.map(|u| u.info.name.clone()).unwrap_or_default(),
-            figure: unit.map(|u| u.figure.clone()).unwrap_or_default(),
+            figure: unit.map(Likeness::of),
+            color: None,
             text: message.text,
             style: message.style,
             kind,
             font_scale: font_scale(ctx.state.chat_style.font_mode),
             ignore,
+        };
+        self.buffer.push(EntryKind::Chat(line), now_stamp());
+        self.added = self.view.active;
+    }
+}
+
+impl ChatHistory {
+    fn insert_arena_chat(&mut self, ctx: &Ctx, chat: &ArenaChat) {
+        let line = ChatLine {
+            room_id: NOT_A_ROOM,
+            user_index: PLAYER_INDEX,
+            name: chat.name.clone(),
+            figure: Some(Likeness::Person(parse_figure(&chat.figure))),
+            color: Some(chat.color),
+            text: chat.message.clone(),
+            style: arena_style(chat),
+            kind: ChatKind::Speak,
+            font_scale: font_scale(ctx.state.chat_style.font_mode),
+            ignore: None,
         };
         self.buffer.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
@@ -191,6 +214,8 @@ impl Module<Client> for ChatHistory {
                 self.view.deactivate_scrolling();
             }
             Event::ToggleChatHistory if ctx.state.room.is_some() && !ctx.state.cinematic.is_running() => self.toggle(),
+            Event::SnowWar(SnowWarEvent::Chat(ref chat)) => self.insert_arena_chat(ctx, chat),
+            Event::LocalChat(ref line) => self.insert_chat(ctx, line.clone(), ChatKind::Speak),
             Event::Confirmed(ConfirmAction::IgnoreUser(id)) => ctx.post(&IgnoreUser(id)),
             _ if !self.view.active || self.tray.width <= 0 => {}
             Event::Press { x, y } | Event::Click { x, y } | Event::Wheel { x, y, .. } if self.covered(ctx, x as i32, y as i32) => {}

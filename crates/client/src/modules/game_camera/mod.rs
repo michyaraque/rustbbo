@@ -123,8 +123,8 @@ fn env(state: &mut State, now_ms: f64) -> Env<'_> {
     Env { assets: &mut state.assets, text: &mut state.text, ui: &mut state.ui, now_ms }
 }
 
-fn below_normal_zoom(ctx: &Ctx) -> bool {
-    ctx.state.screen.room_scale < 1.0
+fn cannot_photograph(ctx: &Ctx) -> bool {
+    ctx.state.screen.room_scale < 1.0 || ctx.state.screen.mirrored
 }
 
 fn photo_level(achievements: &[Achievement]) -> i32 {
@@ -186,7 +186,7 @@ impl Camera {
         if self.blocked {
             return alert(ctx, "${camera.interface.title}", "${camera.alert.disabled_in_room}");
         }
-        if below_normal_zoom(ctx) {
+        if cannot_photograph(ctx) {
             return alert(ctx, "${camera.zoom.missing.header}", "${camera.zoom.missing.body}");
         }
         if boot.gamedata.variables.boolean(EFFECTS_ENABLED) {
@@ -592,7 +592,7 @@ impl Module<Client> for Camera {
         self.develop(ctx);
         self.build_lab(ctx);
         self.poll_dialog(ctx);
-        if below_normal_zoom(ctx) && (self.lab.is_some() || self.window(Part::Finder).is_some()) {
+        if cannot_photograph(ctx) && (self.lab.is_some() || self.window(Part::Finder).is_some()) {
             self.hide(ctx);
         }
     }

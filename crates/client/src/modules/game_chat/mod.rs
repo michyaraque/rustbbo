@@ -1,5 +1,5 @@
 pub mod bubble;
-mod commands;
+pub mod commands;
 mod flow;
 pub mod history;
 mod mode;
@@ -12,27 +12,25 @@ pub mod typing;
 use std::collections::VecDeque;
 
 use avatar::compose::Composer;
-use avatar::figure::{FigureEntry, parse_figure};
+use avatar::figure::parse_figure;
 use glam::DVec3;
 use proto::messages::{ChatMode, ScrollSpeed, UnitKind};
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
 use proto::messages::FloodControl;
-use proto::messages::{PeerUsersClassification, RoomUsersClassification};
 use proto::wire::Reader;
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame, Screen};
+use crate::host::{Client, ConfirmAction, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
 use crate::modules::game_chat::translate::engine::{Request, Ticket};
+use self::commands::Command;
 use self::translated::Translated;
 
 const HISTORY: usize = 64;
 const FLOOD_CONTROL: &str = "FloodControl";
-const GUILD_ADMIN: i32 = 3;
-const OPEN_CAMERA_LINK: &str = "camera/open";
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
 const INCOMING_WAIT_MS: f64 = 400.0;
 const OUTGOING_WAIT_MS: f64 = 3000.0;
@@ -66,7 +64,7 @@ struct Incoming {
 
 struct Speaker {
     name: String,
-    figure: Vec<FigureEntry>,
+    figure: bubble::Likeness,
     offset_x: f64,
     color: u32,
 }
@@ -89,7 +87,7 @@ struct Shown {
     style: i32,
     dirty: bool,
     layout: bubble::Layout,
-    figure: Option<Vec<FigureEntry>>,
+    figure: Option<bubble::Likeness>,
     face: Face,
     location: Option<DVec3>,
     offset_x: Option<f64>,
@@ -110,6 +108,15 @@ pub struct Chat {
     sent: VecDeque<(String, String)>,
     toggles: Vec<([f32; 4], u32)>,
     next_id: u32,
+    eject_all: String,
+    chat_tracked: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    Room,
+    System,
+    Client,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,20 +135,16 @@ impl Face {
 }
 
 fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -> f64 {
-    let half = (screen.width / 2) as f64;
     let at = location.zip(view).and_then(|(loc, view)| view.screen(loc));
-    match at {
-        Some((sx, _, _)) => screen.center()[0] as f64 + sx * screen.room_scale as f64,
-        None => half,
-    }
+    at.map_or(f64::from(screen.width / 2), |(sx, sy, _)| screen.on_screen((sx, sy)).0)
+}
+
+fn arena_style(chat: &ArenaChat) -> i32 {
+    if chat.team == BLUE_TEAM { BLUE_TEAM_STYLE } else { RED_TEAM_STYLE }
 }
 
 fn player_x(screen: &Screen, offset_x: f64) -> f64 {
     screen.width as f64 / 2.0 + offset_x
-}
-
-fn is_employee(ctx: &Ctx) -> bool {
-    ctx.state.me.as_ref().is_some_and(|me| me.is_employee())
 }
 
 impl ModuleDef<Client> for Chat {
@@ -171,6 +174,11 @@ impl Chat {
             self.speak(ctx, out.kind, &text, &original, style);
         } else {
             self.outgoing.push_back(Pending { kind: out.kind, text, original, style, ticket, deadline });
+        }
+        if !std::mem::replace(&mut self.chat_tracked, true) {
+            ctx.send("EventLog", |w| {
+                w.str("Tutorial").str("interaction").str("avatar.chat").str("").int(0);
+            });
         }
     }
 
@@ -228,17 +236,80 @@ impl Chat {
             index: PLAYER_INDEX,
             text: Translated::new(chat.message.clone()),
             kind: "chat",
-            style: if chat.team == BLUE_TEAM { BLUE_TEAM_STYLE } else { RED_TEAM_STYLE },
+            style: arena_style(chat),
             timestamp: now + f64::from(self.same_time),
             location: None,
             deadline: None,
             speaker: Some(Speaker {
                 name: chat.name.clone(),
-                figure: parse_figure(&chat.figure),
+                figure: bubble::Likeness::Person(parse_figure(&chat.figure)),
                 offset_x: f64::from(chat.offset_x),
                 color: chat.color,
             }),
         });
+    }
+
+    fn enter(&mut self, ctx: &mut Ctx, text: &str, shift: bool) {
+        let caller = commands::caller(ctx);
+        let command = commands::parse(text, &caller);
+        let named = commands::named(text, &caller);
+        let text = named.as_deref().unwrap_or(text);
+        let is_said = matches!(command, None | Some(Command::ExpressThenChat(_)));
+        if command == Some(Command::Special(commands::Special::EjectAll)) {
+            self.eject_all = text.to_owned();
+        }
+        if let Some(command) = command {
+            commands::run(ctx, command);
+        }
+        if is_said {
+            self.say(ctx, text, shift);
+        }
+    }
+
+    fn hear(&mut self, ctx: &mut Ctx, m: ChatMessage, kind: &'static str, origin: Origin) {
+        if crate::modules::game_infostand::is_blocked(ctx.state, m.index) {
+            return;
+        }
+        log::info!("[{kind}] #{}: {}", m.index, m.text);
+        if self.lines.len() == HISTORY {
+            self.lines.pop_front();
+        }
+        let now = ctx.time() * 1000.0;
+        self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
+        self.last_chat_ms = now;
+        let location = ctx.state.units.get(m.index).map(|u| u.motion.position());
+        let echo = (origin != Origin::Client && own_unit(ctx.state) == Some(m.index)).then(|| self.sent.iter().find(|(sent, _)| *sent == m.text)).flatten();
+        let spoken = origin == Origin::Room && echo.is_none();
+        let mut text = match echo {
+            Some((sent, original)) => {
+                let mut text = Translated::new(original.clone());
+                text.resolve(sent.clone());
+                text
+            }
+            None => Translated::new(m.text.clone()),
+        };
+        let deadline = match spoken.then(|| ctx.state.translation.incoming(&m.text)) {
+            Some(Request::Ready(translated)) => {
+                text.resolve(translated);
+                None
+            }
+            Some(Request::Pending(ticket)) => {
+                text.wait(ticket);
+                Some(now + INCOMING_WAIT_MS)
+            }
+            _ => None,
+        };
+        self.incoming.push_back(Incoming {
+            index: m.index,
+            text,
+            kind,
+            style: m.style,
+            timestamp: now + self.same_time as f64,
+            location,
+            deadline,
+            speaker: None,
+        });
+        self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
     }
 
     pub fn lines(&self) -> impl Iterator<Item = &Line> {
@@ -326,49 +397,8 @@ impl Module<Client> for Chat {
                 Err(_) => return,
             },
         };
-        if crate::modules::game_infostand::is_blocked(ctx.state, m.index) {
-            return;
-        }
-        log::info!("[{kind}] #{}: {}", m.index, m.text);
-        if self.lines.len() == HISTORY {
-            self.lines.pop_front();
-        }
-        let now = ctx.time() * 1000.0;
-        self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
-        self.last_chat_ms = now;
-        let location = ctx.state.units.get(m.index).map(|u| u.motion.position());
-        let echo = (own_unit(ctx.state) == Some(m.index)).then(|| self.sent.iter().find(|(sent, _)| *sent == m.text)).flatten();
-        let spoken = matches!(name, "Chat" | "Shout" | "Whisper") && echo.is_none();
-        let mut text = match echo {
-            Some((sent, original)) => {
-                let mut text = Translated::new(original.clone());
-                text.resolve(sent.clone());
-                text
-            }
-            None => Translated::new(m.text.clone()),
-        };
-        let deadline = match spoken.then(|| ctx.state.translation.incoming(&m.text)) {
-            Some(Request::Ready(translated)) => {
-                text.resolve(translated);
-                None
-            }
-            Some(Request::Pending(ticket)) => {
-                text.wait(ticket);
-                Some(now + INCOMING_WAIT_MS)
-            }
-            _ => None,
-        };
-        self.incoming.push_back(Incoming {
-            index: m.index,
-            text,
-            kind,
-            style: m.style,
-            timestamp: now + self.same_time as f64,
-            location,
-            deadline,
-            speaker: None,
-        });
-        self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
+        let origin = if matches!(name, "Chat" | "Shout" | "Whisper") { Origin::Room } else { Origin::System };
+        self.hear(ctx, m, kind, origin);
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
@@ -446,53 +476,11 @@ impl Module<Client> for Chat {
                     ctx.emit(Event::Selected(Some(Target::Unit(index))));
                 }
             }
-            Event::Text { line: text, shift } if !text.trim().is_empty() => match commands::parse(text.trim(), ctx.state.me.as_ref().is_some_and(|m| m.has_vip())) {
-                Some(commands::Command::Expression(kind)) => ctx.send("AvatarExpression", |w| {
-                    w.int(kind);
-                }),
-                Some(commands::Command::ExpressionThenChat(kind)) => {
-                    ctx.send("AvatarExpression", |w| {
-                        w.int(kind);
-                    });
-                    self.say(ctx, text.trim(), *shift);
-                }
-                Some(commands::Command::Sign(sign)) => ctx.send("Sign", |w| {
-                    w.int(sign);
-                }),
-                Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
-                Some(commands::Command::Fullscreen) => {
-                    ctx.state.options.display.fullscreen = !ctx.state.options.display.fullscreen;
-                }
-                Some(commands::Command::Camera) => ctx.emit(Event::ClientLink(OPEN_CAMERA_LINK.into())),
-                Some(commands::Command::Debug) => {
-                    ctx.state.options.display.performance = !ctx.state.options.display.performance;
-                }
-                Some(commands::Command::WiredMenu(link)) => {
-                    if let Some(link) = crate::modules::game_wired::menu::MenuLink::parse(link) {
-                        ctx.emit(Event::WiredMenu(link));
-                    }
-                }
-                Some(commands::Command::PlayTest) => ctx.emit(Event::WiredMenu(crate::modules::game_wired::menu::MenuLink::SwitchPlayTest)),
-                Some(commands::Command::FloorPlanEditor) => {
-                    if ctx.state.controller_level() >= GUILD_ADMIN {
-                        ctx.emit(Event::OpenFloorPlanEditor);
-                    }
-                }
-                Some(commands::Command::Chooser(kind)) => ctx.emit(Event::OpenChooser(kind)),
-                Some(commands::Command::Visit(visited)) => {
-                    let name = visited.name(ctx.state);
-                    ctx.send("VisitUser", |w| {
-                        w.str(&name);
-                    });
-                }
-                Some(commands::Command::ClassifyPeers(_) | commands::Command::ClassifyRoom(_)) if !is_employee(ctx) => {}
-                Some(commands::Command::ClassifyPeers(name)) => ctx.post(&PeerUsersClassification(&name)),
-                Some(commands::Command::ClassifyRoom(subject)) => {
-                    let subject = subject.name(ctx.state);
-                    ctx.post(&RoomUsersClassification(&subject));
-                }
-                None => self.say(ctx, text.trim(), *shift),
-            },
+            Event::Text { line: text, shift } if !text.trim().is_empty() => self.enter(ctx, text.trim(), *shift),
+            Event::LocalChat(line) => self.hear(ctx, line.clone(), "chat", Origin::Client),
+            Event::Confirmed(ConfirmAction::SpecialCommand(special)) => {
+                commands::confirmed(ctx, *special, &self.eject_all);
+            }
             _ => {}
         }
     }
@@ -526,7 +514,8 @@ impl Module<Client> for Chat {
                 name: &shown.name,
                 text: shown.text.shown(),
                 style: shown.style,
-                figure: shown.figure.as_deref(),
+                figure: shown.figure.as_ref().map(bubble::Likeness::portrayed),
+                color: None,
                 user_x: 0.0,
                 kind: system::chat_kind(shown.kind),
                 hide_name: false,
@@ -550,23 +539,23 @@ impl Module<Client> for Chat {
             let line = &*line;
             let unit = state.units.get(line.index);
             let speaker = line.speaker.as_ref();
-            let figure = speaker.map(|speaker| speaker.figure.as_slice()).or(unit.map(|u| u.figure.as_slice()));
+            let figure = match speaker {
+                Some(speaker) => Some(speaker.figure.clone()),
+                None => unit.map(bubble::Likeness::of),
+            };
             let name = speaker.map(|speaker| speaker.name.as_str()).or(unit.map(|u| u.info.name.as_str())).unwrap_or_default();
             let bubble = bubble::Bubble {
                 name,
                 text: line.text.shown(),
                 style: line.style,
-                figure,
+                figure: figure.as_ref().map(bubble::Likeness::portrayed),
+                color: speaker.map(|speaker| speaker.color),
                 user_x: 0.0,
                 kind: system::chat_kind(line.kind),
                 hide_name: false,
             };
             let system = skins.is_system(line.style);
             let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) else { break };
-            let layout = match speaker {
-                Some(speaker) => layout.colored(speaker.color),
-                None => layout,
-            };
             let [x0, y0, x1, y1] = layout.bounds;
             let height = (y1 - y0) as f64;
             let ov = layout.overlap().map(|v| v as f64);
@@ -587,7 +576,7 @@ impl Module<Client> for Chat {
                 timestamp: line.timestamp,
                 view_bottom: state.screen.height as f64 * VIEW_BOTTOM_STAGE_RATIO,
             };
-            let (name, figure) = (name.to_owned(), figure.map(<[FigureEntry]>::to_vec));
+            let name = name.to_owned();
             let face = if speaker.is_some() { Face::Speaker } else { unit.map_or(Face::StyleIcon, |u| Face::of(u.info.kind)) };
             let Some(line) = self.incoming.pop_front() else { break };
             let shown = Shown {
@@ -622,7 +611,7 @@ impl Module<Client> for Chat {
                 None => screen_x(&state.screen, Some(view), current),
             };
             let pointer = (user_x - x as f64) as i32;
-            let figure = shown.figure.as_deref().filter(|_| shown.face == Face::Speaker);
+            let figure = shown.figure.as_ref().filter(|_| shown.face == Face::Speaker).map(bubble::Likeness::portrayed);
             let painted = painter.draw(&shown.layout, x, y, pointer, figure, &mut self.composer);
             if shown.text.has_translation()
                 && let Some((quad, rect)) = translated::icon(painter.assets, painted.rect, shown.text.showing_original())

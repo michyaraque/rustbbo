@@ -82,6 +82,7 @@ fn piece_letters(piece: &Piece) -> usize {
     match piece {
         Piece::Text(text, _) => text.encode_utf16().count(),
         Piece::Break | Piece::Tab => 1,
+        Piece::MeasuredTab => 0,
     }
 }
 
@@ -95,6 +96,7 @@ fn html(pieces: &[Piece], letters: usize) -> String {
         match piece {
             Piece::Break => out.push_str("<br>"),
             Piece::Tab => out.push('\t'),
+            Piece::MeasuredTab => {}
             Piece::Text(text, look) => {
                 let mut room = left;
                 let shown = text.chars().take_while(|c| {
@@ -130,7 +132,7 @@ fn html(pieces: &[Piece], letters: usize) -> String {
 fn tab_stops(pieces: &[Piece], gap: f64, mut width: impl FnMut(&[Piece]) -> f64) -> Vec<f64> {
     let mut widest: Vec<f64> = Vec::new();
     for row in pieces.split(|p| *p == Piece::Break) {
-        let cells: Vec<&[Piece]> = row.split(|p| *p == Piece::Tab).collect();
+        let cells: Vec<&[Piece]> = row.split(Piece::ends_cell).collect();
         for (column, cell) in cells[..cells.len() - 1].iter().enumerate() {
             let cell = if cell.is_empty() { 0.0 } else { width(cell) };
             match widest.get_mut(column) {
@@ -445,6 +447,14 @@ mod tests {
         assert_eq!(tab_stops(&pieces, 8.0, letters), vec![13.0, 24.0]);
         assert_eq!(html(&pieces, 5), "Red\t3");
         assert!(tab_stops(&markup::parse("no columns", Markup::TagsAndColumns, INK), 8.0, letters).is_empty());
+    }
+
+    #[test]
+    fn a_trailing_column_still_widens_its_cell() {
+        let pieces = markup::parse("Purple[a]\nRed[a]3", Markup::TagsAndColumns, INK);
+        let letters = |cell: &[Piece]| cell.iter().map(piece_letters).sum::<usize>() as f64;
+        assert_eq!(tab_stops(&pieces, 8.0, letters), vec![14.0]);
+        assert_eq!(html(&pieces, usize::MAX), "Purple<br>Red\t3");
     }
 
     #[test]

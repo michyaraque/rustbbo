@@ -303,7 +303,7 @@ impl ProductPreview {
                 if painter.images(*style) == Images::Loading {
                     return;
                 }
-                let bubble = Bubble { name, text: "", style: *style, figure: None, user_x: 0.0, kind: ChatKind::Speak, hide_name: false };
+                let bubble = Bubble { name, text: "", style: *style, figure: None, color: None, user_x: 0.0, kind: ChatKind::Speak, hide_name: false };
                 let Some(layout) = painter.layout(&bubble, max_width, None) else { return };
                 painter.draw(&layout, 0.0, 0.0, 0, None, &mut self.composer);
                 let (width, height) = (layout.bounds[2], layout.bounds[3]);

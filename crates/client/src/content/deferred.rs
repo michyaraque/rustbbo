@@ -268,6 +268,7 @@ pub const DEFERRED: &[Deferred] = &[
             "effectbox_xml",
             "friendfurni_menu",
             "habboween_engraving_xml",
+            "room_tools_info_xml",
             "lock_confirm_xml",
             "lovelock_engraving_xml",
             "placeholder",

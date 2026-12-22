@@ -41,7 +41,8 @@ impl RoomEffects {
             SpecialRoomEffect::Rotate => self.rotation.start(now_ms),
             SpecialRoomEffect::Shake => self.shaking.start(now_ms),
             SpecialRoomEffect::Disco => self.disco = Some(Disco::new(now_ms)),
-            SpecialRoomEffect::Flip => log::info!("the mirrored room is not drawn"),
+            // The reference sends this one to a dispatcher nobody listens to, so only the chat commands mirror the room.
+            SpecialRoomEffect::Flip => {}
         }
     }
 
@@ -82,9 +83,11 @@ impl Module<Client> for RoomEffects {
         }
     }
 
-    fn event(&mut self, _ctx: &mut Ctx, event: &Event) {
-        if let Event::RoomEntered { .. } = event {
-            self.turning = Turning::default();
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match event {
+            Event::RoomEntered { .. } => self.turning = Turning::default(),
+            Event::ShakeRoom => self.start(SpecialRoomEffect::Shake, ctx.time() * 1000.0),
+            _ => {}
         }
     }
 

@@ -197,8 +197,8 @@ impl Painter {
         self.order.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let tint = self.colors.sprites;
         list.quads.extend(self.colors.backdrop);
-        let proxied = scale < 1.0 && self.items.iter().all(|(_, q)| q.blend == Blend::Normal);
-        let z = if proxied { 1.0 } else { scale };
+        let proxied = scale.abs() < 1.0 && self.items.iter().all(|(_, q)| q.blend == Blend::Normal);
+        let z = if proxied { scale.signum() } else { scale };
         let start = list.quads.len();
         let items = &self.items;
         list.extend_from(&self.filters, self.order.iter().map(|&(_, i)| items[i as usize].1).map(|mut q| {
@@ -225,7 +225,7 @@ impl Painter {
         self.items.clear();
         self.lights.clear();
         if proxied {
-            list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale });
+            list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale: scale.abs() });
         }
         list.quads.extend(self.colors.colorizer);
     }
@@ -256,6 +256,18 @@ mod tests {
 
     fn quad(x: f32) -> Quad {
         Quad::sprite(TexRect { page: 0, x: 0, y: 0, w: 1, h: 1 }, x, 0.0, false)
+    }
+
+    #[test]
+    fn a_negative_scale_turns_every_sprite_around_the_pivot() {
+        let mut painter = Painter::default();
+        painter.push(1.0, quad(12.0));
+        let mut list = DrawList::default();
+        painter.finish(&mut list, [10.0, 0.0], -2.0);
+        assert_eq!((list.quads[0].origin, list.quads[0].axis_x, list.quads[0].axis_y), ([6.0, 0.0], [-2.0, 0.0], [0.0, -2.0]));
+        painter.push(1.0, quad(12.0));
+        painter.finish(&mut list, [10.0, 0.0], -0.5);
+        assert_eq!((list.quads[1].origin[0], list.proxy.as_ref().map(|proxy| proxy.scale)), (8.0, Some(0.5)));
     }
 
     #[test]

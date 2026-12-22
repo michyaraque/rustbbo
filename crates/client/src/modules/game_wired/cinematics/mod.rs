@@ -208,15 +208,13 @@ impl Cinematics {
     fn sight(&mut self, state: &mut State, boot: &Boot, object: RoomObjectRef) -> Option<Sight> {
         let [x, y] = objects::location(state, object)?;
         let bounds = self.figures.face(state, boot, object)?;
-        let (center, scale) = (state.screen.center(), f64::from(state.screen.room_scale));
-        let location = [f64::from(center[0]) + x * scale, f64::from(center[1]) + y * scale];
-        let body = Area {
-            x: location[0] + bounds.left * scale,
-            y: location[1] + bounds.top * scale,
-            w: (bounds.right - bounds.left) * scale,
-            h: (bounds.bottom - bounds.top) * scale,
-        };
-        Some(Sight { location, body, unit: scale * unit_size(state) })
+        let screen = &state.screen;
+        let (x, y) = screen.on_screen((x, y));
+        let across = screen.span_on_screen((bounds.left, bounds.right));
+        let down = screen.span_on_screen((bounds.top, bounds.bottom));
+        let body = Area { x: x + across.start, y: y + down.start, w: across.length, h: down.length };
+        let unit = f64::from(screen.room_scale) * unit_size(state);
+        Some(Sight { location: [x, y], body, unit, mirrored: screen.mirrored })
     }
 
     fn advance_speeches(&mut self, ctx: &mut Ctx, boot: &Boot, dt_ms: f64) {
@@ -385,7 +383,7 @@ impl Module<Client> for Cinematics {
             return;
         }
         let (center, unit) = (state.screen.center().map(f64::from), unit_size(state));
-        let view = View { origin: center, scale: state.screen.room_scale.into(), unit };
+        let view = View { origin: center, scale: state.screen.room_factor().into(), unit };
         let darkness = self.dark.as_ref().map(|dark| dark.filter(objects::anchor(state, dark.target), view));
         frame.painter.set_scene(SceneFilter { blur: overlay::blur(self.effects.iter()), darkness: darkness.filter(|d| d.opacity > 0.0) });
         let size = state.screen.size();

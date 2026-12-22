@@ -21,8 +21,8 @@ pub fn label_scale(geometry_scale: f64, zoom: u32) -> i32 {
     ((geometry_scale / BASE_GEOMETRY_SCALE) * zoom.max(1) as f64).round().max(1.0) as i32
 }
 
-pub fn bounds(layers: &[Layer]) -> Option<(i32, i32)> {
-    layers.iter().map(|l| (l.x, l.y)).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1)))
+pub fn rows(layers: &[Layer]) -> Option<(i32, i32)> {
+    layers.iter().map(|l| (l.y, l.y + i32::from(l.frame.h))).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))
 }
 
 pub const MAX_CHARS: usize = 1000;
@@ -35,6 +35,7 @@ pub struct LabelView {
     input: String,
     last_submitted: Option<String>,
     focused: bool,
+    overflows: bool,
     window: Option<Window>,
     position: Option<(i32, i32)>,
     scale: i32,
@@ -51,6 +52,7 @@ impl LabelView {
             input,
             last_submitted: None,
             focused: false,
+            overflows: false,
             window: None,
             position: None,
             scale: 1,
@@ -107,8 +109,8 @@ impl LabelView {
         self.open || self.data.always_open
     }
 
-    fn interactive(&self) -> bool {
-        self.open || (self.data.always_open && self.can_modify)
+    pub fn interactive(&self) -> bool {
+        self.open || (self.data.always_open && (self.can_modify || self.overflows))
     }
 
     pub fn set_open(&mut self, open: bool) -> Option<String> {
@@ -169,6 +171,7 @@ impl LabelView {
         window.arrange();
         let overflow = self.size_input(&mut window, ui, text);
         window.show(SCROLLBAR, overflow);
+        self.overflows = overflow;
         self.window = Some(window);
     }
 
@@ -279,6 +282,17 @@ mod tests {
         reader.type_text("x");
         assert_eq!(reader.save_if_changed(), None);
         assert_eq!(reader.input(), "a");
+    }
+
+    #[test]
+    fn readers_only_reach_labels_that_are_open_or_too_long() {
+        let mut v = LabelView::new(FurnitureLabel { always_open: true, ..label("a") }, false);
+        assert!(!v.interactive());
+        v.overflows = true;
+        assert!(v.interactive() && !v.editable());
+        let mut closed = LabelView::new(label("a"), false);
+        closed.set_open(true);
+        assert!(closed.interactive() && !closed.editable());
     }
 
     #[test]

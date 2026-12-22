@@ -56,7 +56,7 @@ impl RoomThumbnailCamera {
         if ctx.state.room.is_none() {
             return;
         }
-        if ctx.state.screen.room_scale < 1.0 {
+        if ctx.state.screen.room_scale < 1.0 || ctx.state.screen.mirrored {
             return alert(ctx, ZOOM_TITLE, ZOOM_SUMMARY);
         }
         let Some(boot) = ctx.state.boot.as_ref().filter(|_| self.camera.is_none()) else { return };
@@ -122,7 +122,7 @@ impl Module<Client> for RoomThumbnailCamera {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.send(ctx);
-        if ctx.state.screen.room_scale < 1.0 {
+        if ctx.state.screen.room_scale < 1.0 || ctx.state.screen.mirrored {
             self.camera = None;
         }
     }

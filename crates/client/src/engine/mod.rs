@@ -483,7 +483,7 @@ impl Engine {
         self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
         self.state.capture.collect(&self.frame.painter);
-        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_scale);
+        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_factor());
         self.frame.painter.take_hits(&mut self.state.hits);
         self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);

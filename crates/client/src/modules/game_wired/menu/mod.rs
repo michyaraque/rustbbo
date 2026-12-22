@@ -564,8 +564,8 @@ impl Module<Client> for WiredMenu {
             Event::Confirmed(action) => {
                 let mut env = menu_env!(self, ctx);
                 match action {
-                    ConfirmAction::WiredRollback => env.send("WiredUpdateRoom", |w| {
-                        w.bool(true);
+                    ConfirmAction::WiredRollback | ConfirmAction::WiredReload => env.send("WiredUpdateRoom", |w| {
+                        w.bool(*action == ConfirmAction::WiredRollback);
                     }),
                     ConfirmAction::WiredDeleteAllHolders => {
                         if let Some(view) = self.view.as_mut() {

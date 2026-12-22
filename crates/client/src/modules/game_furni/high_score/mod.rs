@@ -71,8 +71,8 @@ impl Module<Client> for HighScoreDisplay {
             return;
         };
         let Some((x, y, _)) = view.screen(furni.motion.position()) else { return };
-        let center = state.screen.center();
-        open.window.origin = ((x as f32 + center[0]) as i32 + OFFSET.0, (y as f32 + center[1]) as i32 + OFFSET.1);
+        let (x, y) = state.screen.on_screen((x, y));
+        open.window.origin = (x as i32 + OFFSET.0, y as i32 + OFFSET.1);
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .window(&mut open.window, &mut state.ui);
     }

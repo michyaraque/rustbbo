@@ -19,7 +19,7 @@ use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
 use crate::engine::keybinds;
-use crate::engine::options::BackgroundRate;
+use crate::engine::options::{BackgroundRate, Display, FrameLimit};
 use crate::engine::pace::Pace;
 use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
@@ -73,6 +73,7 @@ pub struct App {
     ctrl: bool,
     shortcut: bool,
     cursor_icon: CursorIcon,
+    cursor_hidden: bool,
     minimized: bool,
     occluded: bool,
 }
@@ -94,6 +95,7 @@ impl App {
             ctrl: false,
             shortcut: false,
             cursor_icon: CursorIcon::Default,
+            cursor_hidden: false,
             minimized: false,
             occluded: false,
         }
@@ -175,7 +177,8 @@ impl App {
     fn pace(&self, monitor: Duration) -> Pace {
         let display = &self.engine.state.options.display;
         let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
-        Pace::new(monitor, display, background)
+        let asked = self.engine.state.screen.frame_rate.map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
+        Pace::new(monitor, asked.as_ref().unwrap_or(display), background)
     }
 
     fn next_frame(&self, shown: Shown, now: Instant) -> Instant {
@@ -207,6 +210,10 @@ impl App {
         if icon != self.cursor_icon {
             self.cursor_icon = icon;
             gpu.window.set_cursor(icon);
+        }
+        if self.engine.state.screen.mouse_hidden != self.cursor_hidden {
+            self.cursor_hidden = self.engine.state.screen.mouse_hidden;
+            gpu.window.set_cursor_visible(!self.cursor_hidden);
         }
         let state = &self.engine.state;
         let (hotel, name) = (state.net.hotel.as_deref(), state.me.as_ref().map(|m| m.name.as_str()));

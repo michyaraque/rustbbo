@@ -11,7 +11,7 @@ use self::view::LabelView;
 use crate::windows::dropdown::DropPopup;
 use crate::windows::WindowPainter;
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Focus, Frame, State};
+use crate::host::{Client, Ctx, Event, Access, Focus, Frame, State};
 
 const NAME: &str = "game_furni_label";
 const FIELD: &str = "label";
@@ -70,7 +70,8 @@ impl FurniLabelWidget {
         }
         let Some(view) = self.views.get_mut(&id) else { return };
         view.set_focused(true);
-        ctx.state.focus = Some(Focus::new(NAME, FIELD, view.input()));
+        let focus = if view.editable() { Focus::new(NAME, FIELD, view.input()) } else { Focus::reading(NAME, FIELD, view.input()) };
+        ctx.state.focus = Some(focus);
         self.editing = Some(id);
     }
 
@@ -137,7 +138,7 @@ impl FurniLabelWidget {
             }
             return;
         }
-        let target = self.views.iter().find(|(_, v)| v.editable() && v.input_hit(x, y)).map(|(&id, _)| id);
+        let target = self.views.iter().find(|(_, v)| v.interactive() && v.input_hit(x, y)).map(|(&id, _)| id);
         match target {
             Some(id) if self.editing != Some(id) => self.start_editing(ctx, id),
             Some(_) => {}
@@ -208,7 +209,7 @@ impl Module<Client> for FurniLabelWidget {
             Event::Selected(Some(Target::Furni(id))) if ctx.state.modifiers.none() => self.toggle(ctx, id),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Submit { ref focus } if focus.is(NAME, FIELD) => {
-                if let Some(f) = ctx.state.focus.as_mut().filter(|f| f.is(NAME, FIELD))
+                if let Some(f) = ctx.state.focus.as_mut().filter(|f| f.is(NAME, FIELD) && f.access == Access::Edit)
                     && f.text.chars().count() < view::MAX_CHARS
                 {
                     f.insert("\n");
@@ -248,9 +249,10 @@ impl Module<Client> for FurniLabelWidget {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         if let Some(id) = self.editing {
-            let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, FIELD)).map(|f| f.text.clone());
-            match (typed, self.views.get_mut(&id)) {
-                (Some(text), Some(view)) if view.editable() => view.type_text(&text),
+            let focus = ctx.state.focus.as_ref().filter(|f| f.is(NAME, FIELD));
+            match (focus, self.views.get_mut(&id)) {
+                (Some(focus), Some(view)) if view.editable() && focus.access == Access::Edit => view.type_text(&focus.text),
+                (Some(focus), Some(view)) if view.interactive() && focus.access == Access::Read && focus.text == view.input() => {}
                 _ => self.stop_editing(ctx),
             }
         }
@@ -298,11 +300,8 @@ impl FurniLabelWidget {
                 label.clear_position();
                 continue;
             };
-            let center = state.screen.center();
-            let zoom = state.screen.room_scale as f64;
-            let bounds = view::bounds(furni.visual.layers());
-            let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
-            let top = bounds.map(|(_, top)| center[1] as f64 + (sy + top as f64) * zoom);
+            let location = state.screen.on_screen((sx, sy));
+            let top = view::rows(furni.visual.layers()).map(|(top, bottom)| location.1 + state.screen.span_on_screen((top.into(), bottom.into())).start);
             label.layout(ui, &mut state.text);
             label.place(location, top, scale);
             label.paint(ui, &mut state.assets, &mut state.text, &mut state.ui, &mut frame.overlay);

@@ -83,6 +83,9 @@ pub enum Event {
     KeyDown { code: i32 },
     KeyUp { code: i32 },
     Zoom { level: i32 },
+    MirrorRoom,
+    ShakeRoom,
+    LocalChat(proto::messages::Chat),
     Drag { dx: f32, dy: f32 },
     Text { line: String, shift: bool },
     Submit { focus: Focus },
@@ -161,6 +164,7 @@ pub enum Event {
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
     UseHabbicon { room_index: i32, habbicon_id: i32 },
     WiredMenuButtonChanged,
+    WiredEditorReset,
     OpenAvatarEditor,
     OpenAvatarEffects,
     EditFurniClothes(crate::modules::game_avatar::editor::clothes::FurniClothes),
@@ -271,6 +275,8 @@ pub enum ConfirmAction {
     AdoptDragon(i32),
     IgnoreUser(i32),
     WiredRollback,
+    WiredReload,
+    SpecialCommand(crate::modules::game_chat::commands::Special),
     WiredDeleteAllHolders,
     WiredLockAllChests,
     ChestLock,
@@ -358,6 +364,12 @@ pub struct Net {
     pub hotel: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
+    pub start: f64,
+    pub length: f64,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Screen {
     pub width: u32,
@@ -368,12 +380,15 @@ pub struct Screen {
     pub room_zoom: u32,
     pub room_scale: f32,
     pub room_level: i32,
+    pub mirrored: bool,
     pub white: TexRect,
     pub pan: [f32; 2],
     pub camera: [f32; 2],
     pub focused: bool,
     pub monitor: Option<(u32, u32)>,
     pub refresh_hz: Option<u32>,
+    pub frame_rate: Option<u32>,
+    pub mouse_hidden: bool,
 }
 
 impl Default for Screen {
@@ -387,12 +402,15 @@ impl Default for Screen {
             room_zoom: 1,
             room_scale: 1.0,
             room_level: NORMAL_ROOM_LEVEL,
+            mirrored: false,
             white: TexRect::default(),
             pan: [0.0, 0.0],
             camera: [0.0, 0.0],
             focused: true,
             monitor: None,
             refresh_hz: None,
+            frame_rate: None,
+            mouse_hidden: false,
         }
     }
 }
@@ -419,6 +437,25 @@ impl Screen {
         self.room_zoom = (scale as u32).max(1);
     }
 
+    pub fn room_factor(&self) -> f32 {
+        if self.mirrored { -self.room_scale } else { self.room_scale }
+    }
+
+    pub fn mirror(&mut self) {
+        self.mirrored = !self.mirrored;
+        self.pan = self.pan.map(|v| -v);
+    }
+
+    pub fn on_screen(&self, (x, y): (f64, f64)) -> (f64, f64) {
+        let ([cx, cy], factor) = (self.center().map(f64::from), f64::from(self.room_factor()));
+        (cx + x * factor, cy + y * factor)
+    }
+
+    pub fn span_on_screen(&self, (from, to): (f64, f64)) -> Span {
+        let factor = f64::from(self.room_factor());
+        Span { start: (from * factor).min(to * factor), length: (to - from) * factor.abs() }
+    }
+
     pub fn place_camera(&mut self, shake: [f32; 2]) {
         self.camera = [(self.pan[0] + shake[0]).round(), (self.pan[1] + shake[1]).round()];
     }
@@ -439,13 +476,13 @@ impl Screen {
 
     pub fn unzoom(&self, x: f32, y: f32) -> (f32, f32) {
         let c = self.center();
-        let z = self.room_scale;
+        let z = self.room_factor();
         (c[0] + (x - c[0]) / z, c[1] + (y - c[1]) / z)
     }
 
     pub fn room_point(&self, x: f32, y: f32) -> (f64, f64) {
         let c = self.center();
-        let z = self.room_scale;
+        let z = self.room_factor();
         (((x - c[0]) / z) as f64, ((y - c[1]) / z) as f64)
     }
 
@@ -1055,5 +1092,20 @@ mod tests {
             screen.set_room_level(level);
             assert_eq!((screen.room_zoom, screen.room_scale), (zoom, scale), "level {level}");
         }
+    }
+
+    #[test]
+    fn a_mirrored_room_turns_around_the_middle_of_the_screen() {
+        let mut screen = Screen { width: 800, height: 600, pan: [30.0, -20.0], ..Screen::default() };
+        screen.set_room_level(2);
+        screen.place_camera([0.0, 0.0]);
+        let (x, y) = screen.on_screen((50.0, 10.0));
+        screen.mirror();
+        screen.place_camera([0.0, 0.0]);
+        assert_eq!(screen.on_screen((50.0, 10.0)), (800.0 - x, 600.0 - y));
+        assert_eq!(screen.room_point(800.0 - x as f32, 600.0 - y as f32), (50.0, 10.0));
+        assert_eq!(screen.span_on_screen((-90.0, 10.0)), Span { start: -20.0, length: 200.0 });
+        screen.mirror();
+        assert_eq!((screen.mirrored, screen.pan), (false, [30.0, -20.0]));
     }
 }

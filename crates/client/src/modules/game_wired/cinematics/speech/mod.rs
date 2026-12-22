@@ -26,6 +26,7 @@ pub struct Sight {
     pub location: [f64; 2],
     pub body: Area,
     pub unit: f64,
+    pub mirrored: bool,
 }
 
 pub struct Moment<'a> {
@@ -43,6 +44,7 @@ pub struct Speech {
     timeline: Timeline,
     view: SpeechView,
     height: Height,
+    mirrored: bool,
     last: Option<(Area, [f64; 2])>,
 }
 
@@ -55,6 +57,7 @@ impl Speech {
             waiting: None,
             timeline: Timeline::new(),
             height: Height::default(),
+            mirrored: false,
             last: None,
         }
     }
@@ -126,6 +129,9 @@ impl Speech {
             None if self.timeline.is_closing() => self.last,
             Some(sight) if screen.touches(sight.body) => {
                 let top = (sight.body.y - sight.location[1]) / sight.unit;
+                if std::mem::replace(&mut self.mirrored, sight.mirrored) != sight.mirrored {
+                    self.height = Height::default();
+                }
                 let held = self.height.settle(top, moment.now_ms, moment.dt_ms);
                 let tip = [sight.location[0], screen.y.max(sight.location[1] + held * sight.unit)];
                 Some((place(tip, self.view.size(), sight.body, screen, taken), tip))

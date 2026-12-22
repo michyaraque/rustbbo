@@ -29,9 +29,8 @@ fn fly(ctx: &mut Ctx, images: &mut FurniImages, class: &str, (x, y): (f64, f64))
     let mut image = Vec::new();
     images.icon(&mut ctx.state.assets, &boot.gamedata, class, color_index(class), [0.0, 0.0], &mut image);
     top_left(&mut image);
-    let center = ctx.state.screen.center();
-    let zoom = f64::from(ctx.state.screen.room_scale);
-    let from = ((f64::from(center[0]) + x * zoom) as i32, (f64::from(center[1]) + y * zoom) as i32);
+    let (x, y) = ctx.state.screen.on_screen((x, y));
+    let from = (x as i32, y as i32);
     ctx.emit(Event::FlyToIcon(Box::new(Flight { icon: ToolbarIcon::Inventory, from, image })));
 }
 

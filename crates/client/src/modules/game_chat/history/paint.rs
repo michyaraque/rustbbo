@@ -10,7 +10,7 @@ use super::tray::TIMESTAMP_FIXED_WIDTH;
 use crate::content::{AvatarContent, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Painted, max_width};
+use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Likeness, Painted, max_width};
 use crate::scene::painter::nine_slice;
 use ui::skin::Rect;
 
@@ -56,7 +56,8 @@ impl HistoryPainter<'_> {
             name: &line.name,
             text: &line.text,
             style: line.style,
-            figure: (!line.figure.is_empty()).then_some(line.figure.as_slice()),
+            figure: line.figure.as_ref().map(Likeness::portrayed),
+            color: line.color,
             user_x: x,
             kind: line.kind,
             hide_name: false,

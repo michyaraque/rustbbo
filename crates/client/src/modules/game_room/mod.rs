@@ -107,6 +107,9 @@ impl Room {
             state.screen.pan = [-middle.x.round() as f32, -middle.y.round() as f32];
             return;
         }
+        if state.screen.mirrored {
+            return;
+        }
         let own = own_unit(state).and_then(|index| state.units.get(index)).map(|unit| unit.motion.position());
         let scene = own.and_then(|target| view.camera_scene(target, state.screen.size()));
         let Some(scene) = scene else {
@@ -128,7 +131,7 @@ impl Room {
         if std::mem::take(&mut self.dragging) != Dragging::Moved {
             return;
         }
-        self.camera.released(ctx.state.screen.pan, ctx.state.screen.room_scale);
+        self.camera.released(ctx.state.screen.pan, ctx.state.screen.room_factor());
         if ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(ALWAYS_CENTER)) {
             self.camera.reset();
         }
@@ -137,6 +140,7 @@ impl Room {
     fn reset_view(&mut self, ctx: &mut Ctx) {
         self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
         ctx.state.screen.pan = [0.0, 0.0];
+        ctx.state.screen.mirrored = false;
         self.manual = false;
         self.camera = Camera::default();
         self.dragging = Dragging::No;
@@ -160,12 +164,26 @@ impl Room {
                 let pivot = step.pivot.unwrap_or([(screen.width / 2) as f32, (screen.height / 2) as f32]);
                 let shift = zoom::pan_shift(center, pivot, current, step.scale);
                 screen.pan = [screen.pan[0] + shift[0], screen.pan[1] + shift[1]];
-                self.camera.place(screen.pan, step.scale);
+                if !screen.mirrored {
+                    self.camera.place(screen.pan, step.scale);
+                }
                 self.manual |= step.pivot.is_some();
             }
             screen.set_room_scale(step.scale);
         }
         screen.room_level = zoom::level(zoom::nearest(self.zoom.controllable(screen.room_scale)));
+    }
+
+    fn mirror(&mut self, ctx: &mut Ctx) {
+        if ctx.state.cinematic.is_running() || !ctx.state.room.as_ref().is_some_and(RoomView::is_ready) {
+            return;
+        }
+        ctx.state.cinematic.zoom_by_hand();
+        let screen = &mut ctx.state.screen;
+        screen.mirror();
+        if !screen.mirrored {
+            self.camera.place(screen.pan, screen.room_scale);
+        }
     }
 
     fn hover(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
@@ -481,6 +499,7 @@ impl Module<Client> for Room {
                 ctx.state.cinematic.zoom_by_hand();
                 self.zoom.animate(zoom::scale_of_level(level), None);
             }
+            Event::MirrorRoom => self.mirror(ctx),
             Event::Hover { x, y } if ctx.state.over_ui(x, y) => {
                 self.hover = None;
                 self.tile_cursor = None;
@@ -559,7 +578,7 @@ impl Module<Client> for Room {
             center: state.screen.center(),
         }
         .paint(&mut self.planes);
-        if let (Some(tile), Some(cursor)) = (self.tile_cursor, state.assets.peek(CURSOR)) {
+        if let (Some(tile), Some(cursor)) = (self.tile_cursor.filter(|_| !state.screen.mouse_hidden), state.assets.peek(CURSOR)) {
             let center = state.screen.center();
             if let (Some(sheet), Some((sx, sy, depth))) = (cursor.sheet, view.screen(tile.location)) {
                 self.cursor_layers.clear();

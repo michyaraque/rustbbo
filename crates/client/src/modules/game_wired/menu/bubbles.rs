@@ -76,8 +76,6 @@ pub struct Bubbles {
 
 fn placement(state: &State, holder: Holder) -> Option<Placement> {
     let view = state.room.as_ref()?;
-    let center = state.screen.center();
-    let zoom = state.screen.room_zoom.max(1) as f64;
     let (s, top, bottom) = match holder {
         Holder::Floor(id) => {
             let f = state.furni.floor.get(&id)?;
@@ -98,8 +96,9 @@ fn placement(state: &State, holder: Holder) -> Option<Placement> {
             ((sx, sy), b.top, b.bottom)
         }
     };
-    let (x, y) = (center[0] as f64 + s.0 * zoom, center[1] as f64 + s.1 * zoom);
-    Some(Placement { x, y, top: center[1] as f64 + (s.1 + top as f64) * zoom, height: (bottom - top) as f64 * zoom })
+    let (x, y) = state.screen.on_screen(s);
+    let span = state.screen.span_on_screen((f64::from(top), f64::from(bottom)));
+    Some(Placement { x, y, top: y + span.start, height: span.length })
 }
 
 impl Bubbles {

@@ -29,6 +29,10 @@ struct RoomPetSpec {
     saddle: bool,
 }
 
+pub fn room_pets() -> impl Iterator<Item = i32> {
+    ROOM_PETS.iter().map(|pet| pet.index)
+}
+
 const OWN_INDEX: i32 = 0;
 const RIDING_EFFECT: i32 = 77;
 

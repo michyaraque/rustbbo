@@ -37,6 +37,13 @@ pub enum Piece {
     Text(String, Look),
     Break,
     Tab,
+    MeasuredTab,
+}
+
+impl Piece {
+    pub fn ends_cell(&self) -> bool {
+        matches!(self, Self::Tab | Self::MeasuredTab)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,23 +160,15 @@ fn tokens_with_columns(text: &str) -> Vec<Cow<'_, str>> {
     tokens.into_iter().map(|t| Cow::Owned(t.replace('\t', LITERAL_TAB))).collect()
 }
 
-fn drop_terminal_tabs(pieces: Vec<Piece>) -> Vec<Piece> {
-    let mut out: Vec<Piece> = Vec::with_capacity(pieces.len());
-    let mut last_tab = None;
-    for piece in pieces.into_iter().map(Some).chain([None]) {
-        match &piece {
-            None | Some(Piece::Break) => {
-                if let Some(at) = last_tab.take() {
-                    out.remove(at);
-                }
-            }
-            Some(Piece::Tab) => last_tab = Some(out.len()),
-            Some(Piece::Text(text, _)) if text.contains(|c| c != ' ' && c != '\t') => last_tab = None,
-            Some(Piece::Text(..)) => {}
+fn hide_terminal_tabs(mut pieces: Vec<Piece>) -> Vec<Piece> {
+    for row in pieces.split_mut(|piece| *piece == Piece::Break) {
+        let Some(at) = row.iter().rposition(|piece| *piece == Piece::Tab) else { continue };
+        let is_visible = |piece: &Piece| matches!(piece, Piece::Text(text, _) if text.contains(|c| c != ' ' && c != '\t'));
+        if !row[at..].iter().any(is_visible) {
+            row[at] = Piece::MeasuredTab;
         }
-        out.extend(piece);
     }
-    out
+    pieces
 }
 
 pub fn parse(text: &str, markup: Markup, text_color: u32) -> Vec<Piece> {
@@ -207,7 +206,7 @@ pub fn parse(text: &str, markup: Markup, text_color: u32) -> Vec<Piece> {
             }
         }
     }
-    if markup == Markup::TagsAndColumns { drop_terminal_tabs(out) } else { out }
+    if markup == Markup::TagsAndColumns { hide_terminal_tabs(out) } else { out }
 }
 
 fn leading_colour(text: &str, text_color: u32) -> (&str, Look) {
@@ -276,9 +275,9 @@ mod tests {
     }
 
     #[test]
-    fn a_column_without_content_at_the_end_of_a_row_is_dropped() {
+    fn a_column_without_content_at_the_end_of_a_row_is_only_measured() {
         let plain = |s: &str| text(s, false, None);
-        assert_eq!(parse("a[a]b[a]", Markup::TagsAndColumns, 0), vec![plain("a"), Piece::Tab, plain("b")]);
-        assert_eq!(parse("a[a]\n[a]b", Markup::TagsAndColumns, 0), vec![plain("a"), Piece::Break, Piece::Tab, plain("b")]);
+        assert_eq!(parse("a[a]b[a]", Markup::TagsAndColumns, 0), vec![plain("a"), Piece::Tab, plain("b"), Piece::MeasuredTab]);
+        assert_eq!(parse("a[a]\n[a]b", Markup::TagsAndColumns, 0), vec![plain("a"), Piece::MeasuredTab, Piece::Break, Piece::Tab, plain("b")]);
     }
 }

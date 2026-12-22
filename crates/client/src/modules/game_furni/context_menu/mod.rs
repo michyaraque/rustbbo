@@ -56,11 +56,7 @@ impl ModuleDef<Client> for FurniContextMenu {
 
 fn wall_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
     let anchor = state.furni.wall.get(&id)?.anchor?;
-    let center = state.screen.center();
-    let zoom = state.screen.room_scale as f64;
-    let location = (center[0] as f64 + anchor.x * zoom, center[1] as f64 + anchor.y * zoom);
-    let top = center[1] as f64 + (anchor.y + anchor.top as f64) * zoom;
-    Some((ObjectRect { top, height: (anchor.bottom - anchor.top) as f64 * zoom }, location))
+    Some(locate::on_screen(state, (anchor.x, anchor.y), (f64::from(anchor.top), f64::from(anchor.bottom))))
 }
 
 fn object_rect(state: &State, target: i32) -> Option<(ObjectRect, (f64, f64))> {

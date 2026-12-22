@@ -184,7 +184,7 @@ impl Dark {
     pub fn filter(&self, anchor: Option<Anchor>, view: View) -> Darkness {
         let light = anchor.map(|a| {
             let [x, y] = self.center(a, view.unit);
-            let radius = self.radius(view.unit) * view.scale;
+            let radius = self.radius(view.unit) * view.scale.abs();
             Spotlight {
                 center: [(view.origin[0] + x * view.scale) as f32, (view.origin[1] + y * view.scale) as f32],
                 radii: [radius as f32, (radius * self.vertical.now) as f32],

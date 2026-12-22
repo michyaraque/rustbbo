@@ -2,12 +2,21 @@ use glam::{DVec2, DVec3};
 use proto::messages::LeaderboardLocation;
 use room::geometry::RoomGeometry;
 
+use crate::host::Screen;
+
 const BASE_GEOMETRY_SCALE: f64 = 64.0;
 const MIN_OFFSET_X: i32 = -32;
 const MAX_OFFSET_X: i32 = 32;
 
 fn js_round(v: f64) -> i32 {
     (v + 0.5).floor() as i32
+}
+
+pub fn center(screen: &Screen) -> DVec2 {
+    let center = DVec2::from_array(screen.center().map(f64::from));
+    // The reference projects its boards as if the canvas were never mirrored, which moves them a whole screen away.
+    let away = if screen.mirrored { f64::from(screen.room_scale) } else { 0.0 };
+    center + DVec2::new(f64::from(screen.width), f64::from(screen.height)) * away
 }
 
 pub fn scale(geometry: &RoomGeometry) -> f64 {

@@ -86,6 +86,13 @@ pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
                 })?;
             }
         }
+        ":pettalk" => {
+            for index in super::pets::room_pets() {
+                out.send("Chat", |w| {
+                    w.int(index).str("An invented bark").int(0).int(0).int(0).int(0);
+                })?;
+            }
+        }
         ":flood" => {
             out.send("RemainingMutePeriod", |w| {
                 w.int(DEMO_MUTE_SECONDS);

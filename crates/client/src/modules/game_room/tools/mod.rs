@@ -1,14 +1,16 @@
+mod info;
 mod list;
 mod share;
 mod visits;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{PerkAllowances, parse_guest_room_result};
+use proto::messages::{GuestRoom, PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
 use ui::layout::Node;
 use ui::window::Window;
 
+use self::info::{RoomInfo, Surroundings};
 use self::list::HistoryList;
 use self::share::{EnteredRoom, ShareWindow};
 use self::visits::RoomVisits;
@@ -61,6 +63,7 @@ pub struct RoomTools {
     like: bool,
     liked: bool,
     camera: bool,
+    info: Option<RoomInfo>,
 }
 
 impl ModuleDef<Client> for RoomTools {
@@ -176,7 +179,7 @@ impl RoomTools {
             }
             return;
         }
-        if !self.reachable(ctx, x, y) {
+        if self.click_info(ctx, x, y) || !self.reachable(ctx, x, y) {
             return;
         }
         let Some(window) = self.window.as_ref() else { return };
@@ -220,6 +223,41 @@ impl RoomTools {
         self.background().is_none_or(|bg| ctx.state.ui.topmost_rect(bg, x, y))
     }
 
+    fn surroundings(&self, ctx: &Ctx) -> Surroundings {
+        let height = ctx.state.screen.height as i32;
+        Surroundings { toolbar_right: self.right(), height, chat_top: ctx.state.hud.chat_top }
+    }
+
+    fn show_info(&mut self, ctx: &mut Ctx, room: &GuestRoom) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let (variables, texts) = (&boot.gamedata.variables, &boot.gamedata.texts);
+        if ctx.state.cinematic.is_running() || !variables.boolean(info::ENABLED) {
+            return;
+        }
+        if self.info.is_none() {
+            let delay = variables.get(info::COLLAPSE_DELAY).and_then(|ms| ms.parse().ok()).unwrap_or(info::DEFAULT_COLLAPSE_DELAY_MS);
+            self.info = ctx.state.instantiate(info::VIEW).map(|root| RoomInfo::new(root, delay));
+        }
+        let owner = match room.show_owner {
+            true => format!("{} {}", texts.get("room.tool.room.owner.prefix").unwrap_or_else(|| "By".into()), room.owner_name),
+            false => texts.get("room.tool.public.room").unwrap_or_else(|| "Public room".into()),
+        };
+        let around = self.surroundings(ctx);
+        if let Some(info) = self.info.as_mut() {
+            info.show(room, &owner, around, &boot.content.ui, &mut ctx.state.text);
+        }
+    }
+
+    fn click_info(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        let around = self.surroundings(ctx);
+        let Some(info) = self.info.as_mut().filter(|info| info.window.accepts(&ctx.state.ui, x, y)) else { return false };
+        let link = info.click(x, y, around).map(|tag| format!("navigator/tag/{tag}"));
+        if let Some(link) = link {
+            ctx.emit(Event::ClientLink(link));
+        }
+        true
+    }
+
     fn right(&self) -> i32 {
         let Some(window) = self.window.as_ref() else { return 0 };
         let name = if self.collapsed { "side_bar_expand" } else { "window_bg" };
@@ -245,6 +283,7 @@ impl Module<Client> for RoomTools {
         let room = &result.room;
         self.visits.update_room_name(room.id, &room.name);
         if result.enter_room {
+            self.show_info(ctx, room);
             self.like = self.can_rate;
             self.liked = false;
             self.entered = Some(EnteredRoom { flat_id: room.id, official_pic: room.thumbnail.clone() });
@@ -255,7 +294,15 @@ impl Module<Client> for RoomTools {
         self.repopulate(ctx);
     }
 
-    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        let around = self.surroundings(ctx);
+        let cinema = ctx.state.cinematic.is_running();
+        if let Some(info) = self.info.as_mut().filter(|info| info.window.visible) {
+            if cinema {
+                info.hide();
+            }
+            info.update(f64::from(dt) * 1000.0, around);
+        }
         if self.buttons_at.is_some_and(|at| ctx.time() >= at) {
             self.buttons_at = None;
             self.update_history_buttons(ctx);
@@ -264,6 +311,9 @@ impl Module<Client> for RoomTools {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::RoomLeft = event {
+            if let Some(info) = self.info.as_mut() {
+                info.hide();
+            }
             self.list = None;
             self.share = None;
             return;
@@ -290,6 +340,9 @@ impl Module<Client> for RoomTools {
                 }
                 if let Some(list) = self.list.as_mut() {
                     list.window.hover(x, y, false);
+                }
+                if let Some(info) = self.info.as_mut().filter(|info| info.window.visible) {
+                    info.hover(info.window.accepts(&ctx.state.ui, x, y), x, y);
                 }
                 let reachable = self.reachable(ctx, x, y);
                 if let Some(window) = self.window.as_mut() {
@@ -355,6 +408,9 @@ impl Module<Client> for RoomTools {
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         painter.paint(&window.root, window.origin);
         state.spotlight.offer(Source::RoomTools, window);
+        if let Some(info) = self.info.as_mut().filter(|info| info.window.visible) {
+            painter.window(&mut info.window, &mut state.ui);
+        }
         if let Some(list) = self.list.as_mut() {
             list.place(state.hud.room_tools_right, toolbar_top);
             painter.window(&mut list.window, &mut state.ui);

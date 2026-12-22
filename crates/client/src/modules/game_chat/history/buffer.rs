@@ -1,8 +1,6 @@
 use std::collections::VecDeque;
 
-use avatar::figure::FigureEntry;
-
-use crate::modules::game_chat::bubble::ChatKind;
+use crate::modules::game_chat::bubble::{ChatKind, Likeness};
 
 pub const MAX_HISTORY_ENTRIES: usize = 1000;
 pub const ENTRY_VERTICAL_OVERLAP: i32 = 8;
@@ -12,7 +10,8 @@ pub struct ChatLine {
     pub room_id: i32,
     pub user_index: i32,
     pub name: String,
-    pub figure: Vec<FigureEntry>,
+    pub figure: Option<Likeness>,
+    pub color: Option<u32>,
     pub text: String,
     pub style: i32,
     pub kind: ChatKind,
