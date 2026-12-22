@@ -43,6 +43,7 @@ pub struct BadgeLeaderboard {
     faces: Vec<(String, Face)>,
     composer: Composer,
     activate: bool,
+    unmeasured: bool,
 }
 
 impl ModuleDef<Client> for BadgeLeaderboard {
@@ -131,6 +132,7 @@ impl BadgeLeaderboard {
         view.set_title(&title);
         view.set_info(&rules::header_asset(self.kind, self.rarity), info, rules::header_offset(self.kind, self.rarity));
         view.set_pager(previous, next);
+        self.unmeasured = true;
     }
 
     fn on_page(&mut self, ctx: &Ctx, page: Page) {
@@ -145,6 +147,7 @@ impl BadgeLeaderboard {
             faces.push((OWN_SLOT.to_string(), Face { figure: own.figure.clone(), ..Face::default() }));
         }
         self.faces = faces;
+        self.unmeasured = true;
         view.set_pager(previous, next);
     }
 
@@ -275,6 +278,10 @@ impl Module<Client> for BadgeLeaderboard {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let screen = ctx.state.screen.size();
         let Some(view) = self.view.as_mut() else { return };
+        if std::mem::take(&mut self.unmeasured) {
+            crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
+            view.center_title();
+        }
         if !self.placed {
             view.window.center(screen);
             self.placed = true;

@@ -8,6 +8,7 @@ use super::rules::{self, PAGE_SIZE};
 pub const MENU: &str = "hidden_dropdown";
 pub const OWN_SLOT: &str = "canvas_own";
 const LIST: &str = "ranking_list";
+const HEADER: &str = "frame_header_override";
 const TEMPLATE: &str = "entry_template";
 const OWN: &str = "own_container";
 const ENTRY_PREFIX: &str = "entry_";
@@ -91,6 +92,14 @@ impl View {
     pub fn set_title(&mut self, title: &str) {
         for name in TITLES {
             self.window.caption(name, title);
+        }
+    }
+
+    pub fn center_title(&mut self) {
+        let Some(header) = self.window.node_mut(HEADER) else { return };
+        let width = header.rect.w;
+        if let Some(title) = header.children.first_mut() {
+            title.rect.x = (width - title.rect.w) / 2;
         }
     }
 
