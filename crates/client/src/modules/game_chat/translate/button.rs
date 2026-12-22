@@ -1,7 +1,7 @@
 use assets::image::Rgba;
 use render::Quad;
 use ui::skin::Rect;
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::engine::assets::{AssetStore, Decoded};
 
@@ -40,7 +40,7 @@ impl GlobeButton {
         if !assets.contains(DOT_KEY) {
             assets.adopt(DOT_KEY, Decoded::Image(dot_image()));
         }
-        Self { window, dot: Vec::with_capacity(1), shown: None }
+        Self { window: window.in_context(Context::Widgets), dot: Vec::with_capacity(1), shown: None }
     }
 
     pub fn place(&mut self, anchor: Rect) {
