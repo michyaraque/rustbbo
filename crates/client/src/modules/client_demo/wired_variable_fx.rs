@@ -16,7 +16,7 @@ struct Addon {
     text: &'static str,
 }
 
-const ADDONS: [Addon; 7] = [
+const ADDONS: [Addon; 8] = [
     Addon {
         class: "wf_xtra_varfx_hp",
         at: (4, 1),
@@ -66,6 +66,14 @@ const ADDONS: [Addon; 7] = [
         text: "ranch.egg",
     },
     Addon { class: "wf_xtra_var_lvlup_system", at: (4, 8), code: 1001, ints: &[0b0011, 1, 100, 10], variables: &[], text: "" },
+    Addon {
+        class: "wf_xtra_mov_physics",
+        at: (5, 7),
+        code: 21,
+        ints: &[1, 1, 1, 0, 80, 1, 1, 1, 0, 10, 2, 0b0100_0001, 1, 0, 1, 0, 3, 1, 40],
+        variables: &[UNSET, UNSET],
+        text: "",
+    },
 ];
 
 pub fn definitions(furnidata: &Furnidata) -> impl Iterator<Item = WiredDefinition> + '_ {

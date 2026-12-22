@@ -11,6 +11,7 @@ mod highlight;
 mod level_up;
 mod messages;
 mod placeholders;
+mod projectile;
 mod speech;
 mod progress;
 mod time;
@@ -360,6 +361,7 @@ customs! {
     VariableFxBossBar => variable_fx::BossBar,
     VariableFxNumberDisplay => variable_fx::NumberDisplay,
     VariableLevelUp => level_up::VariableLevelUp,
+    Projectile => projectile::Projectile,
 }
 
 pub fn p(name: &str) -> Caption {

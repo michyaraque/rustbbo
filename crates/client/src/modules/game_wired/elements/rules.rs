@@ -186,6 +186,7 @@ pub const RULES: &[Spec] = &[
     Spec { width_modifier: 1.45, scrolling: true, ..custom(Addon, 1204, Kind::VariableFxBossBar) },
     Spec { width_modifier: 1.45, scrolling: true, ..custom(Addon, 1205, Kind::VariableFxNumberDisplay) },
     custom(Addon, 1001, Kind::VariableLevelUp),
+    Spec { force_hide_pick_furni: true, width_modifier: 1.3, scrolling: true, ..custom(Addon, 21, Kind::Projectile) },
     negated(custom(Condition, 10, Kind::ActorIsGroupMember), 21),
     custom(Selector, 15, Kind::UsersInGroup),
     negated(plain(Condition, 48), 51),
