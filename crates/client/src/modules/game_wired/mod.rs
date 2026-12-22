@@ -59,6 +59,7 @@ use self::editor::Editor;
 use self::form::ControlId;
 use self::frame_menu::{FrameMenu, Permissions};
 use self::surfaces::{Placement, Surface, scroll_by, scroll_offset, set_scroll_offset};
+use crate::content::localization::Params;
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::session::notification::{Notification, NotificationStyle};
@@ -174,7 +175,7 @@ impl Wired {
         let text = |key: &str| boot.as_ref().and_then(|b| b.gamedata.texts.get(key));
         let mut message = text(&error.localization_key).unwrap_or_else(|| error.localization_key.clone());
         for (key, value) in &error.parameters {
-            message = message.replace(&format!("%{key}%"), value);
+            message = message.fill_param(key, value);
         }
         let title = text(ERROR_TITLE).unwrap_or_else(|| ERROR_TITLE_FALLBACK.into());
         alert(ctx, title, message);

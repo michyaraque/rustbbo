@@ -81,6 +81,21 @@ pub enum Align {
     Right,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Twips(i16);
+
+impl Twips {
+    const PER_PIXEL: f64 = 20.0;
+
+    pub fn of_pixels(pixels: f32) -> Self {
+        Self((f64::from(pixels) * Self::PER_PIXEL).round_ties_even() as i16)
+    }
+
+    fn pixels(self) -> f64 {
+        f64::from(self.0) / Self::PER_PIXEL
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Style {
     pub face: FontFace,
@@ -90,12 +105,14 @@ pub struct Style {
     pub antialias: Antialias,
     pub align: Align,
     pub kerning: bool,
+    pub letter_spacing: Twips,
+    pub leading: f32,
 }
 
 impl Style {
     pub const fn new(face: FontFace, size: u16, color: u32) -> Self {
         let antialias = Antialias::Advanced { sharpness: 0, thickness: 0 };
-        Self { face, size, color, alpha: 255, antialias, align: Align::Left, kerning: false }
+        Self { face, size, color, alpha: 255, antialias, align: Align::Left, kerning: false, letter_spacing: Twips(0), leading: 0.0 }
     }
 
     pub const fn with_antialias(self, antialias: Antialias) -> Self {
@@ -125,6 +142,7 @@ impl Style {
             color: self.color & 0xFF_FFFF,
             align,
             kerning: self.kerning,
+            letter_spacing: if self.face.pixel_font() { 0.0 } else { self.letter_spacing.pixels() },
             quality: Quality::Low,
             ..Options::new(self.size as u32, antialias)
         }
@@ -249,7 +267,7 @@ impl TextCache {
     }
 
     pub fn line_height(&self, style: Style) -> f32 {
-        self.metrics(&style).map_or(style.size as f32 * 1.3, |m| m.line_height as f32)
+        self.metrics(&style).map_or(style.size as f32 * 1.3, |m| m.line_height as f32) + style.leading
     }
 
     pub fn ascent(&self, style: Style) -> f32 {
@@ -291,7 +309,7 @@ impl TextCache {
     }
 
     fn key(&self, style: &Style, text: &str, tone: Option<ColorType>) -> TextKey {
-        TextKey(self.hasher.hash_one((style.face, style.size, style.antialias(), style.align, style.kerning, text, tone)))
+        TextKey(self.hasher.hash_one((style.face, style.size, style.antialias(), style.align, style.kerning, style.letter_spacing, text, tone)))
     }
 
     fn rasterize(&mut self, key: TextKey, style: &Style, text: &str) -> Option<&Pending> {

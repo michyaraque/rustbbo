@@ -132,7 +132,7 @@ impl Wired {
             .unwrap_or_else(|| DEFAULT_DARKEN_LEVELS.to_string());
         let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
         let plays_trax = def.kind() == WiredKind::Action && def.code == PLAY_TRAX_SOUND_CODE;
-        let sound_packs = ctx.state.boot.as_ref().filter(|_| plays_trax).map(|b| super::trax::sound_packs(&b.gamedata.furnidata)).unwrap_or_default();
+        let sound_packs = ctx.state.boot.as_ref().filter(|_| plays_trax).map(|b| super::trax::sound_packs(&b.gamedata.furnidata, &b.content.products)).unwrap_or_default();
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
         let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style);

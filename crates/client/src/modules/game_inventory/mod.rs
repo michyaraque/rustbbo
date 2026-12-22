@@ -560,9 +560,13 @@ impl Inventory {
             if wall { ctx.state.hover_wall.is_some() } else { crate::scene::placement::floor_ghost(ctx.state).is_some() };
         let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
         let (Some(kind), false) = (kind, valid) else { return };
+        let class = match ctx.state.placing {
+            Some(Placement::Purchase { .. }) => ctx.state.purchase_class.as_str(),
+            _ => &*kind.classname,
+        };
         let (mx, my) = ctx.state.ui.mouse;
-        let color = assets::gamedata::color_index(&kind.classname);
-        self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [mx as f32, my as f32], &mut self.mover);
+        let color = assets::gamedata::color_index(class);
+        self.images.icon(&mut ctx.state.assets, gamedata, class, color, [mx as f32, my as f32], &mut self.mover);
         let start = frame.overlay.quads.len();
         frame.overlay.quads.extend_from_slice(&self.mover);
         ctx.state.ui.float(start..frame.overlay.quads.len());
@@ -1193,6 +1197,7 @@ impl Module<Client> for Inventory {
                     view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
                 }
             }
+            Event::FurnidataUpdated if self.loaded => self.refresh(ctx),
             &Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),
             Event::Submit { focus } if focus.owner == NAME && Self::selling_field(focus.field) => ctx.state.focus = None,
             Event::Confirmed(ConfirmAction::PickUpRoomFurni(room_id)) => self.pick_up_room(ctx, *room_id),

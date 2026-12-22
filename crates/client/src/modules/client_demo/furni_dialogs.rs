@@ -1,7 +1,7 @@
 use assets::gamedata::{FurniType, Furnidata};
 use proto::messages::{
     ABOVE_STACK, AdjacentHeight, BadgeInfo, DimmerPreset, OpenMysteryTrophy, RecolorFurniture, RoomDimmerPresets, RoomDimmerSavePreset,
-    SetAdjacentCustomStackingHeight, SetMannequinName, SetRoomBackgroundColorData,
+    SetAdjacentCustomStackingHeight, SetMannequinName, SetObjectData, SetRoomBackgroundColorData,
 };
 use proto::wire::Reader;
 
@@ -9,7 +9,8 @@ use super::room::{DemoRoom, Furni, Sink};
 use super::special::Stuff;
 
 pub const DIALOGS: &str = "demo.furni_dialogs";
-pub const HANDLED: [&str; 11] = [
+pub const HANDLED: [&str; 12] = [
+    "SetObjectData",
     "RoomDimmerGetPresets",
     "RoomDimmerSavePreset",
     "RoomDimmerChangeState",
@@ -24,6 +25,8 @@ pub const HANDLED: [&str; 11] = [
 ];
 
 const VISITOR: &str = "visitor";
+const ADVERT: (i32, i32) = (5, 9);
+const ADVERT_IMAGE: &str = "https://images.habbo.com/c_images/client_static/frank1.png";
 const RESOLUTION: &str = "ach_resolution_test";
 const AWAY: i32 = -100;
 const SOUTH: i32 = 4;
@@ -105,6 +108,12 @@ fn placements(furnidata: &Furnidata, guest: Guest) -> Vec<Furni> {
             Some(trophy)
         })
         .collect();
+    furni.extend(place(
+        "ads_mpu_160",
+        ADVERT,
+        SOUTH,
+        map(&[("state", "0"), ("imageUrl", ADVERT_IMAGE), ("clickUrl", "navigator/goto/7"), ("offsetX", "0"), ("offsetY", "0"), ("offsetZ", "0")]),
+    ));
     furni.extend(
         COLORED.iter().filter_map(|&(at, [r, g, b])| {
             place("bc_block_1_recolorable", at, SOUTH, map(&[("state", "0"), ("r", r), ("g", g), ("b", b)]))
@@ -221,6 +230,13 @@ impl DemoFurniDialogs {
                 };
                 self.toner = [self.toner[0], hue, saturation, lightness];
                 self.send_toner(out, furni_id)
+            }
+            "SetObjectData" => {
+                let Ok(data) = SetObjectData::parse(r) else { return Ok(()) };
+                for (key, value) in &data.values {
+                    room.dress(out, data.furni_id, key, value)?;
+                }
+                Ok(())
             }
             "SetCustomStackingHeight" => {
                 let (id, centimeters) = (r.int().unwrap_or(0), r.int().unwrap_or(0));

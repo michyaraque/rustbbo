@@ -32,11 +32,21 @@ pub struct TextSpec<'a> {
     pub max_lines: usize,
     pub filter: Option<crate::edit::TextFilter>,
     pub overflow: Option<&'a str>,
+    pub letter_spacing: f32,
+    pub leading: f32,
     pub alpha: f32,
 }
 
 pub(crate) fn hex(value: &str) -> Option<u32> {
     u32::from_str_radix(value.trim().trim_start_matches("0x"), 16).ok()
+}
+
+fn is_text(kind: &str) -> bool {
+    matches!(kind, "text" | "input" | "password" | "label" | "formatted_text" | "html" | "link")
+}
+
+fn pixels(node: &Node, variable: &str) -> f32 {
+    node.var(variable).filter(|_| is_text(&node.kind)).and_then(|value| value.parse().ok()).unwrap_or(0.0)
 }
 
 pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
@@ -93,6 +103,8 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         overflow: node
             .var("overflow_replace")
             .filter(|mark| !mark.is_empty() && matches!(node.var("auto_size"), None | Some("none" | "right"))),
+        letter_spacing: pixels(node, "spacing"),
+        leading: pixels(node, "leading"),
         alpha: 1.0,
     }
 }
@@ -215,6 +227,14 @@ mod tests {
         assert_eq!((spec.face, spec.size, spec.rendering.antialias), ("Volter Bold", 9, AntiAlias::Advanced));
         let etched = node("text", 100, &[]);
         assert_eq!(text_spec(&etched, &styles).etching, Some(Etching { argb: 0xB2FF_FFFF, dx: 0, dy: 1 }));
+        let spaced = [("spacing", "-0.6"), ("leading", "2")];
+        let distances = |kind: &str| {
+            let node = node(kind, 100, &spaced);
+            let spec = text_spec(&node, &styles);
+            (spec.letter_spacing, spec.leading)
+        };
+        assert_eq!(distances("text"), (-0.6, 2.0));
+        assert_eq!(distances("itemlist_vertical"), (0.0, 0.0));
         let label = node("label", 100, &[]);
         assert_eq!(text_spec(&label, &styles).etching.map(|e| e.argb), Some(0xFFFF_FFFF));
     }

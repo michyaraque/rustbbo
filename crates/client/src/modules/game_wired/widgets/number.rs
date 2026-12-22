@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ui::layout::Node;
 
 use super::super::controls::{Invalid, NumberInput};
@@ -61,14 +62,14 @@ impl<'a, E: Env> Layouter<'a, E> {
             Invalid::Number => get("wiredfurni.params.number_input.invalid", "Number is invalid"),
             Invalid::Range { min: Some(min), max: Some(max) } => {
                 get("wiredfurni.params.number_input.between", "Number needs to be between %min% and %max%")
-                    .replace("%min%", min)
-                    .replace("%max%", max)
+                    .fill_param("min", min)
+                    .fill_param("max", max)
             }
             Invalid::Range { min: Some(min), max: None } => {
-                get("wiredfurni.params.number_input.min", "Number needs to be %min% or higher").replace("%min%", min)
+                get("wiredfurni.params.number_input.min", "Number needs to be %min% or higher").fill_param("min", min)
             }
             Invalid::Range { min: None, max: Some(max) } => {
-                get("wiredfurni.params.number_input.max", "Number needs to be %max% or lower").replace("%max%", max)
+                get("wiredfurni.params.number_input.max", "Number needs to be %max% or lower").fill_param("max", max)
             }
             Invalid::Range { min: None, max: None } => get("wiredfurni.params.number_input.invalid", "Number is invalid"),
         }

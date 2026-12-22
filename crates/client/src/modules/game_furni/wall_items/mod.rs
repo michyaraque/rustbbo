@@ -11,6 +11,7 @@ use room::scene::{WallLocation, WallSpot};
 
 use crate::engine::pick::Target;
 use crate::engine::assets::Loaded;
+use crate::scene::placement::PurchaseSpot;
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
 use crate::imaging::photos::data::PhotoSource;
 use crate::imaging::photos::thumbnails::Thumbnails;
@@ -101,6 +102,20 @@ impl WallItems {
         let mut visual = FurniVisualization::new(FurniState::new(spot.direction(), 0, color_index(&class)), item.id as u64);
         visual.receive_item(&item.data);
         self.items.insert(item.id, Item { spot, class, visual, motion: None, mask: None });
+    }
+
+    fn identify(&mut self, state: &mut State) {
+        let Some(boot) = state.boot.as_ref() else { return };
+        for (id, item) in self.items.iter_mut().filter(|(_, item)| item.class.is_empty()) {
+            let Some(furni) = state.furni.wall.get_mut(id) else { continue };
+            let Some(kind) = boot.gamedata.furnidata.wall(furni.type_id) else { continue };
+            item.class.clone_from(&kind.classname);
+            item.visual = FurniVisualization::new(FurniState::new(item.spot.direction(), 0, color_index(&item.class)), *id as u64);
+            item.visual.receive_item(&furni.data);
+            furni.class.clone_from(&item.class);
+            furni.ready = false;
+        }
+        state.furni.revision += 1;
     }
 
     fn set_state(&mut self, ctx: &mut Ctx, id: i32, data: &str) {
@@ -203,6 +218,7 @@ impl Module<Client> for WallItems {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::FurnidataUpdated => self.identify(ctx.state),
             Event::RoomEntered { .. } => {
                 self.items.clear();
                 ctx.state.furni.wall.clear();
@@ -358,17 +374,27 @@ impl WallItems {
     fn draw_placing(&mut self, state: &mut State, frame: &mut Frame) {
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let (center, scale) = (state.screen.center(), view.geometry.scale() as u16);
-        let wall_insert = state.placing.and_then(Placement::insert).filter(|i| i.wall).map(|i| i.type_id);
-        let (Some(type_id), Some(spot)) = (wall_insert, state.hover_wall) else { return };
-        let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };
-        let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata) else { return };
+        let placed = state.purchase_ghost.as_ref().and_then(|ghost| match ghost.spot {
+            PurchaseSpot::Wall(spot) => Some((ghost.class.as_str(), spot)),
+            PurchaseSpot::Floor { .. } | PurchaseSpot::Surface => None,
+        });
+        let carried = || {
+            let insert = state.placing.and_then(Placement::insert).filter(|insert| insert.wall)?;
+            let class = match state.placing {
+                Some(Placement::Purchase { .. }) => state.purchase_class.as_str(),
+                _ => &*boot.gamedata.furnidata.wall(insert.type_id)?.classname,
+            };
+            Some((class, state.hover_wall?))
+        };
+        let Some((class, spot)) = placed.or_else(carried) else { return };
+        let Some(content) = state.assets.furni(class, &boot.gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
         let Some(location) = view.wall_location(&WallLocation::Spot(spot)) else { return };
         if let Some(mask) = plane_mask(content.loaded) {
             self.windows.push(Window { item: PLACED_ITEM, mask, location });
         }
         let Some((sx, sy, depth)) = view.wall_screen(location) else { return };
-        let look = FurniState::new(spot.direction(), 0, color_index(&kind.classname));
+        let look = FurniState::new(spot.direction(), 0, color_index(class));
         self.layers.clear();
         self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
         crate::scene::placement::fade(&mut self.layers);

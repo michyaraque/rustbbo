@@ -36,7 +36,7 @@ use ui::window::{Print, Tree};
 
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
-use crate::engine::text::{self, Antialias, FontFace, Style, TextCache};
+use crate::engine::text::{self, Antialias, FontFace, Style, TextCache, Twips};
 
 struct ThemeSkins<'a>(&'a UiContent);
 
@@ -122,7 +122,14 @@ pub(crate) fn style(spec: &TextSpec, color: u32) -> Style {
         Align::Center => text::Align::Center,
         Align::Right => text::Align::Right,
     };
-    Style { antialias, align, kerning: spec.kerning, ..Style::new(FontFace::of(spec.face, spec.bold, spec.italic), spec.size, color) }
+    Style {
+        antialias,
+        align,
+        kerning: spec.kerning,
+        letter_spacing: Twips::of_pixels(spec.letter_spacing),
+        leading: spec.leading,
+        ..Style::new(FontFace::of(spec.face, spec.bold, spec.italic), spec.size, color)
+    }
 }
 
 pub(crate) const GUTTER: f32 = 2.0;

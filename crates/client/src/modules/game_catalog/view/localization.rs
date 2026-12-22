@@ -21,6 +21,10 @@ fn text_fields(code: &str) -> &'static [&'static str] {
     }
 }
 
+pub fn page_fields(code: &str) -> impl Iterator<Item = &'static str> {
+    text_fields(code).iter().copied().filter(|&name| name != HEADER_DESCRIPTION)
+}
+
 fn image_fields(code: &str) -> &'static [&'static str] {
     match code {
         "frontpage4" => &[HEADER_IMAGE, "ctlg_teaserimg_1"],

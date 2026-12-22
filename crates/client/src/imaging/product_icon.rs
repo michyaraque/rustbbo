@@ -185,7 +185,7 @@ pub fn draw_pet(
     quads.push(Quad::sprite(image, x, y, false));
 }
 
-fn centred_image(image: TexRect, center: [f32; 2]) -> Quad {
+pub fn centred_image(image: TexRect, center: [f32; 2]) -> Quad {
     let x = (center[0] - f32::from(image.w) / 2.0).floor();
     let y = (center[1] - f32::from(image.h) / 2.0).floor();
     Quad::sprite(image, x, y, false)

@@ -167,8 +167,12 @@ fn flag(state: &State, key: &str) -> bool {
     state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key)).is_some_and(|v| matches!(v.as_str(), "1" | "true"))
 }
 
+pub fn switched_on(state: &State) -> bool {
+    flag(state, ENABLED)
+}
+
 pub fn enabled(state: &State) -> bool {
-    state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR) || flag(state, ENABLED)
+    state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR) || switched_on(state)
 }
 
 pub fn room_facts(state: &State) -> RoomFacts {

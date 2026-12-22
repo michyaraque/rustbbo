@@ -2,6 +2,7 @@ mod builder;
 mod bundle;
 mod localization;
 mod page;
+mod page_texts;
 mod songs;
 mod trophy;
 
@@ -27,6 +28,7 @@ use super::tree::{Row, RowStyle};
 use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay::Overlays;
+use self::page_texts::PageTexts;
 use crate::windows::html_texts::HtmlTexts;
 
 const NORMAL_FRAME: u32 = 0x418DB0;
@@ -241,6 +243,7 @@ pub struct CatalogView {
     teaser: Option<String>,
     page_description: String,
     pub status: HtmlTexts,
+    pub page_texts: PageTexts,
     pub currency: CurrencyIcons,
     pub builder: bool,
 }
@@ -307,6 +310,7 @@ impl CatalogView {
             teaser: None,
             page_description: String::new(),
             status: HtmlTexts::default(),
+            page_texts: PageTexts::default(),
             currency: CurrencyIcons::default(),
             builder,
         })
@@ -437,11 +441,13 @@ impl CatalogView {
     pub fn localize(&mut self, code: &str, texts: &[String], images: &[String], image_url: impl Fn(&str) -> String) {
         if let Some(container) = self.window.node_mut("layoutContainer") {
             localize_page(container, code, texts, images, image_url);
+            self.page_texts.collect(container, code);
         }
         self.window.arrange();
     }
 
     fn place_page(&mut self, mut page: Node) {
+        self.page_texts = PageTexts::default();
         let width = page.rect.w;
         let parent_width = self.window.root.rect.w;
         if let Some(container) = self.window.node_mut("layoutContainer") {

@@ -175,6 +175,8 @@ pub enum Event {
     FurniWidget { furni_id: i32, widget: FurniWidget },
     PresentOpening { furni_id: i32 },
     GiveGift { receiver: Option<String> },
+    PurchasePlaced(crate::scene::placement::PurchaseSpot),
+    FurnidataUpdated,
     PlaceOwnedItem(OwnedItem),
     ShowOwnedItem(OwnedItem),
     PetUpdateRequested { pet_id: i32 },
@@ -299,6 +301,7 @@ pub enum ConfirmAction {
     ForwardToRoom(i32),
     EnableRaidProtection,
     RemoveWallPhoto(i32),
+    PickUpClubFurni(Target),
     RemoveObject(proto::messages::RemovedObject),
     VerifyEmail,
     UnlinkAccount,
@@ -542,6 +545,8 @@ pub struct State {
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
     pub placing_unit: Option<PlacingUnit>,
+    pub purchase_class: String,
+    pub purchase_ghost: Option<crate::scene::placement::PurchaseGhost>,
     pub menus_minimized: bool,
     pub social: crate::session::social::Social,
     pub hud: HudLayout,
@@ -635,6 +640,8 @@ pub enum Placement {
     Pet(i32),
     Bot(i32),
     Builder { offer_id: i32, type_id: i32, wall: bool },
+    Purchase { offer_id: i32, type_id: i32, wall: bool },
+    PurchaseSurface(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -649,7 +656,7 @@ impl Placement {
     pub fn insert(self) -> Option<Insert> {
         match self {
             Self::Inventory { item, type_id, wall, extra } => Some(Insert { id: item, type_id, wall, extra }),
-            Self::Builder { offer_id, type_id, wall } => Some(Insert { id: -offer_id, type_id, wall, extra: 0 }),
+            Self::Builder { offer_id, type_id, wall } | Self::Purchase { offer_id, type_id, wall } => Some(Insert { id: -offer_id, type_id, wall, extra: 0 }),
             _ => None,
         }
     }

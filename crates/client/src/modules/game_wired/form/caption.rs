@@ -1,3 +1,5 @@
+use crate::content::localization::Params;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Caption {
     Key(String),
@@ -26,9 +28,9 @@ impl Caption {
                 replacements.iter().fold(named(key), |text, (from, to)| text.replace(from.as_str(), to))
             }
             Self::Joined(parts) => parts.iter().map(|p| p.localized(text)).collect::<Vec<_>>().join(" "),
-            Self::Params { key, params } => params.iter().fold(named(key), |text, (name, value)| text.replace(&format!("%{name}%"), value)),
+            Self::Params { key, params } => params.iter().fold(named(key), |text, (name, value)| text.fill_param(name, value)),
             Self::Filled { key, params } => {
-                params.iter().fold(named(key), |filled, (name, value)| filled.replace(&format!("%{name}%"), &value.localized(text)))
+                params.iter().fold(named(key), |filled, (name, value)| filled.fill_param(name, &value.localized(text)))
             }
         }
     }

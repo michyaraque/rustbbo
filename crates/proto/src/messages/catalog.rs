@@ -277,6 +277,24 @@ pub fn parse_not_enough_balance(r: &mut Reader) -> WireResult<NotEnoughBalance> 
     Ok(NotEnoughBalance { credits, points, points_type })
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CatalogPublished {
+    pub refresh_now: bool,
+    pub furnidata_hash: String,
+}
+
+impl CatalogPublished {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let refresh_now = r.bool()?;
+        let furnidata_hash = if r.remaining() > 0 { r.string()? } else { String::new() };
+        Ok(Self { refresh_now, furnidata_hash })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.bool(self.refresh_now).str(&self.furnidata_hash);
+    }
+}
+
 fn ints(r: &mut Reader) -> WireResult<Vec<i32>> {
     (0..r.int()?.max(0)).map(|_| r.int()).collect()
 }
@@ -369,6 +387,16 @@ mod tests {
         f(&mut w);
         w.finish();
         out[6..].to_vec()
+    }
+
+    #[test]
+    fn the_published_catalogue_may_come_without_a_furnidata_hash() {
+        let published = CatalogPublished { refresh_now: true, furnidata_hash: "abc".into() };
+        assert_eq!(CatalogPublished::parse(&mut Reader::new(&body(|w| published.write(w)))), Ok(published));
+        let short = body(|w| {
+            w.bool(false);
+        });
+        assert_eq!(CatalogPublished::parse(&mut Reader::new(&short)), Ok(CatalogPublished::default()));
     }
 
     #[test]

@@ -10,6 +10,7 @@ use super::price::Price;
 use super::pictures::{Picture, Pictures, Stance};
 use super::product::{WALL, alert, catalogue_url, furni_of, main_product, offer_name};
 use super::product_images::product_image;
+use super::shop_drag::Grabbed;
 use super::view::{Click, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
 use super::club::Request;
@@ -21,8 +22,9 @@ use super::search::SEARCH_PAGE;
 
 const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
-use crate::host::{AlertKind, Ctx, Focus};
+use crate::host::{AlertKind, Ctx, Event, Focus};
 
+pub(super) const CANVAS_HOLDER: &str = "room_canvas_container";
 const LAYOUT_CONTAINER: &str = "layoutContainer";
 
 fn turn_into_gifting(gamedata: &Gamedata, confirmation: &mut Confirmation) {
@@ -118,6 +120,7 @@ impl Catalog {
             turn_into_gifting(&boot.gamedata, &mut confirmation);
         }
         self.close_confirmation(ctx);
+        self.release_other_purchase(ctx, confirmation.purchase.offer_id);
         self.confirmation = Some(confirmation);
     }
 
@@ -148,12 +151,16 @@ impl Catalog {
     pub(super) fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
         let Some(confirmation) = self.confirmation.as_mut() else { return };
         match answer {
-            Answer::Cancel => self.close_confirmation(ctx),
+            Answer::Cancel => {
+                self.close_confirmation(ctx);
+                self.release_purchase(ctx);
+            }
             Answer::Disclaimer if !confirmation.pending => confirm::toggle_disclaimer(&mut confirmation.window),
             Answer::Buy if !confirm::accepted(&confirmation.window) => {}
             Answer::Buy if confirmation.gift => self.open_gift(ctx),
             Answer::Buy if !confirmation.pending => {
                 confirmation.send();
+                self.shop_drag.bought();
                 let p = confirmation.purchase.clone();
                 if let Some(order) = self.room_ads.order(p.page_id, p.offer_id, ctx.time() * 1000.0) {
                     ctx.post(&order);
@@ -192,9 +199,10 @@ impl Catalog {
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Offer(i)) => {
                 self.press_offer(ctx, i);
-                self.grabbed = Some(i);
+                self.grabbed = Some(Grabbed::Offer(i));
             }
             Some(Click::Featured(i)) => self.follow(ctx, i),
+            None if view.window.rect_of(CANVAS_HOLDER).is_some_and(|r| r.contains(x, y)) => self.grabbed = Some(Grabbed::Preview),
             _ => {}
         }
     }
@@ -268,6 +276,10 @@ impl Catalog {
             return;
         }
         let Some(view) = self.view.as_ref() else { return };
+        if let Some(link) = view.page_texts.link_at(&view.window, x, y) {
+            ctx.emit(Event::ClientLink(link));
+            return;
+        }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.visible = false,
             Some(Click::Tab(i)) => {

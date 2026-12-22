@@ -2,6 +2,7 @@ use assets::gamedata::Variables;
 use ui::skin::State;
 use ui::window::Window;
 
+use crate::content::localization::Params;
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 
@@ -88,7 +89,7 @@ impl SafetyWarning {
         let caption = match (self.kind, seconds) {
             (WarningKind::Reminder, _) => text("wired.ui.safety.acknowledge"),
             (WarningKind::OptOut, 0) => text("wired.ui.safety.ignore.confirm"),
-            (WarningKind::OptOut, s) => text("wired.ui.safety.ignore.countdown").replace("%seconds%", &s.to_string()),
+            (WarningKind::OptOut, s) => text("wired.ui.safety.ignore.countdown").fill_param("seconds", &s.to_string()),
         };
         if let Some(button) = self.window.node_mut(ACKNOWLEDGE) {
             button.set_caption(&caption);

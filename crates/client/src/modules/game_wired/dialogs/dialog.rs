@@ -1,11 +1,13 @@
 use assets::gamedata::Variables;
 use proto::messages::{UI_CONFIRMATION, UI_NOTIFICATION, UI_WARNING, WiredUiConfiguration};
+use render::Quad;
 use ui::window::{Context, Window};
 
 use super::inputs::{CLOSE, PRIMARY, SECONDARY};
-use crate::chat::markup::{Markup, Piece, parse};
+use crate::chat::markup::{Look, Markup, Piece, parse};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
+use crate::windows::html_texts::HtmlTexts;
 
 const NOTIFICATION_COLOR: u32 = 0x72C681;
 const WARNING_COLOR: u32 = 0xFFCC48;
@@ -17,14 +19,15 @@ const BODY_SCROLLBAR: i32 = 18;
 const SINGLE_MIN_WIDTH: i32 = 160;
 const SINGLE_PADDING: i32 = 24;
 const DOUBLE_GAP: i32 = 10;
+const BODY: &str = "body";
 
 fn text(texts: &Variables, key: &str) -> String {
     texts.get(key).unwrap_or_else(|| key.to_string())
 }
 
-pub fn plain_body(body: &str, color: u32) -> String {
+fn plain_body(pieces: Vec<Piece>) -> String {
     let mut out = String::new();
-    for piece in parse(body, Markup::Tags, color) {
+    for piece in pieces {
         match piece {
             Piece::Text(t, _) => out.push_str(&t),
             Piece::Break => out.push('\n'),
@@ -34,22 +37,55 @@ pub fn plain_body(body: &str, color: u32) -> String {
     out
 }
 
+fn tagged(open: &str, close: &str, text: &str) -> String {
+    format!("<{open}>{text}</{close}>")
+}
+
+fn html_body(pieces: &[Piece]) -> Option<String> {
+    let styled = |piece: &Piece| matches!(piece, Piece::Text(_, look) if *look != Look::default());
+    if !pieces.iter().any(styled) {
+        return None;
+    }
+    let mut out = String::new();
+    for piece in pieces {
+        match piece {
+            Piece::Text(text, look) => {
+                let mut text = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+                for (on, tag) in [(look.bold, "b"), (look.italic, "i"), (look.underline, "u")] {
+                    if on {
+                        text = tagged(tag, tag, &text);
+                    }
+                }
+                if let Some(color) = look.color {
+                    text = tagged(&format!("font color=\"#{color:06x}\""), "font", &text);
+                }
+                out.push_str(&text);
+            }
+            Piece::Break => out.push_str("<br>"),
+            Piece::Tab | Piece::MeasuredTab => {}
+        }
+    }
+    Some(out)
+}
+
 pub struct Dialog {
     pub window: Window,
     pub data: WiredUiConfiguration,
     max_single: i32,
+    body: HtmlTexts,
 }
 
 impl Dialog {
     pub fn new(ui: &UiContent) -> Self {
         let mut window = Window::new(ui.wired_ui.dialog.root.clone()).in_context(Context::Widgets);
         window.visible = false;
-        Self { window, data: WiredUiConfiguration::default(), max_single: 0 }
+        Self { window, data: WiredUiConfiguration::default(), max_single: 0, body: HtmlTexts::default() }
     }
 
     pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, screen: (i32, i32)) {
         self.data = data;
         self.render(ui, texts, cache);
+        self.typeset_body(ui, cache);
         self.window.center(screen);
         self.window.visible = true;
     }
@@ -61,7 +97,26 @@ impl Dialog {
         self.window.visible = true;
     }
 
+    fn body_color(&self) -> u32 {
+        let color = self.window.root.find(BODY).and_then(|body| body.var("text_color"));
+        color.and_then(|color| u32::from_str_radix(color.trim_start_matches("0x"), 16).ok()).unwrap_or(BLACK)
+    }
+
+    fn typeset_body(&mut self, ui: &UiContent, cache: &mut TextCache) {
+        self.body = HtmlTexts::default();
+        if let Some(html) = html_body(&parse(&self.data.body, Markup::Tags, self.body_color())) {
+            self.body.set(&mut self.window, ui, cache, BODY, &html);
+            self.window.arrange();
+        }
+    }
+
+    pub fn painted(&mut self, cache: &mut TextCache) -> (&mut Window, &[Quad]) {
+        let texts = self.body.quads(&self.window, cache);
+        (&mut self.window, texts)
+    }
+
     fn render(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache) {
+        let body_color = self.body_color();
         let d = &self.data;
         let (warning, confirmation) = (d.kind == UI_WARNING, d.kind == UI_CONFIRMATION);
         let color = match d.kind {
@@ -84,8 +139,10 @@ impl Dialog {
         }
         let title = if d.title.is_empty() { text(texts, &format!("wired.ui.default.title.{}", d.kind)) } else { d.title.clone() };
         w.caption("message_title", title);
-        let body_color = w.root.find("body").and_then(|b| b.var("text_color")).and_then(|c| u32::from_str_radix(c.trim_start_matches("0x"), 16).ok()).unwrap_or(BLACK);
-        w.caption("body", plain_body(&d.body, body_color));
+        if let Some(body) = w.root.find_mut(BODY) {
+            body.vars.insert("auto_size".into(), "left".into());
+            body.caption = plain_body(parse(&d.body, Markup::Tags, body_color));
+        }
         w.show("single_buttons", !d.show_secondary_button);
         w.show("double_buttons", d.show_secondary_button);
         let primary = if d.primary_button_label.is_empty() { text(texts, &format!("wired.ui.default.primary.{}", d.kind)) } else { d.primary_button_label.clone() };
@@ -153,7 +210,16 @@ mod tests {
 
     #[test]
     fn markup_is_dropped_from_the_body_text() {
-        assert_eq!(plain_body("plain", 0), "plain");
-        assert_eq!(plain_body("[b]bold[/b] text", 0), "bold text");
+        let plain = |body: &str| plain_body(parse(body, Markup::Tags, BLACK));
+        assert_eq!(plain("plain"), "plain");
+        assert_eq!(plain("[b]bold[/b] text"), "bold text");
+    }
+
+    #[test]
+    fn styled_bodies_become_html_and_plain_ones_do_not() {
+        let html = |body: &str| html_body(&parse(body, Markup::Tags, BLACK));
+        assert_eq!(html("1 < 2"), None);
+        assert_eq!(html("[b]a & b[/b] c\rd").as_deref(), Some("<b>a &amp; b</b> c<br>d"));
+        assert_eq!(html("[red]x[/red]").as_deref(), Some("<font color=\"#8b1919\">x</font>"));
     }
 }

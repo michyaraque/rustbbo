@@ -7,11 +7,13 @@ use std::sync::Arc;
 
 use ahash::AHashMap;
 use assets::gamedata::Furnidata;
+use assets::products::Products;
 use sound::trax::packs;
 
 use super::form::Caption;
 
 const CLASS_PREFIX: &str = "sound_set_";
+const PRODUCT_PREFIX: &str = "A0 sound_set_";
 const UNNAMED: &str = "?";
 const SELECTED_LIGHTEN: f64 = 1.4;
 const SELECTED_BLACK: u32 = 0x444444;
@@ -39,16 +41,18 @@ pub fn class(pack: i32) -> String {
     format!("{CLASS_PREFIX}{pack}")
 }
 
-pub fn sound_packs(furnidata: &Furnidata) -> Arc<[SoundPack]> {
+pub fn sound_packs(furnidata: &Furnidata, products: &Products) -> Arc<[SoundPack]> {
     let names: AHashMap<i32, &str> = furnidata
         .types()
         .filter(|(_, wall)| !wall)
         .filter_map(|(f, _)| Some((f.classname.strip_prefix(CLASS_PREFIX)?.parse().ok()?, &*f.name)))
         .collect();
     let pack = |id: i32| {
-        let name = match names.get(&id) {
-            Some(&name) if !name.is_empty() && name != UNNAMED => Caption::Raw(name.to_string()),
-            _ => Caption::Params { key: "wiredfurni.params.trax_sound.pack_name".into(), params: vec![("id", id.to_string())] },
+        let named = |name: &&str| !name.is_empty() && *name != UNNAMED;
+        let furni = names.get(&id).copied().filter(named);
+        let name = match furni.or_else(|| products.name(&format!("{PRODUCT_PREFIX}{id}")).filter(named)) {
+            Some(name) => Caption::Raw(name.to_string()),
+            None => Caption::Params { key: "wiredfurni.params.trax_sound.pack_name".into(), params: vec![("id", id.to_string())] },
         };
         SoundPack { id, name }
     };
@@ -105,7 +109,10 @@ mod tests {
             br#"{"roomitemtypes":{"furnitype":[{"id":1,"classname":"sound_set_80","name":"Beats"},{"id":2,"classname":"sound_set_1","name":"?"}]},"wallitemtypes":{"furnitype":[]}}"#,
         )
         .unwrap();
-        let packs = sound_packs(&data);
+        let products = Products::parse(br#"{"productdata":{"product":[{"code":"A0 sound_set_1","name":"Loops","description":""}]}}"#).unwrap();
+        let named = sound_packs(&data, &products);
+        assert_eq!(named[2].name, Caption::Raw("Loops".into()));
+        let packs = sound_packs(&data, &Products::default());
         assert_eq!((packs[0].id, &packs[0].name), (80, &Caption::Raw("Beats".into())));
         assert_eq!(packs[2].id, 1);
         assert!(matches!(&packs[2].name, Caption::Params { params, .. } if params == &vec![("id", "1".to_string())]));

@@ -80,6 +80,7 @@ pub const DEFERRED: &[Deferred] = &[
         layouts: &[
             "boygirl",
             "furni_area_menu",
+            "furni_view_branding_element",
             "instant_friend_request",
             "own_avatar_decorating",
             "poll_answer_checkbox_input",

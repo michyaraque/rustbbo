@@ -1,6 +1,6 @@
 use assets::gamedata::Furnidata;
 use proto::messages::{
-    FavoriteMembershipUpdate, FriendActivity, FriendNotification, FurniRentOrBuyoutOffer, GetRentOrBuyoutOffer, ObjectRemoveConfirm,
+    CatalogPublished, FavoriteMembershipUpdate, FriendActivity, FriendNotification, FurniRentOrBuyoutOffer, GetRentOrBuyoutOffer, ObjectRemoveConfirm,
     RemovedObject,
 };
 use proto::wire::Reader;
@@ -46,6 +46,10 @@ impl DemoRoom {
             ":hint" => out.send("ElementPointer", |w| {
                 w.str(argument);
             })?,
+            ":published" => {
+                let published = CatalogPublished { refresh_now: false, furnidata_hash: argument.to_string() };
+                out.send("CatalogPublished", |w| published.write(w))?;
+            }
             ":epic" => out.send("EpicPopup", |w| {
                 w.str(PICTURE);
             })?,

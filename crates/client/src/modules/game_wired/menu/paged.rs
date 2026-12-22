@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -120,8 +121,8 @@ impl<R: TableRow> PagedWindow<R> {
         disable(root, "last_page_btn", current >= last);
         let parts: Vec<&str> = paging_text.split("%page%").collect();
         if let [start, end] = parts[..] {
-            set_caption(root, "pagina_text_start", start.replace(&format!("%{count_token}%"), &total.to_string()));
-            set_caption(root, "pagina_text_end", end.replace("%page_count%", &last.to_string()));
+            set_caption(root, "pagina_text_start", start.fill_param(count_token, &total.to_string()));
+            set_caption(root, "pagina_text_end", end.fill_param("page_count", &last.to_string()));
             set_caption(root, PAGE_INPUT, current.to_string());
         }
         self.relayout = true;

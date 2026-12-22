@@ -9,6 +9,7 @@ pub mod collectible_order;
 pub mod dragon_adoption;
 mod confirm;
 pub mod earnings;
+mod furnidata;
 mod gift;
 mod gifting;
 mod input;
@@ -23,6 +24,7 @@ mod recolor;
 mod room_ad;
 mod search;
 mod shelf;
+mod shop_drag;
 mod song_preview;
 mod spaces;
 pub mod special;
@@ -34,12 +36,14 @@ mod view;
 mod widgets;
 mod views;
 
-use assets::gamedata::color_index;
+use std::sync::Arc;
+
+use assets::gamedata::{Gamedata, color_index};
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, OfficialSongId, RoomAdPurchaseInfo, parse_catalog_index,
+    BundleDiscountRuleset, CatalogOffer, CatalogPage, CatalogPublished, FrontPageItem, GiftWrappingConfiguration, OfficialSongId, RoomAdPurchaseInfo, parse_catalog_index,
     parse_catalog_page, parse_event_categories, parse_not_enough_balance,
 };
 use proto::wire::Reader;
@@ -55,6 +59,7 @@ use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::shelf::Shelf;
+use self::shop_drag::Grabbed;
 use self::view::{CANVAS, CatalogView, Preview, TEASER};
 use crate::content::localization::Params;
 use crate::modules::game_sound::MusicEvent;
@@ -146,7 +151,9 @@ pub struct Catalog {
     mode: CatalogType,
     parked: Box<mode::Pane>,
     placement: crate::scene::placement::PlacementSession,
-    grabbed: Option<usize>,
+    grabbed: Option<Grabbed>,
+    shop_drag: shop_drag::ShopDrag,
+    furnidata: furnidata::FurnidataReload,
     builder_seen: Option<(u32, i64)>,
     position: Option<(i32, i32)>,
     additions: additions::NewAdditions,
@@ -196,12 +203,27 @@ impl ModuleDef<Client> for Catalog {
             "ApproveName",
             "LimitedEditionSoldOut",
             "PurchaseNotAllowed",
+            shop_drag::ITEM_ADDED,
             raffle::ENTERED,
             raffle::RESULT,
         ]);
 }
 
 impl Catalog {
+    fn use_gamedata(&mut self, ctx: &mut Ctx, gamedata: Arc<Gamedata>) {
+        let Some(boot) = ctx.state.boot.as_mut() else { return };
+        let replaced = std::mem::replace(&mut boot.gamedata, gamedata.clone());
+        platform::task::spawn("furnidata", async move || drop(replaced));
+        for mode in [CatalogType::Normal, CatalogType::Builder] {
+            self.in_mode(ctx, mode, |c, _| {
+                if let Some(view) = c.view.as_mut() {
+                    view.currency = CurrencyIcons::new(gamedata.clone());
+                }
+            });
+        }
+        ctx.emit(Event::FurnidataUpdated);
+    }
+
     fn draw_images(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
@@ -341,6 +363,7 @@ impl Catalog {
         if self.dirty {
             self.dirty = false;
             if let Some(view) = self.view.as_mut() {
+                view.page_texts.typeset(&mut view.window, ui, &mut ctx.state.text);
                 crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
                 view.place_song_description();
             }
@@ -387,6 +410,7 @@ impl Catalog {
                 CatalogType::Normal => club.html.quads(&view.window, &mut state.text),
                 CatalogType::Builder => view.status.quads(&view.window, &mut state.text),
             };
+            let texts = view.page_texts.quads_after(texts, &view.window, &mut state.text);
             slots.extend(club.icons.slots());
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
@@ -413,6 +437,9 @@ impl Catalog {
 
 impl Module<Client> for Catalog {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        if let Some(gamedata) = self.furnidata.arrived() {
+            self.use_gamedata(ctx, gamedata);
+        }
         let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
         match self.search.observe(typed.as_deref()) {
             SearchStep::Search(text) => self.run_search(ctx, &text),
@@ -494,6 +521,7 @@ impl Module<Client> for Catalog {
                     self.room_ads.purchased(ctx);
                 }
                 if let Some(c) = self.confirmation.take()
+                    && !self.shop_drag.is_placing()
                     && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
                     && let image = match self.confirmation_drawing.slots().next() {
                         Some((_, quads)) => quads.to_vec(),
@@ -513,6 +541,7 @@ impl Module<Client> for Catalog {
                     "${catalog.alert.purchaseerror.description}".to_string()
                 };
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchaseerror.title}", summary));
+                self.release_purchase(ctx);
                 self.close_confirmation(ctx);
                 self.close_gift(ctx);
             }
@@ -520,10 +549,12 @@ impl Module<Client> for Catalog {
                 let reason = if r.int() == Ok(CLUB_ONLY) { "hc" } else { "unknown" };
                 let summary = format!("${{catalog.alert.purchasenotallowed.{reason}.description}}");
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchasenotallowed.title}", summary));
+                self.release_purchase(ctx);
             }
             "LimitedEditionSoldOut" => {
                 let summary = "${catalog.alert.limited_edition_sold_out.message}".to_string();
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.limited_edition_sold_out.title}", summary));
+                self.release_purchase(ctx);
                 self.close_confirmation(ctx);
                 self.close_gift(ctx);
             }
@@ -534,11 +565,13 @@ impl Module<Client> for Catalog {
                 if let Some(shortage) = Shortage::reported(&balance) {
                     ctx.emit(shortage.alert(&boot.gamedata));
                 }
+                self.release_purchase(ctx);
                 if let Some(g) = self.gift.as_mut() {
                     g.enable_give(true);
                     g.window.enable("header_button_close", true);
                 }
             }
+            shop_drag::ITEM_ADDED => self.purchase_delivered(ctx, r),
             "OfficialSongId" => {
                 let Ok(answer) = OfficialSongId::parse(r) else { return };
                 self.in_mode(ctx, CatalogType::Normal, |c, _| {
@@ -590,6 +623,9 @@ impl Module<Client> for Catalog {
                 });
             }
             "CatalogPublished" => {
+                if let Ok(published) = CatalogPublished::parse(r) {
+                    self.furnidata.request(ctx, &published.furnidata_hash);
+                }
                 let mut was_open = false;
                 for mode in [CatalogType::Normal, CatalogType::Builder] {
                     let mut reopen = false;
@@ -630,6 +666,8 @@ impl Module<Client> for Catalog {
             }
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle_catalog(ctx, CatalogType::Normal, false, true),
             Event::Toolbar(ToolbarIcon::Builder) => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
+            Event::PurchasePlaced(spot) => self.purchase_placed(ctx, spot),
+            Event::RoomLeft => self.release_purchase(ctx),
             Event::GiveGift { ref receiver } => self.give_gift_to(ctx, receiver.as_deref()),
             Event::KeyUp { code } if ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, gift::NAME_FIELD)) => self.gift_name_key(ctx, code),
             Event::OpenCatalogPage(ref name) => self.open_catalog_page(ctx, name, CatalogType::Normal),
@@ -642,6 +680,7 @@ impl Module<Client> for Catalog {
                 }
             }
             Event::RoomEntered { room_id } => self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+                c.release_purchase(ctx);
                 if let Some(view) = c.view.as_mut().filter(|v| v.has(room_ad::WIDGET)) {
                     c.room_ads.set_default_room(ctx, &mut view.window, room_id, false);
                 }
@@ -715,6 +754,7 @@ impl Module<Client> for Catalog {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_carried_surface(ctx, frame);
         let open = self.visible || self.other_visible();
         if !open && self.confirmation.is_none() && self.gift.is_none() && !self.market.has_overlays() && !self.club.has_overlays() {
             return;

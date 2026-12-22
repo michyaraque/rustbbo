@@ -269,6 +269,12 @@ impl Room {
         }
         match plan.room {
             RoomAction::Walk(tile) => walk_to(ctx, tile),
+            RoomAction::Place if matches!(ctx.state.placing, Some(Placement::Purchase { .. } | Placement::PurchaseSurface(_))) => {
+                match crate::scene::placement::purchase_spot(ctx.state, floor, wall) {
+                    Some(spot) => ctx.emit(Event::PurchasePlaced(spot)),
+                    None => ctx.state.placing = None,
+                }
+            }
             RoomAction::Place => {
                 let wall = matches!(
                     ctx.state.placing,
@@ -378,10 +384,10 @@ fn walk_to(ctx: &mut Ctx, (x, y): (i32, i32)) {
 
 fn placed_wall_item(state: &State) -> Option<WallItemSize> {
     let class = match state.placing? {
-        Placement::MoveWall(id) => &state.furni.wall.get(&id)?.class,
+        Placement::MoveWall(id) => &*state.furni.wall.get(&id)?.class,
         placement => {
-            let insert = placement.insert().filter(|insert| insert.wall)?;
-            &state.boot.as_ref()?.gamedata.furnidata.wall(insert.type_id)?.classname
+            placement.insert().filter(|insert| insert.wall)?;
+            crate::scene::placement::insert_class(state)?
         }
     };
     let library = state.assets.peek(assets::gamedata::base_class(class));

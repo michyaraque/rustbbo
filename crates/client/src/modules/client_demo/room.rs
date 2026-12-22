@@ -622,7 +622,7 @@ fn demo_wired_ui(kind: &str) -> Option<WiredUiConfiguration> {
         furni_id: WIRED_UI_FURNI,
         kind,
         title: "-- DEMO --".into(),
-        body: "A [b]wired[/b] dialog shown by the demo hotel.\rIts buttons send their input to the room.".into(),
+        body: "A [b]wired[/b] dialog shown by the [red]demo hotel[/red].\rIts [u]buttons[/u] send their input to the room & [i]close it[/i].".into(),
         show_secondary_button: show,
         ..WiredUiConfiguration::default()
     };

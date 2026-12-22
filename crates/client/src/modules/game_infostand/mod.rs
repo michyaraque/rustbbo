@@ -1,6 +1,7 @@
 pub mod badge_glow;
 mod badge_glows;
 mod bot_view;
+mod branding;
 mod furni;
 mod furni_purchase;
 mod music;
@@ -108,6 +109,7 @@ impl Module<Client> for Infostand {
                 self.pet.close();
                 self.user.close(ctx);
             }
+            Event::Submit { focus } if branding::is_field(focus) => self.furni.save_branding(ctx),
             Event::Submit { focus } if focus.owner == "game_infostand" => self.user.submit(ctx),
             &Event::Hover { x, y } => {
                 self.user.hover(ctx, x as i32, y as i32);

@@ -1,8 +1,12 @@
-use crate::session::builders_club::{BuilderInsert, InsertSource};
-use crate::host::{Ctx, Event, Placement};
+use crate::engine::pick::Target;
+use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Placement};
+use crate::modules::game_furni::actions;
+use crate::session::builders_club::{self, BuilderInsert, InsertSource};
 use crate::session::ownership::Ownership;
 
 const PLACEMENT_PAGE_ID: i32 = -1;
+const PICKUP_TITLE: &str = "${generic.alert.title}";
+const NOT_IN_WAREHOUSE: &str = "${room.confirm.not_in_warehouse}";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Offers {
@@ -72,6 +76,28 @@ pub(super) fn place_more(ctx: &mut Ctx, offers: Option<(Offers, Owner)>, kind: O
     let insert = BuilderInsert { source: InsertSource::Infostand, page_id: PLACEMENT_PAGE_ID, offer_id, extra: String::new(), keep: true };
     ctx.state.builders_club.insert = Some(insert);
     ctx.state.placing = Some(Placement::Builder { offer_id, type_id, wall });
+}
+
+pub(super) fn lost_on_pickup(ctx: &Ctx, target: Target, offers: Option<(Offers, Owner)>) -> bool {
+    let (Target::Furni(id) | Target::WallItem(id)) = target else { return false };
+    let in_warehouse = offers.is_some_and(|(offers, _)| offers.available_for_builders_club);
+    Ownership::of(id) == Ownership::BuildersClub && !in_warehouse && builders_club::switched_on(ctx.state)
+}
+
+pub(super) fn ask_pickup(ctx: &mut Ctx, target: Target) {
+    let kind = AlertKind::ConfirmThen(ConfirmAction::PickUpClubFurni(target));
+    ctx.emit(Event::Alert(Alert { kind, title: PICKUP_TITLE.into(), summary: NOT_IN_WAREHOUSE.into() }));
+}
+
+pub(super) fn pickup_confirmed(ctx: &mut Ctx, target: Target) {
+    let present = match target {
+        Target::Furni(id) => ctx.state.furni.floor.contains_key(&id),
+        Target::WallItem(id) => ctx.state.furni.wall.contains_key(&id),
+        Target::Unit(_) => false,
+    };
+    if present {
+        actions::pickup(ctx, target);
+    }
 }
 
 pub(super) fn open_owner(ctx: &mut Ctx, offers: Option<(Offers, Owner)>) {

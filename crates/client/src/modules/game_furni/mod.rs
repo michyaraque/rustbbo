@@ -64,6 +64,7 @@ use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
 use crate::imaging::furni_image::FurniImages;
+use crate::scene::placement::PurchaseSpot;
 use crate::imaging::mannequin_image::{self, MannequinImages};
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, Placement, State};
 use crate::modules::game_furni::furni_labels::LabelLogic;
@@ -288,6 +289,16 @@ impl FurniLayer {
             return;
         }
         floor.insert(object.id, Furni::new(object, class, viewer, received_ms));
+    }
+
+    fn identify(ctx: &mut Ctx) {
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let unknown = ctx.state.furni.floor.values().filter(|f| f.class.is_empty());
+        let named: Vec<FloorObject> =
+            unknown.filter(|f| boot.gamedata.furnidata.floor(f.object.type_id).is_some()).map(|f| f.object.clone()).collect();
+        for object in named {
+            Self::add(ctx, object);
+        }
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
@@ -566,6 +577,7 @@ impl Module<Client> for FurniLayer {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::FurnidataUpdated => Self::identify(ctx),
             Event::RoomEntered { .. } => {
                 ctx.state.furni_labels.clear();
                 ctx.state.furni.floor.clear();
@@ -779,6 +791,17 @@ impl Module<Client> for FurniLayer {
         {
             let wrapping = Some(gift::wrapping(insert.extra));
             let look = FurniState { wrapping, ..FurniState::new(ghost.direction, 0, color_index(&kind.classname)) };
+            self.layers.clear();
+            self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
+            crate::scene::placement::fade(&mut self.layers);
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
+        }
+        if let Some(ghost) = state.purchase_ghost.as_ref()
+            && let PurchaseSpot::Floor { location, direction } = ghost.spot
+            && let Some(content) = state.assets.furni(&ghost.class, &boot.gamedata)
+            && let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, view.screen(location))
+        {
+            let look = FurniState::new(direction, 0, color_index(&ghost.class));
             self.layers.clear();
             self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
             crate::scene::placement::fade(&mut self.layers);

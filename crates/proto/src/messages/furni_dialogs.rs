@@ -109,6 +109,31 @@ impl Outgoing for SetRoomBackgroundColorData {
     }
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SetObjectData {
+    pub furni_id: i32,
+    pub values: Vec<(String, String)>,
+}
+
+impl SetObjectData {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let furni_id = r.int()?;
+        let values = (0..r.int()?.max(0) / 2).map(|_| Ok((r.string()?, r.string()?))).collect::<WireResult<_>>()?;
+        Ok(Self { furni_id, values })
+    }
+}
+
+impl Outgoing for SetObjectData {
+    const NAME: &'static str = "SetObjectData";
+
+    fn write(&self, w: &mut Writer) {
+        w.int(self.furni_id).int(self.values.len() as i32 * 2);
+        for (key, value) in &self.values {
+            w.str(key).str(value);
+        }
+    }
+}
+
 pub const ABOVE_STACK: i32 = -100;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -259,6 +284,14 @@ mod tests {
         write(&mut w);
         w.finish();
         buf[6..].to_vec()
+    }
+
+    #[test]
+    fn object_data_counts_keys_and_values() {
+        let sent = SetObjectData { furni_id: 4, values: vec![("offsetX".into(), "1".into()), ("offsetY".into(), "-2".into())] };
+        let data = bytes(|w| sent.write(w));
+        assert_eq!(&data[4..8], &[0, 0, 0, 4]);
+        assert_eq!(SetObjectData::parse(&mut Reader::new(&data)), Ok(sent));
     }
 
     #[test]

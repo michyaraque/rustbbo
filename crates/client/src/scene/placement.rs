@@ -1,6 +1,8 @@
+use glam::DVec3;
 use room::furni::Layer;
+use room::scene::WallSpot;
 
-use crate::host::State;
+use crate::host::{Placement, State};
 
 const GHOST_ALPHA: f32 = 0.5;
 const LOOK_THROUGH_ALPHA: f32 = 0.2;
@@ -15,7 +17,49 @@ pub struct FloorGhost {
 
 impl FloorGhost {
     pub fn wire_direction(self) -> i32 {
-        (self.direction / DEGREES_PER_DIRECTION).rem_euclid(8)
+        wire_direction(self.direction)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PurchaseSpot {
+    Floor { location: DVec3, direction: i32 },
+    Wall(WallSpot),
+    Surface,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PurchaseGhost {
+    pub class: String,
+    pub spot: PurchaseSpot,
+}
+
+pub fn wire_direction(degrees: i32) -> i32 {
+    (degrees / DEGREES_PER_DIRECTION).rem_euclid(8)
+}
+
+pub fn purchase_spot(state: &State, floor: Option<(i32, i32)>, on_wall: bool) -> Option<PurchaseSpot> {
+    match state.placing? {
+        Placement::Purchase { wall: true, .. } => state.hover_wall.map(PurchaseSpot::Wall),
+        Placement::Purchase { wall: false, .. } => {
+            floor_ghost(state).filter(|ghost| floor == Some((ghost.x, ghost.y)))?;
+            let preview = state.furni.placing.as_ref()?;
+            Some(PurchaseSpot::Floor { location: preview.location, direction: preview.direction })
+        }
+        Placement::PurchaseSurface(_) => (floor.is_some() || on_wall).then_some(PurchaseSpot::Surface),
+        _ => None,
+    }
+}
+
+pub fn insert_class(state: &State) -> Option<&str> {
+    match state.placing? {
+        Placement::Purchase { .. } => Some(&state.purchase_class),
+        placement => {
+            let insert = placement.insert()?;
+            let furnidata = &state.boot.as_ref()?.gamedata.furnidata;
+            let kind = if insert.wall { furnidata.wall(insert.type_id) } else { furnidata.floor(insert.type_id) };
+            kind.map(|kind| &*kind.classname)
+        }
     }
 }
 

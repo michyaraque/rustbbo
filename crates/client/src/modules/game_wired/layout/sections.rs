@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ui::layout::Node;
 
 use super::super::form::{Caption, Control, ControlId, HeaderOption, Section, Text, TextMode, TitleSource};
@@ -64,7 +65,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     fn slider_title(&self, id: ControlId) -> String {
         let Some(slider) = self.form.slider(id) else { return String::new() };
         let text = self.env.text(&slider.key).unwrap_or_default();
-        text.replace(&format!("%{}%", slider.param), &slider.converter.to_string(slider.value()))
+        text.fill_param(&slider.param, &slider.converter.to_string(slider.value()))
     }
 
     fn header_option(&mut self, option: &HeaderOption) -> Node {

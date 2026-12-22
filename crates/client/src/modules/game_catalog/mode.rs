@@ -268,6 +268,7 @@ impl Catalog {
             ctx.state.builders_club.insert = None;
         }
         self.placement.forget();
+        self.cancel_carried_purchase(ctx);
     }
 
     pub(super) fn receive_index(&mut self, ctx: &mut Ctx, index: CatalogIndex) {

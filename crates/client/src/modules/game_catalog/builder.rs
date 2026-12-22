@@ -11,6 +11,7 @@ use super::mode::CatalogType;
 use super::price::Price;
 use super::product::{CLUB, EFFECT, FLOOR, Pricing, WALL, main_product, pricing};
 use super::search::SEARCH_PAGE;
+use super::shop_drag::Grabbed;
 use super::view::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
 
 const DRAG_AND_DROP: &str = "catalog.drag_and_drop";
@@ -66,6 +67,7 @@ impl Catalog {
 
     pub(super) fn builder_tick(&mut self, ctx: &mut Ctx) {
         self.builder_placement_ended(ctx);
+        self.purchase_carry_ended(ctx);
         let now = ctx.time();
         let club = &ctx.state.builders_club;
         let tick = if club.near_expiry(now) { (now * 2.0) as i64 } else { 0 };
@@ -101,7 +103,7 @@ impl Catalog {
         self.dirty = true;
     }
 
-    fn selected_offer(&self) -> Option<&proto::messages::CatalogOffer> {
+    pub(super) fn selected_offer(&self) -> Option<&proto::messages::CatalogOffer> {
         self.selected.and_then(|i| self.page.as_ref()?.offers.get(i))
     }
 
@@ -185,14 +187,20 @@ impl Catalog {
         enabled
             && ctx.state.room.is_some()
             && self.page.as_ref().is_some_and(|p| p.layout != SOLD_LIMITED)
-            && self.mode == CatalogType::Builder
-            && self.offer_status(ctx) == PlaceableStatus::Okay
+            && match self.mode {
+                CatalogType::Normal => super::shop_drag::may_place(ctx),
+                CatalogType::Builder => self.offer_status(ctx) == PlaceableStatus::Okay,
+            }
             && !matches!(pricing(offer), Pricing::Bundle | Pricing::Multi)
             && product.is_some_and(|p| p.kind != EFFECT && p.kind != CLUB)
     }
 
     pub(super) fn request_mover(&mut self, ctx: &mut Ctx, keep: bool) {
         if !self.draggable(ctx) {
+            return;
+        }
+        if self.mode == CatalogType::Normal {
+            self.carry_purchase(ctx);
             return;
         }
         let Some(offer) = self.selected_offer() else { return };
@@ -219,15 +227,20 @@ impl Catalog {
     }
 
     pub(super) fn drag_offer_out(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let Some(index) = self.grabbed else { return };
-        let inside =
-            self.view.as_ref().and_then(|v| v.window.rect_of(&super::view::offer_slot_cell(index))).is_some_and(|r| r.contains(x, y));
+        let Some(grabbed) = self.grabbed else { return };
+        let inside = self.view.as_ref().is_some_and(|view| {
+            let source = match grabbed {
+                Grabbed::Offer(index) => view.window.rect_of(&super::view::offer_slot_cell(index)),
+                Grabbed::Preview => view.window.rect_of(super::input::CANVAS_HOLDER),
+            };
+            source.is_some_and(|r| r.contains(x, y))
+        });
         if inside {
             return;
         }
         self.grabbed = None;
         let club = ctx.state.me.as_ref().map_or(0, |m| m.club_level);
-        if self.mode == CatalogType::Builder && self.selected_offer().is_some_and(|o| club >= o.club_level) {
+        if self.selected_offer().is_some_and(|o| club >= o.club_level) {
             self.request_mover(ctx, false);
         }
     }

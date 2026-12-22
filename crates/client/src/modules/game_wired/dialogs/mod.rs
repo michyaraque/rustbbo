@@ -14,6 +14,7 @@ use proto::messages::{
     UI_CUTSCENE, UI_INPUT_ACCEPTED, UI_KEYBOARD, WiredUiConfiguration, WiredUiInputResult, WiredUiSaveConfigurationResult, write_ui_input,
 };
 use proto::wire::Reader;
+use render::Quad;
 use ui::window::Window;
 
 use self::configuration::Configuration;
@@ -22,6 +23,7 @@ use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
 use self::keyboard::{Click as KeyboardClick, Keyboard};
 use self::safety::{SafetyWarning, WarningClick, WarningKind};
+use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Focus, Frame, OptOut};
 use crate::modules::game_settings::UiFlag;
 use crate::windows::WindowPainter;
@@ -59,6 +61,14 @@ impl Entry {
             View::Dialog(d) => &mut d.window,
             View::Cutscene(c) => &mut c.window,
             View::Keyboard(k) => &mut k.window,
+        }
+    }
+
+    fn painted(&mut self, cache: &mut TextCache) -> (&mut Window, &[Quad]) {
+        match &mut self.view {
+            View::Dialog(d) => d.painted(cache),
+            View::Cutscene(c) => (&mut c.window, &[]),
+            View::Keyboard(k) => (&mut k.window, &[]),
         }
     }
 
@@ -497,7 +507,10 @@ impl Module<Client> for WiredDialogs {
             if let Some(e) = self.views.get_mut(furni)
                 && e.window().visible
             {
-                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(e.window_mut(), &mut state.ui);
+                let (window, texts) = e.painted(&mut state.text);
+                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                    .with_content(texts)
+                    .window(window, &mut state.ui);
             }
         }
         if let Some(w) = self.warning.as_mut() {

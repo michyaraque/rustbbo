@@ -175,7 +175,7 @@ impl CatalogCases {
                 catalog_type: CATALOG_TYPE.into(),
                 layout: case.layout.into(),
                 images: vec![HEADER.into()],
-                texts: [case.title, "Pick something from the list.", "Today only: everything here is special.", "Name"].map(String::from).into(),
+                texts: [case.title, "Pick <font color=\"#bd2e00\">something</font> from the list. A <b>long description</b> wraps and <font color=\"#00813e\">keeps the colour of every word</font> on the next line.", "Today only: everything here is special.", "Name"].map(String::from).into(),
                 offers: case.offers,
                 offer_id: -1,
                 season_currency_as_credits: false,

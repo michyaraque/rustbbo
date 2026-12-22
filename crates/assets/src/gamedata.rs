@@ -6,7 +6,7 @@ use crate::fetch::{FetchError, Http};
 use crate::pets::{self, PetTypes};
 
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Variables {
     map: AHashMap<Box<str>, Box<str>>,
 }
@@ -244,6 +244,8 @@ struct FurnidataJson {
     wallitemtypes: Option<TypeList>,
 }
 
+const FURNIDATA: &str = "furnidata";
+
 #[derive(Debug, Default)]
 pub struct Furnidata {
     floor: AHashMap<i32, FurniType>,
@@ -337,7 +339,7 @@ impl Gamedata {
         let resources = resources(&http.get_text(&base).await?).map_err(|_| invalid("hashes2"))?;
         let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));
         let variables = Variables::parse(&http.get_text(&need("external_variables")?).await?);
-        let (texts_url, furnidata_url) = (need("external_texts")?, need("furnidata")?);
+        let (texts_url, furnidata_url) = (need("external_texts")?, need(FURNIDATA)?);
         let (texts, furnidata) = platform::task::both(
             async || http.get_text(&texts_url).await.map(|text| Variables::localization(&text)),
             async || Furnidata::parse(&http.get(&furnidata_url).await?).map_err(|_| invalid("furnidata")),
@@ -346,6 +348,19 @@ impl Gamedata {
         let (texts, furnidata) = (texts?, furnidata?);
         let pets = PetTypes::from_variables(&variables);
         Ok(Self { variables, texts, furnidata, resources, pets })
+    }
+
+    pub fn published_furnidata(&self, hash: &str) -> Option<String> {
+        let current = self.resources.get(FURNIDATA)?;
+        let (folder, old) = current.rsplit_once('/')?;
+        (!hash.is_empty() && hash != old).then(|| format!("{folder}/{hash}"))
+    }
+
+    pub async fn with_furnidata(&self, http: &Http, url: String) -> Result<Self, FetchError> {
+        let furnidata = Furnidata::parse(&http.get(&url).await?).map_err(|_| FetchError::lasting(url.clone(), "invalid furnidata"))?;
+        let mut resources = self.resources.clone();
+        resources.insert(FURNIDATA.into(), url);
+        Ok(Self { variables: self.variables.clone(), texts: self.texts.clone(), furnidata, resources, pets: self.pets.clone() })
     }
 
     pub fn furni_url(&self, class: &str, aliases: &ObjectAliases) -> Option<String> {
@@ -450,6 +465,20 @@ mod tests {
         assert_eq!(v.get("c").unwrap(), "x/y${missing}");
         assert_eq!(v.get("d"), None);
         assert_eq!(v.get("lib").unwrap(), "https://h/g/");
+    }
+
+    #[test]
+    fn a_new_hash_replaces_the_one_of_the_loaded_furnidata() {
+        let resources = AHashMap::from([(FURNIDATA.to_string(), "https://h/gamedata/furnidata_json/abc".to_string())]);
+        let gamedata = Gamedata {
+            variables: Variables::default(),
+            texts: Variables::default(),
+            furnidata: Furnidata::default(),
+            resources,
+            pets: PetTypes::default(),
+        };
+        assert_eq!(gamedata.published_furnidata("def").as_deref(), Some("https://h/gamedata/furnidata_json/def"));
+        assert_eq!((gamedata.published_furnidata("abc"), gamedata.published_furnidata("")), (None, None));
     }
 
     #[test]

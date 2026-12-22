@@ -6,7 +6,7 @@ use ui::window::{Context, Window};
 use crate::content::localization::Params;
 use crate::content::localization::fill;
 use crate::engine::pick::Target;
-use crate::host::{Ctx, Event, Frame, State};
+use crate::host::{ConfirmAction, Ctx, Event, Frame, State};
 use crate::imaging::furni_image::{FurniImages, FurniLook, Wrapped};
 use crate::imaging::item_overlay::Mark;
 use crate::imaging::mannequin_image::{MannequinImages, Sources};
@@ -19,7 +19,10 @@ use crate::wired::access::inspect_furni_link;
 use crate::session::ownership::Ownership;
 use crate::session::rent::{RentOrder, RentRequest, RentedItem};
 
-use super::furni_purchase::{Offers, Owner, PurchaseButtons, open_owner, place_more};
+use super::branding::{BrandingFields, is_field};
+use super::furni_purchase::{
+    Offers, Owner, PurchaseButtons, ask_pickup, lost_on_pickup, open_owner, pickup_confirmed, place_more,
+};
 use super::music::{JukeboxSong, MusicFurni};
 use super::place;
 
@@ -94,6 +97,7 @@ pub struct FurniStand {
     kind: Option<(i32, bool)>,
     music: Option<MusicFurni>,
     jukebox: JukeboxSong,
+    branding: Option<BrandingFields>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -333,6 +337,10 @@ impl FurniStand {
             window.show("furni_details_text", true);
             window.caption("furni_details_text", format!("id: {}", data.id));
         }
+        let branding = BrandingFields::of(ctx.state, target).filter(|_| data.rights.any_controller);
+        if let Some(branding) = &branding {
+            branding.add_to(ctx.state, &mut window);
+        }
         let rights = data.rights;
         let controller = rights.level >= ROOM_CONTROLLER;
         let (testing, free) = (ctx.state.is_play_testing(), ctx.state.has_free_furni_movements());
@@ -366,6 +374,7 @@ impl FurniStand {
                 "recolor" => can_recolor,
                 "relink" => can_relink,
                 "wired_inspect" => wired_inspect,
+                "save_branding_configuration" => branding.is_some(),
                 _ => false,
             };
             window.show(button, visible);
@@ -374,7 +383,7 @@ impl FurniStand {
         if let Some(text) = boot.gamedata.texts.get(key) {
             window.caption("pickup", text);
         }
-        window.show("button_list", can_move || can_rotate || pickup != Pickup::None || can_use || data.label_settings || can_recolor);
+        window.show("button_list", branding.is_some() || can_move || can_rotate || pickup != Pickup::None || can_use || data.label_settings || can_recolor);
         if let Some(music) = music {
             if music == MusicFurni::Jukebox {
                 self.jukebox.follow(ctx.state);
@@ -389,6 +398,7 @@ impl FurniStand {
         self.offers = Some((data.offers, owner));
         self.kind = Some((data.type_id, data.wall));
         self.music = music;
+        self.branding = branding;
         self.window = Some(window);
         self.target = Some(target);
     }
@@ -422,6 +432,13 @@ impl FurniStand {
         self.offers = None;
         self.kind = None;
         self.music = None;
+        self.branding = None;
+    }
+
+    pub fn save_branding(&self, ctx: &mut Ctx) {
+        if let Some(branding) = &self.branding {
+            branding.save(ctx);
+        }
     }
 
     fn ask_rent(&self, ctx: &mut Ctx, furni_id: i32, request: RentRequest) {
@@ -436,6 +453,7 @@ impl FurniStand {
             ("use", t) => actions::use_object(ctx, t),
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
             ("move", t) => actions::start_move(ctx, t),
+            ("save_branding_configuration", _) => self.save_branding(ctx),
             ("label_settings", Target::Furni(id)) => ctx.emit(Event::FurnitureLabelSettings { furni_id: id }),
             ("recolor", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::Recolor }),
             ("relink", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::TeleportRelink }),
@@ -455,8 +473,10 @@ impl FurniStand {
             ("buyout_button", Target::Furni(id) | Target::WallItem(id)) => self.ask_rent(ctx, id, RentRequest::Buyout),
             ("bc_place_button", _) => place_more(ctx, self.offers, self.kind),
             ("pickup", t) => {
-                if self.pickup != Pickup::None {
-                    actions::pickup(ctx, t);
+                match self.pickup {
+                    Pickup::None => {}
+                    Pickup::Full if lost_on_pickup(ctx, t, self.offers) => ask_pickup(ctx, t),
+                    Pickup::Full | Pickup::Eject => actions::pickup(ctx, t),
                 }
                 self.close();
             }
@@ -479,6 +499,7 @@ impl FurniStand {
                 }
             }
             Event::RoomEntered { .. } | Event::RoomLeft => self.jukebox.forget(),
+            Event::Confirmed(ConfirmAction::PickUpClubFurni(target)) => pickup_confirmed(ctx, target),
             Event::PresentOpening { furni_id } if self.target == Some(Target::Furni(furni_id)) => self.close(),
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
@@ -493,6 +514,9 @@ impl FurniStand {
                 let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
                 if path.iter().any(|p| p == OWNER_REGION) {
                     open_owner(ctx, self.offers);
+                    return;
+                }
+                if self.branding.as_ref().is_some_and(|branding| branding.click(ctx, &path)) {
                     return;
                 }
                 let purchase = path.iter().rev().find(|p| PURCHASE.contains(&p.as_str()));
@@ -528,6 +552,11 @@ impl FurniStand {
             }
         }
         let state = &mut *ctx.state;
+        match (self.branding.as_mut(), self.window.as_mut()) {
+            (Some(branding), Some(window)) => branding.follow(state.focus.as_ref(), window),
+            _ if state.focus.as_ref().is_some_and(is_field) => state.focus = None,
+            _ => {}
+        }
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
         self.quads.clear();
         let (look, values, guild, badge) = match self.target {
