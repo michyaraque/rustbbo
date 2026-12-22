@@ -21,6 +21,22 @@ const SUBSCRIBE: &str = "subscribe_button";
 const SUBSCRIBE_SMS: &str = "subscribe_button_sms";
 const TRY: &str = "try_button";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubscriptionClick {
+    Subscribe,
+    SubscribeByPhone,
+}
+
+impl SubscriptionClick {
+    pub fn named(name: &str) -> Option<Self> {
+        match name {
+            SUBSCRIBE_BIG | SUBSCRIBE => Some(Self::Subscribe),
+            SUBSCRIBE_SMS => Some(Self::SubscribeByPhone),
+            _ => None,
+        }
+    }
+}
+
 pub fn attach_builder(page: &mut Node, layouts: &CatalogLayouts) {
     if let Some(holder) = page.find_mut(WIDGET) {
         let mut view = layouts.builder_widget.root.clone();
@@ -176,6 +192,13 @@ impl CatalogView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_subscription_button_has_its_own_way_in() {
+        let clicks = [SUBSCRIBE_BIG, SUBSCRIBE, SUBSCRIBE_SMS, TRY].map(SubscriptionClick::named);
+        let (web, phone) = (SubscriptionClick::Subscribe, SubscriptionClick::SubscribeByPhone);
+        assert_eq!(clicks, [Some(web), Some(web), Some(phone), None]);
+    }
 
     #[test]
     fn subscription_buttons_follow_the_membership_and_pages() {

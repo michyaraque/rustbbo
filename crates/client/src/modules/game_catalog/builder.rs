@@ -1,3 +1,4 @@
+use crate::engine::browser;
 use crate::session::builders_club::{BuilderInsert, InsertSource, Membership, PlaceableStatus, room_facts};
 use crate::host::{Ctx, Placement};
 use crate::content::localization::fill;
@@ -8,10 +9,11 @@ use super::mode::CatalogType;
 use super::price::Price;
 use super::product::{bundle_or_multi, is_badge};
 use super::search::SEARCH_PAGE;
-use super::view::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons};
+use super::view::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
 
 const DRAG_AND_DROP: &str = "catalog.drag_and_drop";
 const TRY_PAGE: &str = "builders_club.try_page";
+const SUBSCRIPTION_PAGE: &str = "web.shop.subscription.relativeUrl";
 const BUY_MEMBERSHIP_PAGE: &str = "builders_club.buy_membership_page";
 const SOLD_LIMITED: &str = "sold_ltd_items";
 const FLOOR: &str = "s";
@@ -146,6 +148,15 @@ impl Catalog {
     pub(super) fn try_builder(&mut self, ctx: &mut Ctx) {
         let page = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(TRY_PAGE)).unwrap_or_default();
         self.open_catalog_page(ctx, &page, CatalogType::Builder);
+    }
+
+    pub(super) fn click_subscription(ctx: &Ctx, click: SubscriptionClick) {
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let page = match click {
+            SubscriptionClick::Subscribe => SUBSCRIPTION_PAGE,
+            SubscriptionClick::SubscribeByPhone => BUY_MEMBERSHIP_PAGE,
+        };
+        browser::open_site_page(&boot.gamedata.variables, page);
     }
 
     pub(super) fn builder_buy(&mut self, ctx: &mut Ctx, index: usize) {

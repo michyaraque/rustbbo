@@ -4,7 +4,7 @@ mod localization;
 mod page;
 mod trophy;
 
-pub use self::builder::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons};
+pub use self::builder::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
 pub use self::bundle::{BundleView, QUANTITY_INPUT};
 pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
 pub use self::page::TROPHY_WIDGET;
@@ -63,6 +63,7 @@ pub enum Click {
     PlaceMany,
     TryBuilder,
     BuilderBuy(usize),
+    Subscription(SubscriptionClick),
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -83,6 +84,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
         if path.iter().any(|p| p == name) {
             return Some(click);
         }
+    }
+    if let Some(click) = path.iter().rev().find_map(|name| SubscriptionClick::named(name)) {
+        return Some(Click::Subscription(click));
     }
     if let Some(i) = index_in(path, builder::BUY_PREFIX) {
         return Some(Click::BuilderBuy(i));

@@ -1,7 +1,10 @@
 use std::process::Command;
 
+use assets::gamedata::Variables;
+
 use crate::host::{Alert, AlertKind, Ctx, Event};
 
+const SITE: &str = "url.prefix";
 const EXTERNAL_TITLE: &str = "${catalog.alert.external.link.title}";
 const EXTERNAL_DESCRIPTION: &str = "${catalog.alert.external.link.desc}";
 
@@ -21,6 +24,13 @@ pub fn resolve(site: &str, url: &str) -> String {
     match site.strip_suffix('/').unwrap_or(site) {
         "" => path.to_string(),
         site => format!("{site}/{path}"),
+    }
+}
+
+pub fn open_site_page(variables: &Variables, page: &str) {
+    let url = resolve(&variables.get(SITE).unwrap_or_default(), &variables.get(page).unwrap_or_default());
+    if url.starts_with("http") {
+        open(&url);
     }
 }
 

@@ -239,6 +239,7 @@ impl Catalog {
             Some(Click::PlaceMany) => self.request_mover(ctx, true),
             Some(Click::TryBuilder) => self.try_builder(ctx),
             Some(Click::BuilderBuy(i)) => self.builder_buy(ctx, i),
+            Some(Click::Subscription(click)) => Self::click_subscription(ctx, click),
             Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }
