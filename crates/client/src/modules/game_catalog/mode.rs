@@ -1,15 +1,16 @@
 use proto::messages::{BuildersClubQueryFurniCount, CatalogIndex, CatalogPage};
 
+use super::awaited::Awaited;
 use super::bundle::Quantity;
-use super::search::SearchBox;
-use super::tree::{Navigation, Row};
-use super::recolor::Recolor;
-use super::song_preview::SongPreview;
-use super::trophy::TrophyPicker;
 use super::pictures::Drawings;
+use super::recolor::Recolor;
+use super::search::SearchBox;
 use super::shelf::Shelf;
-use super::widgets::PageWidgets;
+use super::song_preview::SongPreview;
+use super::tree::{Navigation, Row};
+use super::trophy::TrophyPicker;
 use super::view::{CatalogView, Preview};
+use super::widgets::PageWidgets;
 use super::{Catalog, DEEP_HIERARCHY};
 use crate::host::{Ctx, Placement};
 
@@ -59,7 +60,8 @@ pub(super) struct Pane {
     hovered: Option<usize>,
     page: Option<CatalogPage>,
     loading: Option<i32>,
-    requested: bool,
+    index_awaited: Awaited,
+    page_awaited: Awaited<i32>,
     requested_page: Option<Requested>,
     search: SearchBox,
     voucher: String,
@@ -79,6 +81,16 @@ pub(super) struct Pane {
     preview: Option<Preview>,
     widgets: PageWidgets,
     visible: bool,
+}
+
+impl Pane {
+    pub(super) fn navigation(&self) -> &Option<Navigation> {
+        &self.navigation
+    }
+
+    pub(super) fn is_kept_waiting(&self) -> bool {
+        self.visible && (self.navigation.is_none() || self.loading.is_some())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -111,7 +123,8 @@ impl Catalog {
         std::mem::swap(&mut self.hovered, &mut p.hovered);
         std::mem::swap(&mut self.page, &mut p.page);
         std::mem::swap(&mut self.loading, &mut p.loading);
-        std::mem::swap(&mut self.requested, &mut p.requested);
+        std::mem::swap(&mut self.index_awaited, &mut p.index_awaited);
+        std::mem::swap(&mut self.page_awaited, &mut p.page_awaited);
         std::mem::swap(&mut self.requested_page, &mut p.requested_page);
         std::mem::swap(&mut self.search, &mut p.search);
         std::mem::swap(&mut self.voucher, &mut p.voucher);
@@ -177,11 +190,8 @@ impl Catalog {
         if mode == CatalogType::Builder {
             ctx.post(&BuildersClubQueryFurniCount);
         }
-        if self.navigation.is_none() && !self.requested {
-            self.requested = true;
-            ctx.send("GetCatalogIndex", |w| {
-                w.str(mode.wire());
-            });
+        if self.navigation.is_none() && !(shown && self.index_awaited.is_asked()) {
+            self.request_index(ctx);
         }
         if shown && !force {
             self.visible = false;
@@ -280,6 +290,7 @@ impl Catalog {
         {
             super::market::insert_private_pages(&mut root, |k| boot.gamedata.texts.get(k));
         }
+        self.index_awaited.answered();
         self.navigation = Some(Navigation::new(root, deep));
         self.page = None;
         self.loading = None;

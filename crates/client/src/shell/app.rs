@@ -386,6 +386,9 @@ impl App {
         if std::mem::replace(&mut self.server_silent, silent) != silent {
             self.journal.note(if silent { "nothing arrives from the server" } else { "the server is heard again or the connection is over" });
         }
+        for remark in self.engine.state.net.remarks.drain(..) {
+            self.journal.note(&remark);
+        }
     }
 
     fn note_slow_frame(&self, begun: Instant) {

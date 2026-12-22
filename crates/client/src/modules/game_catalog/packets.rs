@@ -15,7 +15,7 @@ impl Catalog {
     pub(super) fn packet_received(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "CatalogIndex" => {
-                let Ok(index) = parse_catalog_index(r) else { return };
+                let Ok(index) = parse_catalog_index(r).inspect_err(|e| ctx.state.net.remarks.push(format!("{name}: {e}"))) else { return };
                 let Some(mode) = CatalogType::parse(&index.catalog_type) else { return };
                 self.in_mode(ctx, mode, |c, ctx| c.receive_index(ctx, index));
                 if self.additions.take_page() {
@@ -23,7 +23,7 @@ impl Catalog {
                 }
             }
             "CatalogPage" => {
-                let Ok(page) = parse_catalog_page(r) else { return };
+                let Ok(page) = parse_catalog_page(r).inspect_err(|e| ctx.state.net.remarks.push(format!("{name}: {e}"))) else { return };
                 let Some(mode) = CatalogType::parse(&page.catalog_type) else { return };
                 self.in_mode(ctx, mode, |c, ctx| c.receive_page(ctx, page));
             }

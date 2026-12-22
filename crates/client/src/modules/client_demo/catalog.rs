@@ -8,6 +8,7 @@ use proto::messages::{
 
 use super::room::{DemoRoom, Sink};
 
+pub const SILENCE: &str = "demo.shop.silence";
 const LAYOUT: &str = "default_3x3";
 const HEADER: &str = "catalog_header_roombuilder";
 const CATALOG_TYPE: &str = "NORMAL";

@@ -22,7 +22,7 @@ impl Catalog {
         for mode in [CatalogType::Normal, CatalogType::Builder] {
             let mut reopen = false;
             self.in_mode(ctx, mode, |c, _| {
-                c.requested = false;
+                c.index_awaited.answered();
                 c.navigation = None;
                 c.page = None;
                 reopen = std::mem::take(&mut c.visible);

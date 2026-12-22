@@ -295,6 +295,7 @@ async fn serve(
                 "GetRelationshipStatusInfo" => badges.send_relationships(&mut out, r.int().unwrap_or(0))?,
                 "GetAchievements" => achievements::send_all(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
+                "GetCatalogIndex" if room.shop_silence > 0 => room.shop_silence -= 1,
                 "GetCatalogIndex" => match r.string().unwrap_or_default().as_str() {
                     super::builders_club::CATALOG_TYPE => catalog.builders.send_index(&mut out)?,
                     _ => catalog.send_index(&mut out)?,

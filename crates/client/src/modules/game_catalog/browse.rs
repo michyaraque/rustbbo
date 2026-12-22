@@ -61,11 +61,7 @@ impl Catalog {
             self.show_page(ctx);
             return;
         }
-        self.loading = Some(page_id);
-        let mode = self.mode.wire();
-        ctx.send("GetCatalogPage", |w| {
-            w.int(page_id).int(offer_id).str(mode);
-        });
+        self.request_page(ctx, page_id, offer_id);
     }
     pub(super) fn navigate(&mut self, ctx: &mut Ctx, page: Option<i32>) {
         if let Some(page) = page {

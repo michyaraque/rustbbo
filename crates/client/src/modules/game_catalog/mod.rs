@@ -1,5 +1,6 @@
 mod additions;
 mod amount;
+mod awaited;
 mod browse;
 mod builder;
 pub mod builders_club;
@@ -49,6 +50,7 @@ use proto::messages::{BundleDiscountRuleset, CatalogPage, FrontPageItem, GiftWra
 use proto::wire::Reader;
 use render::Quad;
 
+use self::awaited::Awaited;
 use self::bundle::Quantity;
 use self::confirm::Confirmation;
 use self::gift::GiftDialog;
@@ -87,7 +89,8 @@ const LANDSCAPE: i32 = 4;
 pub struct Catalog {
     view: Option<CatalogView>,
     visible: bool,
-    requested: bool,
+    index_awaited: Awaited,
+    page_awaited: Awaited<i32>,
     navigation: Option<Navigation>,
     rows: Vec<Row>,
     hovered: Option<usize>,
@@ -210,6 +213,7 @@ impl Module<Client> for Catalog {
             SearchStep::Clear => self.clear_search(ctx),
             SearchStep::Idle => {}
         }
+        self.insist(ctx);
         self.builder_tick(ctx);
         self.observe_quantity(ctx);
         self.observe_inscription(ctx);
