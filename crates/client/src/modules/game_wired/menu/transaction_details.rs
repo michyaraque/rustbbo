@@ -303,7 +303,7 @@ impl DetailsView {
             }
             let mut quads = Vec::new();
             let color = color_index(&kind.classname);
-            self.images.icon_with(assets, gamedata, &kind.classname, color, None, ICON_CENTER, &mut quads);
+            self.images.icon(assets, gamedata, &kind.classname, color, ICON_CENTER, &mut quads);
             cell.quads = quads;
         }
     }

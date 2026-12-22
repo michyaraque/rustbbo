@@ -24,6 +24,7 @@ use super::collectibles::thumb::TokenThumb;
 use self::model::{Offered, Output, Request, TradeAlert, TradingModel};
 use self::view::{Cells, CoinThumb, Side, Texts};
 use crate::host::{Alert, AlertKind, Ctx, Event};
+use crate::imaging::furni_image::IconLook;
 use crate::imaging::product_icon::{Catalogue, ProductIcons};
 use crate::session::activity_points::SILVER;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
@@ -371,15 +372,8 @@ impl super::Inventory {
             crate::imaging::group_badge::ensure(ctx, &guild.badge);
             let mut quads = Vec::new();
             let color = assets::gamedata::color_index(&kind.classname);
-            self.images.icon_with(
-                &mut ctx.state.assets,
-                gamedata,
-                &kind.classname,
-                color,
-                Some(guild),
-                super::ICON_CENTER,
-                &mut quads,
-            );
+            let furni = IconLook { class: &kind.classname, color, guild: Some(guild) };
+            self.images.icon_of(&mut ctx.state.assets, gamedata, furni, super::ICON_CENTER, &mut quads);
             if !quads.is_empty() {
                 self.trading.icons.insert(key, quads);
             }

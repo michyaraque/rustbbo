@@ -28,7 +28,7 @@ impl ItemIcons {
         let mut quads = Vec::new();
         let class = item_class(&gamedata.furnidata, item.is_wall_item, item.type_id, &item.legacy_poster_id);
         if let Some(class) = class {
-            self.images.icon_with(assets, gamedata, &class, color_index(&class), None, CENTRE, &mut quads);
+            self.images.icon(assets, gamedata, &class, color_index(&class), CENTRE, &mut quads);
         }
         if !quads.is_empty() {
             self.ready.insert(item.clone(), quads.clone());

@@ -43,9 +43,9 @@ fn floor_hole_furni_open_a_hole_of_their_size_only_in_the_hole_state() {
         static_class: None,
     };
     let hole = FloorHole { id: 7, x: 3, y: 4, width: 2, height: 1, invert: false };
-    assert_eq!(super::floor_hole(7, &object("0"), Some((2, 1))), Some(hole));
-    assert_eq!(super::floor_hole(7, &object("1"), Some((2, 1))), None);
-    assert_eq!(super::floor_hole(7, &object("0"), None), None);
+    assert_eq!(super::registry::floor_hole(7, &object("0"), Some((2, 1))), Some(hole));
+    assert_eq!(super::registry::floor_hole(7, &object("1"), Some((2, 1))), None);
+    assert_eq!(super::registry::floor_hole(7, &object("0"), None), None);
 }
 
 #[test]

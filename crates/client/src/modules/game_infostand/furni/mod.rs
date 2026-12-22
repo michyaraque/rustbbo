@@ -18,7 +18,7 @@ use super::music::{JukeboxSong, MusicFurni};
 use super::place;
 use crate::engine::pick::Target;
 use crate::host::{ConfirmAction, Ctx, Event, Frame, State};
-use crate::imaging::furni_image::{FurniImages, FurniLook, Wrapped};
+use crate::imaging::furni_image::{FurniImages, FurniLook, IconLook, Posed, Wrapped};
 use crate::imaging::mannequin_image::{MannequinImages, Sources};
 use crate::modules::game_furni::widget::FurniWidget;
 use crate::modules::game_furni::{PhotoIcon, actions};
@@ -237,29 +237,16 @@ impl FurniStand {
                     let wrapped = Wrapped { direction: IMAGE_DIRECTION, frames, center: [0.0, 0.0] };
                     self.images.wrapped(&mut state.assets, &boot.gamedata, look, wrapped, &mut self.quads);
                 }
-                None => self.images.oriented_guild(
-                    &mut state.assets,
-                    &boot.gamedata,
-                    look,
-                    IMAGE_DIRECTION,
-                    values,
-                    badge,
-                    [0.0, 0.0],
-                    &mut self.quads,
-                ),
+                None => {
+                    let furni = Posed { look, direction: IMAGE_DIRECTION, values, badge };
+                    self.images.posed(&mut state.assets, &boot.gamedata, furni, [0.0, 0.0], &mut self.quads);
+                }
             }
             let oversized = self.images.preview_size().is_some_and(|(w, h)| w > MAX_IMAGE_WIDTH || h > MAX_IMAGE_HEIGHT);
             if self.quads.is_empty() || oversized || photo {
                 self.quads.clear();
-                self.images.icon_with(
-                    &mut state.assets,
-                    &boot.gamedata,
-                    look.class,
-                    look.color,
-                    guild.as_ref(),
-                    [0.0, 0.0],
-                    &mut self.quads,
-                );
+                let furni = IconLook { class: look.class, color: look.color, guild: guild.as_ref() };
+                self.images.icon_of(&mut state.assets, &boot.gamedata, furni, [0.0, 0.0], &mut self.quads);
             }
             let height =
                 if self.quads.is_empty() { BLANK_IMAGE_HEIGHT } else { self.images.preview_size().map_or(BLANK_IMAGE_HEIGHT, |s| s.1) };

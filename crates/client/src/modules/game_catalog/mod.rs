@@ -65,10 +65,10 @@ use crate::content::localization::Params;
 use crate::modules::game_sound::MusicEvent;
 use crate::session::activity_points::CurrencyIcons;
 use crate::session::wallet::Shortage;
-use crate::imaging::furni_image::{FurniImages, FurniLook, item_class};
+use crate::imaging::furni_image::{FurniImages, FurniLook, Posed, item_class};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
-use crate::scene::preview::{LandscapeImages, Placement, RoomPreview, Subject};
+use crate::scene::preview::{BadgedSubject, LandscapeImages, Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_catalog";
@@ -277,7 +277,8 @@ impl Catalog {
             let values = self.recolor.as_ref().and_then(|r| r.preview.as_ref()).or_else(|| self.widgets.values());
             let badge = self.widgets.badge(ctx.state);
             let subject = Subject { look, values, direction: self.direction, placement, extra: 0 };
-            self.room.paint_with_badge(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, badge, &mut self.canvas);
+            let subject = BadgedSubject { subject, badge };
+            self.room.paint_badged(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.canvas);
             if self.rotatable.is_none() && placement == Placement::Floor {
                 let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, gamedata, &class);
                 if !allowed.is_empty() {
@@ -314,16 +315,8 @@ impl Catalog {
             match self.widgets.values() {
                 Some(values) => {
                     let badge = self.widgets.badge(ctx.state);
-                    self.images.oriented_guild(
-                        &mut ctx.state.assets,
-                        gamedata,
-                        look,
-                        PREVIEW_DIRECTION,
-                        Some(values),
-                        badge,
-                        center,
-                        &mut self.product_image,
-                    );
+                    let furni = Posed { look, direction: PREVIEW_DIRECTION, values: Some(values), badge };
+                    self.images.posed(&mut ctx.state.assets, gamedata, furni, center, &mut self.product_image);
                 }
                 None => self.images.preview(&mut ctx.state.assets, gamedata, look, center, &mut self.product_image),
             }

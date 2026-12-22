@@ -46,7 +46,7 @@ impl View {
             if assets.is_failed(base_class(&furni.classname)) {
                 continue;
             }
-            self.images.icon_with(assets, gamedata, &furni.classname, color_index(&furni.classname), None, ICON_CENTER, quads);
+            self.images.icon(assets, gamedata, &furni.classname, color_index(&furni.classname), ICON_CENTER, quads);
         }
     }
 

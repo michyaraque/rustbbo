@@ -2,7 +2,7 @@ use assets::furni::Ink;
 use assets::gamedata::{Furnidata, Gamedata};
 use proto::messages::StuffValues;
 use render::{Blend, Quad, TexRect};
-use room::furni::{FurniState, GuildData, Layer, Visualizer};
+use room::furni::{FurniState, GuildData, Layer, StillExtras, Visualizer};
 
 use crate::engine::assets::AssetStore;
 
@@ -35,6 +35,21 @@ pub struct Wrapped {
     pub direction: i32,
     pub frames: (i32, i32),
     pub center: [f32; 2],
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Posed<'a> {
+    pub look: FurniLook<'a>,
+    pub direction: i32,
+    pub values: Option<&'a StuffValues>,
+    pub badge: Option<TexRect>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct IconLook<'a> {
+    pub class: &'a str,
+    pub color: u16,
+    pub guild: Option<&'a GuildData>,
 }
 
 struct Dressed<'a> {
@@ -102,17 +117,8 @@ impl FurniImages {
         self.render(assets, gamedata, look.class, &state, center, out);
     }
 
-    pub fn oriented_guild(
-        &mut self,
-        assets: &mut AssetStore,
-        gamedata: &Gamedata,
-        look: FurniLook,
-        direction: i32,
-        values: Option<&StuffValues>,
-        badge: Option<TexRect>,
-        center: [f32; 2],
-        out: &mut Vec<Quad>,
-    ) {
+    pub fn posed(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: Posed, center: [f32; 2], out: &mut Vec<Quad>) {
+        let Posed { look, direction, values, badge } = furni;
         let state = FurniState::new(direction, look.state, look.color);
         self.render_dressed(assets, gamedata, Dressed { class: look.class, state: &state, values, badge }, center, out);
     }
@@ -140,13 +146,12 @@ impl FurniImages {
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
         self.layers.clear();
-        self.visualizer.layers_with_guild(
+        self.visualizer.layers_with(
             content.kind,
             &content.loaded.library,
             PREVIEW_SIZE,
             state,
-            values,
-            badge.map(|image| (image.w as u32, image.h as u32)),
+            StillExtras { values, image: badge.map(|image| (image.w as u32, image.h as u32)) },
             &mut self.layers,
         );
         self.layers.retain(|l| !l.shadow);
@@ -156,19 +161,11 @@ impl FurniImages {
     }
 
     pub fn icon(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, class: &str, color: u16, center: [f32; 2], out: &mut Vec<Quad>) {
-        self.icon_with(assets, gamedata, class, color, None, center, out);
+        self.icon_of(assets, gamedata, IconLook { class, color, guild: None }, center, out);
     }
 
-    pub fn icon_with(
-        &mut self,
-        assets: &mut AssetStore,
-        gamedata: &Gamedata,
-        class: &str,
-        color: u16,
-        guild: Option<&GuildData>,
-        center: [f32; 2],
-        out: &mut Vec<Quad>,
-    ) {
+    pub fn icon_of(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: IconLook, center: [f32; 2], out: &mut Vec<Quad>) {
+        let IconLook { class, color, guild } = furni;
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
         self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers);

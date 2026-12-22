@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2025 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 298 458 |
-| largest file | | 1327 lines; 10 files over the 600 hard limit, see phase E |
+| files | 6411 | 2058 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 298 698 |
+| largest file | | 1134 lines; 4 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 577 | 636 | 90.7 |
 | protocol (overall) | 1177 | 1289 | 91.3 |
 | interfaces (window layouts the reference uses, ported as views) | 559 | 646 | 86.5 |
-| roadmap items checked (only what has been planned so far) | 255 | 270 | 94.4 |
+| roadmap items checked (only what has been planned so far) | 257 | 271 | 94.8 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -213,9 +213,10 @@ Phase D, the rest of the hotel
 Phase E, consolidation
 - [x] game_wired split by concern, no file over 600 lines: form, controls, varpick, layout, widgets, menu, menu::view, chests::window, elements::leaderboard::addon and elements::custom::{variables, placeholders, cinematics, actions, context_menu} are folders; boxes of a family live in a folder of custom/ grouped by what they act on, re-exported by its mod.rs
 - [x] second batch of file splits, every file under 400 lines: friend list, avatar editor, menu and additions, furni infostand, chat and its flow, demo room, window painter
-- [ ] split the files over 600 lines still left: game_inventory, game_avatar (mod), game_furni, game_catalog, room::furni::visualization, content, host.rs
+- [x] third batch of file splits, every file under 400 lines: inventory and its view, content loader, furni layer, incoming notifications, room furni visualization
+- [ ] split the files over 600 lines still left: game_avatar (mod), game_catalog, host.rs, game_room (mod), client_demo::server
 - [x] split by concern, all under 400 lines: game_group (info, forums), game_habbicons::hub, game_help (window, guide), game_snowwar::session, snowwar::stage, game_camera, game_messenger::model, client_demo::snowstorm, proto marketplace, render lib, avatar::compose, windows::table
-- [ ] group the arguments of Visualizer::layers_with_guild, FurniImages::oriented_guild and FurniImages::icon_with (clippy too_many_arguments)
+- [x] group the arguments of Visualizer::layers_with_guild, FurniImages::oriented_guild and FurniImages::icon_with (clippy too_many_arguments)
 - [x] LARGE_TO_SMALL avatars for zoom level 0: not used by the reference while zoom.enabled is on, which halves the canvas as we do
 
 Phase F, reported on the live hotel (2026-12-17)

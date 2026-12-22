@@ -110,6 +110,12 @@ pub fn footprint(xdim: u8, ydim: u8, direction_degrees: i32) -> (i32, i32) {
     if direction_degrees.rem_euclid(180) == 90 { (l, w) } else { (w, l) }
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StillExtras<'a> {
+    pub values: Option<&'a StuffValues>,
+    pub image: Option<(u32, u32)>,
+}
+
 pub struct Visualizer {
     name: String,
     still: FurniVisualization,
@@ -177,7 +183,7 @@ impl Visualizer {
     }
 
     pub fn layers(&mut self, kind: &str, library: &Library, scale: u16, look: &FurniState, out: &mut Vec<Layer>) {
-        self.layers_with(kind, library, scale, look, None, out);
+        self.layers_with(kind, library, scale, look, StillExtras::default(), out);
     }
 
     pub fn layers_with(
@@ -186,26 +192,14 @@ impl Visualizer {
         library: &Library,
         scale: u16,
         look: &FurniState,
-        values: Option<&StuffValues>,
+        extras: StillExtras,
         out: &mut Vec<Layer>,
     ) {
-        self.layers_with_guild(kind, library, scale, look, values, None, out);
-    }
-
-    pub fn layers_with_guild(
-        &mut self,
-        kind: &str,
-        library: &Library,
-        scale: u16,
-        look: &FurniState,
-        values: Option<&StuffValues>,
-        badge: Option<(u32, u32)>,
-        out: &mut Vec<Layer>,
-    ) {
+        let StillExtras { values, image } = extras;
         self.still.reset(look.clone(), STILL_SEED);
-        self.still.set_guild_badge_image(badge);
-        self.still.set_thumbnail(badge.map(|(w, h)| (w as u16, h as u16)));
-        self.still.set_avatar_image(badge.map(|(w, h)| (w as u16, h as u16)));
+        self.still.set_guild_badge_image(image);
+        self.still.set_thumbnail(image.map(|(w, h)| (w as u16, h as u16)));
+        self.still.set_avatar_image(image.map(|(w, h)| (w as u16, h as u16)));
         if let Some(values) = values {
             self.still.receive(look.state, values.clone());
         }

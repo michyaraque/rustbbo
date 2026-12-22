@@ -4,7 +4,7 @@ use render::{Clip, Quad};
 
 use super::data::recolored;
 use crate::host::State;
-use crate::imaging::furni_image::{FurniImages, FurniLook};
+use crate::imaging::furni_image::{FurniImages, FurniLook, Posed};
 use crate::imaging::image_box;
 use crate::modules::game_furni::Furni;
 
@@ -64,16 +64,8 @@ impl Preview {
         let Some(boot) = state.boot.as_ref() else { return };
         self.quads.clear();
         let look = FurniLook { class: &subject.class, state: subject.data.state_number(), color: color_index(&subject.class) };
-        self.images.oriented_guild(
-            &mut state.assets,
-            &boot.gamedata,
-            look,
-            subject.direction,
-            self.values.as_ref(),
-            None,
-            [0.0, 0.0],
-            &mut self.quads,
-        );
+        let furni = Posed { look, direction: subject.direction, values: self.values.as_ref(), badge: None };
+        self.images.posed(&mut state.assets, &boot.gamedata, furni, [0.0, 0.0], &mut self.quads);
         centre(&mut self.quads);
         self.drawn = (!self.quads.is_empty()).then_some(epoch);
     }

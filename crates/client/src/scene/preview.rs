@@ -1,7 +1,7 @@
 use assets::gamedata::Gamedata;
 use glam::DVec3;
 use render::{DrawList, Quad, TexRect};
-use room::furni::{FurniState, Layer, Visualizer, gift};
+use room::furni::{FurniState, Layer, StillExtras, Visualizer, gift};
 use room::heightmap::FloorMap;
 
 use crate::engine::assets::AssetStore;
@@ -38,6 +38,12 @@ pub struct Subject<'a> {
     pub direction: i32,
     pub placement: Placement,
     pub extra: i32,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct BadgedSubject<'a> {
+    pub subject: Subject<'a>,
+    pub badge: Option<TexRect>,
 }
 
 pub struct LandscapeImages<'a> {
@@ -149,24 +155,23 @@ impl RoomPreview {
         subject: Subject,
         out: &mut Vec<Quad>,
     ) {
-        self.paint_with_badge(boot, assets, white, canvas, subject, None, out);
+        self.paint_badged(boot, assets, white, canvas, BadgedSubject { subject, badge: None }, out);
     }
 
-    pub fn paint_with_badge(
+    pub fn paint_badged(
         &mut self,
         boot: &Boot,
         assets: &mut AssetStore,
         white: TexRect,
         canvas: (i32, i32),
-        subject: Subject,
-        badge: Option<TexRect>,
+        subject: BadgedSubject,
         out: &mut Vec<Quad>,
     ) {
-        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(subject), badge, out);
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(subject), out);
     }
 
     pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) {
-        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, None, None, out);
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, None, out);
     }
 
     pub fn paint_landscape(
@@ -178,7 +183,8 @@ impl RoomPreview {
         window: Option<Subject>,
         out: &mut Vec<Quad>,
     ) {
-        self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, window, None, out);
+        let subject = window.map(|subject| BadgedSubject { subject, badge: None });
+        self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, subject, out);
     }
 
     fn render(
@@ -187,8 +193,7 @@ impl RoomPreview {
         images: RenderImages,
         white: TexRect,
         canvas: (i32, i32),
-        subject: Option<Subject>,
-        badge: Option<TexRect>,
+        subject: Option<BadgedSubject>,
         out: &mut Vec<Quad>,
     ) {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
@@ -202,7 +207,7 @@ impl RoomPreview {
         let openings = through_window.then_some(&self.openings);
         PlanePainter { view: &self.view, openings, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
         let mut bounds = [-1, -1, 1, 1];
-        if let Some(subject) = subject {
+        if let Some(BadgedSubject { subject, badge }) = subject {
             let FurniLook { class, state, color } = subject.look;
             let spot = match subject.placement {
                 Placement::Floor => self.view.screen(FLOOR_SPOT),
@@ -213,13 +218,12 @@ impl RoomPreview {
                 && let Some(sheet) = content.loaded.sheet
             {
                 self.layers.clear();
-                self.visualizer.layers_with_guild(
+                self.visualizer.layers_with(
                     content.kind,
                     &content.loaded.library,
                     SCALE,
                     &FurniState { wrapping: Some(gift::wrapping(subject.extra)), ..FurniState::new(subject.direction, state, color) },
-                    subject.values,
-                    badge_size,
+                    StillExtras { values: subject.values, image: badge_size },
                     &mut self.layers,
                 );
                 let at = [sx.round() as f32, sy.round() as f32];
