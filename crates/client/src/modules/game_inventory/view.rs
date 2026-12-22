@@ -1,3 +1,4 @@
+use super::by_room;
 use super::collectibles::{COUNT_INPUT, OFFER_BUTTON};
 use super::model::Overlay;
 use super::pages::{PAGE_PREFIX, PAGES, Pages};
@@ -17,11 +18,13 @@ pub const TOKEN_PREFIX: &str = "token_";
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
 pub const NEXT_ITEM: &str = "nextItemButton";
 pub const VIEW_ITEM: &str = "viewItemButton";
+pub const PLACE_BUTTON: &str = "placeinroom_btn";
+pub const GOTO_ROOM: &str = "goto_room_btn";
 pub const USE_BUTTON: &str = "use_btn";
 pub const EXTEND_RENT: &str = "extendrent_btn";
 pub const BUY_RENTED: &str = "buyrenteditem_btn";
 const HIDDEN: [&str; 11] = [
-    "goto_room_btn",
+    GOTO_ROOM,
     "offertotrade_cnt",
     "offertotrade_btn",
     USE_BUTTON,
@@ -72,6 +75,7 @@ pub struct Thumb {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     Furni,
+    Rooms,
     Collectibles,
     Pets,
     Bots,
@@ -79,11 +83,12 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Self; 5] = [Self::Furni, Self::Collectibles, Self::Pets, Self::Bots, Self::Badges];
+    pub const ALL: [Self; 6] = [Self::Furni, Self::Rooms, Self::Collectibles, Self::Pets, Self::Bots, Self::Badges];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Furni => "furni",
+            Self::Rooms => "furni_by_room",
             Self::Collectibles => "collectibles",
             Self::Pets => "pets",
             Self::Bots => "bots",
@@ -101,31 +106,47 @@ pub enum Menu {
     FurniMain,
     FurniType,
     FurniSort,
+    RoomOwner,
     PetType,
     PetLocation,
     PetRarity,
     TokenKind,
+    BadgeKind,
+    BadgeRarity,
 }
 
 impl Menu {
-    const ALL: [Self; 7] =
-        [Self::FurniMain, Self::FurniType, Self::FurniSort, Self::PetType, Self::PetLocation, Self::PetRarity, Self::TokenKind];
+    const ALL: [Self; 10] = [
+        Self::FurniMain,
+        Self::FurniType,
+        Self::FurniSort,
+        Self::RoomOwner,
+        Self::PetType,
+        Self::PetLocation,
+        Self::PetRarity,
+        Self::TokenKind,
+        Self::BadgeKind,
+        Self::BadgeRarity,
+    ];
 
     pub fn category(self) -> Category {
         match self {
             Self::FurniMain | Self::FurniType | Self::FurniSort => Category::Furni,
+            Self::RoomOwner => Category::Rooms,
             Self::PetType | Self::PetLocation | Self::PetRarity => Category::Pets,
             Self::TokenKind => Category::Collectibles,
+            Self::BadgeKind | Self::BadgeRarity => Category::Badges,
         }
     }
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::FurniMain | Self::PetType | Self::TokenKind => "filter.options",
+            Self::FurniMain | Self::PetType | Self::TokenKind | Self::BadgeKind => "filter.options",
             Self::FurniType => "placement.options",
             Self::FurniSort => "sort.options",
+            Self::RoomOwner => by_room::OWNERSHIP,
             Self::PetLocation => "filter.location",
-            Self::PetRarity => "filter.rarity",
+            Self::PetRarity | Self::BadgeRarity => "filter.rarity",
         }
     }
 
@@ -137,6 +158,8 @@ impl Menu {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
     Close,
+    OpenShop,
+    TitleBar,
     Tab(Category),
     Menu(Menu),
     Filter(Category),
@@ -144,14 +167,17 @@ pub enum Click {
     Place,
     Sell,
     Rent(RentRequest),
+    GoToItem,
     Select(usize),
     Page(usize),
+    Room(by_room::RoomClick),
     Token(usize),
     TokenPage(usize),
     OfferTokens,
     TokenCount,
     Preview,
     Badge(String),
+    BadgePage(usize),
     WearBadge,
     Pet(i32),
     PetPlace,
@@ -165,7 +191,7 @@ pub enum Click {
     Use,
 }
 
-fn has(path: &[String], name: &str) -> bool {
+pub(super) fn has(path: &[String], name: &str) -> bool {
     path.iter().any(|p| p == name)
 }
 
@@ -176,6 +202,12 @@ fn id_after(path: &[String], prefix: &str) -> Option<i32> {
 pub fn classify(path: &[String]) -> Option<Click> {
     if has(path, "header_button_close") {
         return Some(Click::Close);
+    }
+    if has(path, "open_catalog_btn") {
+        return Some(Click::OpenShop);
+    }
+    if path.last().is_some_and(|name| name == "titlebar") {
+        return Some(Click::TitleBar);
     }
     let Some(tab) = path.iter().skip_while(|p| *p != CONTENT).nth(1) else {
         return Category::ALL.into_iter().find(|c| has(path, c.name())).map(Click::Tab);
@@ -195,8 +227,11 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, "furni_preview_region") {
                 return Some(Click::Preview);
             }
-            if has(path, "placeinroom_btn") {
+            if has(path, PLACE_BUTTON) {
                 return Some(Click::Place);
+            }
+            if has(path, GOTO_ROOM) {
+                return Some(Click::GoToItem);
             }
             if has(path, EXTEND_RENT) {
                 return Some(Click::Rent(RentRequest::Extend));
@@ -221,6 +256,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
             }
             path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
         }
+        Category::Rooms => by_room::classify(path),
         Category::Collectibles => {
             if has(path, OFFER_BUTTON) {
                 return Some(Click::OfferTokens);
@@ -257,6 +293,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
         Category::Badges => {
             if has(path, "wearBadge_button") {
                 return Some(Click::WearBadge);
+            }
+            if let Some(page) = path.iter().find_map(|p| p.strip_prefix(PAGE_PREFIX)?.parse().ok()) {
+                return Some(Click::BadgePage(page));
             }
             path.iter().find_map(|p| p.strip_prefix(super::badges_view::BADGE_PREFIX)).map(|c| Click::Badge(c.to_string()))
         }
@@ -462,6 +501,12 @@ impl InventoryView {
         if let Some(widget) = thumb.find_mut("chest_overlay_container") {
             item_overlay::chest(widget, &self.chest, color, contents);
         }
+    }
+
+    pub fn shrink(&mut self) {
+        let root = &mut self.window.root;
+        root.resize(root.rect.w, root.height_limits.0.max(1));
+        self.window.arrange();
     }
 
     pub fn animate(&mut self, now_ms: f64) {

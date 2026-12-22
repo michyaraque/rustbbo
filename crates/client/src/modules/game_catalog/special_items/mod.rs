@@ -63,7 +63,7 @@ struct Showcase {
     panel: Panel,
     items: Vec<Item>,
     images: Vec<(String, Vec<Quad>)>,
-    painted: Option<u64>,
+    painted: Option<(u64, u64)>,
     visited: Vec<bool>,
     carousel: Carousel,
     icons: ProductIcons,
@@ -226,8 +226,10 @@ impl Showcase {
     }
 
     fn paint(&mut self, ctx: &mut Ctx, furni: &mut FurniImages) {
-        let epoch = ctx.state.assets.epoch();
-        if self.painted.replace(epoch) == Some(epoch) {
+        let assets = &ctx.state.assets;
+        let missing = self.images.iter().any(|(_, quads)| quads.is_empty());
+        let seen = (assets.epoch(), if missing { assets.arrivals() } else { 0 });
+        if self.painted.replace(seen) == Some(seen) {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };

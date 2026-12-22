@@ -3,6 +3,7 @@ use ui::layout::Node;
 
 use super::Env;
 use super::offer::MarketOffer;
+use crate::content::localization::Params;
 use crate::content::localization::fill;
 use crate::imaging::item_overlay::Mark;
 
@@ -19,7 +20,7 @@ pub fn text_or(texts: &Variables, key: &str, fallback: &str) -> String {
 pub fn text_with(texts: &Variables, key: &str, fallback: &str, name: &str, value: &str) -> String {
     match texts.get(key).filter(|t| t != key) {
         Some(raw) => fill(&raw, name, value),
-        None => fallback.replace(&format!("%{name}%"), value),
+        None => fallback.fill_param(name, value),
     }
 }
 

@@ -3,7 +3,7 @@ use ui::layout::Node;
 use ui::skin::Rect;
 
 use super::attach;
-use crate::host::{Boot, Ctx, Frame, State};
+use crate::host::{Boot, Ctx, Event, Frame, State};
 use crate::imaging::group_badge;
 use crate::modules::game_catalog::Catalog;
 use crate::windows::dropdown::DropPopup;
@@ -21,6 +21,8 @@ const MEMBERS_ONLY: &str = "members_only";
 const NAME: &str = "guild_name";
 const COLORS: &str = "guild_colors";
 const COLORS_BORDER: i32 = 1;
+const FIND_GROUPS: &str = "find_groups_button";
+const GROUP_BASES: &str = "groups";
 const WARNING: &str = "warning_text";
 const FORUM_WARNING: &str = "catalog.alert.group_has_forum";
 
@@ -168,6 +170,10 @@ impl Catalog {
             if let Some(group) = guild.selected.and_then(|index| guild.groups.get(index)) {
                 ctx.post(&GetGroupDetails { group_id: group.group_id, open: true });
             }
+            return true;
+        }
+        if path.iter().any(|name| name == FIND_GROUPS) {
+            ctx.emit(Event::NavigatorSearch { code: GROUP_BASES });
             return true;
         }
         if !path.iter().any(|name| name == MENU) {

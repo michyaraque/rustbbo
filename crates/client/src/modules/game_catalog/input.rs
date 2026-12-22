@@ -15,7 +15,6 @@ use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
 use super::club::Request;
 use super::mode::CatalogType;
 use crate::imaging::furni_image::item_class;
-use crate::session::activity_points::CurrencyIcons;
 use crate::session::club::open_center;
 use crate::session::wallet::Shortage;
 use super::search::SEARCH_PAGE;
@@ -107,7 +106,7 @@ impl Catalog {
             &name,
             Price::of(offer),
             bonus.as_deref(),
-            &CurrencyIcons::new(boot.gamedata.clone()),
+            &boot.gamedata,
             screen,
         );
         if let Some(asset) = picture.asset() {
@@ -118,6 +117,7 @@ impl Catalog {
         if gift {
             turn_into_gifting(&boot.gamedata, &mut confirmation);
         }
+        self.close_confirmation(ctx);
         self.confirmation = Some(confirmation);
     }
 
@@ -137,17 +137,20 @@ impl Catalog {
             &offer.product_code,
             Price { credits: offer.credits, points: offer.points, points_type: offer.points_type },
             None,
-            &CurrencyIcons::new(boot.gamedata.clone()),
+            &boot.gamedata,
             ctx.state.screen.size(),
         );
         turn_into_gifting(&boot.gamedata, &mut confirmation);
+        self.close_confirmation(ctx);
         self.confirmation = Some(confirmation);
     }
 
     pub(super) fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
         let Some(confirmation) = self.confirmation.as_mut() else { return };
         match answer {
-            Answer::Cancel => self.confirmation = None,
+            Answer::Cancel => self.close_confirmation(ctx),
+            Answer::Disclaimer if !confirmation.pending => confirm::toggle_disclaimer(&mut confirmation.window),
+            Answer::Buy if !confirm::accepted(&confirmation.window) => {}
             Answer::Buy if confirmation.gift => self.open_gift(ctx),
             Answer::Buy if !confirmation.pending => {
                 confirmation.send();
@@ -160,7 +163,7 @@ impl Catalog {
                     w.int(p.page_id).int(p.offer_id).str(&p.extra).int(p.quantity);
                 });
             }
-            Answer::Buy => {}
+            Answer::Buy | Answer::Disclaimer => {}
         }
     }
     pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {

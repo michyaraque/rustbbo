@@ -187,6 +187,7 @@ pub const DEFERRED: &[Deferred] = &[
     Deferred {
         bundle: CATALOG_BUNDLE,
         layouts: &[
+            "activityPointDisplayWidget",
             "addOnBadgeViewWidget",
             "badgeGridItem",
             "collectible_reward_xml",
@@ -207,6 +208,7 @@ pub const DEFERRED: &[Deferred] = &[
             "recyclerWidget",
             "rent_confirmation",
             "soldLtdItemsWidget",
+            "specialInfoWidget",
             "special_items_display_xml",
         ],
     },

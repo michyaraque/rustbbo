@@ -5,6 +5,7 @@ use ui::window::Window;
 
 use super::offer::MarketOffer;
 use super::{EXPIRED, Env, OPEN, SOLD, row};
+use crate::content::localization::Params;
 use crate::content::localization::{fill, locale_time};
 use crate::search::fuzzy::{Query, keep_best};
 
@@ -175,7 +176,7 @@ impl OwnWidget {
         } else {
             texts.get("catalog.marketplace.offer.price_own_item").unwrap_or_default()
         };
-        row::set(&mut row, "item_price", price.replace("%price%", &offer.price.to_string()));
+        row::set(&mut row, "item_price", price.fill_param("price", &offer.price.to_string()));
         match offer.status {
             OPEN => row::set(&mut row, "item_time", row::time_left(texts, offer.time_left_minutes)),
             SOLD => row::set(&mut row, "item_sold", status_text(texts, offer, "catalog.marketplace.offer.sold", "catalog.marketplace.offer.sold_at")),
@@ -194,7 +195,7 @@ impl OwnWidget {
         let status = if self.shown.is_empty() {
             texts.get("catalog.marketplace.no_items").unwrap_or_default()
         } else {
-            texts.get("catalog.marketplace.items_found").unwrap_or_default().replace("%count%", &self.shown.len().to_string())
+            texts.get("catalog.marketplace.items_found").unwrap_or_default().fill_param("count", &self.shown.len().to_string())
         };
         window.caption("status_text", status);
         self.bottom_buttons(window, all > 0);

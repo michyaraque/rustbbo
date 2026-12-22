@@ -11,6 +11,7 @@ pub enum TrophyStep {
     Model(bool),
     Grade(usize),
 }
+use crate::content::localization::Params;
 use crate::host::{Ctx, Focus};
 
 pub fn flag(gamedata: &Gamedata, key: &str) -> bool {
@@ -77,7 +78,7 @@ impl Catalog {
 
     pub(super) fn bonus_text(&self, ctx: &Ctx) -> String {
         let text = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(BONUS_ITEMS)).unwrap_or_default();
-        text.replace("%amount%", &self.discount().to_string())
+        text.fill_param("amount", &self.discount().to_string())
     }
 
     pub(super) fn refresh_bundle(&mut self, ctx: &Ctx) {

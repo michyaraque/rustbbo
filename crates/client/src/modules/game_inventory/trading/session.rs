@@ -8,13 +8,12 @@ use super::{COMMIT_ERROR_ENABLED, COUNT_FIELD, WARNING_ENABLED, enabled};
 use crate::host::{Ctx, Event, Focus};
 use crate::session::recycler::RecyclerEvent;
 use crate::modules::game_inventory::collectibles::trading_enabled;
-use crate::modules::game_inventory::view::Category;
+use crate::modules::game_inventory::view::{Category, PLACE_BUTTON};
 use crate::modules::game_inventory::{Inventory, NAME};
 
 const POST_IT: i32 = 5;
 const EXTERNAL_IMAGE: &str = "external_image";
 const OFFER_BUTTON: &str = "offertotrade_btn";
-const PLACE_BUTTON: &str = "placeinroom_btn";
 const SUB_CONTENT: &str = "subContentArea";
 
 fn user_name(ctx: &Ctx, web_id: i32) -> Option<String> {

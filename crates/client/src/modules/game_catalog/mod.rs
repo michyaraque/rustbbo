@@ -18,6 +18,7 @@ mod pictures;
 pub(crate) mod price;
 mod product;
 mod product_images;
+mod raffle;
 mod recolor;
 mod room_ad;
 mod search;
@@ -55,6 +56,7 @@ use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::shelf::Shelf;
 use self::view::{CANVAS, CatalogView, Preview, TEASER};
+use crate::content::localization::Params;
 use crate::modules::game_sound::MusicEvent;
 use crate::session::activity_points::CurrencyIcons;
 use crate::session::wallet::Shortage;
@@ -64,6 +66,7 @@ use crate::scene::preview::{LandscapeImages, Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_catalog";
+const CLUB_ONLY: i32 = 1;
 const SEARCH_HEADER: &str = "${catalog.search.header}";
 const SEARCH_FIELD: &str = "search";
 const VOUCHER_FIELD: &str = "voucher";
@@ -188,6 +191,10 @@ impl ModuleDef<Client> for Catalog {
             "BadgeReceived",
             "SellablePetPalettes",
             "ApproveName",
+            "LimitedEditionSoldOut",
+            "PurchaseNotAllowed",
+            raffle::ENTERED,
+            raffle::RESULT,
         ]);
 }
 
@@ -463,7 +470,7 @@ impl Module<Client> for Catalog {
                 let (description, name) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
                 let template = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(VOUCHER_FURNI)).filter(|_| !name.is_empty());
                 let summary = match template {
-                    Some(t) => t.replace("%productName%", &name).replace("%productDescription%", &description),
+                    Some(t) => t.fill_param("productName", &name).fill_param("productDescription", &description),
                     None => "${catalog.alert.voucherredeem.ok.description}".to_string(),
                 };
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.voucherredeem.ok.title}", summary));
@@ -482,10 +489,13 @@ impl Module<Client> for Catalog {
                 }
                 if let Some(c) = self.confirmation.take()
                     && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
-                    && !self.product_image.is_empty()
+                    && let image = match self.confirmation_drawing.slots().next() {
+                        Some((_, quads)) => quads.to_vec(),
+                        None => std::mem::take(&mut self.product_image),
+                    }
+                    && !image.is_empty()
                 {
-                    let flight =
-                        Flight { icon: ToolbarIcon::Inventory, from: (rect.x, rect.y), image: std::mem::take(&mut self.product_image) };
+                    let flight = Flight { icon: ToolbarIcon::Inventory, from: (rect.x, rect.y), image };
                     ctx.emit(Event::FlyToIcon(Box::new(flight)));
                 }
             }
@@ -497,9 +507,22 @@ impl Module<Client> for Catalog {
                     "${catalog.alert.purchaseerror.description}".to_string()
                 };
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchaseerror.title}", summary));
-                self.confirmation = None;
+                self.close_confirmation(ctx);
                 self.close_gift(ctx);
             }
+            "PurchaseNotAllowed" => {
+                let reason = if r.int() == Ok(CLUB_ONLY) { "hc" } else { "unknown" };
+                let summary = format!("${{catalog.alert.purchasenotallowed.{reason}.description}}");
+                ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchasenotallowed.title}", summary));
+            }
+            "LimitedEditionSoldOut" => {
+                let summary = "${catalog.alert.limited_edition_sold_out.message}".to_string();
+                ctx.emit(alert(AlertKind::Alert, "${catalog.alert.limited_edition_sold_out.title}", summary));
+                self.close_confirmation(ctx);
+                self.close_gift(ctx);
+            }
+            raffle::ENTERED => self.enter_raffle(ctx),
+            raffle::RESULT => self.raffle_drawn(ctx, r),
             "NotEnoughBalance" => {
                 let (Ok(balance), Some(boot)) = (parse_not_enough_balance(r), ctx.state.boot.clone()) else { return };
                 if let Some(shortage) = Shortage::reported(&balance) {
@@ -696,8 +719,10 @@ impl Module<Client> for Catalog {
         }
         self.market.draw_overlays(ctx, frame);
         self.club.draw_overlays(ctx, frame);
+        let now = ctx.time();
         let state = &mut *ctx.state;
         if let Some(c) = self.confirmation.as_mut() {
+            c.animate_raffle(now);
             crate::windows::autosize(&mut c.window, ui, &mut state.text);
             let drawn = self.confirmation_drawing.slots().next().map_or(self.product_image.as_slice(), |(_, quads)| quads);
             let slots: [(&str, &[Quad]); 1] = [(IMAGE_SLOT, drawn)];

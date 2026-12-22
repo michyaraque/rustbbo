@@ -38,6 +38,10 @@ impl ThumbnailSource {
         }
     }
 
+    pub fn of_room(&self, id: i32) -> Option<String> {
+        (!self.url_base.is_empty()).then(|| self.flat(id))
+    }
+
     fn flat(&self, id: i32) -> String {
         format!("{}{id}.png", self.url_base)
     }

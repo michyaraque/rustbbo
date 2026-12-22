@@ -1,7 +1,10 @@
 pub(crate) mod badges;
 pub(crate) mod badges_view;
+mod badge_filter;
+mod badges_ui;
 mod bots;
 mod bots_ui;
+mod by_room;
 mod collectibles;
 mod filter;
 mod furni_info;
@@ -27,34 +30,33 @@ use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRequestResult, PetRoom, PostItPlaced, RequestSpamWallPostIt, parse_achievement_level_up, parse_badges, parse_bot_inventory,
-    parse_furni_list, parse_furni_list_removed, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
+    parse_furni_list, parse_furni_list_removed, parse_guest_room_result, parse_inventory_items, parse_user_badges,
 };
 use proto::wire::Reader;
 use render::{Quad, TexRect};
-use ui::layout::localize;
 use ui::window::Window;
 
 use self::badges::Badges;
-use crate::session::badges::{badge_description, badge_name, rarity_label_key, rarity_tag_color};
-use self::badges_view::{BadgeDetails, BadgeThumb};
 use self::bots::Bots;
 use self::filter::FurniFilter;
 use self::model::{Group, GroupKey, group};
 use self::pets::Pets;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
+use crate::engine::pick::Target;
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
 use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::scene::placement::PlacementSession;
 use crate::scene::preview::{Placement as PreviewPlacement, RoomPreview, Subject};
 use room::furni::GuildData;
-use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
+use crate::host::{Client, ConfirmAction, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
 use crate::modules::game_sound::MusicEvent;
 use crate::windows::{WindowPainter, drop_list};
 
 const NAME: &str = "game_inventory";
 const LINK_ID: &str = "inventory";
 const LINK_OPEN: &str = "open";
+const SHOP_LINK: &str = "catalog/open";
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
@@ -63,9 +65,6 @@ const PREVIEW_SCALE: i32 = 64;
 const PHOTO_CLASS: &str = "external_image_wallitem";
 const GRID: &str = "item_grid";
 const ICONS_PER_FRAME: usize = 6;
-const WEAR: &str = "${inventory.badges.wearbadge}";
-const CLEAR: &str = "${inventory.badges.clearbadge}";
-const OWNER_LIMIT: i32 = 1000;
 const BOTS_ENABLED: &str = "inventory.bots.enabled";
 const BOTS_MAX: &str = "inventory.bots.max";
 const POST_IT_TYPE: &str = "post_it";
@@ -129,6 +128,8 @@ pub struct Inventory {
     info: furni_info::FurniInfo,
     unseen: unseen::UnseenFurni,
     tokens: collectibles::Tokens,
+    by_room: by_room::ByRoom,
+    awaited: Option<Target>,
     image_evictions: Option<u64>,
     recycled: Vec<i32>,
     recycler_runs: bool,
@@ -187,6 +188,9 @@ impl ModuleDef<Client> for Inventory {
             "NftMarketplaceItemStats",
             "NotEnoughBalance",
             "UserRights",
+            "FurniByRoomInventory",
+            "RoomEntryInfo",
+            "PickUpAllItemsFromRoomResult",
         ]);
 }
 
@@ -209,7 +213,7 @@ impl Inventory {
     }
 
     fn reset_unseen(&mut self, ctx: &mut Ctx, category: Category) {
-        let unseen = unseen::category(category);
+        let Some(unseen) = unseen::category(category) else { return };
         match category {
             Category::Furni => self.unseen.reset(&self.items),
             Category::Badges => self.badges.reset_unseen(),
@@ -236,10 +240,16 @@ impl Inventory {
         }
         self.visible = true;
         self.request_missing(ctx);
+        if self.current() == Category::Rooms {
+            self.request_rooms(ctx);
+        }
     }
 
     fn link(&mut self, ctx: &mut Ctx, link: &str) {
         let Some(category) = linked_category(link) else { return };
+        if category == Category::Rooms && !by_room::enabled(ctx) {
+            return;
+        }
         let opening = !self.visible;
         if opening {
             self.toggle(ctx);
@@ -425,6 +435,9 @@ impl Inventory {
         let Some(index) = self.item_index.map(|i| i.min(group.items.len() - 1)) else { return false };
         self.item_index = Some(index);
         let item = &group.items[index];
+        if item.rented() && rent::is_placed(item) {
+            return false;
+        }
         if matches!(item.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE) {
             if dragged {
                 return false;
@@ -579,6 +592,8 @@ impl Inventory {
     fn menu_selected(&mut self, ctx: &mut Ctx, menu: Menu) {
         match menu.category() {
             Category::Pets => self.pet_menu_selected(ctx, menu),
+            Category::Rooms => self.filter_rooms(ctx),
+            Category::Badges => self.badge_menu_selected(ctx),
             Category::Collectibles => self.filter_tokens(ctx),
             _ => self.furni_menu_selected(ctx, menu),
         }
@@ -587,6 +602,8 @@ impl Inventory {
     fn focus_filter(&mut self, ctx: &mut Ctx, category: Category) {
         let (field, text) = match category {
             Category::Pets => (pets_ui::FILTER_FIELD, self.pets.text.clone()),
+            Category::Badges => (badges_ui::FILTER_FIELD, self.badges.filter.text.clone()),
+            Category::Rooms => (by_room::FILTER_FIELD, self.by_room.typed().to_string()),
             Category::Collectibles => (collectibles::FILTER_FIELD, self.tokens.typed().to_string()),
             _ => (furni_ui::FILTER_FIELD, self.furni_text.clone()),
         };
@@ -599,6 +616,11 @@ impl Inventory {
             Category::Pets => {
                 self.pets.text.clear();
                 self.refresh_pets(ctx);
+            }
+            Category::Rooms => self.type_room_filter(ctx, ""),
+            Category::Badges => {
+                self.badges.filter.text.clear();
+                self.refresh_badges(ctx);
             }
             Category::Collectibles => {
                 self.type_token_filter("");
@@ -622,6 +644,11 @@ impl Inventory {
                 self.furni_text = text;
                 self.apply_furni_filter(ctx);
             }
+            badges_ui::FILTER_FIELD => {
+                self.badges.filter.text = text;
+                self.refresh_badges(ctx);
+            }
+            by_room::FILTER_FIELD => self.type_room_filter(ctx, &text),
             trading::COUNT_FIELD => self.trade_count_typed(focus, submitted),
             collectibles::FILTER_FIELD => {
                 self.type_token_filter(&focus.text);
@@ -644,19 +671,24 @@ impl Inventory {
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.hide(ctx),
+            Some(Click::OpenShop) => ctx.emit(Event::ClientLink(SHOP_LINK.into())),
             Some(Click::Select(i)) => {
                 self.select_group(i);
                 self.rebuild_thumbs();
             }
             Some(Click::Page(page)) => self.show_page(page),
+            Some(Click::BadgePage(page)) => self.show_badge_page(ctx, page),
+            Some(Click::Room(click)) => self.click_room(ctx, click),
             Some(Click::Token(index)) => self.select_token(ctx, index),
             Some(Click::TokenPage(page)) => self.show_token_page(ctx, page),
             Some(Click::OfferTokens) => self.offer_tokens(ctx),
             Some(Click::TokenCount) => self.focus_token_count(ctx),
+            Some(Click::Place) if ctx.state.room.is_none() => {}
             Some(Click::Place | Click::Preview) => self.place(ctx),
             Some(Click::NextItem) => self.show_next_item(),
             Some(Click::ViewItem) => self.view_photo(ctx),
             Some(Click::Use) => self.use_selected(ctx),
+            Some(Click::GoToItem) => self.go_to_item(ctx),
             Some(Click::Rent(request)) => self.rent_selected(ctx, request),
             Some(Click::Sell) => {
                 if self.sell_allowed(ctx) {
@@ -684,12 +716,15 @@ impl Inventory {
                     self.place_bot(ctx, id);
                 }
             }
-            Some(Click::Pet(_) | Click::PetPreview | Click::Bot(_) | Click::BotPreview) | None => {}
+            Some(Click::TitleBar | Click::Pet(_) | Click::PetPreview | Click::Bot(_) | Click::BotPreview) | None => {}
         }
     }
 
     fn show_category(&mut self, ctx: &mut Ctx, category: Category) {
         if category == Category::Bots && !Self::bots_enabled(ctx) {
+            return;
+        }
+        if category == Category::Rooms && !by_room::enabled(ctx) {
             return;
         }
         self.category = Some(category);
@@ -698,6 +733,7 @@ impl Inventory {
             view.show_category(category);
         }
         match category {
+            Category::Rooms => self.show_rooms(ctx),
             Category::Collectibles => {
                 self.request_tokens(ctx);
                 self.refresh_tokens(ctx);
@@ -719,49 +755,6 @@ impl Inventory {
         self.refresh_pets(ctx);
         self.refresh_bots(ctx);
         self.refresh_badges(ctx);
-    }
-
-    fn toggle_badge(&mut self, ctx: &mut Ctx) {
-        let Some(code) = self.badges.selected.clone() else { return };
-        let Some(worn) = self.badges.toggle(&code) else { return };
-        let codes: Vec<&str> = worn.iter().map(String::as_str).collect();
-        ctx.send("SetActivatedBadges", |w| write_activated_badges(w, &codes));
-        self.refresh_badges(ctx);
-    }
-
-    fn refresh_badges(&mut self, ctx: &Ctx) {
-        let phase = self.phase();
-        if let Some(view) = self.view.as_mut() {
-            view.set_phase(phase);
-        }
-        let (Some(view), Some(boot)) = (self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
-        let texts = |k: &str| boot.gamedata.texts.get(k);
-        let selected = self.badges.selected.as_deref();
-        fn thumb<'a>(b: &'a badges::OwnedBadge, selected: Option<&str>) -> BadgeThumb<'a> {
-            BadgeThumb { code: &b.badge.code, selected: Some(b.badge.code.as_str()) == selected, unseen: b.unseen }
-        }
-        let inactive: Vec<BadgeThumb> = self.badges.inactive().map(|b| thumb(b, selected)).collect();
-        let worn: Vec<BadgeThumb> = self.badges.worn().map(|b| thumb(b, selected)).collect();
-        view.set_badges(&inactive, &worn);
-        let local = |t: &str| localize(t, texts);
-        let details = selected.and_then(|code| self.badges.get(code)).map(|b| {
-            let code = &b.badge.code;
-            let rarity =
-                texts("badge.rarity.badge").unwrap_or_default().replace("%rarity%", &texts(rarity_label_key(b.badge.rarity, false)).unwrap_or_default());
-            let count = b.badge.owner_count;
-            BadgeDetails {
-                code: code.clone(),
-                name: badge_name(texts, code),
-                description: badge_description(texts, code),
-                rarity,
-                rarity_color: rarity_tag_color(b.badge.rarity, false),
-                owners: (count > 0 && count < OWNER_LIMIT)
-                    .then(|| texts("badge.owner_count").unwrap_or_default().replace("%count%", &count.to_string())),
-                button: local(if self.badges.is_worn(code) { CLEAR } else { WEAR }),
-                enabled: self.badges.can_toggle(code),
-            }
-        });
-        view.set_badge_details(details.as_ref(), &local(WEAR));
     }
 
     fn place_on_wall(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
@@ -918,6 +911,8 @@ impl Inventory {
         view.window.origin = START;
         self.view = Some(view);
         self.populate_furni_filters(ctx);
+        self.prepare_rooms(ctx);
+        self.populate_badge_filters(ctx);
         self.rebuild_thumbs();
         self.refresh_pets(ctx);
         self.refresh_bots(ctx);
@@ -943,6 +938,8 @@ impl Inventory {
         let (count, count_focused) = typed(collectibles::COUNT_FIELD, self.tokens.count());
         self.type_token_filter(&tokens);
         self.type_token_count(&count);
+        self.sync_room_filter(ctx);
+        self.sync_badge_filter(ctx);
         let Some(view) = self.view.as_mut() else { return };
         view.set_filter_text(Category::Collectibles, &tokens, tokens_focused);
         view.set_token_count(&count, count_focused);
@@ -966,6 +963,7 @@ impl Module<Client> for Inventory {
         self.share_owned(ctx);
         self.follow_recycler(ctx);
         self.name_songs(ctx);
+        self.tick_rooms(ctx);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -1030,7 +1028,7 @@ impl Module<Client> for Inventory {
             }
             "Badges" => {
                 if let Ok(fragment) = parse_badges(r) {
-                    self.badges.add_fragment(fragment);
+                    self.badges.add_fragment(fragment, &ctx.state.unseen);
                     self.refresh_badges(ctx);
                 }
             }
@@ -1046,14 +1044,14 @@ impl Module<Client> for Inventory {
             }
             "AchievementNotification" => {
                 if let Ok(up) = parse_achievement_level_up(r) {
-                    self.badges.update(up.badge, false, true);
+                    self.receive_badge(ctx, up.badge);
                     self.badges.remove(&up.removed_badge);
                     self.refresh_badges(ctx);
                 }
             }
             "BadgeReceived" => {
                 if let Ok(badge) = Badge::parse(r) {
-                    self.badges.update(badge, false, true);
+                    self.receive_badge(ctx, badge);
                     self.refresh_badges(ctx);
                 }
             }
@@ -1111,12 +1109,16 @@ impl Module<Client> for Inventory {
                     self.refresh_bots(ctx);
                 }
             }
+            "RoomEntryInfo" => self.show_awaited_item(ctx),
+            by_room::ROOMS => self.rooms_received(ctx, r),
+            by_room::PICKED_UP => self.room_emptied(ctx, r),
             collectibles::PACKET => self.tokens_packet(ctx, r),
             name if trading::PACKETS.contains(&name) => self.trade_packet(ctx, name, r),
             name if wired_trading::PACKETS.contains(&name) => self.wired_trade_packet(ctx, name, r),
             "GetGuestRoomResult" => {
-                if let Ok(result) = parse_guest_room_result(r)
-                    && !result.forward
+                let Ok(result) = parse_guest_room_result(r) else { return };
+                self.room_described(&result);
+                if !result.forward
                     && Self::room_id(ctx) == Some(result.room.id)
                 {
                     self.pets_allowed = Some((result.room.id, result.room.allow_pets));
@@ -1133,7 +1135,7 @@ impl Module<Client> for Inventory {
             Event::ClientLink(link) => self.link(ctx, link),
             Event::Recycler(event) => self.recycler_event(ctx, event),
             Event::BadgeGranted(badge) => {
-                self.badges.update(badge.clone(), false, true);
+                self.receive_badge(ctx, badge.clone());
                 self.refresh_badges(ctx);
             }
             &Event::PlaceOwnedItem(item) => self.place_owned(ctx, item),
@@ -1162,6 +1164,7 @@ impl Module<Client> for Inventory {
                 match hit.and_then(|p| classify(&p)) {
                     Some(Click::Select(_)) => self.current_action(ctx),
                     Some(Click::Token(_)) => self.offer_token(ctx),
+                    Some(Click::TitleBar) => self.view.iter_mut().for_each(InventoryView::shrink),
                     _ => {}
                 }
             }
@@ -1179,6 +1182,7 @@ impl Module<Client> for Inventory {
                     self.popup = None;
                 }
                 view.window.hover(x as i32, y as i32, false);
+                self.hover_room(x as i32, y as i32);
                 self.hover_page(x as i32, y as i32);
             }
             &Event::Wheel { steps, x, y } => {
@@ -1188,6 +1192,8 @@ impl Module<Client> for Inventory {
             }
             &Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),
             Event::Submit { focus } if focus.owner == NAME && Self::selling_field(focus.field) => ctx.state.focus = None,
+            Event::Confirmed(ConfirmAction::PickUpRoomFurni(room_id)) => self.pick_up_room(ctx, *room_id),
+            Event::Dismissed(ConfirmAction::PickUpRoomFurni(_)) => self.by_room.dismiss(),
             Event::Confirmed(action) => self.selling_confirmed(ctx, *action, true),
             Event::Dismissed(action) => self.selling_confirmed(ctx, *action, false),
             Event::Submit { focus } if focus.owner == NAME => self.filter_key(ctx, focus, true),
@@ -1231,6 +1237,7 @@ impl Module<Client> for Inventory {
             view.set_preview(name, photo.unwrap_or(description), subject);
         }
         self.sync_furni_info(ctx);
+        self.refresh_room_rows();
         if let Some(view) = self.view.as_mut() {
             crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
             view.place_counters();
@@ -1241,7 +1248,7 @@ impl Module<Client> for Inventory {
             Category::Collectibles => self.draw_tokens(ctx),
             Category::Pets => self.layout_pet_preview(ctx),
             Category::Bots => self.draw_bot_images(ctx),
-            Category::Badges => {}
+            Category::Rooms | Category::Badges => {}
         }
         let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
@@ -1267,7 +1274,7 @@ impl Module<Client> for Inventory {
             Category::Collectibles => self.tokens.bitmaps(),
             Category::Pets => self.placeholders.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect(),
             Category::Bots => self.bot_slots(),
-            Category::Badges => Vec::new(),
+            Category::Rooms | Category::Badges => Vec::new(),
         };
         slots.extend(self.trading.slot_bitmaps());
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)

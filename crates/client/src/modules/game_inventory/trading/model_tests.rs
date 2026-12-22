@@ -196,6 +196,9 @@ fn tokens_need_their_silver_fee_and_follow_the_furni() {
     model.update_tokens(TradeNftAssets { own: vec![token(70, "lamp"), token(71, "lamp")], other: Vec::new() });
     model.silver.required = 10;
     assert!(model.trades_tokens() && !model.can_accept());
+    model.accept(PEER, true);
+    model.update_tokens(TradeNftAssets { own: vec![token(70, "lamp"), token(71, "lamp")], other: Vec::new() });
+    assert!(!model.other.accepts, "a new offer takes back what was accepted");
     model.silver.paid = TradeSilver { own: 4, other: 6 };
     assert!(model.can_accept());
     assert_eq!((model.own.total_items(), model.own.cells().count()), (3, 2));

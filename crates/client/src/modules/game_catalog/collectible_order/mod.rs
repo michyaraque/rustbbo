@@ -10,7 +10,7 @@ use crate::collectibles::preview::ProductPreview;
 use crate::collectibles::purchase::CollectiblePurchase;
 use crate::content::localization::fill;
 use crate::host::{AlertKind, Client, Ctx, Event, Frame};
-use crate::session::activity_points::{CurrencyIcons, EMERALD, SILVER};
+use crate::session::activity_points::{EMERALD, SILVER};
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::windows::dialog::Dialog;
 use crate::windows::panel::wheel;
@@ -53,9 +53,8 @@ impl Order {
         let name = boot.content.products.name(code).unwrap_or(code);
         let nothing = Purchase { page_id: -1, offer_id: 0, extra: String::new(), quantity: 1, class: String::new(), color: 0 };
         let price = Price { credits: 0, points, points_type };
-        let icons = CurrencyIcons::new(boot.gamedata.clone());
         let screen = ctx.state.screen.size();
-        let mut confirmation = Confirmation::new(&boot.content.ui.catalog, nothing, name, price, None, &icons, screen);
+        let mut confirmation = Confirmation::new(&boot.content.ui.catalog, nothing, name, price, None, &boot.gamedata, screen);
         confirmation.window.root.colorize(TITLE_COLOR);
         let mut preview = ProductPreview::new(PREVIEW_SLOT);
         match &purchase {
@@ -127,8 +126,9 @@ impl Module<Client> for CollectibleOrders {
         }
         match order.confirmation.handle(&ctx.state.ui, event).and_then(|path| confirm::classify(&path)) {
             Some(Answer::Cancel) => self.order = None,
-            Some(Answer::Buy) if !order.sent => order.send(ctx),
-            Some(Answer::Buy) | None => {}
+            Some(Answer::Disclaimer) if !order.sent => confirm::toggle_disclaimer(&mut order.confirmation.window),
+            Some(Answer::Buy) if !order.sent && confirm::accepted(&order.confirmation.window) => order.send(ctx),
+            Some(Answer::Buy | Answer::Disclaimer) | None => {}
         }
     }
 

@@ -350,6 +350,7 @@ pub struct DemoCatalog {
     pub credits: i32,
     pub builders: super::builders_club::DemoBuildersClub,
     pub club: super::club::DemoClub,
+    pub raffle: super::raffle::DemoRaffle,
 }
 
 fn furni<'a>(furnidata: &'a Furnidata, class: &str) -> Option<(&'a FurniType, bool)> {
@@ -467,6 +468,7 @@ impl DemoCatalog {
             credits: 1337,
             builders: super::builders_club::DemoBuildersClub::new(furnidata, try_page),
             club: super::club::DemoClub::new(furnidata, ""),
+            raffle: super::raffle::DemoRaffle::default(),
         }
     }
 
@@ -541,7 +543,15 @@ impl DemoCatalog {
         out.send("ProductOffer", |w| offer.data.write(w))
     }
 
+    fn limited_offer(&self, offer_id: i32) -> Option<String> {
+        let offer = self.pages.iter().flat_map(|(_, page)| &page.offers).find(|offer| offer.id == offer_id)?;
+        offer.products.iter().any(|product| product.limited.is_some()).then(|| offer.localization.clone())
+    }
+
     pub fn purchase(&mut self, out: &mut impl Sink, room: &mut DemoRoom, page_id: i32, offer_id: i32, amount: i32) -> Result<(), String> {
+        if let Some(class_name) = self.limited_offer(offer_id) {
+            return self.raffle.enter(out, &class_name);
+        }
         let Some(offer) = self.offers.iter().find(|o| (o.page == page_id || page_id == SEARCH_PAGE) && o.data.id == offer_id) else {
             return out.send("PurchaseError", |w| {
                 w.int(0);

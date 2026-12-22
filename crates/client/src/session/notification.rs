@@ -18,6 +18,7 @@ pub enum NotificationStyle {
     FriendOnline,
     TreasureHunt,
     NftOpening,
+    Limited,
 }
 
 impl NotificationStyle {
@@ -37,6 +38,7 @@ impl NotificationStyle {
             Self::FriendOnline => "friendonline",
             Self::TreasureHunt => "treasure_hunt",
             Self::NftOpening => "nft_opening",
+            Self::Limited => "ltd",
         }
     }
 }

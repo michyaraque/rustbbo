@@ -9,6 +9,7 @@ use super::Env;
 use super::chart::{Chart, Labels};
 use super::offer::MarketOffer;
 use super::row;
+use crate::content::localization::Params;
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::engine::text::TextCache;
 use crate::host::Boot;
@@ -293,7 +294,7 @@ impl PublicWidget {
             let shown = offers.len() as i32;
             if shown > 0 && shown < total {
                 s = format!("{s}. {}.", texts.get("catalog.marketplace.items_shown").unwrap_or_default());
-                s = s.replace("%count%", &shown.to_string());
+                s = s.fill_param("count", &shown.to_string());
             }
             s
         } else {
@@ -323,14 +324,14 @@ impl PublicWidget {
         let price = texts
             .get("catalog.marketplace.offer.price_public_item.currency")
             .unwrap_or_default()
-            .replace("%price%", &offer.price.to_string())
-            .replace("%average%", &average)
-            .replace("%currency%", &currency);
+            .fill_param("price", &offer.price.to_string())
+            .fill_param("average", &average)
+            .fill_param("currency", &currency);
         row::set(&mut row, "item_price", price);
         row::set(
             &mut row,
             "offer_count",
-            texts.get("catalog.marketplace.offer_count").unwrap_or_default().replace("%count%", &offer.offer_count.to_string()),
+            texts.get("catalog.marketplace.offer_count").unwrap_or_default().fill_param("count", &offer.offer_count.to_string()),
         );
         row::usage(&mut row, offer, texts);
         row::image_slot(&mut row, &format!("{IMAGE_PREFIX}{index}"));

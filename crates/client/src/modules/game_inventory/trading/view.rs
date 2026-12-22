@@ -3,6 +3,7 @@ use ui::skin::State;
 
 use super::model::{Offered, Party, SilverFee, TradeState, TradingModel};
 use super::offer::TradeGroup;
+use crate::content::localization::Params;
 use crate::imaging::product_icon::{Catalogue, ProductIcons};
 use crate::modules::game_inventory::collectibles::thumb::{TokenFace, TokenThumb};
 use crate::modules::game_inventory::model::Overlay;
@@ -127,7 +128,7 @@ impl<F: Fn(&str) -> Option<String>> Texts<F> {
     }
 
     pub fn with(&self, key: &str, param: &str, value: &str) -> String {
-        self.key(key).replace(&format!("%{param}%"), value)
+        self.key(key).fill_param(param, value)
     }
 }
 

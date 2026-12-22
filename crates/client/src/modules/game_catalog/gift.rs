@@ -7,6 +7,7 @@ use ui::skin::State;
 use ui::window::Window;
 
 use super::suggestions::{Step, Suggestions, row_of};
+use crate::content::localization::Params;
 use crate::content::CatalogLayouts;
 
 pub const BOX_IMAGE: &str = "product_image";
@@ -151,7 +152,7 @@ impl GiftDialog {
             n.state = State::Selected;
         }
         if let Some(n) = root.find_mut("message_from") {
-            n.caption = text(texts, "catalog.gift_wrapping_new.message_from").replace("%name%", sender.name);
+            n.caption = text(texts, "catalog.gift_wrapping_new.message_from").fill_param("name", sender.name);
         }
         let mut stuff_types = Vec::new();
         let palette: Vec<Node> = config
@@ -271,7 +272,7 @@ impl GiftDialog {
         };
         self.window.caption("pick_box_title", title);
         let price = if default { "catalog.gift_wrapping_new.freeprice" } else { "catalog.gift_wrapping_new.price" };
-        self.window.caption("pick_box_price_title", text(texts, price).replace("%price%", &self.price.to_string()));
+        self.window.caption("pick_box_price_title", text(texts, price).fill_param("price", &self.price.to_string()));
         self.window.show("small_coin", !default);
         let ribbon = text(texts, &format!("catalog.gift_wrapping_new.ribbon.{}", self.ribbon));
         self.window.caption("pick_ribbon_title", ribbon);

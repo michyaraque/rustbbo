@@ -291,7 +291,7 @@ pub enum ConfirmAction {
     MarketplaceMarkAsSeen(i32),
     PrivateMarketplaceRecall(Option<i32>),
     MarketplaceOffer,
-    MarketplaceRelease,
+    PickUpRoomFurni(i32),
     CompostPlant(i32),
     AwaitBreeding { pet_id: i32, other_pet_id: i32 },
     GroupManageAlertClosed,

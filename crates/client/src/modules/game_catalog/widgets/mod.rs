@@ -1,6 +1,7 @@
 mod badges;
 mod guild;
 mod limited;
+mod notes;
 pub mod pets;
 
 use proto::messages::{BadgesFragment, GroupEntry, PetNameApproval, SellablePetPalettes, StuffValues};
@@ -12,6 +13,7 @@ use ui::skin::State as Look;
 use self::badges::{BadgeSelector, OwnedBadges};
 use self::guild::GuildSelector;
 use self::limited::SupplyRefresh;
+use self::notes::Balance;
 use self::pets::PetShop;
 use super::product::{BADGE, HABBICON, main_product};
 use super::{Catalog, NAME};
@@ -66,6 +68,7 @@ pub struct PageWidgets {
     owned: OwnedBadges,
     pets: Option<PetShop>,
     supply: Option<SupplyRefresh>,
+    balance: Option<Balance>,
     extra: Extra,
     withheld: bool,
     values: Option<StuffValues>,
@@ -99,6 +102,7 @@ impl Catalog {
         self.widgets = PageWidgets { owned, ..PageWidgets::default() };
         let Some(root) = view.window.node_mut("layoutContainer") else { return };
         limited::prepare(ctx, root);
+        self.widgets.balance = notes::open(ctx, root, page);
         attach(ctx, root, ADDON_BADGE, ADDON_BADGE_VIEW);
         self.widgets.guild = GuildSelector::open(ctx, root);
         self.widgets.badges = BadgeSelector::open(ctx, root, &mut self.widgets.owned);
@@ -119,6 +123,7 @@ impl Catalog {
         if self.widgets.extra == Extra::Required {
             self.extra.clone_from(&self.widgets.chosen);
         }
+        self.hide_special_info();
         self.show_supply(ctx);
         self.show_pet_offer(ctx);
         self.show_addon_badge();
@@ -218,6 +223,7 @@ impl Catalog {
 
     pub(super) fn update_widgets(&mut self, ctx: &mut Ctx) {
         self.refresh_supply(ctx);
+        self.follow_balance(ctx);
         self.observe_badge_search(ctx);
         self.observe_pet_name(ctx);
     }

@@ -22,13 +22,14 @@ const TABS: [(&str, UnseenCategory); 5] = [
 const COUNTER: &str = "unseen_counter";
 const COUNTER_MARGIN: i32 = 3;
 
-pub fn category(shown: Category) -> UnseenCategory {
+pub fn category(shown: Category) -> Option<UnseenCategory> {
     match shown {
-        Category::Furni => UnseenCategory::OwnedFurni,
-        Category::Collectibles => UnseenCategory::Collectibles,
-        Category::Pets => UnseenCategory::Pet,
-        Category::Bots => UnseenCategory::Bot,
-        Category::Badges => UnseenCategory::Badge,
+        Category::Furni => Some(UnseenCategory::OwnedFurni),
+        Category::Rooms => None,
+        Category::Collectibles => Some(UnseenCategory::Collectibles),
+        Category::Pets => Some(UnseenCategory::Pet),
+        Category::Bots => Some(UnseenCategory::Bot),
+        Category::Badges => Some(UnseenCategory::Badge),
     }
 }
 
@@ -106,6 +107,7 @@ impl Inventory {
         }
         self.refresh_pets(ctx);
         self.refresh_bots(ctx);
+        self.refresh_badges(ctx);
         if let Some(view) = self.view.as_mut() {
             view.count_unseen(&ctx.state.unseen, &boot.content.ui, &mut ctx.state.text);
         }

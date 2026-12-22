@@ -55,7 +55,7 @@ pub fn is_standalone_tier(rarity: i32, uncommon: bool) -> bool {
     rarity >= RARE || (uncommon && rarity == UNCOMMON)
 }
 
-fn localization_key(rarity: i32, uncommon: bool) -> &'static str {
+pub fn localization_key(rarity: i32, uncommon: bool) -> &'static str {
     match rarity {
         UNCOMMON if uncommon => "badge.rarity.uncommon",
         RARE => "badge.rarity.rare",

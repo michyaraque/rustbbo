@@ -83,8 +83,8 @@ fn input_field(input: &str) -> &'static str {
     }
 }
 
-fn alert_then(ctx: &mut Ctx, title: String, summary: String) {
-    ctx.emit(Event::Alert(Alert { kind: AlertKind::AlertThen(ConfirmAction::MarketplaceRelease), title, summary }));
+fn alert(ctx: &mut Ctx, title: String, summary: String) {
+    ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title, summary }));
 }
 
 fn localized(ctx: &Ctx, key: &str, fallback: &str) -> String {
@@ -208,7 +208,7 @@ impl Inventory {
                 let title = if code == 1 { "${inventory.marketplace.result.title.success}" } else { "${inventory.marketplace.result.title.failure}" };
                 let summary =
                     if code == 5 { "${shop.marketplace.item.not.tradeable}".to_string() } else { format!("${{inventory.marketplace.result.{code}}}") };
-                alert_then(ctx, title.to_string(), summary);
+                alert(ctx, title.to_string(), summary);
             }
             "MarketplaceItemStats" => {
                 let Ok(stats) = MarketplaceItemStats::parse(r) else { return };
@@ -255,8 +255,8 @@ impl Inventory {
                 self.rebuild_thumbs();
                 self.show_offer_dialog(ctx);
             }
-            2 => alert_then(ctx, "${inventory.marketplace.no_trading_privilege.title}".into(), "${inventory.marketplace.no_trading_privilege.info}".into()),
-            3 => alert_then(ctx, "${inventory.marketplace.no_trading_pass.title}".into(), "${inventory.marketplace.no_trading_pass.info}".into()),
+            2 => self.refuse_offer(ctx, "no_trading_privilege"),
+            3 => self.refuse_offer(ctx, "no_trading_pass"),
             4 => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 let c = self.selling.config.unwrap_or_default();
@@ -265,9 +265,15 @@ impl Inventory {
                 self.selling.tokens = Some(window);
             }
             5 => self.release_offer(),
-            6 => alert_then(ctx, "${inventory.marketplace.trading_lock.title}".into(), "${inventory.marketplace.trading_lock.info}".into()),
+            6 => self.refuse_offer(ctx, "trading_lock"),
             _ => {}
         }
+    }
+
+    fn refuse_offer(&mut self, ctx: &mut Ctx, reason: &str) {
+        self.release_offer();
+        let part = |part: &str| format!("${{inventory.marketplace.{reason}.{part}}}");
+        alert(ctx, part("title"), part("info"));
     }
 
     fn show_offer_dialog(&mut self, ctx: &mut Ctx) {
@@ -372,22 +378,19 @@ impl Inventory {
             Some(_) => {
                 let title = localized(ctx, "inventory.marketplace.result.title.failure", "Marketplace offer failed");
                 let summary = localized(ctx, "inventory.marketplace.result.7", "Choose a friend to receive this offer.");
-                alert_then(ctx, title, summary);
+                alert(ctx, title, summary);
             }
         }
     }
 
     pub(super) fn selling_confirmed(&mut self, ctx: &mut Ctx, action: ConfirmAction, accepted: bool) {
-        match action {
-            ConfirmAction::MarketplaceOffer => {
-                if let Some(pending) = self.selling.pending.take().filter(|_| accepted) {
-                    self.make_offer(ctx, pending);
-                }
-                self.release_offer();
-            }
-            ConfirmAction::MarketplaceRelease => self.release_offer(),
-            _ => {}
+        if action != ConfirmAction::MarketplaceOffer {
+            return;
         }
+        if let Some(pending) = self.selling.pending.take().filter(|_| accepted) {
+            self.make_offer(ctx, pending);
+        }
+        self.release_offer();
     }
 
     pub(super) fn selling_press(&self, ctx: &Ctx, x: i32, y: i32) -> bool {
@@ -437,6 +440,7 @@ impl Inventory {
             }
             Some(Click::CopySuggested) if d.suggested > 0 => {
                 d.window.caption(PRICE_INPUT, d.suggested.to_string());
+                ctx.state.clipboard = Some(d.suggested.to_string());
                 d.check_price(texts, &limits);
             }
             Some(Click::Menu) => self.selling.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &d.window, RECIPIENT_MENU, ctx.state.ui.desktop),

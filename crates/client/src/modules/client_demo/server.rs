@@ -108,6 +108,7 @@ async fn serve(
     let mut saved = navigator::DemoNavigator::default();
     let mut badges = DemoBadges::default();
     let mut pets = DemoPets::default();
+    let mut furni_rooms = super::furni_by_room::DemoFurniRooms::default();
     let mut account = super::account::DemoAccount::default();
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
@@ -229,6 +230,7 @@ async fn serve(
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if super::catalog_widgets::handles(name) => super::catalog_widgets::handle(&mut out, name, &mut r)?,
+                name if super::furni_by_room::DemoFurniRooms::handles(name) => furni_rooms.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 name if super::chests::HANDLED.contains(&name) => chests.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoWiredTrade::handles(name) => wired_trade.handle(&mut out, &mut room, name, &mut r)?,
@@ -485,6 +487,7 @@ async fn serve(
         if last_tick.elapsed() >= TICK {
             last_tick = Instant::now();
             room.tick(&mut out)?;
+            catalog.raffle.tick(&mut out)?;
             avatar_actions.tick(&mut out)?;
             quests.tick(&mut out)?;
             variable_fx.tick(&mut out)?;

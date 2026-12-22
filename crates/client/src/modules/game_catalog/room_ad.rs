@@ -4,6 +4,7 @@ use ui::window::Window;
 
 use super::NAME;
 use super::price::{Price, fill_price};
+use crate::content::localization::Params;
 use crate::host::{Ctx, Focus, RoomAdExtension};
 use crate::session::activity_points::{CurrencyIcons, flag};
 use crate::windows::dropdown::{self, DropPopup};
@@ -100,7 +101,7 @@ impl RoomAds {
     }
 
     fn show_duration(&self, ctx: &Ctx, window: &mut Window, extending: bool) {
-        window.caption(TEXT, text(ctx, "roomad.catalog_text").replace("%duration%", &self.duration(ctx, extending).to_string()));
+        window.caption(TEXT, text(ctx, "roomad.catalog_text").fill_param("duration", &self.duration(ctx, extending).to_string()));
     }
 
     fn show_categories(&self, ctx: &Ctx, window: &mut Window) {

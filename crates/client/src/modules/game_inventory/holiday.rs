@@ -3,6 +3,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::Inventory;
+use crate::content::localization::Params;
 use crate::host::{Alert, AlertKind, Ctx, Event, Frame, State};
 use crate::windows::{WindowPainter, modal};
 
@@ -42,7 +43,7 @@ impl Holiday {
     }
 }
 
-fn text(state: &State, (key, default): (&str, &str)) -> String {
+pub(super) fn text(state: &State, (key, default): (&str, &str)) -> String {
     state.boot.as_ref().and_then(|boot| boot.gamedata.texts.get(key)).unwrap_or_else(|| default.to_string())
 }
 
@@ -93,7 +94,7 @@ impl Inventory {
         let state = &mut *ctx.state;
         let mut root = boot.content.ui.pets.holiday.root.clone();
         root.set_caption(&text(state, TITLE));
-        let credits = (credits > 0).then(|| text(state, CREDITS).replace("%value%", &credits.to_string()));
+        let credits = (credits > 0).then(|| text(state, CREDITS).fill_param("value", &credits.to_string()));
         if let Some(node) = root.find_mut(MESSAGE) {
             node.caption = message(&pet.name, &text(state, DESCRIPTION), credits);
         }

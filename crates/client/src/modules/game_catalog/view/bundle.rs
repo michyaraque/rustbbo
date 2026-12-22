@@ -1,4 +1,5 @@
 use super::{CatalogView, set_var};
+use crate::content::localization::Params;
 use crate::modules::game_catalog::price::Price;
 
 pub const QUANTITY_INPUT: &str = "text_value";
@@ -70,7 +71,7 @@ impl CatalogView {
             n.visible = b.discount > 0;
         }
         if let Some(n) = spinner.find_mut("promo.info") {
-            n.caption = bonus_text.replace("%amount%", &b.discount.to_string());
+            n.caption = bonus_text.fill_param("amount", &b.discount.to_string());
         }
         self.window.arrange();
     }

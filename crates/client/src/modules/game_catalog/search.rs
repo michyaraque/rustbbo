@@ -3,6 +3,7 @@ use assets::products::Products;
 use proto::messages::{CatalogOffer, CatalogPage, CatalogProduct};
 
 use super::tree::Navigation;
+use crate::content::localization::Params;
 use crate::search::fuzzy::{Match, Query};
 
 pub const SEARCH_PAGE: i32 = -12345678;
@@ -79,7 +80,7 @@ impl SearchBox {
     }
 
     pub fn describe(&self, template: &str) -> String {
-        template.replace("%count%", &self.count.to_string()).replace("%needle%", &self.needle)
+        template.fill_param("count", &self.count.to_string()).fill_param("needle", &self.needle)
     }
 
     pub fn request(&mut self, offer_id: i32) -> bool {

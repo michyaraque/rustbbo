@@ -72,13 +72,14 @@ impl Inventory {
     pub(super) fn hover_page(&mut self, x: i32, y: i32) {
         let Some(view) = self.view.as_mut() else { return };
         let hovered = match view.window.hit(x, y).and_then(|p| super::view::classify(&p)) {
-            Some(super::view::Click::Page(page) | super::view::Click::TokenPage(page)) => Some(page),
+            Some(super::view::Click::Page(page) | super::view::Click::TokenPage(page) | super::view::Click::BadgePage(page)) => Some(page),
             _ => None,
         };
         if std::mem::replace(&mut self.hovered_page, hovered) != hovered {
             let category = self.category.unwrap_or(super::view::Category::Furni);
             match category {
                 super::view::Category::Collectibles => view.mark_pages(category, self.tokens.pages(), hovered),
+                super::view::Category::Badges => view.mark_pages(category, self.badges.filter.pages, hovered),
                 _ => view.mark_pages(super::view::Category::Furni, self.pages, hovered),
             }
         }

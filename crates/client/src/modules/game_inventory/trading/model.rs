@@ -182,6 +182,8 @@ impl TradingModel {
     pub fn update_tokens(&mut self, assets: TradeNftAssets) {
         self.own.set_tokens(assets.own);
         self.other.set_tokens(assets.other);
+        self.own.accepts = false;
+        self.other.accepts = false;
     }
 
     pub fn change_silver(&mut self, raise: bool) {

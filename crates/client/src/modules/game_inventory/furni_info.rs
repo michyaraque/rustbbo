@@ -7,6 +7,7 @@ use ui::layout::{Node, TOOL_TIP_CAPTION, localize};
 use super::Inventory;
 use super::model::Group;
 use super::view::{Category, InventoryView, USE_BUTTON};
+use crate::content::localization::Params;
 use crate::host::Ctx;
 use crate::modules::game_messenger::time::friendly_text;
 
@@ -49,13 +50,13 @@ pub fn extra(item: &InventoryItem, rent: Option<i64>, texts: impl Fn(&str) -> Op
     if let Some(seconds) = rent {
         let key = if item.rent_started { "inventory.rent.expiration" } else { "inventory.rent.inactive" };
         let time = friendly_text(&texts, seconds as f64, "", FRIENDLY_THRESHOLD);
-        return Some(texts(key).unwrap_or_default().replace("%time%", &time));
+        return Some(texts(key).unwrap_or_default().fill_param("time", &time));
     }
     if let Some(level) = item.data.rarity_level() {
-        return Some(texts("inventory.rarity").unwrap_or_default().replace("%rarity%", &level.to_string()));
+        return Some(texts("inventory.rarity").unwrap_or_default().fill_param("rarity", &level.to_string()));
     }
     (!item.data.chest_name.is_empty())
-        .then(|| texts("inventory.chest_name").unwrap_or_default().replace("%chest_name%", &item.data.chest_name))
+        .then(|| texts("inventory.chest_name").unwrap_or_default().fill_param("chest_name", &item.data.chest_name))
 }
 
 #[derive(Default)]

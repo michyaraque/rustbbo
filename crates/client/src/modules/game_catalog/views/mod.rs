@@ -1,6 +1,7 @@
 use framework::View;
 
 pub const VIEWS: &[View] = framework::views![
+    "activity_point_display_widget",
     "add_on_badge_view_widget",
     "badge_grid_item",
     "builder_widget",
@@ -67,6 +68,7 @@ pub const VIEWS: &[View] = framework::views![
     "purchase_confirmation",
     "purchase_widget",
     "sold_ltd_items_widget",
+    "special_info_widget",
     "special_items_display",
     "suggestion_list_item_new",
     "vip_buy_item",

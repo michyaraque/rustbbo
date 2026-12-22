@@ -3,6 +3,7 @@ use ui::window::Window;
 
 use super::offer::MarketOffer;
 use super::{Env, row};
+use crate::content::localization::Params;
 
 pub const IMAGE_SLOT: &str = "market_confirm_image";
 const DISCLAIMER: &str = "disclaimer";
@@ -66,12 +67,12 @@ impl MarketConfirm {
         match texts.raw(average_key) {
             Some(raw) => {
                 let average = if offer.average_price == 0 { " - ".to_string() } else { offer.average_price.to_string() };
-                row::set(&mut root, "item_average_price", raw.replace("%days%", &average_period.to_string()).replace("%average%", &average));
+                row::set(&mut root, "item_average_price", raw.fill_param("days", &average_period.to_string()).fill_param("average", &average));
             }
             None => row::show(&mut root, "item_average_price", false),
         }
         match texts.raw("catalog.marketplace.offer_details.offer_count") {
-            Some(raw) => row::set(&mut root, "offer_count", raw.replace("%count%", &offer.offer_count.to_string())),
+            Some(raw) => row::set(&mut root, "offer_count", raw.fill_param("count", &offer.offer_count.to_string())),
             None => row::show(&mut root, "offer_count", false),
         }
         row::overlays(&mut root, env, &offer);

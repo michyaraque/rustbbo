@@ -12,6 +12,7 @@ const WALL: &str = "i";
 const BADGE: &str = "b";
 const BADGE_CODE: &str = "ACH_Login5";
 const BOT_FIGURE: &str = "hr-3090-40.hd-180-14.ch-3030-1408.lg-3023-90.sh-905-66";
+const OLD_POINTS: i32 = 2;
 const NINJA_EFFECT: i32 = 108;
 const COLOURED: [&str; 2] = ["chair_norja", "table_norja_med"];
 const SURFACES: [(&str, [&str; 4]); 3] =
@@ -86,6 +87,12 @@ fn product_kinds(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
     numbered(page, cases.map(|(name, products)| (name.to_string(), products)))
 }
 
+fn old_points(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
+    let mut offers = floor(furnidata, page, &["chair_norja"]);
+    offers.iter_mut().for_each(|offer| (offer.points, offer.points_type) = (4, OLD_POINTS));
+    offers
+}
+
 fn coloured(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
     let classes = COLOURED.iter().flat_map(|base| (1..=9).map(move |colour| format!("{base}*{colour}")));
     let found = classes.filter_map(|class| {
@@ -150,6 +157,7 @@ impl CatalogCases {
             Case { name: "case_pet_parts", title: "Pet looks", layout: "petcustomization", offers: pet_parts(furnidata, FIRST_PAGE + 11) },
             Case { name: "case_recycler", title: "Recycler", layout: "recycler", offers: Vec::new() },
             Case { name: "case_prizes", title: "Recycler prizes", layout: "recycler_prizes", offers: Vec::new() },
+            Case { name: "case_points", title: "Old points", layout: "default_3x3", offers: old_points(furnidata, FIRST_PAGE + 14) },
         ];
         let (mut children, mut pages) = (Vec::new(), Vec::new());
         for (page_id, case) in (FIRST_PAGE..).zip(cases) {
@@ -167,7 +175,7 @@ impl CatalogCases {
                 catalog_type: CATALOG_TYPE.into(),
                 layout: case.layout.into(),
                 images: vec![HEADER.into()],
-                texts: vec![case.title.into(), "Pick something from the list.".into()],
+                texts: [case.title, "Pick something from the list.", "Today only: everything here is special.", "Name"].map(String::from).into(),
                 offers: case.offers,
                 offer_id: -1,
                 season_currency_as_credits: false,
