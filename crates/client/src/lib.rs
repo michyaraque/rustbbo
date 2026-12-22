@@ -8,6 +8,7 @@ pub mod host;
 pub mod imaging;
 pub mod modules;
 pub mod scene;
+pub mod search;
 pub mod session;
 pub mod shell;
 pub mod views;

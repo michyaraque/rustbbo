@@ -3,6 +3,7 @@ use std::cmp::Ordering;
 use assets::gamedata::{FurniType, base_class};
 
 use super::model::Group;
+use crate::search::fuzzy::{Match, Query};
 
 pub const ANY: &str = "any";
 
@@ -284,25 +285,23 @@ impl Default for FurniFilter {
 }
 
 impl FurniFilter {
-    pub fn passes(&self, item: &Item) -> bool {
+    pub fn find(&self, query: &mut Query, item: &Item) -> Option<Match> {
+        if !self.allows(item) {
+            return None;
+        }
+        let names = [&*item.group.name, item.kind.map_or("", |k| &*k.name)];
+        let details = [&*item.group.description, &*item.group.peek().data.chest_name];
+        query.find_in(names, details)
+    }
+
+    fn allows(&self, item: &Item) -> bool {
         let main = match self.main {
             MainFilter::FloorItems => !item.group.wall,
             MainFilter::WallItems => item.group.wall && !item.is_room_layout(),
             MainFilter::RoomLayout => item.is_room_layout(),
             _ => true,
         };
-        if !main || !self.passes_type(item) || (!self.showing_nfts && item.is_nft()) {
-            return false;
-        }
-        let text = self.text.to_lowercase();
-        if text.is_empty() {
-            return true;
-        }
-        let chest = item.group.peek().data.chest_name.to_lowercase();
-        item.group.name.to_lowercase().contains(&text)
-            || item.group.description.to_lowercase().contains(&text)
-            || (!chest.is_empty() && chest.contains(&text))
-            || item.data(|k| k.name.to_lowercase().contains(&text))
+        main && self.passes_type(item) && (self.showing_nfts || !item.is_nft())
     }
 
     fn passes_type(&self, item: &Item) -> bool {
@@ -371,24 +370,29 @@ mod tests {
         let nft = kind("nft_lamp", "lighting", "nft");
         let (g1, g2, g3) = (group("Chair", false, 1, 1, 0), group("Poster", true, 6, 1, 1), group("Wallpaper", true, WALL_PAPER, 1, 2));
         let items = [Item { group: &g1, kind: Some(&chair) }, Item { group: &g2, kind: Some(&nft) }, Item { group: &g3, kind: None }];
+        let passes = |f: &FurniFilter, item: &Item| f.find(&mut Query::new(&f.text), item).is_some();
         let mut f = FurniFilter { main: MainFilter::WallItems, ..FurniFilter::default() };
-        assert_eq!(items.iter().map(|i| f.passes(i)).collect::<Vec<_>>(), [false, true, false]);
+        assert_eq!(items.iter().map(|i| passes(&f, i)).collect::<Vec<_>>(), [false, true, false]);
         f.main = MainFilter::RoomLayout;
-        assert_eq!(items.iter().map(|i| f.passes(i)).collect::<Vec<_>>(), [false, false, true]);
+        assert_eq!(items.iter().map(|i| passes(&f, i)).collect::<Vec<_>>(), [false, false, true]);
         f.main = MainFilter::All;
         f.kind = "sittable".into();
-        assert_eq!(items.iter().map(|i| f.passes(i)).collect::<Vec<_>>(), [true, false, false]);
+        assert_eq!(items.iter().map(|i| passes(&f, i)).collect::<Vec<_>>(), [true, false, false]);
         f.kind = ANY.into();
         f.showing_nfts = false;
-        assert!(!f.passes(&items[1]));
+        assert!(!passes(&f, &items[1]));
         f.showing_nfts = true;
         f.main = MainFilter::Others;
         f.kind = "not_collectibles".into();
-        assert_eq!(items.iter().map(|i| f.passes(i)).collect::<Vec<_>>(), [true, false, true]);
+        assert_eq!(items.iter().map(|i| passes(&f, i)).collect::<Vec<_>>(), [true, false, true]);
         f.main = MainFilter::All;
         f.kind = ANY.into();
-        f.text = "CHA".into();
-        assert_eq!(items.iter().map(|i| f.passes(i)).collect::<Vec<_>>(), [true, false, false]);
+        for typed in ["CHA", "chiar"] {
+            f.text = typed.into();
+            assert_eq!(items.iter().map(|i| passes(&f, i)).collect::<Vec<_>>(), [true, false, false], "{typed}");
+        }
+        f.text = "wallpaper".into();
+        assert_eq!(items.iter().map(|i| passes(&f, i)).collect::<Vec<_>>(), [false, false, true]);
     }
 
     #[test]

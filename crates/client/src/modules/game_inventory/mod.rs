@@ -885,11 +885,13 @@ impl Inventory {
         };
         let (furni, furni_focused) = typed(furni_ui::FILTER_FIELD, &self.furni_text);
         let (pets, pets_focused) = typed(pets_ui::FILTER_FIELD, &self.pets.text);
-        if furni_focused {
-            self.furni_text = furni.clone();
+        if furni_focused && self.furni_text != furni {
+            self.furni_text.clone_from(&furni);
+            self.apply_furni_filter(ctx);
         }
-        if pets_focused {
-            self.pets.text = pets.clone();
+        if pets_focused && self.pets.text != pets {
+            self.pets.text.clone_from(&pets);
+            self.refresh_pets(ctx);
         }
         let Some(view) = self.view.as_mut() else { return };
         view.set_filter_text(Category::Furni, &furni, furni_focused);

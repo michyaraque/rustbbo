@@ -163,7 +163,7 @@ impl Market {
             PUBLIC_LAYOUT => {
                 let mut widget = PublicWidget::new();
                 if let Some(request) = widget.open(window, layouts, texts) {
-                    self.request_offers(ctx, request);
+                    self.search_offers(ctx, window, request);
                 }
                 Some(Widget::Public(widget))
             }
@@ -196,6 +196,17 @@ impl Market {
         ctx.post(&request);
         self.awaiting = true;
         self.search = request;
+    }
+
+    fn search_offers(&mut self, ctx: &mut Ctx, window: &mut Window, mut request: GetMarketplaceOffers) {
+        if let Some(query) = ctx.state.boot.as_ref().and_then(|boot| public::corrected(&boot.gamedata, &request.query)) {
+            window.caption(public::SEARCH_INPUT, query.clone());
+            if let Some(focus) = ctx.state.focus.as_mut().filter(|f| f.owner == super::NAME && f.field == SEARCH_FIELD) {
+                *focus = self::focus(SEARCH_FIELD, &query);
+            }
+            request.query = query;
+        }
+        self.request_offers(ctx, request);
     }
 
     fn refresh_offers(&mut self, ctx: &mut Ctx) {

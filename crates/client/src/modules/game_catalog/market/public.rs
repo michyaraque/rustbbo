@@ -1,4 +1,4 @@
-use assets::gamedata::Variables;
+use assets::gamedata::{Gamedata, Variables};
 use proto::messages::{GetMarketplaceOffers, MarketplaceItemStats, OfferSource};
 use render::Quad;
 use ui::layout::Node;
@@ -14,6 +14,7 @@ use crate::engine::text::TextCache;
 use crate::host::Boot;
 use crate::content::layouts::MarketplaceLayouts;
 use crate::content::localization::fill;
+use crate::search::spelling;
 
 pub const ROOT: &str = "marketPlaceWidget";
 pub const LIST: &str = "offer_list";
@@ -26,7 +27,10 @@ const SEARCH_CONTAINER: &str = "search_container";
 const SORT_MENU: &str = "sort_dropmenu";
 const SOURCE_MENU: &str = "offer_source_dropmenu";
 const COMBINE: &str = "combine_uniques_checkbox";
-const SEARCH_INPUT: &str = "search_input";
+pub const SEARCH_INPUT: &str = "search_input";
+const PLACEHOLDER: &str = "catalog.marketplace.search_name";
+const POSTER_PREFIX: &str = "poster_";
+const NAME_SUFFIX: &str = "_name";
 const MIN_INPUT: &str = "min_price_input";
 const MAX_INPUT: &str = "max_price_input";
 const CHART_BUTTONS: [&str; 2] = ["price_development", "trade_volume"];
@@ -141,6 +145,15 @@ fn caption(window: &Window, name: &str) -> String {
     window.root.find(name).map(|n| n.caption.clone()).unwrap_or_default()
 }
 
+pub fn corrected(gamedata: &Gamedata, typed: &str) -> Option<String> {
+    if typed.is_empty() || gamedata.texts.get(PLACEHOLDER).as_deref() == Some(typed) {
+        return None;
+    }
+    let furni = gamedata.furnidata.types().map(|(furni, _)| &*furni.name);
+    let posters = gamedata.texts.with_prefix(POSTER_PREFIX).filter(|(key, _)| key.ends_with(NAME_SUFFIX)).map(|(_, name)| name);
+    spelling::correct(typed, furni.chain(posters))
+}
+
 fn price(text: &str) -> i32 {
     if text.is_empty() { -1 } else { text.parse().unwrap_or(0) }
 }
@@ -241,7 +254,7 @@ impl PublicWidget {
             }
         }
         if has("search_button") {
-            let placeholder = texts.get("catalog.marketplace.search_name").unwrap_or_default();
+            let placeholder = texts.get(PLACEHOLDER).unwrap_or_default();
             if caption(window, SEARCH_INPUT) == placeholder && !placeholder.is_empty() {
                 return Action::None;
             }

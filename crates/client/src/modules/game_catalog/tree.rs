@@ -1,5 +1,7 @@
 use proto::messages::CatalogNode;
 
+use crate::search::fuzzy::{Match, Query};
+
 pub type Path = Vec<usize>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,12 +163,26 @@ impl Navigation {
         walk(&self.root, offer_id, out);
     }
 
-    pub fn filter(&mut self, needle: &str, lines: &[String], pages: &[i32]) {
+    pub fn filter(&mut self, query: &mut Query, lines: &[String], pages: &[i32]) {
+        let mut marked = self.matching(query, Match::Words, lines, pages);
+        if marked.is_empty() {
+            marked = self.matching(query, Match::Typo, lines, pages);
+        }
+        self.chain.clear();
+        self.open.clear();
+        self.active = None;
+        self.filtered = Some(marked);
+    }
+
+    fn matching(&self, query: &mut Query, loosest: Match, lines: &[String], pages: &[i32]) -> Vec<Path> {
         fn navigable(node: &CatalogNode) -> bool {
             super::market::is_navigable(node)
         }
-        fn matches(node: &CatalogNode, needle: &str, lines: &[String], pages: &[i32]) -> bool {
+        fn matches(node: &CatalogNode, query: &mut Query, loosest: Match, lines: &[String], pages: &[i32]) -> bool {
             if pages.contains(&node.page_id) {
+                return true;
+            }
+            if [&node.localization, &node.page_name].into_iter().filter_map(|name| query.find(name)).any(|found| found <= loosest) {
                 return true;
             }
             let text: String = format!("{} {}", node.page_name, node.localization)
@@ -174,7 +190,7 @@ impl Navigation {
                 .chars()
                 .filter(|c| !c.is_whitespace() && *c != '_' && *c != '-')
                 .collect();
-            text.contains(needle) || lines.iter().any(|l| text.contains(l.as_str()))
+            lines.iter().any(|l| text.contains(l.as_str()))
         }
         fn subtree(node: &CatalogNode, path: &Path, out: &mut Vec<Path>) {
             if navigable(node) {
@@ -186,8 +202,14 @@ impl Navigation {
                 subtree(child, &p, out);
             }
         }
-        fn mark(node: &CatalogNode, path: &Path, needle: &str, lines: &[String], pages: &[i32], out: &mut Vec<Path>) -> bool {
-            if navigable(node) && matches(node, needle, lines, pages) {
+        fn mark(
+            node: &CatalogNode,
+            path: &Path,
+            (query, loosest): (&mut Query, Match),
+            (lines, pages): (&[String], &[i32]),
+            out: &mut Vec<Path>,
+        ) -> bool {
+            if navigable(node) && matches(node, query, loosest, lines, pages) {
                 subtree(node, path, out);
                 return true;
             }
@@ -195,7 +217,7 @@ impl Navigation {
             for (i, child) in node.children.iter().enumerate() {
                 let mut p = path.clone();
                 p.push(i);
-                any |= mark(child, &p, needle, lines, pages, out);
+                any |= mark(child, &p, (&mut *query, loosest), (lines, pages), out);
             }
             if any && navigable(node) {
                 out.push(path.clone());
@@ -203,11 +225,8 @@ impl Navigation {
             any
         }
         let mut marked = Vec::new();
-        mark(&self.root, &Path::new(), needle, lines, pages, &mut marked);
-        self.chain.clear();
-        self.open.clear();
-        self.active = None;
-        self.filtered = Some(marked);
+        mark(&self.root, &Path::new(), (query, loosest), (lines, pages), &mut marked);
+        marked
     }
 
     fn filtered_rows(&self, node: &CatalogNode, base: &Path, depth: usize, marked: &[Path], rows: &mut Vec<Row>) {
@@ -332,9 +351,11 @@ mod tests {
     fn search_lists_matching_pages_and_their_parents() {
         let mut nav = Navigation::new(tree(), true);
         nav.select_tab(0);
-        nav.filter("plan", &[], &[]);
-        assert_eq!(names(&nav), vec![("plants".into(), RowStyle::Top, false, false)]);
-        nav.filter("", &[], &[12]);
+        for typed in ["plan", "plnats"] {
+            nav.filter(&mut Query::new(typed), &[], &[]);
+            assert_eq!(names(&nav), vec![("plants".into(), RowStyle::Top, false, false)], "{typed}");
+        }
+        nav.filter(&mut Query::new(""), &[], &[12]);
         assert!(names(&nav).iter().any(|r| r.0 == "lights"));
         assert_eq!(nav.select_tab(0), Some(10));
         assert_eq!(names(&nav).len(), 4);

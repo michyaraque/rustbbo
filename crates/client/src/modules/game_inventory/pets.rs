@@ -1,5 +1,7 @@
 use proto::messages::{PetData, PetInventoryFragment};
 
+use crate::search::fuzzy::{Query, keep_best};
+
 pub const MONSTERPLANT: i32 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -140,7 +142,7 @@ impl Pets {
         }
     }
 
-    pub fn passes(&self, pet: &PetData, texts: &impl Fn(&str) -> Option<String>) -> bool {
+    fn allows(&self, pet: &PetData) -> bool {
         let location = match self.location {
             Location::Anywhere => true,
             Location::Inventory => pet.room.is_none(),
@@ -148,15 +150,19 @@ impl Pets {
         };
         let kind = self.type_filter.is_none_or(|t| t == pet.type_id());
         let rarity = !self.rarity_enabled() || self.rarity_filter.is_none_or(|r| r == pet.rarity_level);
-        if !(location && kind && rarity) {
-            return false;
-        }
-        let term = self.text.to_lowercase();
-        term.is_empty() || pet.name.to_lowercase().contains(&term) || type_label(pet.type_id(), texts).to_lowercase().contains(&term)
+        location && kind && rarity
     }
 
     pub fn visible(&self, texts: &impl Fn(&str) -> Option<String>) -> Vec<i32> {
-        self.pets.iter().filter(|p| self.passes(p, texts)).map(|p| p.id).collect()
+        let mut query = Query::new(&self.text);
+        let mut found: Vec<_> = self
+            .pets
+            .iter()
+            .filter(|pet| self.allows(pet))
+            .filter_map(|pet| Some((query.find(&pet.name).into_iter().chain(query.find(&type_label(pet.type_id(), texts))).min()?, pet.id)))
+            .collect();
+        keep_best(&mut found);
+        found.into_iter().map(|(_, id)| id).collect()
     }
 
     pub fn fix_selection(&mut self) {
@@ -208,6 +214,8 @@ mod tests {
         pets.type_filter = None;
         pets.text = "dO".into();
         assert_eq!(pets.visible(&texts), [1]);
+        pets.text = "fren".into();
+        assert_eq!(pets.visible(&texts), [2]);
     }
 
     #[test]

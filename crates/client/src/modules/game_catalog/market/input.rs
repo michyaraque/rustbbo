@@ -73,7 +73,7 @@ impl Market {
         match self.widget.as_mut() {
             Some(Widget::Public(w)) => {
                 if let Some(request) = w.menu_selected(window, texts, menu, index) {
-                    self.request_offers(ctx, request);
+                    self.search_offers(ctx, window, request);
                 }
             }
             Some(Widget::Own(w)) => {
@@ -109,7 +109,7 @@ impl Market {
                     return true;
                 }
                 match w.click(window, layouts, texts, path) {
-                    public::Action::Search(request) => self.request_offers(ctx, request),
+                    public::Action::Search(request) => self.search_offers(ctx, window, request),
                     public::Action::Buy(id) => self.buy_offer(ctx, id),
                     public::Action::Stats => self.update_stats(ctx, window),
                     public::Action::Menu(menu) => self.open_menu(ctx, window, menu),

@@ -12,6 +12,7 @@ use super::offer::MarketOffer;
 use super::pages::Direction;
 use super::{Env, FAILED_TOPIC, OPEN, SOLD, emit_confirm, not_enough_credits, row};
 use crate::engine::text::TextCache;
+use crate::search::fuzzy::{Query, keep_best};
 use crate::host::{AlertKind, ConfirmAction, Ctx};
 use crate::content::layouts::MarketplaceLayouts;
 use crate::modules::game_catalog::product::alert;
@@ -205,19 +206,18 @@ impl PrivateWidget {
         } else {
             row::text_or(texts, "shop.marketplace.offered_by.label", "Offered by:")
         };
-        let mut rows = Vec::new();
+        let mut query = Query::new(&self.query);
+        let mut found = Vec::new();
         for offer in offers {
             let data = MarketOffer::from(offer);
             let name = self.name(&r.env, &data);
             let other = self.other(r, offer);
-            if !self.query.is_empty() {
-                let haystack = format!("{name} {} {other}", data.description(r.env.gamedata)).to_lowercase();
-                if !haystack.contains(&self.query) {
-                    continue;
-                }
+            if let Some(rank) = query.find_in([&*name, &*other], [&*data.description(r.env.gamedata)]) {
+                found.push((rank, self.row(r, &data, offer, &name, &format!("{label} {other}"))));
             }
-            rows.push(self.row(r, &data, offer, &name, &format!("{label} {other}")));
         }
+        keep_best(&mut found);
+        let rows: Vec<Node> = found.into_iter().map(|(_, row)| row).collect();
         let count = rows.len();
         let right = window.root.find(LIST).map_or(0, |l| l.rect.x + self.template.rect.w.min(l.rect.w));
         if let Some(list) = list_mut(window) {
@@ -447,7 +447,7 @@ impl PrivateWidget {
 
     pub fn apply_search(&mut self, ctx: &mut Ctx, window: &mut Window) {
         let text = window.root.find(SEARCH_INPUT).map(|n| n.caption.clone()).unwrap_or_default();
-        self.query = text.trim().to_lowercase();
+        self.query = text.trim().to_string();
         window.show("clear_search", !text.is_empty());
         if let Some(mut r) = render_ctx(ctx) {
             self.render(window, &mut r);

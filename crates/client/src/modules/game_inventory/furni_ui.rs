@@ -1,6 +1,7 @@
 use super::Inventory;
 use super::filter::{ANY, Item, MainFilter, SORTS, type_ids, type_label};
 use super::view::Menu;
+use crate::search::fuzzy::{Query, keep_best};
 use crate::host::Ctx;
 
 pub const FILTER_FIELD: &str = "furni_filter";
@@ -102,13 +103,14 @@ impl Inventory {
             let tradeable = item.group.items.iter().filter(|i| i.tradeable && !self.is_locked(i.ref_id)).count();
             !wired || self.wired.can_offer(item.group, item.kind.map_or("", |k| &*k.classname), tradeable)
         };
-        let passed: Vec<usize> = self
+        let mut query = Query::new(&self.filter.text);
+        let mut passed: Vec<_> = self
             .furni_items(&boot.gamedata)
             .enumerate()
-            .filter(|(_, item)| self.filter.passes(item) && offerable(item))
-            .map(|(i, _)| i)
+            .filter_map(|(i, item)| Some((self.filter.find(&mut query, &item).filter(|_| offerable(&item))?, i)))
             .collect();
-        let mut shown = passed;
+        keep_best(&mut passed);
+        let mut shown: Vec<usize> = passed.into_iter().map(|(_, i)| i).collect();
         if self.filter.sorted() {
             shown.sort_by(|&a, &b| self.filter.compare(&self.groups[a], &self.groups[b]));
         }

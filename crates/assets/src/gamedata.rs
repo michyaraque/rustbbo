@@ -70,6 +70,10 @@ impl Variables {
         self.raw(key).map(|v| self.interpolate(v, 0))
     }
 
+    pub fn with_prefix<'a>(&'a self, prefix: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        self.map.iter().filter_map(move |(key, value)| Some((key.strip_prefix(prefix)?, &**value)))
+    }
+
     pub fn boolean(&self, key: &str) -> bool {
         self.raw(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"))
     }

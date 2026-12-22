@@ -1,8 +1,9 @@
-use assets::gamedata::{Furnidata, NO_OFFER, base_class};
+use assets::gamedata::{FurniType, Furnidata, NO_OFFER, base_class};
 use assets::products::Products;
 use proto::messages::{CatalogOffer, CatalogPage, CatalogProduct};
 
 use super::tree::Navigation;
+use crate::search::fuzzy::{Match, Query};
 
 pub const SEARCH_PAGE: i32 = -12345678;
 pub const MIN_TYPED: usize = 3;
@@ -100,23 +101,41 @@ impl SearchBox {
     }
 }
 
+#[derive(Default)]
 pub struct Results {
     pub hits: Vec<Hit>,
     pub pages: Vec<i32>,
     pub lines: Vec<String>,
 }
 
-pub fn search(furnidata: &Furnidata, products: &Products, navigation: &Navigation, typed: &str, builder: bool) -> Results {
-    let needle = typed.to_lowercase();
-    let listed = |f: &assets::gamedata::FurniType| if builder { f.builders_club } else { !f.excluded_dynamic };
-    let named = |f: &assets::gamedata::FurniType| {
-        let matches = |name: &str| name.to_lowercase().contains(&needle);
-        matches(&f.name) || products.name(base_class(&f.classname)).is_some_and(matches)
-    };
-    let mut types: Vec<_> = furnidata.types().filter(|(f, _)| listed(f) && named(f)).collect();
-    types.sort_by_key(|(f, wall)| (*wall, f.id));
-    let mut results = Results { hits: Vec::new(), pages: Vec::new(), lines: Vec::new() };
-    for (furni, wall) in types {
+impl Results {
+    fn is_empty(&self) -> bool {
+        self.hits.is_empty() && self.pages.is_empty() && self.lines.is_empty()
+    }
+}
+
+pub fn search(furnidata: &Furnidata, products: &Products, navigation: &Navigation, query: &mut Query, builder: bool) -> Results {
+    let listed = |f: &FurniType| if builder { f.builders_club } else { !f.excluded_dynamic };
+    let mut types: Vec<_> = furnidata
+        .types()
+        .filter(|(f, _)| listed(f))
+        .filter_map(|(f, wall)| {
+            let names = [Some(&*f.name), products.name(base_class(&f.classname))];
+            Some((names.into_iter().flatten().filter_map(|name| query.find(name)).min()?, wall, f))
+        })
+        .collect();
+    types.sort_by_key(|&(found, wall, f)| (found, wall, f.id));
+    let (close, misspelt) = types.split_at(types.partition_point(|(found, ..)| *found != Match::Typo));
+    let mut results = Results::default();
+    collect(&mut results, close, navigation, builder);
+    if results.is_empty() {
+        collect(&mut results, misspelt, navigation, builder);
+    }
+    results
+}
+
+fn collect(results: &mut Results, types: &[(Match, bool, &FurniType)], navigation: &Navigation, builder: bool) {
+    for &(_, wall, furni) in types {
         let found = if builder {
             (furni.bc_offer_id != NO_OFFER && navigation.has_visible_offer(furni.bc_offer_id)).then_some((furni.bc_offer_id, false))
         } else if furni.offer_id != NO_OFFER && navigation.has_visible_offer(furni.offer_id) {
@@ -142,7 +161,6 @@ pub fn search(furnidata: &Furnidata, products: &Products, navigation: &Navigatio
             break;
         }
     }
-    results
 }
 
 pub fn results_page(hits: &[Hit], catalog_type: &str) -> CatalogPage {
@@ -220,13 +238,15 @@ mod tests {
         .unwrap();
         let root = node(-1, "root", vec![], vec![node(-1, "furni", vec![], vec![node(10, "norja", vec![7, 9], vec![])])]);
         let nav = Navigation::new(root, true);
-        let results = search(&furnidata, &Products::default(), &nav, "CHAIR", false);
+        let results = search(&furnidata, &Products::default(), &nav, &mut Query::new("CHAIR"), false);
         let ids: Vec<(i32, bool)> = results.hits.iter().map(|h| (h.class_id, h.rent)).collect();
         assert_eq!(ids, vec![(30, false), (33, true)]);
         assert_eq!(results.pages, vec![10]);
         let products = Products::parse(br#"{"productdata":{"product":[{"code":"chair_plasto","name":"Stool"},{"code":"chair_norja","name":"Stool"}]}}"#).unwrap();
-        let stools: Vec<i32> = search(&furnidata, &products, &nav, "stool", false).hits.iter().map(|h| h.class_id).collect();
+        let stools: Vec<i32> = search(&furnidata, &products, &nav, &mut Query::new("stool"), false).hits.iter().map(|h| h.class_id).collect();
         assert_eq!(stools, vec![30]);
+        let misspelt = search(&furnidata, &Products::default(), &nav, &mut Query::new("biege chiar"), false);
+        assert_eq!(misspelt.hits.iter().map(|h| h.class_id).collect::<Vec<_>>(), vec![30]);
         let page = results_page(&results.hits, "NORMAL");
         assert_eq!((page.page_id, page.offers.len()), (SEARCH_PAGE, 2));
     }

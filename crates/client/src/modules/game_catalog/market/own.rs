@@ -6,6 +6,7 @@ use ui::window::Window;
 use super::offer::MarketOffer;
 use super::{EXPIRED, Env, OPEN, SOLD, row};
 use crate::content::localization::fill;
+use crate::search::fuzzy::{Query, keep_best};
 
 pub const LIST: &str = "item_list";
 pub const ROW_PREFIX: &str = "market_own_";
@@ -148,16 +149,14 @@ impl OwnWidget {
         self.apply_search(window, env, own);
     }
 
-    fn search_text(env: &Env, offer: &MarketOffer) -> String {
-        format!("{} {}", offer.name(env.gamedata), offer.description(env.gamedata)).to_lowercase()
-    }
-
     pub fn apply_search(&mut self, window: &mut Window, env: &Env, own: &[MarketOffer]) {
         if !self.loaded {
             return;
         }
-        let filtered: Vec<&MarketOffer> =
-            own.iter().filter(|o| self.search.is_empty() || Self::search_text(env, o).contains(&self.search)).collect();
+        let mut query = Query::new(&self.search);
+        let mut found: Vec<_> = own.iter().filter_map(|offer| Some((offer.find(&mut query, env.gamedata)?, offer))).collect();
+        keep_best(&mut found);
+        let filtered: Vec<&MarketOffer> = found.into_iter().map(|(_, offer)| offer).collect();
         self.clear(window);
         let texts = &env.gamedata.texts;
         let rows: Vec<Node> = filtered.iter().filter_map(|o| self.row(env, texts, o)).collect();
@@ -222,7 +221,7 @@ impl OwnWidget {
     }
 
     pub fn perform_search(&mut self, window: &mut Window, env: &Env, own: &[MarketOffer]) {
-        self.search = window.root.find(SEARCH_INPUT).map(|n| n.caption.to_lowercase()).unwrap_or_default();
+        self.search = window.root.find(SEARCH_INPUT).map(|n| n.caption.clone()).unwrap_or_default();
         self.apply_search(window, env, own);
     }
 

@@ -2,6 +2,7 @@ use assets::gamedata::{FurniType, Gamedata};
 use proto::messages::{MarketplaceOffer, OFFER_FLOOR, OFFER_WALL, OfferItem, OwnOffer, PrivateOffer};
 
 use crate::imaging::furni_image::item_class;
+use crate::search::fuzzy::{Match, Query};
 
 const POSTER: &str = "poster";
 
@@ -96,6 +97,10 @@ impl MarketOffer {
             return gamedata.texts.get(&format!("poster_{}_name", self.item.extra())).unwrap_or_default();
         }
         self.furni(gamedata).map(|f| f.name.to_string()).unwrap_or_default()
+    }
+
+    pub fn find(&self, query: &mut Query, gamedata: &Gamedata) -> Option<Match> {
+        query.find_in([&*self.name(gamedata)], [&*self.description(gamedata)])
     }
 
     pub fn description(&self, gamedata: &Gamedata) -> String {
