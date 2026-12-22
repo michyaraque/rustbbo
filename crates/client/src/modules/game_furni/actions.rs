@@ -9,6 +9,7 @@ const DEGREES_PER_DIRECTION: i32 = 45;
 const MODERATOR: i32 = 5;
 const ROOM_CONTROLLER: i32 = 1;
 
+const BACKGROUND_COLOR_LOGIC: &str = "furniture_background_color";
 const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
 pub const STICKIE_LOGIC: &str = "furniture_stickie";
 const ONE_WAY_DOOR_LOGIC: &str = "furniture_one_way_door";
@@ -36,6 +37,12 @@ pub fn is_owner(state: &State, furni_id: i32) -> bool {
     state.me.as_ref().is_some_and(|me| me.id > 0 && Some(me.id) == owner_id)
 }
 
+pub fn controls_room(state: &State) -> bool {
+    let owner = state.room.as_ref().is_some_and(|room| room.rights.owner);
+    let staff = state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR);
+    owner || staff || state.controller_level() >= ROOM_CONTROLLER
+}
+
 pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) {
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => {
@@ -44,6 +51,9 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
             } else {
                 ctx.emit(Event::AreaHideRequested { furni_id: id });
             }
+        }
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(BACKGROUND_COLOR_LOGIC) => {
+            ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::BackgroundColor });
         }
         Target::Furni(id) if logic_of(ctx.state, id) == Some(ONE_WAY_DOOR_LOGIC) => ctx.send("EnterOneWayDoor", |w| {
             w.int(id);
@@ -70,8 +80,13 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
 }
 
 pub fn use_object(ctx: &mut Ctx, target: Target) {
-    if let Target::Furni(id) = target
-        && let Some(widget) = logic_of(ctx.state, id).and_then(FurniWidget::of_logic)
+    let object = match target {
+        Target::Furni(id) => Some((id, logic_of(ctx.state, id))),
+        Target::WallItem(id) => Some((id, wall_logic_of(ctx.state, id))),
+        Target::Unit(_) => None,
+    };
+    if let Some((id, Some(logic))) = object
+        && let Some(widget) = FurniWidget::of_logic(logic)
     {
         ctx.emit(Event::FurniWidget { furni_id: id, widget });
         if !widget.also_uses_the_furni() {

@@ -1,24 +1,34 @@
 pub mod furni_labels;
 pub mod actions;
+pub mod background_color;
 pub mod branding;
 mod chest_icons;
 pub mod context_menu;
 pub mod credit;
 mod dialog;
+pub mod dimmer;
 pub mod ecotron_box;
 pub mod external_image;
+mod field;
+mod hex_color;
 pub mod high_score;
 pub mod label;
+pub mod mannequin;
 pub mod moving;
 pub mod mystery_box;
+pub mod mystery_trophy;
 pub mod pet_package;
 mod pickup;
 mod picture;
 pub mod present;
-mod recolor;
+pub mod recolor;
+pub mod requirements;
+mod slider;
+pub mod stack_height;
 pub mod stickies;
 #[cfg(test)]
 mod tests;
+pub mod trophy;
 pub mod wall_items;
 pub mod widget;
 
@@ -38,6 +48,7 @@ use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
 use crate::imaging::furni_image::FurniImages;
+use crate::imaging::mannequin_image::{self, MannequinImages};
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
 use crate::modules::game_furni::furni_labels::LabelLogic;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
@@ -48,6 +59,21 @@ const HIGH_SCORE: &str = "furniture_high_score";
 const SHOW_HIGH_SCORE_IN_STATE: i32 = 1;
 const ROLLER_STATES: [&str; 2] = ["1", "2"];
 const HOLE_STATE: i32 = 0;
+const DIALOGS: &[&str] = &[
+    "game_furni_present",
+    "game_furni_ecotron_box",
+    "game_furni_pet_package",
+    "game_furni_credit",
+    "game_furni_mystery_box",
+    "game_furni_dimmer",
+    "game_furni_background_color",
+    "game_furni_stack_height",
+    "game_furni_mannequin",
+    "game_furni_trophy",
+    "game_furni_mystery_trophy",
+    "game_furni_recolor",
+    "game_furni_requirements",
+];
 
 pub struct Furni {
     pub object: FloorObject,
@@ -123,13 +149,14 @@ pub struct FurniLayer {
     holes_revision: Option<(u64, Option<i32>)>,
     high_scores: Vec<(i32, bool)>,
     chest_icons: chest_icons::ChestIcons,
+    mannequins: MannequinImages,
 }
 
 impl ModuleDef<Client> for FurniLayer {
     const MANIFEST: Manifest = Manifest::new("game_furni")
         .describe("Floor furniture in rooms")
         .deps(&["game_room"])
-        .later(&["game_furni_present", "game_furni_ecotron_box", "game_furni_pet_package", "game_furni_credit", "game_furni_mystery_box"])
+        .later(DIALOGS)
         .packets(&[
             "FurnitureAliases",
             "ConfigurationItemStates",
@@ -328,7 +355,7 @@ impl FurniLayer {
                 for update in parse_furni_recolor_update(r)? {
                     for &id in &update.furni_ids {
                         let Some(f) = ctx.state.furni.floor.get(&id) else { continue };
-                        let data = recolor::recolored(&f.object.data, &update);
+                        let data = recolor::data::recolored(&f.object.data, &update);
                         Self::receive(ctx, id, data);
                     }
                 }
@@ -556,7 +583,20 @@ impl Module<Client> for FurniLayer {
             };
             let furni_chest = content.loaded.library.furni.as_ref().is_some_and(|m| m.visualization == Visualization::FurniChest);
             f.visual.set_invisible_hidden(hidden);
+            if f.visual.outfit().is_some() {
+                f.visual.set_avatar_image(Some(mannequin_image::SIZE));
+            }
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
+            let doll = f.visual.outfit().map(|outfit| {
+                let mut sources = mannequin_image::Sources {
+                    avatar: &boot.content.avatar,
+                    gamedata: &boot.gamedata,
+                    assets: &mut state.assets,
+                    compositions: &mut state.compositions,
+                };
+                self.mannequins.image(&mut sources, id, outfit, f.visual.direction())
+            });
+            let image = doll.or(image);
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
             let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let filter = state.chooser.over_object(Target::Furni(id), filter);
@@ -579,6 +619,12 @@ impl Module<Client> for FurniLayer {
                 }
                 None => frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref()),
             }
+            if doll.is_some() && let Some(layer) = f.visual.layers().iter().find(|layer| layer.external && !layer.ignore_mouse) {
+                for part in self.mannequins.parts(id) {
+                    let part = part.translated(at[0] + layer.x as f32, at[1] + layer.y as f32);
+                    frame.painter.hit(depth + layer.relative_depth, Target::Furni(id), &part);
+                }
+            }
             let layers = f.visual.layers().len();
             if furni_chest && let Some(visuals) = chest_icons::visuals(&f.object.data) {
                 let direction = f.visual.look().direction_degrees.rem_euclid(360) / 45;
@@ -590,6 +636,7 @@ impl Module<Client> for FurniLayer {
         }
         frame.painter.set_light(0);
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
+        self.mannequins.retain(|id| state.furni.floor.contains_key(&id));
         self.mover.clear();
         if let Some(m) = state.furni.moving.as_ref().filter(|m| !m.valid)
             && let Some(f) = state.furni.floor.get(&m.id)

@@ -12,6 +12,7 @@ use room::color::hsl_to_rgb;
 use self::dimmer::{DimmerState, DimmerWidget};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::scene::painter::RoomColors;
+use crate::scene::room_tint::{DimmerEvent, RoomTint};
 
 const BACKGROUND_COLOR_LOGIC: &str = "furniture_background_color";
 const DIMMER_LOGIC: &str = "furniture_roomdimmer";
@@ -79,25 +80,27 @@ impl RoomColor {
         self.background.start(hsl_to_rgb(packed), (lightness & 255) as u8, now);
     }
 
-    fn room_color(&mut self, preview: (u32, u8, bool, bool), now: f64) {
-        let (color, brightness, bg_only, lighting) = preview;
-        if bg_only {
+    fn room_color(&mut self, tint: RoomTint, now: f64) {
+        let RoomTint { color, brightness, background_only, keeps_furni_lights } = tint;
+        if background_only {
             self.planes.start(color, brightness, now);
             self.lighting = false;
             self.view.start(WHITE, 255, now);
         } else {
             self.planes.start(WHITE, 255, now);
-            self.lighting = lighting;
+            self.lighting = keeps_furni_lights;
             self.view.start(color, brightness, now);
         }
     }
 
-    fn apply_dimmer(&mut self, id: i32, state: DimmerState, now: f64) {
-        let preview = self.widget.on_state(id, state);
-        self.room_color(preview, now);
+    fn apply_dimmer(&mut self, id: i32, state: DimmerState, now: f64) -> DimmerEvent {
+        let tint = self.widget.on_state(id, state);
+        self.room_color(tint, now);
+        DimmerEvent::Switched { item_id: id, on: state.state > 0 }
     }
 
     fn scan(&mut self, ctx: &mut Ctx, now: f64) {
+        let mut changes = Vec::new();
         let state = &*ctx.state;
         let assets = &state.assets;
         let logic = |class: &str| {
@@ -139,26 +142,32 @@ impl RoomColor {
         let gone: Vec<i32> = self.dimmers.keys().copied().filter(|id| !state.furni.wall.contains_key(id)).collect();
         for id in gone {
             self.dimmers.remove(&id);
-            self.apply_dimmer(id, DimmerState::REMOVED, now);
+            changes.push(self.apply_dimmer(id, DimmerState::REMOVED, now));
+            changes.push(DimmerEvent::Removed { item_id: id });
         }
         for (id, data) in dimmers {
             if self.dimmers.get(&id) == Some(&data) {
                 continue;
             }
             if let Some(state) = DimmerState::parse(&data) {
-                self.apply_dimmer(id, state, now);
+                changes.push(self.apply_dimmer(id, state, now));
             }
             self.dimmers.insert(id, data);
+        }
+        for change in changes {
+            ctx.emit(Event::Dimmer(change));
         }
     }
 }
 
 impl Module<Client> for RoomColor {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::RoomEntered { .. } = event {
-            *self = Self::default();
+        match *event {
+            Event::RoomEntered { .. } => *self = Self::default(),
+            Event::Dimmer(DimmerEvent::Preview(tint)) => self.room_color(tint, ctx.time() * 1000.0),
+            Event::Dimmer(DimmerEvent::EndPreview) => self.room_color(self.widget.tint(), ctx.time() * 1000.0),
+            _ => {}
         }
-        let _ = ctx;
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {

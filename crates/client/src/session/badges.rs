@@ -51,7 +51,7 @@ pub fn badge_description(texts: impl Fn(&str) -> Option<String>, code: &str) -> 
         .unwrap_or_default()
 }
 
-fn standalone(rarity: i32, uncommon: bool) -> bool {
+pub fn is_standalone_tier(rarity: i32, uncommon: bool) -> bool {
     rarity >= RARE || (uncommon && rarity == UNCOMMON)
 }
 
@@ -68,10 +68,10 @@ fn localization_key(rarity: i32, uncommon: bool) -> &'static str {
 }
 
 pub fn rarity_label_key(rarity: i32, uncommon: bool) -> &'static str {
-    if standalone(rarity, uncommon) { localization_key(rarity, uncommon) } else { COMMON_KEY }
+    if is_standalone_tier(rarity, uncommon) { localization_key(rarity, uncommon) } else { COMMON_KEY }
 }
 
-fn display_color(rarity: i32, uncommon: bool) -> u32 {
+pub fn display_color(rarity: i32, uncommon: bool) -> u32 {
     match rarity {
         UNCOMMON if uncommon => 16758605,
         RARE => 8780159,
@@ -91,7 +91,7 @@ fn darken(color: u32, amount: f64) -> u32 {
 
 pub fn glow_color(rarity: i32, uncommon: bool) -> Option<u32> {
     match rarity {
-        _ if !standalone(rarity, uncommon) => None,
+        _ if !is_standalone_tier(rarity, uncommon) => None,
         UNCOMMON => Some(UNCOMMON_GLOW_COLOR),
         _ => Some(display_color(rarity, uncommon)),
     }

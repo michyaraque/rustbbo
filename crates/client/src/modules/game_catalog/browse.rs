@@ -330,7 +330,7 @@ impl Catalog {
         let gamedata = &boot.gamedata;
         let offer = self.selected.and_then(|i| page.offers.get(i));
         let class = offer.and_then(|o| furni_of(gamedata, o)).map(|f| f.classname.clone());
-        let colours = class.map_or_else(Vec::new, |c| super::recolor::palette(&gamedata.variables, &c));
+        let colours = class.map_or_else(Vec::new, |c| crate::imaging::recolor_palette::palette(&gamedata.variables, &c));
         if recolor.offer(colours).is_some() {
             self.extra = recolor.extra_for(&recolor.colours).unwrap_or_default();
         } else if !offer.is_some_and(is_wall) {

@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1327 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 227 921 |
-| largest file | | 1246 lines; 38 files over the 600 hard limit, see phase E |
+| files | 6411 | 1369 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 232 015 |
+| largest file | | 1246 lines; 39 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **67.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **68.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 442 | 653 | 67.7 |
-| outgoing messages sent | 425 | 636 | 66.8 |
-| protocol (overall) | 867 | 1289 | 67.3 |
-| interfaces (window layouts the reference uses, ported as views) | 378 | 624 | 60.6 |
-| roadmap items checked (only what has been planned so far) | 156 | 199 | 78.4 |
+| incoming messages handled | 444 | 653 | 68.0 |
+| outgoing messages sent | 437 | 636 | 68.7 |
+| protocol (overall) | 881 | 1289 | 68.3 |
+| interfaces (window layouts the reference uses, ported as views) | 394 | 624 | 63.1 |
+| roadmap items checked (only what has been planned so far) | 157 | 202 | 77.7 |
 | mapping rows (section 2) | 24 done, 23 partial, 1 missing | 48 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -46,12 +46,13 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | help-com | 39 | 45 | 86.7 |
 | inventory-com | 8 | 15 | 53.3 |
 | messenger-com | 2 | 2 | 100.0 |
+| game/ui/widget/furniture (dimmer, backgroundcolor, CustomStackHeightWidget, mannequin, trophy, mysterytrophy, recolor, requirementsmissing) and their handlers | client::game_furni::{dimmer, background_color, stack_height, mannequin, trophy, mystery_trophy, recolor, requirements}, content::furni_dialogs, proto::messages::furni_dialogs | done: presets with live preview, toner, stacking and walking helper heights, mannequin wear, name and save, trophy, Niko, badge display and resolution cards, trophy mystery box, furni recolouring with its previews at full size and clipped (integer zoom rule), costume and respect notices; no achievement resolution window, no illustration on the failed resolution alert |
 | moderation-com | 12 | 12 | 100.0 |
 | navigator-com | 14 | 32 | 43.8 |
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 7 | 9 | 77.8 |
 | quest-engine-com | 18 | 24 | 75.0 |
-| room-ui-com | 83 | 158 | 52.5 |
+| room-ui-com | 99 | 158 | 62.7 |
 | toolbar-com | 16 | 32 | 50.0 |
 | user-defined-room-events-com | 31 | 38 | 81.6 |
 | window-manager-com | 16 | 34 | 47.1 |
@@ -73,8 +74,8 @@ Status: done, partial, missing.
 | room/utils/RoomGeometry | room::geometry | done |
 | game/room/object/RoomPlaneParser, RoomWallData | room::planes | done, golden parity |
 | room visualization planes, PlaneRasterizer, materials | room::materials, client::game_room::planes | partial: first cell only, no landscapes, door mask, floor holes (area hide), background colour tint |
-| furniture visualizations | room::furni (FurniVisualization, behaviour, logic, branding), room::animation, room::pet | partial: AnimatedFurnitureVisualization on room::animation (random frames, directional offsets, transitions, resetting), counter clock, score board, vote counter and majority, bottle, wheel, val randomizer, queue tile, recolorable, chest emblem, gift wrapping from the extra number (rooms, infostand, inventory preview, placement ghost), gift wrapped fireworks (FurnitureParticleSystem on room::furni::particles), stickie colours, room background and billboard branded images, invisible layers; guild customized (FurnitureGuildCustomizedLogic values, default colors, COLOR1/COLOR2 tags, BADGE as the shared group badge image with its 32 size variant); pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); no badge display, planet system, party beamer, plain fireworks with trails, cuboid, water area, youtube, mannequin, sound block speed |
-| RoomDesktop colorizers, ColorTransitioner, background colour and dimmer logics | client::game_room::color, client::view::RoomColors, render Blend::Multiply | done for toner and dimmer colouring; no dimmer, toner and area hide windows |
+| furniture visualizations | room::furni (FurniVisualization, behaviour, logic, branding), room::animation, room::pet | partial: AnimatedFurnitureVisualization on room::animation (random frames, directional offsets, transitions, resetting), counter clock, score board, vote counter and majority, bottle, wheel, val randomizer, queue tile, recolorable, chest emblem, gift wrapping from the extra number (rooms, infostand, inventory preview, placement ghost), gift wrapped fireworks (FurnitureParticleSystem on room::furni::particles), stickie colours, room background and billboard branded images, invisible layers; guild customized (FurnitureGuildCustomizedLogic values, default colors, COLOR1/COLOR2 tags, BADGE as the shared group badge image with its 32 size variant); pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); mannequin (room::furni::mannequin, client::imaging::mannequin_image: outfit with the hd-99999-99998 head, placeholder while loading, clickable parts, infostand image); no badge display, planet system, party beamer, plain fireworks with trails, cuboid, water area, youtube, sound block speed |
+| RoomDesktop colorizers, ColorTransitioner, background colour and dimmer logics | client::game_room::color, client::view::RoomColors, render Blend::Multiply | done: toner and dimmer colouring, their windows (game_furni::{dimmer, background_color}) and the area hide window; the dimmer window previews through Event::Dimmer |
 | LegacyWallGeometry, ItemDataParser wall locations | room::scene::{WallLocation, WallSpot, LegacyWalls} | done: the room's own legacy scale (32 for small heightmaps, 64 otherwise, never the display zoom), `parseInt` leniency, the old `leftwall`/`rightwall y,z` format through getLocationOldFormat, and getOldLocation for moves |
 | room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter, render::compose, client::engine::compose | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference, filters interned per frame by value, float sprite opacity, offscreen compositions baked into the atlas only on change (object images and silhouettes with knockout outer glows, 8-bit box blur passes as `GlowRenderFilter`) |
 | mouse picking (planes) | room::scene::tile_at | done |
@@ -96,7 +97,7 @@ Status: done, partial, missing.
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
 | game/catalog/{club,clubcenter}, toolbar club extensions, ClubGiftNotification | client::game_club (center, extension, promotions, gift_notification, benefits, required), client::game_catalog::club, client::game_purse::club, client::session::club, proto::messages::club | done: subscription state, club center with payday breakdown, club pages (vip_buy, club_buy, loyalty_vip_buy, club_gifts) with confirmations and gifting, extension offer, discount bar and VIP quests promotion, gift reminder and received bubble, benefits window, hopper and gate notices; no video offers; vip_discount_promotion_v2 and purchaseWidgetBuyVipStub are never shown by the reference |
 | game/ui/widget/camera, external image furni | client::game_camera (finder, slots, lab, effects, picture, purchase, thumbnail), client::game_furni::external_image, client::imaging::photos, client::scene::capture, render::capture, proto::messages::{camera, room_picture} | done: view finder over the live room, five photo slots, effects editor with levels, strength and zoom, saving to the downloads folder, the room picture sent as planes, sprites and filters (RenderRoom), purchase, publishing and competition with their prices and waits, room thumbnail camera, wall photos with their thumbnails, viewer window, report and delete, photos in the inventory and infostand |
-| game/ui/widget/furniture (present, ecotronbox, petpackage, creditfurni, mysterybox), session/handler/PresentHandler | client::game_furni::{present, ecotron_box, pet_package, credit, mystery_box}, proto::messages::{presents, mystery_box} | done: present card and opened card, recycler box cards, pet packages with name validation, credit and emerald exchange, mystery box menu, waiting, reward and tracker, return gift into the shop with friend suggestions, picked up items flying to the inventory, crackable infostand; no mystery trophy, effect box or friend furni |
+| game/ui/widget/furniture (present, ecotronbox, petpackage, creditfurni, mysterybox), session/handler/PresentHandler | client::game_furni::{present, ecotron_box, pet_package, credit, mystery_box}, proto::messages::{presents, mystery_box} | done: present card and opened card, recycler box cards, pet packages with name validation, credit and emerald exchange, mystery box menu, waiting, reward and tracker, return gift into the shop with friend suggestions, picked up items flying to the inventory, crackable infostand; no effect box or friend furni |
 | game/inventory | client::game_inventory | partial: wired trading (game_inventory::wired_trading: WiredTradeInitiate opens the inventory_trading_wired sub view over the furni tab with the other tabs disabled, the furni grid filtered by TradeRequirementWrapper.canOfferFurni (credit furni, non credit furni, any, or the rule's floor, wall and poster types), offered items locked, the offer button sending WiredTradeAddDeleteItems, own offered items removed on click, WiredTradeItemsUpdate filling both grids with their item and credit counts, the accept button enabled by canAccept, the 3 s countdown before WiredTradeConfirm(true), the payment layout image instead of the receiving grid for payments, arrow or split icon, lock icon, state notes, the remaining time under 2 minutes, cancel sending WiredTradeCancel, WiredTradeCancelled alerting its failure reason and WiredTradeCompleted closing the sub view; the requirements bubble of WiredTradeRequirementsView beside the info button, shown at once when the trade asks for it and toggled by the button, its title by trade type, the you give and you get columns of OfferingRequirementsView (any furni, coins or everything texts, rules of OfferingRuleView with or between them and up to two OfferingNodeView nodes per row with and, amounts and coin or furni icons, a single rule centred, the custom you get text), narrowed to 122 px when both columns fit, bordered to the tallest column plus 18 px each side (at least 80), the contents shrinking to their widest item (at least 220), the met, not met, numbered and multiplier indicator with its check or cross, the auto mode hint and the receive text disclaimer as HTML sized numLines * 15 + 2 and drawn with their markup (client::windows::rich_html), and the highlight fade of an overriding trade (easeInOutCubic to 0.35 over 500 ms); demo `:wiredtrade`, `:wiredpay` and `:wiredbuy`), furni tab with filters and sorting, placement as FurniModel (the selected item index from the last item, attemptPlaceNextFurni chaining the next unlocked item of the stack, post-its from index 0, the inventory reopening when the stack runs out or a placement is cancelled, wallpaper, floor and landscape through RequestRoomPropertySet and never by dragging), guild furni grouped by their StringArray stuff data with group-colored and badge-bearing icons, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count), marketplace selling (sell button, offer dialog with price stats, final price after commission, amount, public or private recipient, ad token purchase, result alerts, locks); sending pets on holiday with its confirmation (game_inventory::holiday), use button for pet products; no rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades; furni info icons (tradeable and recyclable counts with tooltips, rent time, rarity, chest name: FurniView.updateTradeableAndRecyclableCounts, updateFurniExtra, updateRentedItem); pet and bot thumbs undimmed as PetsGridItem/BotGridItem; chests stack only when empty and unnamed, chest and limited number overlays on the thumbs, resizing disabled while trading; pending: white GlowFilter on the counts, rarity overlay widget |
 | game/friendlist | client::game_friend::list, proto::messages::messenger | partial: tabs, categories, requests, search, invites, relationship picker (RelationshipStatusSelector, SetRelationshipStatus), faces as HabboFaceFocuser (large head halved, 20x20) and small group badges for group chats, the 230x350 opening size and resizing from the grip; no friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats |
@@ -209,6 +210,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] floor plan editor (BCFloorPlanEditor: heightmap editor, preview, import/export, `:floor`/`:bcfloor`; game_floor_plan); no help page button, Courier font in the import dialog, multi-line paste, smooth wheel scroll
 - [x] camera: view finder, photo slots, effects editor, purchase and publishing, room thumbnails
 - [x] user profiles (extended profile)
+- [x] furniture dialogs, first half: dimmer, background toner, stacking height, mannequin, trophies, mystery trophy, recolor and missing requirements (demo `--var demo.furni_dialogs=true`)
+- [ ] achievement resolution window (GetResolutionAchievements is already sent)
+- [ ] illustration of the simple alert
 - [x] report user (help and moderation)
 - [x] help: guide tool and sessions, guardian reviews, booklets, quizzes, sanctions, own reports, welcome prompts and tour popup
 - [ ] third-party licenses view (toolbar/third-party-licenses link)
@@ -262,7 +266,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] avatar riding posture on pets (the reference has no client riding logic: the Riding effect, fx 77, through the effect pipeline, at the z the server sends)
 - [x] move animated furniture onto room::animation (random frames, directional offsets)
 - [x] group furni visualization: colors and badges from the StringArray stuff data (FurnitureGuildCustomizedLogic/Visualization, shared group badge image and its 32 size variant), including inventory grouping and icons, room preview and room rendering
-- [ ] remaining special furni visualizations: external image, badge display, planet system, party beamer, fireworks, cuboid, water area, youtube, mannequin, cuckoo clock sound, sound block speed
+- [ ] remaining special furni visualizations: external image, badge display, planet system, party beamer, fireworks, cuboid, water area, youtube, cuckoo clock sound, sound block speed
 - [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
 - [x] window stacking: clicking a window brings it above the others (window manager z-order and activation)
 - [x] habbicons: store, asset manager, hub, purchase confirmation, chat input selector, room bubbles (`game_habbicons`, `client::habbicons`)

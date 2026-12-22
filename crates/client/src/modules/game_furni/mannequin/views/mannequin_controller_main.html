@@ -1,0 +1,60 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context">
+  <input id="outfit_name_set" class="skin-3 fill u-regular" border="true" max_chars="30" sharpness="80" thickness="-15"/>
+  <canvas id="write_deco" params="use_parent_graphic_context"/>
+  <ui-button-thick id="configure_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${mannequin.widget.style}</ui-button-thick>
+  <button id="wear_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${mannequin.widget.wear}</button>
+  <canvas id="preview_image" class="skin-3" params="use_parent_graphic_context"/>
+  <ui-icon id="club_icon" params="use_parent_graphic_context"/>
+</div>
+
+<style>
+.container1 {
+  width: 386px;
+  height: 180px;
+}
+
+#outfit_name_set {
+  left: 133px;
+  top: 25px;
+  width: 190px;
+  height: 21px;
+  font-size: 13px;
+}
+
+#write_deco {
+  left: 330px;
+  top: 27px;
+  width: 17px;
+  height: 18px;
+}
+
+#configure_button {
+  left: 133px;
+  top: 58px;
+  width: 219px;
+  height: 28px;
+  min-width: 219px;
+}
+
+#wear_button {
+  left: 133px;
+  top: 98px;
+  width: 219px;
+  height: 28px;
+  min-width: 219px;
+}
+
+#preview_image {
+  left: 20px;
+  top: 10px;
+  width: 83px;
+  height: 130px;
+}
+
+#club_icon {
+  left: 80px;
+  top: 110px;
+  width: 43px;
+  height: 29px;
+}
+</style>

@@ -5,4 +5,5 @@ pub mod holder_highlight;
 pub mod painter;
 pub mod placement;
 pub mod preview;
+pub mod room_tint;
 pub mod stacked_additions;

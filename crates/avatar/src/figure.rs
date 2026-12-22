@@ -47,16 +47,29 @@ pub struct SetType {
     pub sets: AHashMap<u32, FigureSet>,
     pub mandatory_male: [bool; 2],
     pub mandatory_female: [bool; 2],
+    pub(crate) order: Vec<u32>,
 }
 
 impl SetType {
+    fn mandatory(&self, gender: SetGender) -> Option<[bool; 2]> {
+        match gender {
+            SetGender::Male => Some(self.mandatory_male),
+            SetGender::Female => Some(self.mandatory_female),
+            SetGender::Unisex => None,
+        }
+    }
+
+    pub fn default_set(&self, gender: SetGender) -> Option<u32> {
+        let fits = |set: &FigureSet| set.club == 0 && (set.gender == gender || set.gender == SetGender::Unisex);
+        self.order.iter().rev().copied().find(|id| self.sets.get(id).is_some_and(fits))
+    }
+
+    pub fn optional_from(&self, gender: SetGender) -> Option<i32> {
+        self.mandatory(gender)?.iter().position(|mandatory| !mandatory).map(|level| level as i32)
+    }
+
     pub fn is_mandatory(&self, gender: SetGender, club_level: i32) -> bool {
-        let flags = match gender {
-            SetGender::Male => self.mandatory_male,
-            SetGender::Female => self.mandatory_female,
-            SetGender::Unisex => return false,
-        };
-        flags[club_level.clamp(0, 1) as usize]
+        self.mandatory(gender).is_some_and(|flags| flags[club_level.clamp(0, 1) as usize])
     }
 }
 
@@ -135,7 +148,7 @@ fn number_text(f: f64) -> String {
     }
 }
 
-fn parse_hex_to_uint32(text: &str) -> u32 {
+pub(crate) fn parse_hex_to_uint32(text: &str) -> u32 {
     let (negative, rest) = match text.as_bytes().first() {
         Some(b'-') => (true, &text[1..]),
         Some(b'+') => (false, &text[1..]),
@@ -185,6 +198,7 @@ impl FigureData {
                 sets: AHashMap::new(),
                 mandatory_male: [flag("mand_m_0"), flag("mand_m_1")],
                 mandatory_female: [flag("mand_f_0"), flag("mand_f_1")],
+                order: Vec::new(),
             };
             for set in list(settype.get("set")) {
                 let Some(id) = num(set.get("id")) else { continue };
@@ -205,6 +219,7 @@ impl FigureData {
                     .filter_map(|l| l.get("parttype").and_then(Value::as_str).and_then(PartKind::new))
                     .collect();
                 let flag = |key: &str| num(set.get(key)).unwrap_or(0) != 0;
+                entry.order.push(id as u32);
                 entry.sets.insert(
                     id as u32,
                     FigureSet {
@@ -242,7 +257,30 @@ impl FigureData {
     }
 
     pub fn mandatory_kinds(&self, gender: SetGender, club_level: i32) -> impl Iterator<Item = PartKind> + '_ {
-        self.types.iter().filter(move |(_, t)| t.is_mandatory(gender, club_level)).map(|(k, _)| *k)
+        self.mandatory_types(gender, club_level).map(|(kind, _)| kind)
+    }
+
+    pub(crate) fn mandatory_types(&self, gender: SetGender, club_level: i32) -> impl Iterator<Item = (PartKind, &SetType)> + '_ {
+        self.types.iter().filter(move |(_, t)| t.is_mandatory(gender, club_level)).map(|(kind, t)| (*kind, t))
+    }
+
+    pub(crate) fn add_colors(&mut self, palette: u32, colors: Vec<PaletteColor>) {
+        let known = self.palettes.entry(palette).or_default();
+        let mut added: Vec<PaletteColor> = colors.into_iter().filter(|color| !known.contains_key(&color.id)).collect();
+        known.extend(added.iter().map(|color| (color.id, color.rgb)));
+        let ordered = self.palette_colors.entry(palette).or_default();
+        added.append(ordered);
+        *ordered = added;
+    }
+
+    pub(crate) fn add_type(&mut self, kind: PartKind, mut added: SetType, sets: Vec<(u32, FigureSet)>) {
+        let entry = self.types.entry(kind).or_insert_with(|| std::mem::take(&mut added));
+        let mut order: Vec<u32> = sets.iter().map(|(id, _)| *id).filter(|id| !entry.sets.contains_key(id)).collect();
+        order.append(&mut entry.order);
+        entry.order = order;
+        for (id, set) in sets {
+            entry.sets.entry(id).or_insert(set);
+        }
     }
 
     pub fn has_palette(&self, palette: u32) -> bool {

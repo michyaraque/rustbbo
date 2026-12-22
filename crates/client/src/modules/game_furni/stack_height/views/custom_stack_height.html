@@ -1,0 +1,131 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor mouse_dragging_target" title="${widget.custom.stack.height.title}">
+  <button id="button_above_stack" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${furniture.above.stack}</button>
+  <button id="button_floor_level" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${furniture.floor.level}</button>
+  <ui-border id="slider" class="skin-105" params="input_event_processor use_parent_graphic_context">
+    <ui-container-button id="slider_button" class="skin-102" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target"/>
+  </ui-border>
+  <span id="height_text" class="skin-100 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.custom.stack.height.text}</span>
+  <ui-border class="skin-105 border1" params="use_parent_graphic_context">
+    <input id="input_height" class="skin-100" value="1.0" leading="0" mouse_wheel_enabled="false" restrict="0123456789." spacing="0"/>
+  </ui-border>
+  <div id="walktile_container" class="skin-3" params="use_parent_graphic_context">
+    <input type="checkbox" id="multiwalk_checkbox" class="skin-102" params="input_event_processor use_parent_graphic_context"/>
+    <span class="skin-100 wrap text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.custom.multiwalk_mode.text}</span>
+  </div>
+  <ui-container-button id="button_move_down" title="${widget.custom.height.move_down}" class="skin-102 dynamic-button">
+    <ui-icon class="icon icon1" tags="#icon"/>
+  </ui-container-button>
+  <ui-container-button id="button_move_up" title="${widget.custom.height.move_up}" class="skin-102 dynamic-button">
+    <ui-icon class="skin-1 icon icon2" tags="#icon"/>
+  </ui-container-button>
+</ui-window>
+
+<style>
+.icon {
+  --color: #7f7f7f00;
+}
+
+.frame1 {
+  left: 8px;
+  top: 8px;
+  width: 320px;
+  height: 210px;
+  min-height: 185px;
+  max-height: 210px;
+}
+
+#button_above_stack {
+  left: 12px;
+  top: 110px;
+  width: 134px;
+  height: 29px;
+}
+
+#button_floor_level {
+  left: 182px;
+  top: 110px;
+  width: 126px;
+  height: 29px;
+}
+
+#slider {
+  left: 35px;
+  top: 68px;
+  width: 206px;
+  height: 30px;
+}
+
+#slider_button {
+  width: 20px;
+  height: 30px;
+}
+
+#height_text {
+  left: 10px;
+  top: 5px;
+  width: 294px;
+  height: 59px;
+}
+
+.border1 {
+  left: 250px;
+  top: 68px;
+  width: 58px;
+  height: 30px;
+}
+
+#input_height {
+  left: 7px;
+  top: 7px;
+  width: 45px;
+  height: 20px;
+}
+
+#walktile_container {
+  top: 149px;
+  width: 318px;
+  height: 24px;
+}
+
+#multiwalk_checkbox {
+  left: 13px;
+  top: 3px;
+  width: 17px;
+  height: 16px;
+}
+
+.text1 {
+  left: 31px;
+  top: 2px;
+  width: 282px;
+  height: 19px;
+}
+
+#button_move_down {
+  left: 9px;
+  top: 84px;
+  width: 19px;
+  height: 20px;
+}
+
+.icon1 {
+  left: 5px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+}
+
+#button_move_up {
+  left: 9px;
+  top: 62px;
+  width: 19px;
+  height: 20px;
+}
+
+.icon2 {
+  left: 5px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+}
+</style>

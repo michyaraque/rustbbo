@@ -8,6 +8,7 @@ const VOTE_INTERVAL: f64 = 33.0;
 const VOTE_MAX_TIME: f64 = 1000.0;
 const WIRED_ENABLED_KEY: &str = "is_wired_enabled";
 const CHANNEL_DEFAULT: u32 = 255;
+const WHITE: u32 = 0xFFFFFF;
 const STICKIE_COLORS: [&str; 8] = ["9CCEFF", "FF9CFF", "9CFF9C", "FFFF33", "FFFFFF", "FF9C9C", "FFCC66", "9CFFFF"];
 const STICKIE_DEFAULT: usize = 3;
 
@@ -47,6 +48,19 @@ impl Ticker {
         self.last_update = now - (elapsed - steps as f64 * self.interval);
         Some(current + sign * steps)
     }
+}
+
+pub fn recolor_of(values: &StuffValues) -> u32 {
+    let StuffValues::Map(_) = values else { return WHITE };
+    let channel = |key| {
+        values
+            .get(key)
+            .filter(|v| (1..=3).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_digit()))
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|&v| v <= CHANNEL_DEFAULT)
+            .unwrap_or(CHANNEL_DEFAULT)
+    };
+    (channel("r") << 16) | (channel("g") << 8) | channel("b")
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -100,18 +114,7 @@ impl Logic {
                 }
             }
             Self::Recolorable => {
-                let channel = |key| {
-                    values
-                        .get(key)
-                        .filter(|v| (1..=3).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_digit()))
-                        .and_then(|v| v.parse::<u32>().ok())
-                        .filter(|&v| v <= CHANNEL_DEFAULT)
-                        .unwrap_or(CHANNEL_DEFAULT)
-                };
-                data.recolor = Some(match values {
-                    StuffValues::Map(_) => (channel("r") << 16) | (channel("g") << 8) | channel("b"),
-                    _ => 0xFFFFFF,
-                });
+                data.recolor = Some(recolor_of(values));
             }
             Self::Chest => {
                 if let StuffValues::Map(_) = values {

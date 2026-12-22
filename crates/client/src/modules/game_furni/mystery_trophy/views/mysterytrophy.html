@@ -1,0 +1,133 @@
+<ui-window theme="classic" id="mysterytrophy_main_container" class="absolute skin-3" params="input_event_processor bound_to_parent_rect mouse_dragging_target" title="${mysterytrophy.name.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <ui-background name="mysterytrophy.header.background.border" class="skin-3 background1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-background name="mysterytrophy.header.background.body" class="skin-3 background2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <img name="mysterytrophy.header.icon" src="${image.library.url}client_static/alert_mystTrophy.png" class="skin-3 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <div name="mysterytrophy.header" class="skin-3 container1" params="use_parent_graphic_context">
+      <ui-formatted-text name="mysterytrophy.header.title" class="skin-3 u-headline-big formatted-text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${mysterytrophy.header.title}</ui-formatted-text>
+      <ui-formatted-text name="mysterytrophy.header.description" class="skin-3 wrap formatted-text2" params="use_parent_graphic_context" auto_size="left" leading="2" mouse_wheel_enabled="false" multiline="true" spacing="0">${mysterytrophy.header.description}</ui-formatted-text>
+    </div>
+  </ui-background>
+  <div class="skin-3 container2" params="use_parent_graphic_context">
+    <ui-border id="input_border" params="use_parent_graphic_context">
+      <input id="input" class="fill u-regular" leading="0" max_chars="500" max_lines="8" multiline="true" spacing="0"/>
+      <img src="common_small_pen" class="skin-3 static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    </ui-border>
+  </div>
+  <div class="container3" params="use_parent_graphic_context">
+    <ui-region name="cancel" class="region1" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <span name="cancel" class="u-regular underline text1" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${generic.cancel}</span>
+    </ui-region>
+    <ui-button-thick id="ok" class="skin-5" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${generic.ok}</ui-button-thick>
+  </div>
+</ui-window>
+
+<style>
+#mysterytrophy_main_container {
+  width: 475px;
+  height: 270px;
+  --color: #67a3bfff;
+}
+
+.background1 {
+  left: 1px;
+  width: 473px;
+  height: 100px;
+  background-color: #376275ff;
+}
+
+.background2 {
+  left: 2px;
+  top: 2px;
+  width: 469px;
+  height: 95px;
+  background-color: #0e3f52ff;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  top: 5px;
+  width: 85px;
+  height: 93px;
+}
+
+.container1 {
+  width: 475px;
+  height: 90px;
+}
+
+.formatted-text1 {
+  left: 95px;
+  top: 11px;
+  width: 317px;
+  height: 30px;
+  font-size: 24px;
+  color: #ffffff;
+}
+
+.formatted-text2 {
+  left: 95px;
+  top: 41px;
+  width: 354px;
+  height: 19px;
+  color: #ffffff;
+}
+
+.container2 {
+  top: 100px;
+  width: 475px;
+  height: 90px;
+}
+
+#input_border {
+  left: 17px;
+  top: 15px;
+  width: 417px;
+  height: 65px;
+}
+
+#input {
+  left: 7px;
+  top: 6px;
+  width: 380px;
+  height: 50px;
+}
+
+.static-bitmap2 {
+  left: 390px;
+  top: 20px;
+  width: 17px;
+  height: 18px;
+}
+
+.container3 {
+  left: -1px;
+  top: 186px;
+  width: 475px;
+  height: 51px;
+  --color: #eeeeeeff;
+}
+
+.region1 {
+  left: 177px;
+  top: 11px;
+  width: 101px;
+  height: 32px;
+}
+
+.text1 {
+  left: 9px;
+  top: 8px;
+  width: 83px;
+  height: 17px;
+  color: #333333;
+}
+
+#ok {
+  left: 319px;
+  top: 10px;
+  width: 130px;
+  height: 33px;
+  min-width: 130px;
+  --color: #00aa0000;
+}
+</style>

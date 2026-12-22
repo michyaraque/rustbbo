@@ -1,0 +1,244 @@
+<ui-window theme="classic" id="dimmer_ui" class="absolute" params="input_event_processor expand_to_accommodate_children mouse_dragging_target" title="${widget.dimmer.title}">
+  <ui-border id="off_border" params="use_parent_graphic_context">
+    ${widget.dimmer.title}
+    <span id="off_text" class="wrap text" params="use_parent_graphic_context" embed_fonts="true" text_color="0x0">${widget.dimmer.info.off}</span>
+    <canvas id="off_image" params="use_parent_graphic_context"/>
+  </ui-border>
+  <div id="tabbedview" params="input_event_processor use_parent_graphic_context">
+    ${widget.dimmer.title}
+    <ui-tab-context id="tab_context" params="input_event_processor use_parent_graphic_context">
+      ${widget.dimmer.title}
+      <ui-tab-button id="tab_1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.dimmer.tab.1}</ui-tab-button>
+      <ui-tab-button id="tab_2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.dimmer.tab.2}</ui-tab-button>
+      <ui-tab-button id="tab_3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.dimmer.tab.3}</ui-tab-button>
+    </ui-tab-context>
+    <div id="tab_content" params="use_parent_graphic_context">
+      ${widget.dimmer.title}
+      <div id="color_grid_container" params="input_event_processor use_parent_graphic_context">
+        ${widget.dimmer.title}
+        <ui-itemgrid-vertical id="color_grid" params="input_event_processor use_parent_graphic_context" scale_to_fit_items="true" spacing="2">${widget.dimmer.title}</ui-itemgrid-vertical>
+      </div>
+      <span id="hex_color_label" params="use_parent_graphic_context">Hex color</span>
+      <ui-border class="skin-105 border1" params="use_parent_graphic_context">
+        <input id="hex_color"/>
+      </ui-border>
+      <div class="container1" params="use_parent_graphic_context">
+        <div id="hex_swatch" class="fill" params="use_parent_graphic_context"/>
+      </div>
+      <div id="brightness_container" params="use_parent_graphic_context">
+        ${widget.dimmer.title}
+        <canvas id="slider_base" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context">${widget.dimmer.title}</canvas>
+        <div id="slider_movement_area" params="use_parent_graphic_context">
+          ${widget.dimmer.title}
+          <canvas id="slider_button" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target">${widget.dimmer.title}</canvas>
+        </div>
+      </div>
+      <input type="checkbox" id="type_checkbox" params="input_event_processor use_parent_graphic_context" value="${widget.dimmer.title}"/>
+      <span id="type_text" class="text" params="use_parent_graphic_context" embed_fonts="true" text_color="0x0">${widget.dimmer.type.checkbox}</span>
+      <input type="checkbox" id="lighting_checkbox" params="input_event_processor use_parent_graphic_context"/>
+      <span id="lighting_label" params="use_parent_graphic_context">Keep furniture lights unchanged</span>
+      <span id="dimmer_info" class="wrap" params="use_parent_graphic_context" embed_fonts="true">${widget.dimmer.info}</span>
+    </div>
+  </div>
+  <button id="apply_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.dimmer.button.apply}</button>
+  <button id="on_off_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${widget.dimmer.button.on}</button>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter;
+  font-size: 9px;
+}
+
+#dimmer_ui {
+  width: 277px;
+  height: 269px;
+}
+
+#off_border {
+  left: 6px;
+  top: 27px;
+  width: 254px;
+  height: 177px;
+}
+
+#off_text {
+  left: 19px;
+  top: 93px;
+  width: 219px;
+  height: 34px;
+}
+
+#off_image {
+  left: 96px;
+  top: 11px;
+  width: 56px;
+  height: 79px;
+}
+
+#tabbedview {
+  left: 2px;
+  top: -1px;
+  width: 266px;
+  height: 210px;
+}
+
+#tab_context {
+  left: 2px;
+  top: 1px;
+  width: 258px;
+  height: 207px;
+}
+
+#tab_1 {
+  width: 60px;
+  height: 21px;
+  max-width: 100px;
+}
+
+#tab_2 {
+  left: 60px;
+  width: 63px;
+  height: 21px;
+  max-width: 100px;
+}
+
+#tab_3 {
+  left: 123px;
+  width: 63px;
+  height: 21px;
+  max-width: 100px;
+}
+
+#tab_content {
+  left: 17px;
+  top: 34px;
+  width: 228px;
+  height: 162px;
+}
+
+#color_grid_container {
+  left: 2px;
+  top: 1px;
+  width: 210px;
+  height: 30px;
+}
+
+#color_grid {
+  width: 210px;
+  height: 30px;
+}
+
+#hex_color_label {
+  left: 4px;
+  top: 37px;
+  width: 90px;
+  height: 17px;
+}
+
+.border1 {
+  left: 96px;
+  top: 34px;
+  width: 88px;
+  height: 21px;
+}
+
+#hex_color {
+  left: 5px;
+  top: 2px;
+  width: 78px;
+  height: 17px;
+}
+
+.container1 {
+  left: 189px;
+  top: 34px;
+  width: 21px;
+  height: 21px;
+  background-color: #66665fff;
+}
+
+#hex_swatch {
+  left: 1px;
+  top: 1px;
+  width: 19px;
+  height: 19px;
+}
+
+#brightness_container {
+  left: 4px;
+  top: 59px;
+  width: 206px;
+  height: 18px;
+}
+
+#slider_base {
+  left: 2px;
+  width: 201px;
+  height: 12px;
+}
+
+#slider_movement_area {
+  top: 1px;
+  width: 206px;
+  height: 17px;
+}
+
+#slider_button {
+  top: 7px;
+  width: 12px;
+  height: 17px;
+}
+
+#type_checkbox {
+  left: 3px;
+  top: 84px;
+  width: 18px;
+  height: 18px;
+}
+
+#type_text {
+  left: 22px;
+  top: 85px;
+  width: 200px;
+  height: 14px;
+}
+
+#lighting_checkbox {
+  left: 3px;
+  top: 104px;
+  width: 18px;
+  height: 18px;
+}
+
+#lighting_label {
+  left: 22px;
+  top: 105px;
+  width: 200px;
+  height: 16px;
+}
+
+#dimmer_info {
+  left: 4px;
+  top: 124px;
+  width: 222px;
+  height: 46px;
+  font-family: Volter;
+  font-size: 9px;
+  color: #999999;
+}
+
+#apply_button {
+  left: 4px;
+  top: 210px;
+  width: 89px;
+  height: 24px;
+}
+
+#on_off_button {
+  left: 203px;
+  top: 211px;
+  width: 58px;
+  height: 22px;
+}
+</style>

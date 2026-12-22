@@ -1,0 +1,260 @@
+<ui-window theme="classic" id="recolor_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${furniture.recolor.title}" margin_bottom="14" margin_left="14" margin_right="14" margin_top="38">
+  <ui-itemlist id="content" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="12">
+    <div id="picker" class="skin-3" params="use_parent_graphic_context">
+      <span class="skin-3 u-small text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${furniture.recolor.preview}</span>
+      <div id="original_preview_section" class="skin-3" params="use_parent_graphic_context">
+        <div class="container container1" params="use_parent_graphic_context">
+          <ui-border class="skin-4 border1" params="use_parent_graphic_context">
+            <canvas name="preview_image" class="skin-3 bitmap1" params="use_parent_graphic_context"/>
+          </ui-border>
+        </div>
+      </div>
+      <img id="preview_arrow" src="common_green_arrow_horizontal" params="use_parent_graphic_context"/>
+      <div id="preview_section" class="skin-3" params="use_parent_graphic_context">
+        <div class="container container2" params="use_parent_graphic_context">
+          <ui-border class="skin-4 border2" params="use_parent_graphic_context">
+            <canvas name="preview_image" class="skin-3 bitmap2" params="use_parent_graphic_context"/>
+          </ui-border>
+        </div>
+      </div>
+    </div>
+    <ui-itemlist id="default_colors_section" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="5">
+      <span class="skin-3 u-small text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${furniture.recolor.palette}</span>
+      <div class="skin-6 container3" params="use_parent_graphic_context">
+        <ui-border class="skin-6 border border3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-scrollable-itemgrid-vertical id="default_colors" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2">
+          <ui-region id="color_template" params="input_event_processor use_parent_graphic_context">
+            <img id="color" src="catalogue_color_picker_27x22_color" params="use_parent_graphic_context"/>
+            <img id="border" src="catalogue_color_picker_27x22_border" params="use_parent_graphic_context"/>
+            <img id="selection" src="catalogue_color_picker_27x22_selection" params="use_parent_graphic_context" hidden/>
+          </ui-region>
+        </ui-scrollable-itemgrid-vertical>
+      </div>
+    </ui-itemlist>
+    <ui-itemlist id="room_colors_section" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="4">
+      <span class="skin-3 u-small text3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${furniture.recolor.room_colors}</span>
+      <div class="skin-6 container4" params="use_parent_graphic_context">
+        <ui-border class="skin-6 border border4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-scrollable-itemgrid-vertical id="room_colors" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+      </div>
+    </ui-itemlist>
+    <ui-itemlist id="scope_section" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+      <span class="skin-3 u-small text4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${furniture.recolor.scope}</span>
+      <ui-boxsizer class="skin-3 boxsizer1" params="use_parent_graphic_context relative_horizontal_scale_strech" padding_horizontal="0" padding_vertical="0" spacing="10">
+        <div class="skin-3 container5" tags="relative(1)" params="use_parent_graphic_context">
+          <select id="scope" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+            <option>${furniture.recolor.scope.0}</option>
+            <option>${furniture.recolor.scope.1}</option>
+            <option>${furniture.recolor.scope.2}</option>
+            <option>${furniture.recolor.scope.3}</option>
+          </select>
+        </div>
+        <ui-button-thick id="apply" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${furniture.recolor.apply}</ui-button-thick>
+      </ui-boxsizer>
+    </ui-itemlist>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.container {
+  --color: #000ff000;
+}
+
+.border {
+  opacity: 0.5;
+}
+
+#recolor_frame {
+  width: 388px;
+  height: 551px;
+  --color: #418db0ff;
+}
+
+#content {
+  width: 360px;
+  height: 499px;
+}
+
+#picker {
+  width: 360px;
+  height: 148px;
+}
+
+.text1 {
+  width: 110px;
+  height: 17px;
+}
+
+#original_preview_section {
+  left: 36px;
+  width: 110px;
+  height: 148px;
+}
+
+.container1 {
+  top: 20px;
+  width: 110px;
+  height: 126px;
+}
+
+.border1 {
+  left: 1px;
+  top: 1px;
+  width: 108px;
+  height: 124px;
+}
+
+.bitmap1 {
+  left: 1px;
+  top: 1px;
+  width: 106px;
+  height: 122px;
+}
+
+#preview_arrow {
+  left: 157px;
+  top: 60px;
+  width: 46px;
+  height: 46px;
+}
+
+#preview_section {
+  left: 214px;
+  width: 110px;
+  height: 148px;
+}
+
+.container2 {
+  top: 20px;
+  width: 110px;
+  height: 126px;
+}
+
+.border2 {
+  left: 1px;
+  top: 1px;
+  width: 108px;
+  height: 124px;
+}
+
+.bitmap2 {
+  left: 1px;
+  top: 1px;
+  width: 106px;
+  height: 122px;
+}
+
+#default_colors_section {
+  top: 160px;
+  width: 360px;
+  height: 170px;
+}
+
+.text2 {
+  width: 360px;
+  height: 17px;
+}
+
+.container3 {
+  top: 22px;
+  width: 360px;
+  height: 148px;
+}
+
+.border3 {
+  width: 360px;
+  height: 148px;
+}
+
+#default_colors {
+  left: 3px;
+  top: 3px;
+  width: 354px;
+  height: 142px;
+}
+
+#color_template {
+  width: 27px;
+  height: 22px;
+  background-color: #ffffffff;
+}
+
+#color {
+  width: 27px;
+  height: 22px;
+}
+
+#border {
+  width: 27px;
+  height: 22px;
+}
+
+#selection {
+  width: 27px;
+  height: 22px;
+}
+
+#room_colors_section {
+  top: 342px;
+  width: 360px;
+  height: 97px;
+}
+
+.text3 {
+  width: 360px;
+  height: 17px;
+}
+
+.container4 {
+  top: 21px;
+  width: 360px;
+  height: 76px;
+}
+
+.border4 {
+  width: 360px;
+  height: 76px;
+}
+
+#room_colors {
+  left: 3px;
+  top: 3px;
+  width: 354px;
+  height: 70px;
+}
+
+#scope_section {
+  top: 451px;
+  width: 360px;
+  height: 48px;
+}
+
+.text4 {
+  width: 360px;
+  height: 17px;
+}
+
+.boxsizer1 {
+  top: 18px;
+  width: 360px;
+  height: 30px;
+}
+
+.container5 {
+  width: 294px;
+  height: 30px;
+}
+
+#scope {
+  top: 3px;
+  width: 294px;
+  height: 25px;
+}
+
+#apply {
+  left: 304px;
+  width: 56px;
+  height: 30px;
+  --color: #00aa0000;
+}
+</style>

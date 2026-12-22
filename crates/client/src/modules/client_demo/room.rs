@@ -124,6 +124,8 @@ pub struct DemoRoom {
     rollers: super::rollers::DemoRollers,
     pub(super) chests: super::chests::DemoChests,
     pub(super) presents: super::presents::DemoPresents,
+    pub(super) dialogs: super::furni_dialogs::DemoFurniDialogs,
+    pub(super) guest: super::furni_dialogs::Guest,
     pub(super) garden: super::garden::DemoGarden,
 }
 
@@ -189,6 +191,8 @@ impl DemoRoom {
             rollers: Default::default(),
             chests: Default::default(),
             presents: Default::default(),
+            dialogs: Default::default(),
+            guest: super::furni_dialogs::Guest::Owner,
             garden: Default::default(),
         };
         room.chests = super::chests::DemoChests::new(furnidata, &mut room);
@@ -253,12 +257,14 @@ impl DemoRoom {
         out.send("FloorHeightMap", |w| {
             w.bool(false).int(-1).str(MODEL).int(0).int(-1).int(-1).float(0.0);
         })?;
-        out.send("YouAreOwner", |w| {
-            w.int(1);
-        })?;
-        out.send("YouAreController", |w| {
-            w.int(1).int(4);
-        })?;
+        if self.guest == super::furni_dialogs::Guest::Owner {
+            out.send("YouAreOwner", |w| {
+                w.int(1);
+            })?;
+            out.send("YouAreController", |w| {
+                w.int(1).int(4);
+            })?;
+        }
         out.send("Objects", |w| {
             w.int(1).int(1).str("Demo");
             w.int(self.furni.len() as i32);
@@ -466,6 +472,10 @@ impl DemoRoom {
 
     pub(super) fn find(&self, type_id: i32) -> Option<i32> {
         self.furni.iter().position(|f| f.type_id == type_id).map(|i| 1000 + i as i32)
+    }
+
+    pub(super) fn is_kind(&self, id: i32, type_id: i32) -> bool {
+        self.furni.get(Self::index(id)).is_some_and(|f| f.type_id == type_id)
     }
 
     pub(super) fn position(&self, id: i32) -> Option<(i32, i32)> {

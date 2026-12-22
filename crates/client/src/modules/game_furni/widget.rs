@@ -4,6 +4,15 @@ pub enum FurniWidget {
     EcotronBox,
     CreditFurni,
     MysteryBox,
+    Dimmer,
+    BackgroundColor,
+    StackHeight,
+    Mannequin,
+    Trophy,
+    MysteryTrophy,
+    BadgeDisplay,
+    Resolution,
+    Recolor,
 }
 
 impl FurniWidget {
@@ -13,12 +22,19 @@ impl FurniWidget {
             "furniture_ecotron_box" => Some(Self::EcotronBox),
             "furniture_credit" | "furniture_nft_credit" => Some(Self::CreditFurni),
             "furniture_mysterybox" => Some(Self::MysteryBox),
+            "furniture_roomdimmer" => Some(Self::Dimmer),
+            "furniture_custom_stack_height" => Some(Self::StackHeight),
+            "furniture_mannequin" => Some(Self::Mannequin),
+            "furniture_trophy" => Some(Self::Trophy),
+            "furniture_mysterytrophy" => Some(Self::MysteryTrophy),
+            "furniture_badge_display" => Some(Self::BadgeDisplay),
+            "furniture_achievement_resolution" => Some(Self::Resolution),
             _ => None,
         }
     }
 
     pub fn also_uses_the_furni(self) -> bool {
-        self == Self::CreditFurni
+        matches!(self, Self::CreditFurni | Self::StackHeight)
     }
 }
 
@@ -38,7 +54,7 @@ mod tests {
         assert_eq!(FurniWidget::of_logic("furniture_present"), Some(FurniWidget::Present));
         assert_eq!(FurniWidget::of_logic("furniture_nft_credit"), Some(FurniWidget::CreditFurni));
         assert_eq!(FurniWidget::of_logic("furniture_multistate"), None);
-        assert!(FurniWidget::CreditFurni.also_uses_the_furni());
+        assert!(FurniWidget::CreditFurni.also_uses_the_furni() && FurniWidget::StackHeight.also_uses_the_furni());
         assert!(!FurniWidget::Present.also_uses_the_furni());
     }
 }

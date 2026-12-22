@@ -8,6 +8,7 @@ use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::guild::GuildData;
 use super::logic::Logic;
+use super::mannequin::{AVATAR_TAG, Outfit};
 use super::particles::Particles;
 use super::{FurniState, Layer, SpriteTag, Z_MULTIPLIER, gift};
 use crate::wired_effect::Look as WiredLook;
@@ -42,6 +43,9 @@ pub struct FurniVisualization {
     thumbnail: Option<(u16, u16)>,
     thumbnail_changed: bool,
     thumbnail_slot: Option<ThumbnailSlot>,
+    outfit: Option<Outfit>,
+    avatar_image: Option<(u16, u16)>,
+    avatar_changed: bool,
     size_value: i32,
     logic: Option<Logic>,
     behaviour: Option<Behaviour>,
@@ -81,6 +85,10 @@ pub fn thumbnail_slot(kind: &str, library: &Library, scale: i32, direction_degre
     Some(ThumbnailSlot { direction: i32::from(direction), width: asset.w, height: asset.h })
 }
 
+pub fn view_direction(library: &Library, scale: i32, direction_degrees: i32) -> Option<i32> {
+    size_data(library.furni.as_ref()?, scale).map(|size| i32::from(size.direction(direction_degrees)))
+}
+
 impl FurniVisualization {
     pub fn new(look: FurniState, seed: u64) -> Self {
         Self {
@@ -100,6 +108,9 @@ impl FurniVisualization {
             thumbnail: None,
             thumbnail_changed: false,
             thumbnail_slot: None,
+            outfit: None,
+            avatar_image: None,
+            avatar_changed: false,
             size_value: 0,
             logic: None,
             behaviour: None,
@@ -224,6 +235,21 @@ impl FurniVisualization {
         }
     }
 
+    pub fn outfit(&self) -> Option<&Outfit> {
+        self.outfit.as_ref()
+    }
+
+    pub fn direction(&self) -> i32 {
+        self.direction
+    }
+
+    pub fn set_avatar_image(&mut self, size: Option<(u16, u16)>) {
+        if self.avatar_image != size {
+            self.avatar_image = size;
+            self.avatar_changed = true;
+        }
+    }
+
     pub fn set_invisible_hidden(&mut self, hidden: bool) {
         self.data.invisible_hidden = hidden;
     }
@@ -243,6 +269,12 @@ impl FurniVisualization {
             logic.receive(state, &values, &mut self.look.state, &mut self.data, time_ms);
             if matches!(logic, Logic::Branding) && self.branding.receive(&values) {
                 self.branding_changed = true;
+            }
+            if model.visualization == Visualization::Mannequin
+                && let Some(outfit) = Outfit::from_values(&values)
+            {
+                self.avatar_changed |= self.outfit.as_ref() != Some(&outfit);
+                self.outfit = Some(outfit);
             }
             if model.visualization == Visualization::GuildCustomized {
                 let guild = match &values {
@@ -277,6 +309,9 @@ impl FurniVisualization {
         if self.wired_pending != self.wired {
             full |= self.wired_pending.sprite_changed(&self.wired);
             self.wired = self.wired_pending;
+        }
+        if std::mem::take(&mut self.avatar_changed) {
+            full = true;
         }
         if self.seen_data != Some(self.data.clone()) || self.branding_changed || self.guild_badge_changed || self.thumbnail_changed {
             self.seen_data = Some(self.data.clone());
@@ -473,18 +508,20 @@ impl FurniVisualization {
         let frame = self.frame_number(behaviour, tag, layer);
         let branded = self.branded_asset(tag, size_value);
         let badge = self.data.guild.is_some() && tag == BADGE_TAG;
-        let asset = match branded {
-            Some(asset) => asset,
-            None if badge => {
-                let (w, h) = self.guild_badge_image.unwrap_or((0, 0));
-                AssetFrame { x: 0, y: 0, w: w as u16, h: h as u16, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false }
-            }
-            None => {
-                let letter = LAYER_NAMES[layer] as char;
-                let mut buf = [0u8; 4];
-                self.asset_name(kind, size_value, letter.encode_utf8(&mut buf), frame);
-                *library.asset(&self.name)?
-            }
+        let avatar = self.avatar_image.filter(|_| tag == AVATAR_TAG && self.outfit.is_some());
+        let image = |w: u16, h: u16| AssetFrame { x: 0, y: 0, w, h, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false };
+        let asset = if let Some(asset) = branded {
+            asset
+        } else if badge {
+            let (w, h) = self.guild_badge_image.unwrap_or((0, 0));
+            image(w as u16, h as u16)
+        } else if let Some((w, h)) = avatar {
+            image(w, h)
+        } else {
+            let letter = LAYER_NAMES[layer] as char;
+            let mut buf = [0u8; 4];
+            self.asset_name(kind, size_value, letter.encode_utf8(&mut buf), frame);
+            *library.asset(&self.name)?
         };
         let (ax, ay) = asset.draw_offset();
         let mut asset = asset;
@@ -496,7 +533,10 @@ impl FurniVisualization {
                 asset = AssetFrame { x: 0, y: 0, w, h, flip_h: false, flip_v: false, uses_palette: false, ..asset };
             }
         }
-        let (ox, oy, z) = self.offsets(behaviour, data, layer, scale, size_value);
+        let (mut ox, mut oy, z) = self.offsets(behaviour, data, layer, scale, size_value);
+        if let Some((w, h)) = avatar {
+            (ox, oy) = (-f64::from(w / 2), -f64::from(h));
+        }
         let base = if behaviour.hides(tag, self.look.state, &self.data) { 0 } else { data.alpha };
         let mut alpha = self.wired.layer_alpha(base);
         let mut ignore_mouse =
@@ -514,7 +554,7 @@ impl FurniVisualization {
             color: behaviour.color(tag, &self.data).unwrap_or_else(|| size.color(self.look.color_id, layer)),
             ink: data.ink,
             ignore_mouse,
-            external: branded.is_some() || badge || pictured,
+            external: branded.is_some() || badge || pictured || avatar.is_some(),
             shadow: false,
             tag: SpriteTag::of(tag),
         })

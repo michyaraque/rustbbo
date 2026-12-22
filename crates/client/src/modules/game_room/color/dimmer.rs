@@ -1,4 +1,5 @@
 use super::hsl::WHITE;
+use crate::scene::room_tint::RoomTint;
 
 const BACKGROUND_ONLY_EFFECT: i32 = 2;
 const MIN_PARTS: usize = 5;
@@ -57,7 +58,16 @@ impl Default for DimmerWidget {
 }
 
 impl DimmerWidget {
-    pub fn on_state(&mut self, id: i32, s: DimmerState) -> (u32, u8, bool, bool) {
+    pub fn tint(&self) -> RoomTint {
+        RoomTint {
+            color: self.color,
+            brightness: self.brightness,
+            background_only: self.effect == BACKGROUND_ONLY_EFFECT,
+            keeps_furni_lights: self.lighting,
+        }
+    }
+
+    pub fn on_state(&mut self, id: i32, s: DimmerState) -> RoomTint {
         if s.state > 0 {
             self.dimmer = id;
         }
@@ -67,7 +77,7 @@ impl DimmerWidget {
             self.brightness = s.brightness;
             self.lighting = s.lighting;
         }
-        (self.color, self.brightness, self.effect == BACKGROUND_ONLY_EFFECT, self.lighting)
+        self.tint()
     }
 }
 
@@ -86,11 +96,12 @@ mod tests {
 
     #[test]
     fn the_widget_follows_the_dimmer_that_was_switched_on() {
+        let tint = |color, brightness, background_only| RoomTint { color, brightness, background_only, keeps_furni_lights: false };
         let mut widget = DimmerWidget::default();
         let on = DimmerState::parse("2,1,2,#102030,100").unwrap();
-        assert_eq!(widget.on_state(7, on), (0x102030, 100, true, false));
+        assert_eq!(widget.on_state(7, on), tint(0x102030, 100, true));
         let other = DimmerState::parse("1,1,1,#FFFFFF,255").unwrap();
-        assert_eq!(widget.on_state(8, other), (0x102030, 100, true, false));
-        assert_eq!(widget.on_state(7, DimmerState::REMOVED), (WHITE, 255, false, false));
+        assert_eq!(widget.on_state(8, other), tint(0x102030, 100, true));
+        assert_eq!(widget.on_state(7, DimmerState::REMOVED), tint(WHITE, 255, false));
     }
 }

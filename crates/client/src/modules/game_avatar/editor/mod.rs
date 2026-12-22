@@ -181,6 +181,15 @@ impl AvatarEditor {
         }
     }
 
+    fn open_effects(&mut self, ctx: &mut Ctx) {
+        self.open(ctx);
+        let Some(boot) = ctx.state.boot.clone().filter(|boot| flag(boot, EFFECTS_TAB)) else { return };
+        let session = Self::session(ctx, &boot, &self.owned_sets);
+        if let Some(editor) = self.editor.as_mut() {
+            editor.select_tab(&session, Tab::Effects);
+        }
+    }
+
     fn flush(&mut self, ctx: &mut Ctx) {
         let Some(editor) = self.editor.as_mut() else { return };
         for request in std::mem::take(&mut editor.requests) {
@@ -396,6 +405,7 @@ impl Module<Client> for AvatarEditor {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::OpenAvatarEditor => self.open(ctx),
+            Event::OpenAvatarEffects => self.open_effects(ctx),
             Event::ClientLink(ref link) if link.split('/').take(2).eq([LINK_ID, LINK_OPEN]) => self.open(ctx),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Press { x, y } => {

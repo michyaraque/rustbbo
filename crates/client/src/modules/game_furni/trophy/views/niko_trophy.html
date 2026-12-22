@@ -1,0 +1,73 @@
+<ui-window theme="classic" name="niko.trophy" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${niko.trophy.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <ui-background name="nikotrophy.background" class="background1" params="use_parent_graphic_context">nikotrophy.background</ui-background>
+  <img id="preview_image" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <ui-html id="html_textbox" class="wrap html" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">${niko.trophy.description.gold}</ui-html>
+  <a id="store_link" class="underline html" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${niko.trophy.link.text}</a>
+  <ui-html id="date" class="html" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" selectable="false" sharpness="0" spacing="0" thickness="0">${trophy.niko.date}</ui-html>
+  <ui-region id="appstore_region" title="${trophy.niko.link.tooltip}" params="input_event_processor use_parent_graphic_context">
+    nikotrophy.region
+    <img id="store_image" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false">nikotrophy.appstorebutton</img>
+  </ui-region>
+</ui-window>
+
+<style>
+.html {
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.frame1 {
+  width: 428px;
+  height: 325px;
+  --color: #67a3bfff;
+}
+
+.background1 {
+  width: 428px;
+  height: 169px;
+  background-color: #36494eff;
+}
+
+#preview_image {
+  left: 26px;
+  top: 30px;
+  width: 93px;
+  height: 112px;
+}
+
+#html_textbox {
+  left: 153px;
+  top: 28px;
+  width: 249px;
+  height: 64px;
+}
+
+#store_link {
+  left: 153px;
+  top: 97px;
+  width: 249px;
+  height: 23px;
+}
+
+#date {
+  left: 153px;
+  top: 130px;
+  width: 249px;
+  height: 23px;
+}
+
+#appstore_region {
+  left: 38px;
+  top: 173px;
+  width: 346px;
+  height: 110px;
+}
+
+#store_image {
+  left: 15px;
+  top: 10px;
+  width: 320px;
+  height: 92px;
+}
+</style>

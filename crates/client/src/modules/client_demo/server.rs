@@ -114,6 +114,7 @@ async fn serve(
     let mut wired_link = DemoWiredLink::default();
     let mut chests = std::mem::take(&mut room.chests);
     let mut presents = std::mem::take(&mut room.presents);
+    let mut dialogs = std::mem::take(&mut room.dialogs);
     let garden = std::mem::take(&mut room.garden);
     let mut messenger = DemoMessenger::default();
     let mut moderation = DemoModeration::default();
@@ -210,6 +211,7 @@ async fn serve(
                 name if super::wired_link::HANDLED.contains(&name) => wired_link.handle(&mut out, name, &mut r)?,
                 name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
                 name if super::presents::HANDLED.contains(&name) => presents.handle(&mut out, &mut room, name, &mut r)?,
+                name if super::furni_dialogs::HANDLED.contains(&name) => dialogs.handle(&mut out, &mut room, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
@@ -336,7 +338,7 @@ async fn serve(
                     floor_plan.enter_room(&mut out)?;
                     garden.enter(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
-                        w.int(id).bool(navigator::owns(id));
+                        w.int(id).bool(navigator::owns(id) && room.guest == super::furni_dialogs::Guest::Owner);
                     })?;
                     room.ring_doorbell(&mut out)?;
                     out.send("RoomEvent", |w| {
@@ -368,7 +370,7 @@ async fn serve(
                         out.send("OpenChest", |w| {
                             w.int(id);
                         })?;
-                    } else if !presents.use_furni(&mut out, id)? && !room.wired.use_furni(&mut out, id)? {
+                    } else if !presents.use_furni(&mut out, id)? && !dialogs.use_furni(&mut out, &room, id)? && !room.wired.use_furni(&mut out, id)? {
                         room.use_furni(&mut out, id)?;
                     }
                 }
@@ -428,7 +430,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

@@ -1,0 +1,74 @@
+<div theme="classic" id="trophy_container" class="absolute" params="mouse_dragging_trigger mouse_dragging_target">
+  trophy_container
+  <canvas id="trophy_bg" params="use_parent_graphic_context" handle_bitmap_disposing="false">trophy_bg</canvas>
+  <span id="greeting" class="wrap text" params="use_parent_graphic_context" caption="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean sit amet justo sagittis orci dapibus semper sagittis id neque. Nunc sed quam vitae felis semper neque. Nunc sed quam vitae felis semper neque. Nunc sed quam vitae felis semper neque. Nunc sed quam vitae felis semper neque. Nunc sed quam vitae felis semper  semper  semper  semper  semper  semper  semper  sempeaaaaaa" antialias_type="advanced" mouse_wheel_enabled="false"/>
+  <span id="date" class="weight-bold wrap text" params="use_parent_graphic_context" antialias_type="advanced" mouse_wheel_enabled="false">da.te.</span>
+  <span id="name" class="weight-bold text" params="use_parent_graphic_context on_resize_align_right" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">kateislonger</span>
+  <ui-region id="close" params="input_event_processor use_parent_graphic_context">close</ui-region>
+  <div id="title_bg" params="expand_to_accommodate_children">
+    title_bg
+    <span id="title" class="skin-1 weight-bold" params="on_resize_align_center" antialias_type="advanced" auto_size="center" mouse_wheel_enabled="false">Trophy</span>
+  </div>
+</div>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#trophy_container {
+  width: 340px;
+  height: 173px;
+}
+
+#trophy_bg {
+  width: 340px;
+  height: 173px;
+}
+
+#greeting {
+  left: 22px;
+  top: 25px;
+  width: 297px;
+  height: 116px;
+}
+
+#date {
+  left: 21px;
+  top: 142px;
+  width: 83px;
+  height: 18px;
+}
+
+#name {
+  left: 246px;
+  top: 142px;
+  width: 74px;
+  height: 17px;
+}
+
+#close {
+  left: 318px;
+  top: 3px;
+  width: 18px;
+  height: 20px;
+}
+
+#title_bg {
+  left: 110px;
+  top: 4px;
+  width: 120px;
+  height: 18px;
+  background-color: #ff0000ff;
+}
+
+#title {
+  top: 1px;
+  width: 120px;
+  height: 17px;
+  --color: #00000000;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+</style>

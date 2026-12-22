@@ -217,6 +217,10 @@ impl Faces<'_> {
         complete
     }
 
+    pub fn standing(&mut self, composer: &mut Composer, figure: &[FigureEntry], dir: u8, out: &mut Vec<Quad>) -> bool {
+        self.compose(composer, figure, Portrait { scale: Scale::Large, dir, head_only: false }, (0, 0), out)
+    }
+
     pub fn canvas(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, out: &mut Vec<Quad>) {
         let _ = self.compose(composer, figure, portrait, (0, 0), out);
     }

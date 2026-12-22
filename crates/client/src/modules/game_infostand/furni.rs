@@ -1,4 +1,4 @@
-use assets::gamedata::{Gamedata, color_index};
+use assets::gamedata::{Gamedata, base_class, color_index};
 use proto::messages::{StuffData, StuffValues};
 use render::Quad;
 use ui::window::{Context, Window};
@@ -7,6 +7,8 @@ use crate::content::localization::fill;
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::imaging::furni_image::{FurniImages, FurniLook, Wrapped};
+use crate::imaging::mannequin_image::{MannequinImages, Sources};
+use crate::modules::game_furni::widget::FurniWidget;
 use crate::modules::game_furni::{PhotoIcon, actions};
 use crate::windows::WindowPainter;
 use crate::wired::access::inspect_furni_link;
@@ -38,6 +40,7 @@ const IMAGE_CONTAINER: &str = "image_container";
 const MAX_IMAGE_WIDTH: i32 = 140;
 const MAX_IMAGE_HEIGHT: i32 = 200;
 const IMAGE_DIRECTION: i32 = 180;
+const IMAGE_SCALE: i32 = 64;
 const INITIAL_STATE: i32 = -1;
 const BLANK_IMAGE_HEIGHT: i32 = 40;
 const USE_BUTTON: &str = "infostand.use.button.enabled";
@@ -47,6 +50,7 @@ const BUTTONS: [&str; 9] =
     ["move", "rotate", "pickup", "save_branding_configuration", "use", "wired_inspect", "label_settings", "recolor", "relink"];
 const FURNI_CHEST: i32 = 24;
 const COINS_CHEST: i32 = 25;
+const RECOLORABLE_LOGIC: &str = "furniture_recolorable";
 const CRACKABLE_LOGIC: &str = "furniture_crackable";
 const HITS_TEXT: &str = "infostand.crackable_furni.hits_remaining";
 const HITS: &str = "hits_remaining";
@@ -76,6 +80,7 @@ pub struct FurniStand {
     window: Option<Window>,
     target: Option<Target>,
     images: FurniImages,
+    mannequins: MannequinImages,
     quads: Vec<render::Quad>,
     pickup: Pickup,
     offers: Option<(Offers, Owner)>,
@@ -324,6 +329,8 @@ impl FurniStand {
         } else {
             Pickup::None
         };
+        let recolorable = matches!(target, Target::Furni(id) if actions::logic_of(ctx.state, id) == Some(RECOLORABLE_LOGIC));
+        let can_recolor = recolorable && !testing && (controller || rights.room_owner || rights.any_controller);
         let wired_inspect = !testing && ctx.state.wired_inspect_button();
         for button in BUTTONS {
             let visible = match button {
@@ -332,6 +339,7 @@ impl FurniStand {
                 "use" => can_use,
                 "pickup" => pickup != Pickup::None,
                 "label_settings" => data.label_settings,
+                "recolor" => can_recolor,
                 "wired_inspect" => wired_inspect,
                 _ => false,
             };
@@ -341,7 +349,7 @@ impl FurniStand {
         if let Some(text) = boot.gamedata.texts.get(key) {
             window.caption("pickup", text);
         }
-        window.show("button_list", can_move || can_rotate || pickup != Pickup::None || can_use || data.label_settings);
+        window.show("button_list", can_move || can_rotate || pickup != Pickup::None || can_use || data.label_settings || can_recolor);
         crate::windows::autosize(&mut window, &boot.content.ui, &mut ctx.state.text);
         window.arrange();
         Self::fit(&mut window);
@@ -390,6 +398,7 @@ impl FurniStand {
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
             ("move", t) => actions::start_move(ctx, t),
             ("label_settings", Target::Furni(id)) => ctx.emit(Event::FurnitureLabelSettings { furni_id: id }),
+            ("recolor", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::Recolor }),
             ("wired_inspect", Target::Furni(id)) => ctx.emit(Event::ClientLink(inspect_furni_link(id, false))),
             ("wired_inspect", Target::WallItem(id)) => ctx.emit(Event::ClientLink(inspect_furni_link(id, true))),
             ("catalog_button", _) => {
@@ -477,6 +486,21 @@ impl FurniStand {
                     let badge = guild.and_then(|guild| {
                         crate::imaging::group_badge::image_for(&state.assets, &state.social, &guild.badge, false)
                     });
+                    let badge = match f.visual.outfit() {
+                        Some(outfit) => {
+                            self.mannequins.retain(|other| other == id);
+                            let library = state.assets.peek(base_class(&f.class)).map(|loaded| &loaded.library);
+                            let direction = library.and_then(|library| room::furni::view_direction(library, IMAGE_SCALE, IMAGE_DIRECTION));
+                            let mut sources = Sources {
+                                avatar: &boot.content.avatar,
+                                gamedata: &boot.gamedata,
+                                assets: &mut state.assets,
+                                compositions: &mut state.compositions,
+                            };
+                            Some(self.mannequins.image(&mut sources, id, outfit, direction.unwrap_or_default()))
+                        }
+                        None => badge,
+                    };
                     (
                         Some(FurniLook { class: &f.class, state: image_state(&f.object.data), color: f.visual.look().color_id }),
                         Some(&f.object.data.values).filter(|v| **v != StuffValues::Legacy),

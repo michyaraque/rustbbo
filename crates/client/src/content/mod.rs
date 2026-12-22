@@ -1,5 +1,6 @@
 pub mod club;
 pub mod deferred;
+pub mod furni_dialogs;
 pub mod help;
 pub mod layouts;
 pub mod localization;
@@ -162,10 +163,11 @@ const ACTION_OFFSETS: [&str; 2] = ["lay", "swim"];
 impl AvatarContent {
     pub async fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
         let figure_url = gamedata.figure_data_url().ok_or("gamedata has no figurepartlist_json")?;
-        let figure = FigureData::parse_json(&http.get_text(figure_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let mut figure = FigureData::parse_json(&http.get_text(figure_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let map_url = gamedata.figure_map_url().ok_or("no figure map url")?;
         let mut map = FigureMap::parse(&http.get_text(&map_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let lib = Bundle::load(http, root, "avatar-render-lib").await?;
+        figure.add_built_in(&lib.text(http, "HabboAvatarFigure").await?).map_err(|e| e.to_string())?;
         let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation").await?).map_err(|e| e.to_string())?;
         let geometry = AvatarGeometry::parse(&lib.text(http, "HabboAvatarGeometry").await?).map_err(|e| e.to_string())?;
         let actions_url = gamedata.avatar_actions_url().ok_or("no avatar actions url")?;
@@ -451,6 +453,7 @@ pub struct UiContent {
     pub forums: crate::content::layouts::ForumLayouts,
     pub gifts: crate::content::layouts::GiftLayouts,
     pub mystery_box: crate::content::layouts::MysteryBoxLayouts,
+    pub furni_dialogs: crate::content::furni_dialogs::FurniDialogLayouts,
     pub crackable_view: Layout,
 }
 
@@ -674,6 +677,7 @@ impl UiContent {
         let forums = crate::content::layouts::ForumLayouts::load(|name| parse(3, name))?;
         let gifts = crate::content::layouts::GiftLayouts::load(|name| parse(1, name))?;
         let mystery_box = crate::content::layouts::MysteryBoxLayouts::load(|name| parse(1, name))?;
+        let furni_dialogs = crate::content::furni_dialogs::FurniDialogLayouts::load(|name| parse(1, name))?;
         let crackable_view = parse(1, "crackable_furni_view")?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY).await?);
         let sprites = bundles.iter_mut().rev().flat_map(|bundle| std::mem::take(&mut bundle.sprites)).collect();
@@ -773,6 +777,7 @@ impl UiContent {
             forums,
             gifts,
             mystery_box,
+            furni_dialogs,
             crackable_view,
         })
     }

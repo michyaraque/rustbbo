@@ -1,0 +1,43 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor expand_to_accommodate_children mouse_dragging_target" title="${respect.giving.failed.title}">
+  <span id="caption_txt" class="skin-100 il-heading-title wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${respect.giving.failed.caption}</span>
+  <span id="body_txt" class="skin-100 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+  <img id="respectFailedNotificationBitmap" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  <button id="close" class="skin-101" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${respect.giving.failed.button}</button>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 369px;
+  height: 220px;
+}
+
+#caption_txt {
+  left: 10px;
+  top: 12px;
+  width: 250px;
+  height: 46px;
+  color: #333333;
+}
+
+#body_txt {
+  left: 10px;
+  top: 49px;
+  width: 250px;
+  height: 100px;
+}
+
+#respectFailedNotificationBitmap {
+  left: 269px;
+  top: 60px;
+  width: 100px;
+  height: 100px;
+}
+
+#close {
+  left: 141px;
+  top: 130px;
+  width: 140px;
+  height: 50px;
+  --color: #bbbbbb00;
+}
+</style>

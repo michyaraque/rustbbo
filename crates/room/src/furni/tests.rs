@@ -254,3 +254,25 @@ fn wrapped_presents_show_their_box_and_ribbon_until_they_burst() {
     let settled = frames.last().expect("the burst ends");
     assert!(!settled.contains(&"gift_64_e_0_1".to_string()), "{settled:?}");
 }
+
+const MANNEQUIN: &str = r#"{"logicType":"furniture_mannequin","visualizationType":"furniture_mannequin","visualizations":[{"size":64,"layerCount":2,"angle":45,
+    "layers":{"1":{"tag":"avatar_image","x":7,"y":9,"z":100}},"directions":{"2":{},"4":{}}}]}"#;
+
+#[test]
+fn mannequins_stand_their_avatar_on_the_furni_and_keep_the_last_outfit() {
+    let lib = library(MANNEQUIN, &["doll_64_a_2_0"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 5);
+    let outfit = |figure: &str| StuffValues::Map(vec![("GENDER".into(), "M".into()), ("FIGURE".into(), figure.into())]);
+    vis.receive(0, outfit(""));
+    vis.set_avatar_image(Some((90, 130)));
+    vis.update("doll", &lib, 64, 0.0);
+    assert_eq!((vis.layers().len(), vis.outfit()), (1, None));
+    vis.receive(0, outfit("lg-270-82"));
+    vis.update("doll", &lib, 64, 41.0);
+    let avatar = vis.layers()[1];
+    assert_eq!((avatar.x, avatar.y, avatar.frame.w, avatar.external), (-45, -130, 90, true));
+    vis.receive(0, outfit(""));
+    vis.update("doll", &lib, 64, 82.0);
+    assert_eq!(vis.outfit().map(|outfit| &*outfit.figure), Some("lg-270-82"));
+    assert_eq!(super::view_direction(&lib, 64, 180), Some(4));
+}
