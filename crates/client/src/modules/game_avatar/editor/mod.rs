@@ -8,6 +8,7 @@ mod view;
 mod wardrobe;
 mod views;
 
+use avatar::figure::SetGender;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     FigureSetIds, GetHotLooks, GetSelectedNftWardrobeOutfit, GetUserNftWardrobe, GetWardrobe, NftWardrobeSelection, SaveUserNftWardrobe,
@@ -313,7 +314,7 @@ impl AvatarEditor {
         let figure = editor.figure();
         self.sources.push((
             PREVIEW.to_string(),
-            Source::Preview { figure: figure.figure_string(), direction: figure.direction },
+            Source::Preview { figure: figure.figure_string(), direction: figure.direction, effect: figure.effect.max(0) as u32 },
             PREVIEW_SIZE,
         ));
         if editor.grid.visible
@@ -342,12 +343,12 @@ impl AvatarEditor {
         match editor.current {
             Some(Tab::HotLooks) => {
                 for (i, look) in editor.hot_looks.shown.iter().enumerate() {
-                    self.sources.push((format!("{LOOK_BITMAP_PREFIX}{i}"), Source::Look { figure: look.figure.clone() }, OUTFIT));
+                    self.sources.push((format!("{LOOK_BITMAP_PREFIX}{i}"), Source::Look { figure: look.figure.clone(), gender: look.gender.set_gender() }, OUTFIT));
                 }
             }
             Some(Tab::Nfts) => {
                 for (i, item) in editor.nfts.items.iter().enumerate() {
-                    self.sources.push((format!("{NFT_BITMAP_PREFIX}{i}"), Source::Look { figure: item.figure.clone() }, OUTFIT));
+                    self.sources.push((format!("{NFT_BITMAP_PREFIX}{i}"), Source::Look { figure: item.figure.clone(), gender: SetGender::parse(&item.gender) }, OUTFIT));
                 }
             }
             _ => {}
@@ -355,7 +356,7 @@ impl AvatarEditor {
         if editor.side == model::Side::Wardrobe {
             for slot in editor.wardrobe.slots.iter().filter(|s| s.shows_figure()) {
                 let figure = slot.figure.clone().unwrap_or_default();
-                self.sources.push((format!("{SLOT_IMAGE_PREFIX}{}", slot.id), Source::Slot { figure }, SLOT));
+                self.sources.push((format!("{SLOT_IMAGE_PREFIX}{}", slot.id), Source::Slot { figure, gender: slot.gender().set_gender() }, SLOT));
             }
         }
     }
@@ -468,6 +469,7 @@ impl Module<Client> for AvatarEditor {
         if rebuild {
             self.rebuild_sources();
         }
+        let counter = super::render::frame_counter(ctx.time() * 1000.0);
         let state = &mut *ctx.state;
         let mut paint = Paint {
             avatar: &boot.content.avatar,
@@ -475,6 +477,8 @@ impl Module<Client> for AvatarEditor {
             ui: &boot.content.ui,
             assets: &mut state.assets,
             compositions: &mut state.compositions,
+            overlay: &mut frame.overlay,
+            counter,
         };
         self.images.begin();
         for (name, source, size) in &self.sources {

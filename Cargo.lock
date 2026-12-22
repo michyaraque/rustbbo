@@ -262,6 +262,7 @@ version = "0.9.1"
 dependencies = [
  "ahash",
  "assets",
+ "flate2",
  "quick-xml 0.42.0",
  "serde_json",
 ]

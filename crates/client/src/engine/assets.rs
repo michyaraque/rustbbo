@@ -148,6 +148,7 @@ pub struct AssetStore {
     evict_after: u64,
     idle: Vec<(u64, Box<str>)>,
     evictions: u64,
+    arrivals: u64,
     pub gpu_budget: u64,
     pub http: Http,
 }
@@ -165,6 +166,7 @@ impl AssetStore {
             evict_after: 0,
             idle: Vec::new(),
             evictions: 0,
+            arrivals: 0,
             gpu_budget,
             http,
         }
@@ -351,6 +353,7 @@ impl AssetStore {
             }
         };
         let arrived = usize::from(matches!(slot, Slot::Ready { .. }));
+        self.arrivals += 1;
         self.slots.insert(key, slot);
         arrived
     }
@@ -381,6 +384,10 @@ impl AssetStore {
         if renderer.atlas.used_bytes() > self.gpu_budget {
             self.evict_after = busy_since.saturating_add(IDLE_FRAMES + 1);
         }
+    }
+
+    pub fn arrivals(&self) -> u64 {
+        self.arrivals
     }
 
     pub fn epoch(&self) -> u64 {

@@ -10,4 +10,6 @@ pub mod figure;
 pub mod geometry;
 pub mod kind;
 mod outfit;
+pub mod memory;
 pub mod param;
+mod pose;

@@ -7,6 +7,7 @@ pub mod editor;
 pub mod effects;
 mod experience;
 mod habbicon;
+mod look;
 pub mod menu;
 pub mod moving;
 mod overhead;
@@ -17,11 +18,10 @@ mod rotation;
 #[cfg(test)]
 mod tests;
 
-use crate::imaging::avatar_effect::load_effect;
+use crate::imaging::effect_library::EffectLibrary;
 use crate::wired::effects::{EffectTarget, GlowScratch, WiredEffects};
 use ahash::AHashMap;
-use avatar::compose::{Composer, Placed, Scale};
-use avatar::effects::Effects;
+use avatar::compose::{Composer, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
@@ -65,6 +65,7 @@ pub struct Unit {
     pub effect: UnitEffect,
     pub base_y: f64,
     pub habbicon: habbicon::HabbiconState,
+    pub look: look::Look,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -144,14 +145,12 @@ impl Units {
 #[derive(Default)]
 pub struct Avatars {
     composer: Composer,
-    parts: Vec<Placed>,
     placeholder: Vec<FigureEntry>,
     rotation: Option<(i32, DragRotation)>,
     pet_key: String,
     glow: GlowScratch,
     image: Vec<::render::Quad>,
-    effects: Option<Effects>,
-    key: String,
+    effects: EffectLibrary,
     preview: placing::Preview,
     icon: crate::scene::painter::Painter,
     guides: overhead::Guides,
@@ -350,6 +349,7 @@ impl Units {
                             effect: UnitEffect::default(),
                             base_y: 0.0,
                             habbicon: Default::default(),
+                            look: Default::default(),
                             info,
                         },
                     );
@@ -427,6 +427,7 @@ impl Units {
                 if let Some(u) = self.map.get_mut(&index) {
                     u.figure = parse_figure(&figure);
                     u.info.figure = figure;
+                    u.look.forget();
                     if let (Ok(_), Ok(motto), Ok(score)) = details {
                         u.info.motto = motto;
                         u.info.achievement_score = score;
@@ -585,9 +586,8 @@ impl Module<Client> for Avatars {
         if self.placeholder.is_empty() {
             self.placeholder = parse_figure(render::PLACEHOLDER_FIGURE);
         }
-        let effects = self.effects.get_or_insert_with(|| boot.content.avatar.effects.clone());
         for u in state.units.map.values().filter(|u| u.effect.id > 0 && u.pet.is_none()) {
-            load_effect(effects, &mut self.key, &boot.content.avatar, &boot.gamedata, &mut state.assets, u.effect.id);
+            self.effects.load(&boot.content.avatar, &boot.gamedata, &mut state.assets, u.effect.id);
         }
         let mut bubble = habbicon::Bubble {
             library: &mut state.habbicons.library,
@@ -622,12 +622,14 @@ impl Module<Client> for Avatars {
         };
         experience::paint_all(&mut state.units, view, center, &state.cinematic, time_ms, &mut bubble);
         let mut painter = render::AvatarPainter {
-            effects,
-            content: &boot.content.avatar,
-            gamedata: &boot.gamedata,
-            assets: &mut state.assets,
+            painting: render::Painting {
+                effects: self.effects.effects(&boot.content.avatar),
+                content: &boot.content.avatar,
+                gamedata: &boot.gamedata,
+                assets: &mut state.assets,
+                placeholder: &self.placeholder,
+            },
             painter: &mut frame.painter,
-            placeholder: &self.placeholder,
             scale: Scale::Large,
             compositions: &mut state.compositions,
             glow: &mut self.glow,
@@ -648,8 +650,8 @@ impl Module<Client> for Avatars {
             }
             u.bounds = match &mut u.pet {
                 Some(pet) => PetPainter {
-                    gamedata: painter.gamedata,
-                    assets: painter.assets,
+                    gamedata: painter.painting.gamedata,
+                    assets: painter.painting.assets,
                     painter: painter.painter,
                     compositions: painter.compositions,
                     glow: painter.glow,
@@ -662,9 +664,9 @@ impl Module<Client> for Avatars {
                 None => {
                     painter.wired = wired;
                     painter.holder = state.holder_highlights.users.contains(&u.info.index);
-                    let bounds = painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms);
+                    let bounds = painter.paint(&mut self.composer, u, at, depth, time_ms);
                     if let Some(painted) = state.capture.recording() {
-                        painted.avatars.push(render::painted(&self.composer, &self.parts, u, at, depth, &wired));
+                        painted.avatars.push(render::painted(u, at, depth, &wired));
                     }
                     bounds
                 }
@@ -699,8 +701,8 @@ impl Module<Client> for Avatars {
         let wired = WiredLook { alpha_multiplier: alpha, click_through: true, ..WiredLook::default() };
         let bounds = match &mut unit.pet {
             Some(pet) => PetPainter {
-                gamedata: painter.gamedata,
-                assets: painter.assets,
+                gamedata: painter.painting.gamedata,
+                assets: painter.painting.assets,
                 painter: painter.painter,
                 compositions: painter.compositions,
                 glow: painter.glow,
@@ -712,7 +714,7 @@ impl Module<Client> for Avatars {
             .paint(pet, placing::PREVIEW_INDEX, at, depth, time_ms, wired),
             None => {
                 painter.wired = wired;
-                painter.paint(&mut self.composer, &mut self.parts, unit, at, depth, time_ms)
+                painter.paint(&mut self.composer, unit, at, depth, time_ms)
             }
         };
         if let (Some(start), Some(b)) = (list_start, bounds) {

@@ -9,3 +9,6 @@ ahash = "0.8.17"
 assets = { path = "../assets" }
 quick-xml = "0.42.0"
 serde_json = "1.0.157"
+
+[dev-dependencies]
+flate2 = "1.1.11"

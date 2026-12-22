@@ -2,16 +2,18 @@ use std::hash::{Hash, Hasher};
 
 use ahash::{AHashMap, AHasher};
 use assets::gamedata::Gamedata;
-use avatar::compose::{Composer, Gesture, Placed, Portrait, Pose, Posture, Scale};
-use avatar::figure::{FigureEntry, FigurePart, parse_figure};
+use avatar::compose::{Composer, EffectPose, Gesture, Placed, Portrait, Pose, Posture, Scale};
+use avatar::figure::{FigureEntry, FigurePart, SetGender, parse_figure};
 use avatar::kind;
 use avatar::kind::PartKind;
-use render::{ComposeKind, Quad, TexRect};
+use render::{Blend, ComposeKind, DrawList, Filter, Quad, TexRect};
 
 use crate::content::{AvatarContent, UiContent};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
 use crate::imaging::portrait::StoreSource;
+use crate::imaging::effect_library::EffectLibrary;
+use crate::modules::game_avatar::render::{over_tint, tint_matrix};
 
 pub const DOWNLOAD_ICON: &str = "avatar_editor_avatar_editor_download_icon";
 pub const REMOVE_ICON: &str = "avatar_editor_generic_remove_selection";
@@ -67,15 +69,21 @@ pub enum Source {
     Part { kind: PartKind, set: u32, colors: Vec<Option<u32>>, use_colors: bool, disabled: bool },
     Face { figure: String, disabled: bool },
     Icon { asset: &'static str, disabled: bool },
-    Look { figure: String },
-    Slot { figure: String },
-    Preview { figure: String, direction: u8 },
+    Look { figure: String, gender: SetGender },
+    Slot { figure: String, gender: SetGender },
+    Preview { figure: String, direction: u8, effect: u32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Size {
     pub w: i32,
     pub h: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EffectLayer {
+    Behind,
+    InFront,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -115,6 +123,13 @@ struct Composite {
     quads: Vec<Quad>,
 }
 
+struct Tinted {
+    key: ImageKey,
+    at: usize,
+    filter: Filter,
+    quads: Vec<Quad>,
+}
+
 struct Entry {
     key: u64,
     ready: bool,
@@ -122,6 +137,8 @@ struct Entry {
     out: Vec<Quad>,
     composite: Option<Composite>,
     used: bool,
+    moving: Option<u32>,
+    tinted: Option<Tinted>,
 }
 
 pub struct Paint<'a> {
@@ -130,6 +147,8 @@ pub struct Paint<'a> {
     pub ui: &'a UiContent,
     pub assets: &'a mut AssetStore,
     pub compositions: &'a mut Compositions,
+    pub overlay: &'a mut DrawList,
+    pub counter: u32,
 }
 
 #[derive(Default)]
@@ -137,6 +156,8 @@ pub struct Images {
     composer: Composer,
     entries: AHashMap<Box<str>, Entry>,
     parts: Vec<Placed>,
+    effects: EffectLibrary,
+    worn: Option<(u32, u32)>,
 }
 
 fn hash_of(source: &Source, size: Size) -> u64 {
@@ -184,13 +205,20 @@ impl Images {
 
     pub fn prepare(&mut self, paint: &mut Paint, name: &str, source: &Source, size: Size) {
         let key = hash_of(source, size);
-        let valid = self.entries.get(name).is_some_and(|e| e.key == key && e.ready && Self::deps_valid(paint, &e.deps));
+        let valid = self.entries.get(name).is_some_and(|e| e.key == key && e.ready && e.moving.is_none_or(|counter| counter == paint.counter) && Self::deps_valid(paint, &e.deps));
         if !valid {
             let entry = self.build(paint, source, size, key);
             self.entries.insert(name.into(), entry);
         }
         let Some(entry) = self.entries.get_mut(name) else { return };
         entry.used = true;
+        if let Some(tinted) = &entry.tinted
+            && let Some(quad) = entry.out.get_mut(tinted.at)
+        {
+            let size = (quad.axis_x[0] as u32, quad.axis_y[1] as u32);
+            quad.tex = paint.compositions.request_image(tinted.key, size, ComposeKind::Image, &tinted.quads);
+            quad.filter = Some(paint.overlay.filter(&tinted.filter));
+        }
         if let Some(c) = &entry.composite {
             let tex = paint.compositions.request_image(c.key, c.size, c.kind, &c.quads);
             entry.out.clear();
@@ -206,7 +234,7 @@ impl Images {
     }
 
     fn empty(key: u64) -> Entry {
-        Entry { key, ready: false, deps: Vec::new(), out: Vec::new(), composite: None, used: true }
+        Entry { key, ready: false, deps: Vec::new(), out: Vec::new(), composite: None, used: true, moving: None, tinted: None }
     }
 
     fn build(&mut self, paint: &mut Paint, source: &Source, size: Size, key: u64) -> Entry {
@@ -230,9 +258,9 @@ impl Images {
                     entry.ready = false;
                 }
             }
-            Source::Look { figure } => self.half(paint, figure, size, false, key, &mut entry),
-            Source::Slot { figure } => self.half(paint, figure, size, true, key, &mut entry),
-            Source::Preview { figure, direction } => self.preview(paint, figure, *direction, size, &mut entry),
+            Source::Look { figure, gender } => self.half(paint, (figure, *gender), size, false, key, &mut entry),
+            Source::Slot { figure, gender } => self.half(paint, (figure, *gender), size, true, key, &mut entry),
+            Source::Preview { figure, direction, effect } => self.preview(paint, figure, *direction, *effect, size, &mut entry),
         }
         entry
     }
@@ -349,7 +377,7 @@ impl Images {
     }
 
     fn compose_placed(&mut self, paint: &mut Paint, figure: &[FigureEntry], pose: Pose, portrait: Option<Portrait>) -> bool {
-        let inputs = paint.avatar.inputs();
+        let inputs = paint.avatar.inputs_with(self.effects.effects(paint.avatar));
         let (map, gamedata) = (&paint.avatar.map, paint.gamedata);
         let assets = &mut *paint.assets;
         let mut ready = true;
@@ -402,8 +430,9 @@ impl Images {
         true
     }
 
-    fn half(&mut self, paint: &mut Paint, figure: &str, size: Size, cropped: bool, key: u64, entry: &mut Entry) {
-        let figure = parse_figure(figure);
+    fn half(&mut self, paint: &mut Paint, (figure, gender): (&str, SetGender), size: Size, cropped: bool, key: u64, entry: &mut Entry) {
+        let mut figure = parse_figure(figure);
+        paint.avatar.figure.complete(&mut figure, gender);
         let portrait = Portrait { scale: Scale::Large, dir: super::figure::PREVIEW_DIRECTION, head_only: false };
         let ready = self.compose_placed(paint, &figure, Pose::default(), Some(portrait));
         if self.parts.is_empty() {
@@ -430,10 +459,26 @@ impl Images {
         entry.ready = ready;
     }
 
-    fn preview(&mut self, paint: &mut Paint, figure: &str, direction: u8, size: Size, entry: &mut Entry) {
+    fn preview(&mut self, paint: &mut Paint, figure: &str, direction: u8, effect: u32, size: Size, entry: &mut Entry) {
         let figure = parse_figure(figure);
-        let pose = Pose { posture: Posture::Stand, gesture: Some(Gesture::Smile), body: direction, head: direction, ..Pose::default() };
-        let ready = self.compose_placed(paint, &figure, pose, None);
+        let start = match self.worn {
+            Some((worn, start)) if worn == effect => start,
+            _ => paint.counter.saturating_sub(1),
+        };
+        self.worn = Some((effect, start));
+        let loaded = effect == 0 || self.effects.load(paint.avatar, paint.gamedata, paint.assets, effect);
+        let pose = Pose {
+            posture: Posture::Stand,
+            gesture: Some(Gesture::Smile),
+            effect: (effect > 0).then_some(EffectPose { id: effect, start }),
+            body: direction,
+            head: direction,
+            counter: paint.counter,
+            since: start,
+            ..Pose::default()
+        };
+        let ready = self.compose_placed(paint, &figure, pose, None) && loaded;
+        entry.moving = (self.composer.period() > 1).then_some(paint.counter);
         if self.parts.is_empty() {
             entry.ready = ready;
             return;
@@ -442,18 +487,53 @@ impl Images {
         let origin = (size.w + PREVIEW_OFFSET.0, size.h + PREVIEW_OFFSET.1);
         let mut quads = Vec::new();
         if let Some(((tex, _), Some(sheet))) = paint.assets.peek(SHADOW_LIBRARY).and_then(|l| l.sprite(SHADOW).map(|s| (s, l.sheet))) {
-            let (x, y) = (origin.0 + SHADOW_OFFSET.0 * PREVIEW_ZOOM, origin.1 + SHADOW_OFFSET.1 * PREVIEW_ZOOM);
+            let (x, y) = (SHADOW_OFFSET.0 * PREVIEW_ZOOM, SHADOW_OFFSET.1 * PREVIEW_ZOOM);
             let quad = Quad::sprite(tex, x as f32, y as f32, false)
                 .scaled((tex.w as i32 * PREVIEW_ZOOM) as f32, (tex.h as i32 * PREVIEW_ZOOM) as f32)
                 .tint(0xFFFFFF, SHADOW_ALPHA);
             quads.push(quad);
             entry.deps.push((SHADOW_LIBRARY.into(), Dep::Library(sheet)));
         }
+        self.effect_quads(paint, EffectLayer::Behind, &mut quads, &mut entry.deps);
         let parts = self.placed_quads(paint, shift_x, shift_y, PREVIEW_ZOOM, &mut entry.deps);
-        quads.extend(parts.into_iter().map(|q| q.translated(origin.0 as f32, origin.1 as f32)));
+        match self.composer.tint() {
+            Some(tint) => {
+                let area = self.composer.canvas();
+                let (left, top) = ((area.x + shift_x) * PREVIEW_ZOOM, (area.y + shift_y) * PREVIEW_ZOOM);
+                let (width, height) = ((area.width * PREVIEW_ZOOM) as u16, (area.height * PREVIEW_ZOOM) as u16);
+                entry.tinted = Some(Tinted {
+                    key: ImageKey(entry.key),
+                    at: quads.len(),
+                    filter: over_tint(None, tint_matrix(tint)),
+                    quads: parts.into_iter().map(|quad| quad.translated(-left as f32, -top as f32)).collect(),
+                });
+                quads.push(Quad::sprite(TexRect { w: width, h: height, ..TexRect::default() }, left as f32, top as f32, false));
+            }
+            None => quads.extend(parts),
+        }
+        self.effect_quads(paint, EffectLayer::InFront, &mut quads, &mut entry.deps);
         let clip = render::Clip::Rect { x: 0.0, y: 0.0, w: size.w as f32, h: size.h as f32 };
-        entry.out = quads.into_iter().map(|q| q.clip(clip)).collect();
+        entry.out = quads.into_iter().map(|q| q.translated(origin.0 as f32, origin.1 as f32).clip(clip)).collect();
         entry.ready = ready;
+    }
+
+    fn effect_quads(&self, paint: &Paint, layer: EffectLayer, quads: &mut Vec<Quad>, deps: &mut Vec<(Box<str>, Dep)>) {
+        let body = self.composer.depth();
+        let mut sprites: Vec<_> = self.composer.sprites().iter().filter(|s| (s.depth > body) == (layer == EffectLayer::Behind)).collect();
+        sprites.sort_by(|a, b| b.depth.total_cmp(&a.depth));
+        for sprite in sprites {
+            let name = paint.avatar.map.name(sprite.library);
+            let Some(sheet) = paint.assets.peek(name).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(sprite.frame.x, sprite.frame.y, sprite.frame.w, sprite.frame.h) else { continue };
+            let blend = if sprite.additive { Blend::Add } else { Blend::Normal };
+            let quad = Quad::sprite(tex, (sprite.x * PREVIEW_ZOOM) as f32, (sprite.y * PREVIEW_ZOOM) as f32, sprite.mirrored)
+                .scaled((tex.w as i32 * PREVIEW_ZOOM) as f32, (tex.h as i32 * PREVIEW_ZOOM) as f32)
+                .blend(blend);
+            quads.push(quad);
+            if !deps.iter().any(|(n, _)| &**n == name) {
+                deps.push((name.into(), Dep::Library(sheet)));
+            }
+        }
     }
 }
 

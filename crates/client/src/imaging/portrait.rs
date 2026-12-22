@@ -2,7 +2,9 @@ use assets::gamedata::Gamedata;
 use assets::library::AssetFrame;
 use avatar::compose::{AssetSource, Composer, Placed, Portrait, Pose, Scale, standing_origin};
 use avatar::figure::FigureEntry;
+use avatar::geometry::AvatarSet;
 use avatar::kind::PartKind;
+use avatar::memory::{Libraries, Memory, MemoryKey, Stamp, Subject};
 use render::{Clip, ComposeKind, Quad, TexRect};
 use ui::skin::Rect;
 
@@ -15,7 +17,7 @@ pub const ICON_SIZE: i32 = 50;
 const CIRCLE_RADIUS: f32 = 20.0;
 const NOTICE_RADIUS: f32 = 22.0;
 
-const HEAD_SET: PartKind = PartKind::from_bytes(*b"hd\0\0");
+const HEAD_SET: PartKind = avatar::kind!("hd");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct HeadImage {
@@ -116,17 +118,43 @@ pub struct Faces<'a> {
 }
 
 impl Faces<'_> {
-    fn compose_parts(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait) -> Vec<Placed> {
-        let inputs = self.avatar.inputs();
+    fn recall<'c>(&mut self, composer: &'c mut Composer, figure: &[FigureEntry], subject: Subject) -> &'c mut Memory {
+        let key = MemoryKey::new(figure.iter(), subject);
+        let stamp = Stamp { epoch: self.assets.epoch(), arrivals: self.assets.arrivals() };
+        let index = match composer.recall(key, stamp) {
+            Some(index) => index,
+            None => {
+                let libraries = self.request(composer, figure, subject.pose);
+                composer.remember(&self.avatar.inputs(), &StoreSource(self.assets), figure, subject, (key, stamp, libraries))
+            }
+        };
+        composer.memory(index)
+    }
+
+    fn request(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose) -> Libraries {
         let (map, gamedata) = (&self.avatar.map, self.gamedata);
         let assets = &mut *self.assets;
-        composer.libraries(&inputs, figure, Pose::default(), |lib| {
-            let (name, rev) = (map.name(lib), map.revision(lib));
-            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        let mut libraries = Libraries::Ready;
+        composer.libraries(&self.avatar.inputs(), figure, pose, |library| {
+            let (name, revision) = (map.name(library), map.revision(library));
+            if assets.library(name, || gamedata.figure_url(name, revision)).is_some() || libraries == Libraries::Loading {
+                return;
+            }
+            libraries = if assets.is_failed(name) { Libraries::Incomplete } else { Libraries::Loading };
         });
-        let mut parts: Vec<Placed> = Vec::new();
-        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
-        parts
+        libraries
+    }
+
+    fn texture(&self, part: &Placed) -> Option<TexRect> {
+        let sheet = self.assets.peek(self.avatar.map.name(part.library))?.sheet?;
+        sheet.sub(part.frame.x, part.frame.y, part.frame.w, part.frame.h)
+    }
+
+    fn quads(&self, parts: &[Placed], (left, top): (i32, i32), out: &mut Vec<Quad>) {
+        out.extend(parts.iter().filter_map(|part| {
+            let quad = Quad::sprite(self.texture(part)?, (part.x - left) as f32, (part.y - top) as f32, part.mirrored);
+            Some(quad.tint(part.tint.unwrap_or(0xFFFFFF), part.alpha))
+        }));
     }
 
     pub fn head(&mut self, composer: &mut Composer, figure: &[FigureEntry], out: &mut Vec<Quad>) -> (i32, i32) {
@@ -135,39 +163,23 @@ impl Faces<'_> {
 
     pub fn at_origin(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, out: &mut Vec<Quad>) -> (i32, i32) {
         out.clear();
-        let parts = self.compose_parts(composer, figure, portrait);
-        let map = &self.avatar.map;
-        let Some(area) = bounds(&parts) else { return (0, 0) };
-        for p in &parts {
-            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            out.push(Quad::sprite(tex, (p.x - area.x) as f32, (p.y - area.y) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
-        }
+        let parts = &self.recall(composer, figure, portrait.into()).composed.parts;
+        let Some(area) = bounds(parts) else { return (0, 0) };
+        self.quads(parts, (area.x, area.y), out);
         (area.w, area.h)
     }
 
     pub fn posed(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Quad>) {
         out.clear();
-        let inputs = self.avatar.inputs();
-        let (map, gamedata) = (&self.avatar.map, self.gamedata);
-        let assets = &mut *self.assets;
-        composer.libraries(&inputs, figure, pose, |lib| {
-            let (name, rev) = (map.name(lib), map.revision(lib));
-            let _ = assets.library(name, || gamedata.figure_url(name, rev));
-        });
-        let mut parts: Vec<Placed> = Vec::new();
-        composer.compose(&inputs, &StoreSource(self.assets), figure, pose, &mut parts);
-        for p in &parts {
-            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            out.push(Quad::sprite(tex, p.x as f32, p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), p.alpha));
-        }
+        let subject = Subject { pose, scale: Scale::Large, set: AvatarSet::Full };
+        let parts = &self.recall(composer, figure, subject).composed.parts;
+        self.quads(parts, (0, 0), out);
     }
 
     pub fn head_image(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait) -> Option<HeadImage> {
-        let area = bounds(&self.compose_parts(composer, figure, portrait))?;
-        let bare: Vec<FigureEntry> = figure.iter().filter(|e| e.kind == HEAD_SET).cloned().collect();
-        let face = bounds(&self.compose_parts(composer, &bare, portrait)).unwrap_or(area);
+        let area = bounds(&self.recall(composer, figure, portrait.into()).composed.parts)?;
+        let bare = figure.iter().position(|e| e.kind == HEAD_SET).map_or(&[][..], |at| &figure[at..=at]);
+        let face = bounds(&self.recall(composer, bare, portrait.into()).composed.parts).unwrap_or(area);
         Some(HeadImage { size: (area.w, area.h), face: Rect { x: face.x - area.x, y: face.y - area.y, ..face } })
     }
 
@@ -184,30 +196,11 @@ impl Faces<'_> {
 
     pub fn cropped(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, center: [f32; 2], out: &mut Vec<Quad>) {
         out.clear();
-        let inputs = self.avatar.inputs();
-        let (map, gamedata) = (&self.avatar.map, self.gamedata);
-        let assets = &mut *self.assets;
-        composer.libraries(&inputs, figure, Pose::default(), |lib| {
-            let (name, rev) = (map.name(lib), map.revision(lib));
-            let _ = assets.library(name, || gamedata.figure_url(name, rev));
-        });
-        let mut parts: Vec<Placed> = Vec::new();
-        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
-        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
-        for p in &parts {
-            (x0, y0) = (x0.min(p.x), y0.min(p.y));
-            (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
-        }
-        if parts.is_empty() {
-            return;
-        }
-        let left = (center[0] - (x1 - x0) as f32 / 2.0).floor() - x0 as f32;
-        let top = (center[1] - (y1 - y0) as f32 / 2.0).floor() - y0 as f32;
-        for p in &parts {
-            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            out.push(Quad::sprite(tex, left + p.x as f32, top + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
-        }
+        let parts = &self.recall(composer, figure, portrait.into()).composed.parts;
+        let Some(area) = bounds(parts) else { return };
+        let left = (center[0] - area.w as f32 / 2.0).floor() as i32 - area.x;
+        let top = (center[1] - area.h as f32 / 2.0).floor() as i32 - area.y;
+        self.quads(parts, (-left, -top), out);
     }
 
     pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) -> bool {
@@ -236,24 +229,10 @@ impl Faces<'_> {
         out: &mut Vec<Quad>,
     ) -> bool {
         out.clear();
-        let inputs = self.avatar.inputs();
-        let (map, gamedata) = (&self.avatar.map, self.gamedata);
-        let assets = &mut *self.assets;
-        let mut complete = true;
-        composer.libraries(&inputs, figure, Pose::default(), |lib| {
-            let (name, rev) = (map.name(lib), map.revision(lib));
-            complete &= assets.library(name, || gamedata.figure_url(name, rev)).is_some();
-        });
-        let mut parts: Vec<Placed> = Vec::new();
-        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
-        let (ox, oy) = standing_origin();
-        for p in &parts {
-            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            let (x, y) = (p.x - ox - crop.0, p.y - oy - crop.1);
-            out.push(Quad::sprite(tex, x as f32, y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
-        }
-        complete && !out.is_empty() && out.len() == parts.len()
+        let memory = self.recall(composer, figure, portrait.into());
+        let (left, top) = standing_origin();
+        self.quads(&memory.composed.parts, (left + crop.0, top + crop.1), out);
+        memory.libraries == Libraries::Ready && !out.is_empty() && out.len() == memory.composed.parts.len()
     }
 
     pub fn user_face(
@@ -278,47 +257,35 @@ impl Faces<'_> {
         half: bool,
         crop: Option<Crop>,
     ) -> Option<TexRect> {
-        let parts = self.compose_parts(composer, figure, portrait);
+        let key = image_key(figure, portrait, crop, half);
+        let memory = self.recall(composer, figure, portrait.into());
+        let parts = &memory.composed.parts;
         if parts.is_empty() {
             return None;
         }
-        let canvas = composer.canvas();
+        if memory.images.contains(&key.0)
+            && let Some(image) = compositions.drawn_image(key)
+        {
+            return Some(image);
+        }
+        let canvas = memory.composed.canvas;
         let factor = if half { 2 } else { 1 };
         let full = Crop { x: 0, y: 0, width: (canvas.width + factor / 2) / factor, height: (canvas.height + factor / 2) / factor };
         let area = crop.unwrap_or(full);
-        let map = &self.avatar.map;
         let mut quads = Vec::with_capacity(parts.len());
-        for p in &parts {
-            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            let x = p.x - canvas.x - area.x * factor;
-            let y = p.y - canvas.y - area.y * factor;
-            quads.push(Quad::sprite(tex, x as f32, y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), p.alpha));
-        }
+        self.quads(parts, (canvas.x + area.x * factor, canvas.y + area.y * factor), &mut quads);
+        let is_whole = quads.len() == parts.len();
         let kind = if half { ComposeKind::Half } else { ComposeKind::Image };
         let size = (area.width.max(1) as u32, area.height.max(1) as u32);
-        Some(compositions.request_image(image_key(figure, portrait, crop, half), size, kind, &quads))
+        if is_whole && !memory.images.contains(&key.0) {
+            memory.images.push(key.0);
+        }
+        Some(compositions.request_image(key, size, kind, &quads))
     }
 
     pub fn cropped_head(&mut self, composer: &mut Composer, figure: &[FigureEntry], out: &mut Vec<Quad>) {
-        out.clear();
-        let inputs = self.avatar.inputs();
-        let (map, gamedata) = (&self.avatar.map, self.gamedata);
-        let assets = &mut *self.assets;
-        composer.libraries(&inputs, figure, Pose::default(), |lib| {
-            let (name, rev) = (map.name(lib), map.revision(lib));
-            let _ = assets.library(name, || gamedata.figure_url(name, rev));
-        });
         let (portrait, _) = FaceIcon::FriendBar.portrait();
-        let mut parts: Vec<Placed> = Vec::new();
-        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
-        let left = parts.iter().map(|p| p.x).min().unwrap_or(0);
-        let top = parts.iter().map(|p| p.y).min().unwrap_or(0);
-        for p in &parts {
-            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            out.push(Quad::sprite(tex, (p.x - left) as f32, (p.y - top) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
-        }
+        self.at_origin(composer, figure, portrait, out);
     }
 }
 

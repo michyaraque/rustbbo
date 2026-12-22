@@ -67,6 +67,7 @@ fn build(placing: &PlacingUnit) -> Unit {
         bounds: None,
         pet: (placing.kind == UnitKind::Pet).then(|| Box::new(PetUnit::new(&info))),
         effect: UnitEffect::default(),
+        look: Default::default(),
         base_y: 0.0,
         habbicon: Default::default(),
         info,

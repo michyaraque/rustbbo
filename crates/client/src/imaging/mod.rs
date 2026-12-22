@@ -1,4 +1,5 @@
 pub mod avatar_effect;
+pub mod effect_library;
 pub mod badge_slots;
 pub mod canvas;
 pub mod figure_container;

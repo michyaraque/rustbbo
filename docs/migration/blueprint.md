@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1700 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 273 761 |
+| files | 6411 | 1705 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 274 625 |
 | largest file | | 1267 lines; 44 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -29,8 +29,8 @@ and update this section at every milestone.
 | outgoing messages sent | 561 | 636 | 88.2 |
 | protocol (overall) | 1135 | 1289 | 88.1 |
 | interfaces (window layouts the reference uses, ported as views) | 510 | 637 | 80.1 |
-| roadmap items checked (only what has been planned so far) | 194 | 230 | 84.3 |
-| mapping rows (section 2) | 29 done, 23 partial, 0 missing | 52 | |
+| roadmap items checked (only what has been planned so far) | 199 | 231 | 86.1 |
+| mapping rows (section 2) | 30 done, 22 partial, 0 missing | 52 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -80,7 +80,7 @@ Status: done, partial, missing.
 | room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter, render::compose, client::engine::compose | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference, filters interned per frame by value, float sprite opacity, offscreen compositions baked into the atlas only on change (object images and silhouettes with knockout outer glows, 8-bit box blur passes as `GlowRenderFilter`) |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
-| game/avatar (structure, geometry, image cache) | avatar::* | partial: AvatarStructure from HabboAvatarGeometry (canvases, body part and item order per angle, dynamic items), full actions (prevents, types, params, canvas offsets for lay and swim), per-frame animation offsets, effects (AvatarAnimation sprites, tint, direction, adds/removes, overrides, effectmap; ink add and ghost), parts looked up across every library of the figure as the reference; no greyscale palette-map effects, no whole-avatar image cache (composed every frame) |
+| game/avatar (structure, geometry, image cache) | avatar::*, client::imaging::effect_library | done: AvatarStructure from the reference geometry, full actions with their start frames, per-frame offsets and direction offsets, effects (sprites, adds, removes, items, overrides, tint, ghost and greyscale palette maps), placeholder until the figure is ready, mandatory parts; exact against the reference composer (tools/parity/avatars.mjs, avatar/tests/parity_avatars.rs: 789 cases kept, 54 244 in the full set); composed avatars kept until something changes (game_avatar::look, avatar::memory); no swim or float postures (the reference geometry has no swim canvas), a head-locking action aligns the head at once instead of at the next model update |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/room/object/visualization/avatar/additions, AvatarLogic | client::game_avatar (additions, actions, overhead), client::scene::stacked_additions, client::game_chat::typing | done: typing, idle zZz, floating heart, muted, number, guide status and expression additions, sign cards, talk and blink timing, typing status from the chat input, habbicon stacked above variable fx; no GameClickTarget (SnowWar), no merged avatar image |
 | game/room/object/logic/furniture/FurnitureOneWayDoorLogic, RoomMessageHandler.onOneWayDoorStatus | client::game_furni | done: double click sends EnterOneWayDoor, OneWayDoorStatus sets the door's state with empty legacy data so it plays its animation |
@@ -115,14 +115,15 @@ Status: done, partial, missing.
 | nux, friendbar/onBoardingHc | client::game_nux (gifts, lobby, returning users), client::game_nux::onboarding, proto::messages::new_user | done: gift selection, lobby offer, returning users, onboarding (looks, name, room picker) with the reference's own oddities (a name refused by the server is skipped, the room picker alone overflows small screens until resized) |
 | game/phonenumber | client::game_phone, client::session::phone, proto::messages::phone | done: numbers and codes are never logged nor stored; phonenumber_verify_minimized is never opened by the reference |
 | game/game (HabboGameManager, snowwar), messages game/* | proto::messages::games, snowwar, client::game_snowwar, client_demo::snowstorm | partial: messages, deterministic simulation with checksums and resync (goldens against the original classes, tools/parity/snowwar.mjs), session, leaderboard data, demo match in the three modes (`--link demo/snowstorm/teams`, `free` or `snowman`); no arena drawing, input or windows. The checksum is summed without 32-bit wrapping as in the reference, so a very large user id could never match a 32-bit server value |
-| room zoom, camera follow | client::game_room (zoom), render::zoom_proxy | partial: pan, reference zoom levels as RoomDesktop.ROOM_ZOOM_SCALES with ctrl+wheel around the cursor pivot and the animated log2 steps of RoomDesktop.update (room tools buttons and `:zoom` animate around the canvas centre), scales under 1 through the zoom proxy (scene drawn at scale 1, sampled linearly, a 2x2 average at 0.5) or halved quads when blended sprites are present, pet and bot placement preview (half transparent unit on the hovered room tile, mover image at the cursor elsewhere), normal zoom on entry, spritesheets larger than an atlas page repacked on the decode worker; no small avatars at level 0, label overlays not scaled at level 0 |
+| room zoom, camera follow | client::game_room (zoom), render::zoom_proxy | partial: pan, reference zoom levels as RoomDesktop.ROOM_ZOOM_SCALES with ctrl+wheel around the cursor pivot and the animated log2 steps of RoomDesktop.update (room tools buttons and `:zoom` animate around the canvas centre), scales under 1 through the zoom proxy (scene drawn at scale 1, sampled linearly, a 2x2 average at 0.5) or halved quads when blended sprites are present, pet and bot placement preview (half transparent unit on the hovered room tile, mover image at the cursor elsewhere), normal zoom on entry, spritesheets larger than an atlas page repacked on the decode worker; label overlays not scaled at level 0 |
 
 ## 3. Roadmap
 
 Phase A, verification base
 - [x] A/B parity harness (`tools/parity`): legacy classes run in Node; plane parser golden passes on 6 maps, 337 planes
 - [x] own protocol sync in Rust (`protocol-sync` under `tools/protocol`): public clienturls and the official classic-js launcher give the message table, hello, RSA modulus and subprotocol; Oxc parsing, structural and order matching names messages against the previous protocol, writes `protocols/<major>.json` and `versions.json`, runs every four hours and takes manual fixes from `overrides.json`
-- [ ] goldens for furni sprite lists and avatar part placement
+- [x] goldens for avatar part placement (tools/parity/avatars.mjs)
+- [ ] goldens for furni sprite lists
 - [x] split files over 400 lines
 
 Phase B, room interaction parity
@@ -133,7 +134,7 @@ Phase B, room interaction parity
 - [x] context menu for pets
 - [x] data-driven actions: sit, lay, wave, blow, laugh, respect, idle, sign, talk, sleep
 - [x] dances, carry and use items
-- [ ] effects (effect libraries)
+- [x] effects (effect libraries)
 - [x] demo hotel: A* with collisions, chairs, beds, gestures, furni use, move, rotate, pick up
 
 Phase C, interface
@@ -209,7 +210,7 @@ Phase D, the rest of the hotel
 
 Phase E, consolidation
 - [ ] split the files over 600 lines: game_group::info, game_wired::menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend::list (mod, view), game_avatar::editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow
-- [ ] LARGE_TO_SMALL avatars for zoom level 0
+- [x] LARGE_TO_SMALL avatars for zoom level 0: not used by the reference while zoom.enabled is on, which halves the canvas as we do
 
 Phase F, reported on the live hotel (2026-12-17)
 - [x] entering the own room: furni vanish right after the room loads (RoomReady only resets on a new room id, scene disposed on session start, Objects/Items add instead of replace, room info forwards only when not entering, delayed ObjectRemove)
@@ -295,7 +296,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] move animated furniture onto room::animation (random frames, directional offsets)
 - [x] group furni visualization: colors and badges from the StringArray stuff data (FurnitureGuildCustomizedLogic/Visualization, shared group badge image and its 32 size variant), including inventory grouping and icons, room preview and room rendering
 - [ ] remaining special furni visualizations: external image, badge display, planet system, party beamer, fireworks, cuboid, water area, cuckoo clock sound, sound block speed
-- [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
+- [x] avatar clothing: outfits compose exactly as the reference in every direction; the missing parts came from drawing avatars before their libraries were ready and from mandatory parts not being added to room figures
 - [x] window stacking: clicking a window brings it above the others (window manager z-order and activation)
 - [x] habbicons: store, asset manager, hub, purchase confirmation, chat input selector, room bubbles (`game_habbicons`, `client::habbicons`)
 - [x] habbicons in the messenger (picker, message bubbles, SendHabbicon)
@@ -363,7 +364,7 @@ Phase F, reported on the live hotel (2026-12-17)
 
 - [x] avatar editor (clothes window): categories, palettes, club rules, wardrobe, hot looks, collectibles, save (game_avatar::editor)
 - [x] avatar editor: effects tab (grid, remove item, duration bars, side panel, buy more, save selects the effect) and the my effects widget (effects_widget, memenu_effect_*) on the effects inventory (AvatarEffects, Added, Activated, Expired, Selected) in game_avatar::effects
-- [ ] avatar editor: effect drawn on the preview figure (FigureDataView.update with effect), HC center links, mandatory parts on hot look and wardrobe images
+- [x] avatar editor: effect drawn on the preview figure, HC center links, mandatory parts on hot look and wardrobe images
 - [x] engine ticks while the window is hidden or occluded (logic decoupled from drawing)
 
 ## 4. Verification

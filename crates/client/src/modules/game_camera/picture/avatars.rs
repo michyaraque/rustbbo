@@ -7,10 +7,7 @@ use super::{Area, Found};
 use crate::host::State;
 use crate::scene::capture::PaintedAvatar;
 
-const AVATAR_DEPTH: f64 = -0.01;
 const PART_DEPTH: f64 = -1e-4;
-const EFFECT_DEPTH: f64 = -0.001;
-const RESERVED_SPRITES: usize = 2;
 const EFFECT_LIFT: f64 = 37e-12;
 const FLOOR_MARGIN: i32 = 16;
 const WATER_EFFECTS: [&str; 2] = ["h_std_fx29_", "h_std_fx185_"];
@@ -38,7 +35,7 @@ pub(super) fn found(avatar: &PaintedAvatar, state: &State, map: &FigureMap, area
     let source = Source { state, map };
     let (left, floor) = area.local(avatar.at[0], avatar.at[1]);
     let bottom = floor + avatar.canvas.y + avatar.canvas.h - FLOOR_MARGIN;
-    let depth = avatar.depth + AVATAR_DEPTH;
+    let depth = avatar.depth + avatar.image_depth;
     let mut out = Vec::with_capacity(avatar.parts.len() + avatar.sprites.len() + 1);
     let alpha = (ALPHA_MAX * avatar.alpha) as u8;
     out.push(Found {
@@ -68,7 +65,6 @@ pub(super) fn found(avatar: &PaintedAvatar, state: &State, map: &FigureMap, area
         })
     };
     out.extend(avatar.parts.iter().enumerate().filter_map(part));
-    let layers = (RESERVED_SPRITES + avatar.sprites.len()) as f64;
     let effect = |sprite: &EffectSprite| {
         let name = source.name(sprite.library, &sprite.frame)?;
         let water = if WATER_EFFECTS.iter().any(|prefix| name.starts_with(prefix)) { WATER_SHIFT } else { 0 };
@@ -78,7 +74,7 @@ pub(super) fn found(avatar: &PaintedAvatar, state: &State, map: &FigureMap, area
                 name,
                 x: left + sprite.x,
                 y: bottom - avatar.shift.1 + sprite.y + height + water,
-                z: depth + EFFECT_DEPTH * layers * f64::from(sprite.dz) + EFFECT_LIFT,
+                z: avatar.depth + sprite.depth + EFFECT_LIFT,
                 blend_mode: sprite.additive.then_some("add"),
                 ..Default::default()
             },

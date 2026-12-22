@@ -1,3 +1,4 @@
+use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::Friend;
 use ui::layout::Node;
 use ui::skin::State;
@@ -90,7 +91,7 @@ pub struct Input<'a> {
 }
 
 pub enum Portrait {
-    Avatar(String),
+    Avatar(Vec<FigureEntry>),
     GroupBadge(String),
 }
 
@@ -101,8 +102,7 @@ pub struct Face {
 
 impl Portrait {
     fn of(friend: &Friend) -> Self {
-        let figure = friend.figure.clone();
-        if friend.id < 0 { Self::GroupBadge(figure) } else { Self::Avatar(figure) }
+        if friend.id < 0 { Self::GroupBadge(friend.figure.clone()) } else { Self::Avatar(parse_figure(&friend.figure)) }
     }
 }
 
@@ -617,7 +617,7 @@ fn search_rows(layouts: &FriendListLayouts, input: &Input, measure: &mut impl Me
         rows.push(search_row(layouts, SearchRow::Hit { id: hit.id, name: &hit.name, figure: &hit.figure, chat: false, ask }, rows.len()));
     }
     for hit in results.friends.iter().chain(&results.others).filter(|h| !h.figure.is_empty()) {
-        faces.push(Face { slot: face_slot(hit.id), portrait: Portrait::Avatar(hit.figure.clone()) });
+        faces.push(Face { slot: face_slot(hit.id), portrait: Portrait::Avatar(parse_figure(&hit.figure)) });
     }
     rows
 }

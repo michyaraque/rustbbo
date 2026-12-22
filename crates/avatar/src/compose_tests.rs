@@ -213,7 +213,8 @@ fn torch_effect_adds_its_hand_item_and_sprite() {
     assert!(out.iter().any(|p| world.map.name(p.library) == "Torch"), "ri drawn from the effect library with the layer base");
     let sprite = composer.sprites()[0];
     assert_eq!(world.map.name(sprite.library), "Torch");
-    assert_eq!((sprite.x, sprite.y, sprite.dz, sprite.additive), (22 - 32 - 18, -50 + 11, 1, true));
+    assert_eq!((sprite.x, sprite.y, sprite.additive), (22 - 32 - 18, -50 + 11, true));
+    assert!((sprite.depth + 0.013).abs() < 1e-9);
 }
 
 #[test]

@@ -8,7 +8,6 @@ mod web_popup;
 
 use ahash::AHashMap;
 use avatar::compose::Composer;
-use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     AvatarSearchResults, Friend, FriendRequest, FriendRequestQuestComplete, MessengerInit, OnlineIndicator, RequestFriend, SetRelationshipStatus, parse_accept_failures,
@@ -713,7 +712,7 @@ impl FriendList {
             let quads = self.face_quads.entry(face.slot.clone()).or_default();
             let image = match &face.portrait {
                 Portrait::Avatar(figure) => {
-                    faces.user_face(&mut self.composer, &mut state.compositions, &parse_figure(figure), |crop| crop.centred_rows(LIST_FACE_SIZE))
+                    faces.user_face(&mut self.composer, &mut state.compositions, figure, |crop| crop.centred_rows(LIST_FACE_SIZE))
                 }
                 Portrait::GroupBadge(code) => group_badge::image_for(faces.assets, &state.social, code, true),
             };

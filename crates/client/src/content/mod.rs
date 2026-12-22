@@ -195,6 +195,8 @@ impl AvatarContent {
                 effects.register(dance);
             }
         }
+        let gesture = lib.text(http, "dance_sixseven_animation").await?;
+        effects.register(EffectAnimation::parse_xml(&gesture).map_err(|e| e.to_string())?);
         log::info!(
             "avatar data: {} sets, {} figure libraries, {} actions, {} effects mapped, {} dances",
             figure.set_count(),

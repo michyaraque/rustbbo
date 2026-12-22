@@ -18,6 +18,15 @@ struct Action {
     frame_count: usize,
 }
 
+impl Action {
+    fn period(&self) -> usize {
+        let varying = |frames: &&Vec<Frame>| frames.iter().any(|frame| *frame != frames[0]);
+        let frames = self.parts.values().filter(varying).map(Vec::len).max().unwrap_or(1);
+        let moves = !self.offsets.is_empty() && self.frame_indexes.iter().any(|index| *index != self.frame_indexes[0]);
+        frames.max(if moves { self.frame_indexes.len() } else { 1 })
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct Animations {
     actions: AHashMap<Box<str>, Action>,
@@ -113,6 +122,10 @@ impl Animations {
         self.actions.contains_key(action)
     }
 
+    pub fn period(&self, action: &str) -> usize {
+        self.actions.get(action).map_or(1, Action::period)
+    }
+
     pub fn frame_count(&self, action: &str) -> usize {
         self.actions.get(action).map_or(0, |a| a.frame_count)
     }
@@ -145,6 +158,7 @@ mod tests {
         assert_eq!(f[0].apd.as_deref(), Some("wlk"));
         assert!(a.frames("Move", crate::kind!("hd")).is_none());
         assert_eq!(a.frame_count("Move"), 3);
+        assert_eq!((a.period("Move"), a.period("Default")), (3, 1));
     }
 
     #[test]

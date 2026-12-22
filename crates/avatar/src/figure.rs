@@ -11,7 +11,7 @@ pub struct FigurePart {
     pub index: i32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum SetGender {
     Male,
     Female,
@@ -93,7 +93,7 @@ pub struct FigureData {
     palette_colors: AHashMap<u32, Vec<PaletteColor>>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FigureEntry {
     pub kind: PartKind,
     pub set: u32,

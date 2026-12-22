@@ -39,6 +39,7 @@ pub struct PaintedAvatar {
     pub lift: i32,
     pub base_y: i32,
     pub alpha: f64,
+    pub image_depth: f64,
     pub parts: Vec<Placed>,
     pub sprites: Vec<EffectSprite>,
 }

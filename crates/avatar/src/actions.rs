@@ -9,7 +9,7 @@ use crate::param::Param;
 pub struct ActionType {
     pub animated: bool,
     pub prevents: Vec<Box<str>>,
-    pub prevent_head_turn: Option<bool>,
+    pub prevent_head_turn: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -48,7 +48,7 @@ impl ActionDef {
         if param.is_empty() {
             return self.prevent_head_turn;
         }
-        self.types.get(param).and_then(|t| t.prevent_head_turn).unwrap_or(self.prevent_head_turn)
+        self.types.get(param).map_or(self.prevent_head_turn, |t| t.prevent_head_turn)
     }
 
     pub fn is_animated(&self, param: &str) -> bool {
@@ -158,7 +158,7 @@ impl Actions {
                     let kind = ActionType {
                         animated: a.get("animated").is_none_or(|v| v != "false"),
                         prevents: list(a.get("prevents")),
-                        prevent_head_turn: a.get("preventheadturn").map(|v| v == "true"),
+                        prevent_head_turn: a.get("preventheadturn").filter(|v| !v.is_empty()).is_none_or(|v| v == "true" || v == "1"),
                     };
                     out.defs[i].types.insert(id.as_str().into(), kind);
                 }
@@ -288,7 +288,7 @@ mod tests {
         let fx = a.get("fx").unwrap();
         assert_eq!(fx.type_prevents("5").len(), 2);
         assert!(!fx.is_animated("11") && fx.is_animated("2"));
-        assert!(fx.prevents_head_turn("32") && !fx.prevents_head_turn("2"));
+        assert!(fx.prevents_head_turn("32") && fx.prevents_head_turn("5") && !fx.prevents_head_turn("2"));
         let carry = a.get("cri").unwrap();
         assert_eq!((carry.parameter("2").as_str(), carry.parameter("44").as_str(), carry.parameter("").as_str()), ("2", "1", ""));
         assert!(a.active_parts("handLeft").contains(&kind!("lh")));

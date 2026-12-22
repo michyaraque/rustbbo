@@ -1,4 +1,5 @@
 use ahash::AHashMap;
+use quick_xml::events::Event;
 use serde_json::Value;
 
 use crate::data::BodyPart;
@@ -58,6 +59,17 @@ impl AvatarTint {
         self.ink != 37
     }
 
+    pub fn channels(&self) -> [(i32, i32); 3] {
+        [16, 8, 0].map(|shift| {
+            let channel = |color: u32| (color >> shift & 0xFF) as i32;
+            (channel(self.background), channel(self.foreground))
+        })
+    }
+
+    pub fn darkest(&self) -> u32 {
+        self.channels().iter().fold(0, |rgb, &(from, to)| rgb << 8 | (from + (to - from).div_euclid(255)) as u32)
+    }
+
     pub fn tint(&self) -> u32 {
         self.foreground & 0xFF_FFFF
     }
@@ -72,16 +84,28 @@ pub struct Add {
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
+struct Frame {
+    layers: Vec<Layer>,
+    direction: Option<i32>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
 struct Frames {
-    frames: Vec<Vec<Layer>>,
+    frames: Vec<Frame>,
 }
 
 impl Frames {
+    fn at(&self, frame: i64) -> Option<&Frame> {
+        let count = self.frames.len() as i64;
+        (count > 0).then(|| &self.frames[frame.rem_euclid(count) as usize])
+    }
+
+    fn period(&self) -> usize {
+        if self.frames.iter().all(|frame| *frame == self.frames[0]) { 1 } else { self.frames.len() }
+    }
+
     fn get(&self, frame: i64) -> &[Layer] {
-        if self.frames.is_empty() {
-            return &[];
-        }
-        &self.frames[frame.rem_euclid(self.frames.len() as i64) as usize]
+        self.at(frame).map_or(&[], |frame| &frame.layers)
     }
 }
 
@@ -151,15 +175,14 @@ fn layer(v: &Value, kind: LayerKind) -> Option<Layer> {
 fn frames(list: &[Value]) -> Frames {
     let mut out = Vec::new();
     for f in list {
-        let layers: Vec<Layer> = array(f, "bodyparts")
+        let layers = array(f, "fxs")
             .iter()
-            .filter_map(|b| layer(b, LayerKind::BodyPart))
-            .chain(array(f, "fxs").iter().filter_map(|x| layer(x, LayerKind::Fx)))
+            .filter_map(|x| layer(x, LayerKind::Fx))
+            .chain(array(f, "bodyparts").iter().filter_map(|b| layer(b, LayerKind::BodyPart)))
             .collect();
-        let repeats = int(f, "repeats").max(1);
-        for _ in 0..repeats {
-            out.push(layers.clone());
-        }
+        let direction = f.get("directionOffset").filter(|d| !d.is_null()).map(|_| int(f, "directionOffset"));
+        let frame = Frame { layers, direction };
+        out.extend(std::iter::repeat_n(frame, int(f, "repeats").max(1) as usize));
     }
     Frames { frames: out }
 }
@@ -168,6 +191,44 @@ impl EffectAnimation {
     pub fn parse(json: &str) -> Result<Option<Self>, serde_json::Error> {
         let root: Value = serde_json::from_str(json)?;
         Ok(Self::from_value(&root))
+    }
+
+    pub fn parse_xml(xml: &str) -> Result<Self, quick_xml::Error> {
+        let mut reader = quick_xml::Reader::from_str(xml);
+        let mut out = Self::default();
+        loop {
+            match reader.read_event()? {
+                Event::Start(e) | Event::Empty(e) => {
+                    let attributes: serde_json::Map<String, Value> = e
+                        .attributes()
+                        .flatten()
+                        .filter_map(|a| {
+                            let value = a.normalized_value(quick_xml::XmlVersion::Implicit1_0).ok()?;
+                            Some((a.key.as_ref().to_string(), Value::String(value.into_owned())))
+                        })
+                        .collect();
+                    let value = Value::Object(attributes);
+                    let kind = match e.name().as_ref() {
+                        "animation" => {
+                            out.name = text(&value, "name").unwrap_or_default().into();
+                            continue;
+                        }
+                        "frame" => {
+                            out.frames.frames.push(Frame::default());
+                            continue;
+                        }
+                        "bodypart" => LayerKind::BodyPart,
+                        "fx" => LayerKind::Fx,
+                        _ => continue,
+                    };
+                    if let Some(frame) = out.frames.frames.last_mut() {
+                        frame.layers.extend(layer(&value, kind));
+                    }
+                }
+                Event::Eof => return Ok(out),
+                _ => {}
+            }
+        }
     }
 
     pub fn empty(name: &str) -> Self {
@@ -257,12 +318,25 @@ impl EffectAnimation {
         self.frame_set(overriding).map_or(&[], |f| f.get(frame))
     }
 
-    pub fn overriding_action(&self, action: &str) -> Option<&str> {
-        self.overrides.iter().find(|o| &*o.overrides == action).map(|o| &*o.name)
+    pub fn overridden_by<'a>(&self, active: impl Fn(&str) -> bool + 'a) -> Option<&str> {
+        self.overrides.iter().rev().find(|o| active(&o.overrides)).map(|o| &*o.name)
     }
 
-    pub fn has_overrides(&self) -> bool {
-        !self.overrides.is_empty()
+    pub fn has_direction(&self) -> bool {
+        self.direction.is_some() || self.all_frames().any(|frames| frames.frames.iter().any(|frame| frame.direction.is_some()))
+    }
+
+    pub fn direction_offset(&self, frame: i64, overriding: &str) -> i32 {
+        let framed = self.frame_set(overriding).and_then(|frames| frames.at(frame)?.direction);
+        framed.or(self.direction).unwrap_or(0)
+    }
+
+    pub fn period(&self) -> usize {
+        self.all_frames().map(Frames::period).max().unwrap_or(1)
+    }
+
+    fn all_frames(&self) -> impl Iterator<Item = &Frames> {
+        std::iter::once(&self.frames).chain(self.overrides.iter().map(|o| &o.frames))
     }
 
     pub fn animated_body_parts(&self, overriding: &str, mut out: impl FnMut(BodyPart)) {
@@ -346,7 +420,6 @@ pub struct EffectMap {
 
 impl EffectMap {
     pub fn parse(xml: &str, map: &mut FigureMap) -> Result<Self, quick_xml::Error> {
-        use quick_xml::events::Event;
         let mut reader = quick_xml::Reader::from_str(xml);
         let mut out = Self::default();
         loop {

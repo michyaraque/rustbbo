@@ -131,12 +131,25 @@ pub enum LibraryError {
     NoDocument,
 }
 
+const MAX_LINKS: usize = 5;
+
 fn resolve_source<'a>(assets: &'a HashMap<String, AssetJson>, name: &'a str) -> &'a str {
     let mut current = name;
     for _ in 0..8 {
         match assets.get(current).and_then(|a| a.source.as_deref()) {
             Some(next) if !next.is_empty() && next != current => current = next,
             _ => break,
+        }
+    }
+    current
+}
+
+fn resolve_link<'a>(aliases: &'a HashMap<String, AliasJson>, link: &'a str) -> &'a str {
+    let mut current = link;
+    for _ in 0..MAX_LINKS {
+        match aliases.get(current) {
+            Some(alias) => current = &alias.link,
+            None => break,
         }
     }
     current
@@ -202,7 +215,7 @@ impl Library {
             );
         }
         for (alias, def) in &doc.aliases {
-            if let Some(&target) = assets.get(def.link.as_str()) {
+            if let Some(&target) = assets.get(resolve_link(&doc.aliases, &def.link)) {
                 if !assets.contains_key(alias.as_str()) {
                     borrowed.insert(alias.as_str().into());
                 }
@@ -283,6 +296,18 @@ mod tests {
         assert!(!lib.asset("cat_64_sd_0_0").unwrap().uses_palette);
         let palette = lib.palette("0").unwrap();
         assert_eq!((palette.colors[0], palette.colors[1], palette.primary), (0x010203, 0, 0xFF0000));
+    }
+
+    #[test]
+    fn aliases_follow_their_links() {
+        let json = br#"{"name":"glow","assets":{"h_a_0_0":{"x":1,"y":2}},
+            "aliases":{"h_a_5_0":{"link":"h_a_1_0"},"h_a_1_0":{"link":"h_a_0_0"},"h_a_9_0":{"link":"h_a_9_0"}},
+            "spritesheet":{"frames":{"glow_h_a_0_0":{"frame":{"x":0,"y":0,"w":3,"h":4}}},"meta":{"image":"glow.png"}}}"#;
+        let library = Library::from_parts("glow", json, None).unwrap();
+        for name in ["h_a_1_0", "h_a_5_0"] {
+            assert_eq!(library.asset(name).map(|frame| (frame.w, frame.reg_x)), Some((3, 1)), "{name}");
+        }
+        assert!(library.asset("h_a_9_0").is_none());
     }
 
     #[test]

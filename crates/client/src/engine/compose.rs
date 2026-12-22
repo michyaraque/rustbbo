@@ -30,6 +30,7 @@ pub struct ImageKey(pub u64);
 
 struct Entry {
     signature: u64,
+    drawn: u64,
     region: Option<Region>,
     used: bool,
 }
@@ -97,11 +98,19 @@ impl Compositions {
         self.request_slot(Slot::Image(key), size, kind, quads)
     }
 
+    pub fn drawn_image(&mut self, key: ImageKey) -> Option<TexRect> {
+        let entry = self.entries.get_mut(&Slot::Image(key)).filter(|entry| entry.drawn == entry.signature)?;
+        let rect = entry.region.as_ref()?.rect;
+        entry.used = true;
+        Some(rect)
+    }
+
     fn request_slot(&mut self, key: Slot, size: (u32, u32), kind: ComposeKind, quads: &[Quad]) -> TexRect {
         let signature = signature(size, &kind, quads);
-        let entry = self.entries.entry(key).or_insert(Entry { signature, region: None, used: false });
+        let entry = self.entries.entry(key).or_insert(Entry { signature, drawn: signature, region: None, used: false });
         entry.used = true;
         if entry.signature == signature
+            && entry.drawn == signature
             && let Some(region) = &entry.region
         {
             return region.rect;
@@ -141,6 +150,7 @@ impl Compositions {
             }
             let composite = Composite { width: job.size.0, height: job.size.1, quads: &self.quads[job.quads], kind: job.kind };
             entry.region = renderer.compose(&composite);
+            entry.drawn = job.signature;
             if let Some(region) = &entry.region {
                 self.resolved.push((slot as u16, region.rect));
             }
@@ -188,6 +198,23 @@ mod tests {
         assert_eq!(c.jobs.len(), 1);
         c.request(KEY, (8, 8), ComposeKind::Image, &[quad(2.0)]);
         assert_eq!(c.jobs.len(), 1);
+    }
+
+    #[test]
+    fn a_changed_image_waits_for_its_new_pixels() {
+        let Some(mut renderer) = render::headless() else { return };
+        let mut c = Compositions::default();
+        let key = ImageKey(7);
+        c.request_image(key, (8, 8), ComposeKind::Image, &[quad(0.0)]);
+        assert_eq!(c.drawn_image(key), None);
+        c.bake(&mut renderer);
+        let image = c.request_image(key, (8, 8), ComposeKind::Image, &[quad(0.0)]);
+        assert_eq!(c.drawn_image(key), Some(image));
+        c.request_image(key, (8, 8), ComposeKind::Image, &[quad(1.0)]);
+        assert_eq!(c.drawn_image(key), None);
+        assert_eq!(c.request_image(key, (8, 8), ComposeKind::Image, &[quad(1.0)]).page, PENDING_PAGE);
+        c.bake(&mut renderer);
+        assert!(c.drawn_image(key).is_some());
     }
 
     #[test]

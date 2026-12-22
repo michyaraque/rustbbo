@@ -12,7 +12,7 @@ pub struct Canvas {
     pub dy: i32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AvatarSet {
     Full,
     Head,
@@ -262,7 +262,7 @@ impl AvatarGeometry {
         let parts = self.types.get(&geometry)?;
         parts
             .iter()
-            .find(|p| p.items.iter().any(|i| i.kind == kind))
+            .rfind(|p| p.items.iter().any(|i| i.kind == kind))
             .map(|p| p.id)
             .or_else(|| dynamic.iter().find(|d| d.geometry == geometry && d.kind == kind).map(|d| d.part))
     }
