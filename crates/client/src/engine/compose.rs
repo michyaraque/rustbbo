@@ -121,6 +121,11 @@ impl Compositions {
         TexRect { page: PENDING_PAGE, x: slot as u16, y: 0, w: size.0 as u16, h: size.1 as u16 }
     }
 
+    pub fn hold(&mut self, image: TexRect) -> bool {
+        let held = self.entries.values_mut().find(|entry| entry.region.as_ref().is_some_and(|region| region.rect == image));
+        held.map(|entry| entry.used = true).is_some()
+    }
+
     pub fn bake(&mut self, renderer: &mut Renderer) {
         self.entries.retain(|_, e| {
             let keep = std::mem::take(&mut e.used);
@@ -183,5 +188,21 @@ mod tests {
         assert_eq!(c.jobs.len(), 1);
         c.request(KEY, (8, 8), ComposeKind::Image, &[quad(2.0)]);
         assert_eq!(c.jobs.len(), 1);
+    }
+
+    #[test]
+    fn a_held_image_outlives_the_frames_that_do_not_ask_for_it() {
+        let Some(mut renderer) = render::headless() else { return };
+        let mut c = Compositions::default();
+        c.request(KEY, (8, 8), ComposeKind::Image, &[quad(0.0)]);
+        c.bake(&mut renderer);
+        let image = c.request(KEY, (8, 8), ComposeKind::Image, &[quad(0.0)]);
+        c.bake(&mut renderer);
+        assert!(c.hold(image));
+        c.bake(&mut renderer);
+        assert!(c.hold(image));
+        c.bake(&mut renderer);
+        c.bake(&mut renderer);
+        assert!(!c.hold(image));
     }
 }

@@ -75,7 +75,8 @@ impl Pending {
         let (Some(figure), Some(panel)) = (self.figure.as_ref(), self.ticket.as_ref()) else { return };
         let state = &mut *ctx.state;
         let epoch = state.assets.epoch();
-        if self.face_epoch == Some(epoch) {
+        let held = self.face.first().is_some_and(|face| state.compositions.hold(face.tex));
+        if held && self.face_epoch == Some(epoch) {
             return;
         }
         let (Some(boot), Some(area)) = (state.boot.as_ref(), panel.window.rect_of(AVATAR)) else { return };
