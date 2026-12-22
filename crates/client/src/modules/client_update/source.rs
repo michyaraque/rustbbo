@@ -1,6 +1,6 @@
 use platform::update::{Package, Reach, Version};
 
-pub const UPDATE_PUBLIC_KEY: &str = "";
+pub const UPDATE_PUBLIC_KEY: &str = "RWThOS2n4HSOZOYRi10RD1D0TGzbwY7rWQ5fxaFIVvXTj9uh5YM/SeV/";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LARGEST_LISTING: usize = 1 << 20;
 pub const LARGEST_SIGNATURE: usize = 64 << 10;
@@ -88,6 +88,11 @@ impl Source {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_key_of_the_releases_is_a_valid_one() {
+        assert!(minisign_verify::PublicKey::from_base64(UPDATE_PUBLIC_KEY).is_ok());
+    }
 
     #[test]
     fn the_official_addresses_are_fixed_and_allowed() {

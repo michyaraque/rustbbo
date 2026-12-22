@@ -294,7 +294,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] one-way doors animate: OneWayDoorStatus updates the door's state (RoomMessageHandler.onOneWayDoorStatus)
 - [x] high score furni (highscore_classic, highscore_perteam): the high score display over the furni (demo: a weekly classic table)
 - [x] demo overlays: the high score table, the variable leaderboard and the always open wired label stay hidden unless the demo runs with `--var demo.overlays=true`
-- [ ] first signed release: the owner creates the update key (docs/updates.md)
+- [ ] first signed release: the key and the repository secrets are in place (docs/updates.md), the signing step of the workflow has not run yet
 - [x] exit dialog (close or back to login), centred login card, loading screen kept until the hotel view or room is ready without server details, window title with hotel and user name (approved deviations)
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
