@@ -1,4 +1,5 @@
 use super::bubble::{Bubble, MAX_HEIGHT};
+use crate::session::notification::NotificationId;
 
 pub const SPACING: i32 = 4;
 const MIN_FADE_THRESHOLD: f64 = 4.0;
@@ -63,7 +64,7 @@ impl Stack {
         let Some((style, content)) = key else { return };
         if let Some(i) = (0..=last).find(|&i| {
             let s = &self.items[i];
-            !s.ready_or_fading() && s.style.key() == style && s.content == content
+            !s.ready_or_fading() && !s.stays && s.style.key() == style && s.content == content
         }) {
             found[i] = true;
         }
@@ -74,7 +75,7 @@ impl Stack {
         }
         if !found.iter().any(|f| *f) {
             for (i, item) in self.items.iter().enumerate() {
-                if !item.ready_or_fading() {
+                if !item.ready_or_fading() && !item.stays {
                     found[i] = true;
                 }
             }
@@ -87,6 +88,14 @@ impl Stack {
             self.duplicates(Some((incoming.style.key(), &incoming.content)), last, &mut found);
         }
         found.iter().position(|f| *f)
+    }
+
+    pub fn contains(&self, id: NotificationId) -> bool {
+        self.items.iter().any(|i| i.id == Some(id) && !i.ready_or_fading())
+    }
+
+    pub fn dismiss(&mut self, id: NotificationId) {
+        self.items.iter_mut().filter(|i| i.id == Some(id)).for_each(Bubble::remove);
     }
 
     pub fn show(&mut self, mut bubble: Bubble, desk: &Desktop) -> bool {
@@ -182,5 +191,22 @@ mod tests {
         assert!(stack.show(bubble("same"), &d));
         let fading: Vec<bool> = stack.items.iter().map(Bubble::ready_or_fading).collect();
         assert_eq!(fading, vec![true, false, false, false, false]);
+    }
+
+    #[test]
+    fn a_staying_bubble_is_never_replaced_and_leaves_by_its_id() {
+        let mut stack = Stack::default();
+        let d = desk(450);
+        let mut staying = bubble("same");
+        (staying.stays, staying.id) = (true, Some(NotificationId::WiredClickSettings));
+        assert!(stack.show(staying, &d));
+        for _ in 0..4 {
+            assert!(stack.show(bubble("same"), &d));
+        }
+        let fading: Vec<bool> = stack.items.iter().map(Bubble::ready_or_fading).collect();
+        assert_eq!(fading, vec![false, true, false, false, false]);
+        assert!(stack.contains(NotificationId::WiredClickSettings));
+        stack.dismiss(NotificationId::WiredClickSettings);
+        assert!(!stack.contains(NotificationId::WiredClickSettings));
     }
 }

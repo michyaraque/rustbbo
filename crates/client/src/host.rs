@@ -21,7 +21,7 @@ use crate::modules::game_furni::widget::{FurniWidget, OwnedItem};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
-use crate::session::notification::{HelpRequest, Notification};
+use crate::session::notification::{HelpRequest, Notification, NotificationId};
 use crate::scene::painter::Painter;
 
 pub struct Client;
@@ -112,6 +112,8 @@ pub enum Event {
     Conversations { open: usize, unread: bool },
     Notify(Notification),
     NotificationDialog(proto::messages::NotificationDialog),
+    NotificationToggled { id: NotificationId, stopped: bool },
+    DismissNotification(NotificationId),
     Help(HelpRequest),
     WiredUserClickHandled(proto::messages::WiredClickUserResponse),
     WiredAchievementsUpdated,
@@ -396,6 +398,7 @@ pub struct State {
     pub wired_effects: crate::wired::effects::WiredEffects,
     pub cinematic: crate::wired::cinematic::Cinematic,
     pub wired_environment: proto::messages::WiredEnvironment,
+    pub wired_clicks: crate::wired::clicks::WiredClicks,
     pub wired_style: crate::modules::game_wired::style::StyleKind,
     pub compositions: crate::engine::compose::Compositions,
     pub capture: crate::scene::capture::RoomCapture,
@@ -737,6 +740,10 @@ impl State {
 
     pub fn wired_write(&self) -> bool {
         self.room_owner_or_staff() || self.wired_permissions.can_modify
+    }
+
+    pub fn clickable(&self, target: Target) -> bool {
+        self.cinematic.clickable(target) && self.wired_clicks.clickable(target)
     }
 
     pub fn editing(&mut self) -> (&mut String, &mut Selection) {

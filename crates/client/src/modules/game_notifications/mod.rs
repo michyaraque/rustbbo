@@ -16,7 +16,7 @@ use proto::wire::Reader;
 use ui::layout::localize;
 use ui::window::Window;
 
-use self::bubble::{Bubble, TEXT_TAG, icon_slot, static_icon};
+use self::bubble::{BUTTON, Bubble, TEXT_TAG, Toggle, icon_slot, static_icon};
 use self::config::Config;
 use self::face_icon::FaceImage;
 use self::dialogs::{Motd, PopupDialog, closes};
@@ -27,7 +27,7 @@ use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::pet_image::PetImages;
-use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
+use crate::session::notification::{Notification, NotificationIcon, NotificationId, NotificationStyle};
 use crate::windows::{self, WindowPainter};
 
 const WIRED_LAYOUT: &str = "layout_notification_wired_xml";
@@ -109,6 +109,11 @@ fn build(
     if let Some(t) = root.find_tag_mut(TEXT_TAG) {
         t.caption = content.clone();
     }
+    let toggle = n.toggles.then_some(Toggle::Running);
+    if let (Some(toggle), Some(button)) = (toggle, root.find_tag_mut(BUTTON)) {
+        button.set_caption(&localize(toggle.caption(), &texts));
+        button.visible = true;
+    }
     let mut window = Window::new(root);
     match view.height {
         Some(_) if n.style != NotificationStyle::FriendOnline => fit_text(&mut window, ui, text),
@@ -122,6 +127,7 @@ fn build(
     };
     let mut bubble = Bubble::new(window, n.style, content, link, view, n.display_ms);
     bubble.pet = pet;
+    (bubble.id, bubble.stays, bubble.toggle) = (n.id, n.stays, toggle);
     Some(bubble)
 }
 
@@ -146,7 +152,15 @@ impl Notifications {
         if self.disabled || self.config.as_ref().is_some_and(|c| c.style(notification.style.key()).is_none()) {
             return;
         }
+        if notification.id.is_some_and(|id| self.stack.contains(id) || self.queue.iter().any(|n| n.id == Some(id))) {
+            return;
+        }
         self.queue.push_back(notification);
+    }
+
+    fn dismiss(&mut self, id: NotificationId) {
+        self.queue.retain(|n| n.id != Some(id));
+        self.stack.dismiss(id);
     }
 
     fn apply(&mut self, ctx: &mut Ctx, outcome: Outcome) {
@@ -185,7 +199,21 @@ impl Notifications {
         if bubble.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == SWIPE_AWAY)) {
             return bubble.swipe_out();
         }
-        let Some(link) = bubble.clicked() else { return };
+        let pressed = bubble.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == BUTTON));
+        let toggled = if pressed { bubble.toggled() } else { None };
+        if let (Some(toggle), Some(boot)) = (toggled, ctx.state.boot.as_ref()) {
+            if let Some(button) = bubble.window.root.find_tag_mut(BUTTON) {
+                button.set_caption(&localize(toggle.caption(), |k| boot.gamedata.texts.get(k)));
+            }
+            windows::autosize(&mut bubble.window, &boot.content.ui, &mut ctx.state.text);
+            bubble.window.arrange();
+        }
+        let switched = toggled.zip(bubble.id).map(|(toggle, id)| Event::NotificationToggled { id, stopped: toggle == Toggle::Stopped });
+        let link = bubble.clicked();
+        if let Some(event) = switched {
+            ctx.emit(event);
+        }
+        let Some(link) = link else { return };
         ctx.emit(link_event(&link).unwrap_or(Event::ClientLink(link)));
     }
 }
@@ -230,6 +258,7 @@ impl Module<Client> for Notifications {
                 let outcome = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &is_asset, reward_id: 0 }.dialog(dialog);
                 self.apply(ctx, outcome);
             }
+            &Event::DismissNotification(id) => self.dismiss(id),
             &Event::Hover { x, y } => {
                 let ui = &ctx.state.ui;
                 for b in &mut self.stack.items {

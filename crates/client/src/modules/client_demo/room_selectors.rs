@@ -1,5 +1,5 @@
 use assets::gamedata::Furnidata;
-use proto::messages::{InputSources, Specifics, WiredContext, WiredDefinition};
+use proto::messages::{InputSources, Specifics, WiredClickSettings, WiredContext, WiredDefinition};
 
 use super::room::{DemoRoom, Furni, Sink};
 use super::wired::DemoWired;
@@ -73,4 +73,12 @@ pub fn enter(out: &mut impl Sink, wired: &DemoWired) -> Result<(), String> {
         })?;
     }
     Ok(())
+}
+
+pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
+    let Some(options) = text.trim().strip_prefix(":clicks") else { return Ok(false) };
+    let mut options = options.split_whitespace().map(|o| o.parse().unwrap_or(0));
+    let settings = WiredClickSettings { user_option: options.next().unwrap_or(0), furni_option: options.next().unwrap_or(0) };
+    out.send("WiredClickSettings", |w| settings.write(w))?;
+    Ok(true)
 }
