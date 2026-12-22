@@ -6,6 +6,7 @@ use crate::modules::game_furni::{clicks, links};
 use crate::modules::game_furni::widget::{DEFAULT_STATE, FurniWidget};
 use crate::modules::game_pet::PetRequest;
 
+const GUILD_ID_STUFF_INDEX: usize = 1;
 const FLOOR: i32 = 2;
 const WALL: i32 = 1;
 const DEGREES_PER_DIRECTION: i32 = 45;
@@ -30,6 +31,10 @@ const PET_PRODUCT_LOGIC: &str = "furniture_pet_customization";
 pub fn model_of(state: &State, id: i32) -> Option<&FurniModel> {
     let f = state.furni.floor.get(&id)?;
     state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()
+}
+
+pub fn guild_of(state: &State, id: i32) -> Option<i32> {
+    state.furni.floor.get(&id)?.object.data.values.strings().get(GUILD_ID_STUFF_INDEX)?.parse().ok()
 }
 
 pub fn logic_of(state: &State, id: i32) -> Option<&str> {

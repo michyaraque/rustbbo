@@ -31,7 +31,6 @@ const SOUTH_EAST: u8 = 2;
 const MYSTERY_BOX_LOGIC: &str = "furniture_mysterybox";
 const GUILD_LOGIC: &str = "furniture_guild_customized";
 const RANDOM_TELEPORT_LOGIC: &str = "furniture_random_teleport";
-const GUILD_ID_STUFF_INDEX: usize = 1;
 const FORUM_LINK: &str = "groupforum";
 
 #[derive(Default)]
@@ -65,8 +64,10 @@ fn object_rect(state: &State, target: i32) -> Option<(ObjectRect, (f64, f64))> {
 }
 
 fn request_guild_info(ctx: &mut Ctx, id: i32) {
-    let Some(furni) = ctx.state.furni.floor.get(&id) else { return };
-    let guild_id = furni.object.data.values.strings().get(GUILD_ID_STUFF_INDEX).and_then(|v| v.parse().ok()).unwrap_or(0);
+    if !ctx.state.furni.floor.contains_key(&id) {
+        return;
+    }
+    let guild_id = actions::guild_of(ctx.state, id).unwrap_or(0);
     ctx.post(&GetGuildFurniContextMenuInfo { object_id: id, guild_id });
 }
 

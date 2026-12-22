@@ -1,12 +1,17 @@
 use crate::host::State;
-use crate::modules::game_furni::actions::model_of;
+use crate::modules::game_furni::actions::{guild_of, model_of};
 
 const LINK: &str = "internalLink";
+const FORUM: &str = "groupforum";
 
 pub fn link_of(state: &State, furni_id: i32) -> Option<String> {
     let stored = state.furni.floor.get(&furni_id)?.object.data.values.get(LINK).filter(|link| !link.is_empty());
     let link = stored.or_else(|| model_of(state, furni_id)?.action.as_ref().map(|action| &*action.link))?;
     (!link.is_empty()).then(|| link.to_string())
+}
+
+pub fn forum_link_of(state: &State, furni_id: i32) -> Option<String> {
+    guild_of(state, furni_id).map(|guild| format!("{FORUM}/{guild}"))
 }
 
 pub fn leading_number(text: &str) -> Option<i32> {

@@ -4,7 +4,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GuestRoom, parse_guest_room_result};
 use proto::wire::Reader;
 
-use self::target::{Destination, leading_number, link_of};
+use self::target::{Destination, forum_link_of, leading_number, link_of};
 use super::actions::{logic_of, model_of};
 use super::widget::FurniWidget;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, State};
@@ -112,6 +112,11 @@ impl Module<Client> for FurniLinks {
             Event::FurniWidget { furni_id, widget: FurniWidget::RoomLink } => self.ask(ctx, furni_id),
             Event::FurniWidget { furni_id, widget: FurniWidget::InternalLink } => {
                 if let Some(link) = link_of(ctx.state, furni_id) {
+                    ctx.emit(Event::ClientLink(link));
+                }
+            }
+            Event::FurniWidget { furni_id, widget: FurniWidget::GroupForum } => {
+                if let Some(link) = link_of(ctx.state, furni_id).or_else(|| forum_link_of(ctx.state, furni_id)) {
                     ctx.emit(Event::ClientLink(link));
                 }
             }

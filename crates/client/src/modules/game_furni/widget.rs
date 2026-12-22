@@ -23,6 +23,7 @@ pub enum FurniWidget {
     TeleportRelink,
     RoomLink,
     InternalLink,
+    GroupForum,
     Youtube,
     Vimeo,
     Placeholder,
@@ -52,6 +53,7 @@ impl FurniWidget {
             "furniture_rentable_space" => Some(Self::RentableSpace),
             "furniture_editable_room_link" => Some(Self::RoomLink),
             "furniture_internal_link" | "furniture_editable_internal_link" => Some(Self::InternalLink),
+            "furniture_group_forum_terminal" => Some(Self::GroupForum),
             "furniture_youtube" => Some(Self::Youtube),
             "furniture_vimeo" => Some(Self::Vimeo),
             "furniture_placeholder" => Some(Self::Placeholder),
@@ -64,7 +66,14 @@ impl FurniWidget {
     pub fn also_uses_the_furni(self) -> bool {
         matches!(
             self,
-            Self::CreditFurni | Self::StackHeight | Self::RentableSpace | Self::Youtube | Self::Vimeo | Self::Crafting | Self::Jukebox
+            Self::CreditFurni
+                | Self::StackHeight
+                | Self::RentableSpace
+                | Self::GroupForum
+                | Self::Youtube
+                | Self::Vimeo
+                | Self::Crafting
+                | Self::Jukebox
         )
     }
 
@@ -91,6 +100,7 @@ mod tests {
         assert_eq!(FurniWidget::of_logic("furniture_multistate"), None);
         assert!(FurniWidget::CreditFurni.also_uses_the_furni() && FurniWidget::StackHeight.also_uses_the_furni());
         assert_eq!((FurniWidget::CreditFurni.used_state(), FurniWidget::Jukebox.used_state()), (0, -1));
+        assert!(FurniWidget::of_logic("furniture_group_forum_terminal").is_some_and(FurniWidget::also_uses_the_furni));
         assert!(!FurniWidget::Present.also_uses_the_furni());
         assert!(FurniWidget::Crafting.also_uses_the_furni() && !FurniWidget::EffectBox.also_uses_the_furni());
     }
