@@ -156,9 +156,7 @@ impl Inventory {
         self.ensure_wired_view(ctx);
         if !self.visible {
             self.visible = true;
-            if !self.loaded && !self.requested {
-                self.request(ctx);
-            }
+            self.request_missing(ctx);
         }
         if wired && self.current() != super::view::Category::Furni {
             self.show_category(ctx, super::view::Category::Furni);

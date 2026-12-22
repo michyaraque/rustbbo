@@ -7,6 +7,7 @@ mod furni_info;
 mod furni_ui;
 mod model;
 mod owned;
+mod pages;
 mod pets;
 mod pets_ui;
 mod selling;
@@ -80,10 +81,13 @@ pub struct Inventory {
     visible: bool,
     requested: bool,
     loaded: bool,
+    outdated: bool,
     fragments: Vec<Option<Vec<InventoryItem>>>,
     items: Vec<InventoryItem>,
     groups: Vec<Group>,
     shown: Vec<usize>,
+    pages: pages::Pages,
+    hovered_page: Option<usize>,
     selected: usize,
     selected_key: Option<GroupKey>,
     item_index: Option<usize>,
@@ -178,6 +182,13 @@ impl Inventory {
         let composer = if ctx.state.room.is_some() { "RequestFurniInventory" } else { "RequestFurniInventoryWhenNotInRoom" };
         ctx.send(composer, |_| {});
         self.requested = true;
+        self.outdated = false;
+    }
+
+    fn request_missing(&mut self, ctx: &mut Ctx) {
+        if (!self.loaded || self.outdated) && !self.requested {
+            self.request(ctx);
+        }
     }
 
     fn reset_unseen(ctx: &mut Ctx, category: Category) {
@@ -207,9 +218,7 @@ impl Inventory {
             return;
         }
         self.visible = true;
-        if self.visible && !self.loaded && !self.requested {
-            self.request(ctx);
-        }
+        self.request_missing(ctx);
     }
 
     fn link(&mut self, ctx: &mut Ctx, link: &str) {
@@ -299,6 +308,8 @@ impl Inventory {
         let phase = self.phase();
         let thumbs: Vec<view::Thumb> = self
             .shown
+            .get(self.pages.range())
+            .unwrap_or_default()
             .iter()
             .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, overlay: self.groups[i].overlay() })
             .collect();
@@ -312,6 +323,7 @@ impl Inventory {
         if !self.loaded {
             return;
         }
+        view.set_pages(self.pages, self.hovered_page);
         view.set_grid(Category::Furni, GRID, &thumbs);
     }
 
@@ -596,6 +608,7 @@ impl Inventory {
                 self.select_group(i);
                 self.rebuild_thumbs();
             }
+            Some(Click::Page(page)) => self.show_page(page),
             Some(Click::Place | Click::Preview) => self.place(ctx),
             Some(Click::NextItem) => self.show_next_item(),
             Some(Click::ViewItem) => self.view_photo(ctx),
@@ -987,7 +1000,7 @@ impl Module<Client> for Inventory {
                 }
             }
             "FurniListInvalidate" => {
-                self.loaded = false;
+                self.outdated = true;
                 if self.visible {
                     self.request(ctx);
                 }
@@ -1085,6 +1098,7 @@ impl Module<Client> for Inventory {
                     self.popup = None;
                 }
                 view.window.hover(x as i32, y as i32, false);
+                self.hover_page(x as i32, y as i32);
             }
             &Event::Wheel { steps, x, y } => {
                 if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
@@ -1151,6 +1165,8 @@ impl Module<Client> for Inventory {
             Category::Furni => {
                 let mut slots: Vec<(&str, &[Quad])> = self
                     .shown
+                    .get(self.pages.range())
+                    .unwrap_or_default()
                     .iter()
                     .filter_map(|&i| {
                         let g = &self.groups[i];

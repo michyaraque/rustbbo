@@ -180,9 +180,7 @@ impl super::Inventory {
         self.ensure_trade_view(ctx);
         if !self.visible {
             self.visible = true;
-            if !self.loaded && !self.requested {
-                self.request(ctx);
-            }
+            self.request_missing(ctx);
         }
         if trading && self.current() != super::view::Category::Furni {
             self.show_category(ctx, super::view::Category::Furni);

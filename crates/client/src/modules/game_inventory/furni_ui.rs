@@ -58,6 +58,27 @@ impl Inventory {
         self.apply_furni_filter(ctx);
     }
 
+    pub(super) fn show_page(&mut self, page: usize) {
+        if !self.pages.show(page) {
+            return;
+        }
+        if let Some(view) = self.view.as_mut() {
+            view.scroll_to_top(super::view::Category::Furni, super::GRID);
+        }
+        self.rebuild_thumbs();
+    }
+
+    pub(super) fn hover_page(&mut self, x: i32, y: i32) {
+        let Some(view) = self.view.as_mut() else { return };
+        let hovered = match view.window.hit(x, y).and_then(|p| super::view::classify(&p)) {
+            Some(super::view::Click::Page(page)) => Some(page),
+            _ => None,
+        };
+        if std::mem::replace(&mut self.hovered_page, hovered) != hovered {
+            view.mark_pages(self.pages, hovered);
+        }
+    }
+
     fn type_ids_for(&self, ctx: &Ctx, main: MainFilter) -> Vec<String> {
         ctx.state.boot.as_ref().map_or_else(Vec::new, |b| type_ids(main, self.furni_items(&b.gamedata)))
     }
@@ -91,6 +112,7 @@ impl Inventory {
         if self.filter.sorted() {
             shown.sort_by(|&a, &b| self.filter.compare(&self.groups[a], &self.groups[b]));
         }
+        self.pages.set_total(shown.len());
         self.shown = shown;
         self.rebuild_thumbs();
     }

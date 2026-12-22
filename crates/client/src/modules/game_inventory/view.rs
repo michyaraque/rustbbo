@@ -1,4 +1,5 @@
 use super::model::{Overlay, OverlayKind};
+use super::pages::{PAGE_PREFIX, PAGES, Pages};
 use crate::imaging::item_overlay;
 use ui::layout::Node;
 use ui::skin::{Rect, State};
@@ -10,7 +11,7 @@ const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
 pub const NEXT_ITEM: &str = "nextItemButton";
 pub const VIEW_ITEM: &str = "viewItemButton";
-const HIDDEN: [&str; 12] = [
+const HIDDEN: [&str; 11] = [
     "goto_room_btn",
     "offertotrade_cnt",
     "offertotrade_btn",
@@ -21,7 +22,6 @@ const HIDDEN: [&str; 12] = [
     VIEW_ITEM,
     "rarity_item_overlay_widget",
     "unique_limited_item_overlay_widget",
-    "item_grid_pages",
     "items.shown",
 ];
 const THUMB_HIDDEN: [&str; 8] = [
@@ -127,6 +127,7 @@ pub enum Click {
     Place,
     Sell,
     Select(usize),
+    Page(usize),
     Preview,
     Badge(String),
     WearBadge,
@@ -182,6 +183,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, VIEW_ITEM) {
                 return Some(Click::ViewItem);
             }
+            if let Some(page) = path.iter().find_map(|p| p.strip_prefix(PAGE_PREFIX)?.parse().ok()) {
+                return Some(Click::Page(page));
+            }
             path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
         }
         Category::Pets => {
@@ -233,6 +237,7 @@ pub struct Overlays {
 pub struct InventoryView {
     pub window: Window,
     pub(super) thumb: Node,
+    page: Node,
     overlays: Overlays,
 }
 
@@ -256,7 +261,14 @@ impl InventoryView {
             window.show(name, true);
         }
         window.show(Category::Bots.name(), bots);
-        let mut view = Self { window, thumb, overlays };
+        for category in [Category::Furni, Category::Pets, Category::Bots] {
+            if let Some(list) = window.node_at_mut(&[CONTENT, category.name(), PAGES]) {
+                list.visible = false;
+            }
+        }
+        let mut view = Self { window, thumb, page: Node::default(), overlays };
+        let list = view.furni_pages_mut().filter(|list| !list.children.is_empty());
+        view.page = list.map(|list| list.children.remove(0)).unwrap_or_default();
         view.show_category(Category::Furni);
         view.prepare_badges();
         view.set_phase(Phase::Loading);
@@ -406,6 +418,30 @@ impl InventoryView {
         }
         if let Some(widget) = thumb.find_mut("chest_overlay_container") {
             item_overlay::chest(widget, &self.overlays.chest, color, slot);
+        }
+    }
+
+    fn furni_pages_mut(&mut self) -> Option<&mut Node> {
+        self.window.node_at_mut(&[CONTENT, Category::Furni.name()])?.find_mut(PAGES)
+    }
+
+    pub fn set_pages(&mut self, pages: Pages, hovered: Option<usize>) {
+        let template = std::mem::take(&mut self.page);
+        if let Some(list) = self.furni_pages_mut() {
+            pages.fill(list, &template, hovered);
+        }
+        self.page = template;
+    }
+
+    pub fn mark_pages(&mut self, pages: Pages, hovered: Option<usize>) {
+        if let Some(list) = self.furni_pages_mut() {
+            pages.mark(list, hovered);
+        }
+    }
+
+    pub fn scroll_to_top(&mut self, category: Category, grid: &str) {
+        if let Some(grid) = self.tab_node_mut(category, grid).and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+            grid.scroll = 0;
         }
     }
 

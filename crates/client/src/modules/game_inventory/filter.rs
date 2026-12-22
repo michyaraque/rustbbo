@@ -302,6 +302,7 @@ impl FurniFilter {
         item.group.name.to_lowercase().contains(&text)
             || item.group.description.to_lowercase().contains(&text)
             || (!chest.is_empty() && chest.contains(&text))
+            || item.data(|k| k.name.to_lowercase().contains(&text))
     }
 
     fn passes_type(&self, item: &Item) -> bool {

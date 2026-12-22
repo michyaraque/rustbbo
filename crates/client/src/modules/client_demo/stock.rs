@@ -30,6 +30,9 @@ const WALL_STOCK: [(&str, usize); 4] = [("wallmirror", 1), ("hc_wall_lamp", 2), 
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
 const RECYCLABLE: [&str; 2] = ["chair_norja*4", "plant_big_cactus"];
 const FIRST_ID: i32 = 5000;
+const CROWD_COPIES: usize = 3;
+const FRAGMENT: usize = 1000;
+pub const TOTAL: &str = "demo.stock";
 const WALL_LOCATION: &str = ":w=";
 
 #[derive(Clone)]
@@ -51,6 +54,15 @@ pub fn initial(furnidata: &Furnidata) -> Vec<Stocked> {
         .enumerate()
         .map(|(i, (kind, wall, guild))| Stocked { id: FIRST_ID + i as i32, kind, wall, guild })
         .collect()
+}
+
+pub fn crowd(furnidata: &Furnidata, stock: &mut Vec<Stocked>, total: usize) {
+    let mut kinds: Vec<(&FurniType, bool)> = furnidata.types().collect();
+    kinds.sort_unstable_by_key(|(kind, wall)| (*wall, kind.id));
+    let missing = total.saturating_sub(stock.len());
+    let first = stock.iter().map(|s| s.id + 1).max().unwrap_or(FIRST_ID);
+    let added = kinds.iter().flat_map(|&kind| std::iter::repeat_n(kind, CROWD_COPIES)).take(missing).zip(first..);
+    stock.extend(added.map(|((kind, wall), id)| Stocked { id, kind: kind.clone(), wall, guild: false }));
 }
 
 fn state(id: i32, f: &FurniType) -> String {
@@ -90,12 +102,16 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
 
 impl DemoRoom {
     pub fn send_inventory(&self, out: &mut impl Sink) -> Result<(), String> {
-        out.send("FurniList", |w| {
-            w.int(1).int(0).int(self.stock.len() as i32);
-            for s in &self.stock {
-                item(s.id, &s.kind, s.wall, s.guild).write(w);
-            }
-        })
+        let fragments: Vec<&[Stocked]> = if self.stock.is_empty() { vec![&[]] } else { self.stock.chunks(FRAGMENT).collect() };
+        for (index, fragment) in fragments.iter().enumerate() {
+            out.send("FurniList", |w| {
+                w.int(fragments.len() as i32).int(index as i32).int(fragment.len() as i32);
+                for s in *fragment {
+                    item(s.id, &s.kind, s.wall, s.guild).write(w);
+                }
+            })?;
+        }
+        Ok(())
     }
 
     pub fn receive(&mut self, out: &mut impl Sink, kind: &FurniType, wall: bool, count: usize) -> Result<(), String> {

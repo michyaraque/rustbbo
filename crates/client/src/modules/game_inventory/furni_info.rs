@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use ahash::AHashMap;
+use ahash::{AHashMap, AHashSet};
 use proto::messages::InventoryItem;
 use ui::layout::{TOOL_TIP_CAPTION, localize};
 
@@ -74,7 +74,10 @@ impl FurniInfo {
     }
 
     pub fn invalidate(&mut self, items: &[InventoryItem]) {
-        self.stamps.retain(|id, _| items.iter().any(|i| i.id == *id));
+        if !self.stamps.is_empty() {
+            let owned: AHashSet<i32> = items.iter().map(|i| i.id).collect();
+            self.stamps.retain(|id, _| owned.contains(id));
+        }
         self.shown = None;
     }
 }

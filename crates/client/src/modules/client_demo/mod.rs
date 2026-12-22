@@ -100,6 +100,9 @@ impl Module<Client> for Demo {
         let wired_ui_config = boot.gamedata.variables.get(room::WIRED_UI_CONFIG).unwrap_or_default();
         let mut room =
             room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers).with_wired_ui(&wired_ui).with_wired_ui_config(&wired_ui_config);
+        if let Some(total) = boot.gamedata.variables.get(stock::TOTAL).and_then(|v| v.parse().ok()) {
+            stock::crowd(furnidata, &mut room.stock, total);
+        }
         let gifts = boot.gamedata.variables.get(presents::GIFTS).is_some_and(|v| v == "true");
         room = room.with_presents(furnidata, if gifts { presents::Collection::Complete } else { presents::Collection::Sample });
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");

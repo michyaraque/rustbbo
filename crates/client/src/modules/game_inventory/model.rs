@@ -1,3 +1,4 @@
+use ahash::AHashMap;
 use assets::gamedata::FurniType;
 use proto::messages::{InventoryItem, StuffValues};
 
@@ -149,20 +150,26 @@ fn groupable(item: &InventoryItem) -> bool {
 
 pub fn group(items: &[InventoryItem]) -> Vec<Group> {
     let mut groups: Vec<Group> = Vec::new();
+    let mut stacks: AHashMap<(i32, bool), Vec<usize>> = AHashMap::new();
     for item in items {
-        let target = if groupable(item) { groups.iter_mut().find(|g| groupable(g.first()) && g.accepts(item)) } else { None };
-        match target {
-            Some(g) => g.items.push(item.clone()),
-            None => groups.push(Group {
-                type_id: item.type_id,
-                wall: item.wall,
-                category: item.category,
-                items: vec![item.clone()],
-                name: String::new(),
-                description: String::new(),
-                creation: groups.len(),
-            }),
+        let stackable = groupable(item);
+        let same_type = stackable.then(|| stacks.entry((item.type_id, item.wall)).or_default());
+        if let Some(&target) = same_type.as_ref().and_then(|same| same.iter().find(|&&i| groups[i].accepts(item))) {
+            groups[target].items.push(item.clone());
+            continue;
         }
+        if let Some(same) = same_type {
+            same.push(groups.len());
+        }
+        groups.push(Group {
+            type_id: item.type_id,
+            wall: item.wall,
+            category: item.category,
+            items: vec![item.clone()],
+            name: String::new(),
+            description: String::new(),
+            creation: groups.len(),
+        });
     }
     groups
 }
