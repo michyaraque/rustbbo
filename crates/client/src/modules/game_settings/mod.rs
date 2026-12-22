@@ -10,8 +10,8 @@ mod window;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    AddFilteredWord, GetFilteredWords, GetLinkedAccounts, RemoveFilteredWord, UnlinkResult, WordFilterChange, parse_account_preferences,
-    parse_filtered_words, parse_linked_accounts,
+    AddFilteredWord, GetFilteredWords, GetLinkedAccounts, RemoveFilteredWord, ResetPhoneNumberState, UnlinkResult, WordFilterChange,
+    parse_account_preferences, parse_filtered_words, parse_linked_accounts,
 };
 use proto::wire::Reader;
 
@@ -19,7 +19,7 @@ use self::account::Account;
 use self::changes::Stage;
 use self::config::Config;
 use self::controls::{Access, Button, Choice, Click, Page, Slider, WORD_FIELD};
-use self::lines::Model;
+use self::lines::{Model, PhoneRow};
 pub use self::preferences::{Preferences, UiFlag};
 use self::texts::Texts;
 use self::window::{Look, SettingsWindow};
@@ -27,6 +27,7 @@ use crate::engine::keybinds::Shortcut;
 use crate::engine::options::Options;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, OptOut, State};
 use crate::modules::game_sound::Volumes;
+use crate::session::phone::PhoneVerification;
 use crate::windows::dropdown::DropPopup;
 use crate::windows::{WindowPainter, panel};
 
@@ -45,6 +46,7 @@ struct Seen {
     window: (u32, u32),
     cinematic: bool,
     editing: bool,
+    phone: PhoneVerification,
 }
 
 impl Seen {
@@ -59,6 +61,7 @@ impl Seen {
             && self.window == state.screen.window
             && self.cinematic == state.cinematic.controls_camera()
             && self.editing == editing_word(state)
+            && self.phone == state.phone
     }
 
     fn of(state: &State, account: &Account) -> Self {
@@ -73,6 +76,7 @@ impl Seen {
             window: state.screen.window,
             cinematic: state.cinematic.controls_camera(),
             editing: editing_word(state),
+            phone: state.phone,
         }
     }
 }
@@ -186,7 +190,7 @@ impl Settings {
             Button::LogOut => ctx.emit(Event::ExitRequested),
             Button::VerifyPhone => {
                 self.account.phone_reset = true;
-                ctx.send("ResetPhoneNumberState", |_| {});
+                ctx.post(&ResetPhoneNumberState);
             }
             Button::Unlink(index) => self.unlink(ctx, index),
             Button::AddWord => self.add_word(ctx),
@@ -269,6 +273,7 @@ impl Settings {
             refresh_hz: state.screen.refresh_hz,
             window: state.screen.window,
             camera: Access::open_if(!state.cinematic.controls_camera()),
+            phone: if state.phone.can_restart(&boot.gamedata.variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
         };
         let lines = model.lines(view.page());
         self.seen = Some(Seen::of(state, &self.account));

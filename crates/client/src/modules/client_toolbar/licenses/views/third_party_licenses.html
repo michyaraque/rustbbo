@@ -1,0 +1,51 @@
+<ui-window theme="classic" id="third_party_licenses_window" class="absolute skin-3" params="mouse_dragging_trigger relative_vertical_scale_strech mouse_dragging_target" title="Third-party licenses">
+  <span id="licenses_label" class="skin-3 u-bold" params="use_parent_graphic_context">Select a library</span>
+  <select id="licenses_menu" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech"/>
+  <ui-border class="skin-3 border1" params="use_parent_graphic_context">
+    <ui-scrollable-itemlist-vertical id="license_scroll" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="license_text" class="skin-3 overflow-visible wrap" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" mouse_wheel_enabled="false" multiline="true">Loading licenses...</span>
+    </ui-scrollable-itemlist-vertical>
+  </ui-border>
+</ui-window>
+
+<style>
+#third_party_licenses_window {
+  width: 540px;
+  height: 430px;
+  --color: #418db0ff;
+}
+
+#licenses_label {
+  left: 12px;
+  top: 12px;
+  width: 500px;
+  height: 20px;
+}
+
+#licenses_menu {
+  left: 12px;
+  top: 35px;
+  width: 500px;
+  height: 24px;
+}
+
+.border1 {
+  left: 12px;
+  top: 70px;
+  width: 500px;
+  height: 300px;
+}
+
+#license_scroll {
+  left: 4px;
+  top: 4px;
+  width: 492px;
+  height: 292px;
+}
+
+#license_text {
+  width: 466px;
+  height: 20px;
+  font-size: 12px;
+}
+</style>

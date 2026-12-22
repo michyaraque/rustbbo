@@ -7,6 +7,7 @@ pub mod notification;
 pub mod owned_furni;
 pub mod ownership;
 pub mod pending;
+pub mod phone;
 pub mod social;
 pub mod spectator;
 pub mod talents;

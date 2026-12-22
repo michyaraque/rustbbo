@@ -286,7 +286,7 @@ impl TextCache {
         let bitmap = match text::render(font, &supported(font, text), &style.options()) {
             Ok(b) => b,
             Err(e) => {
-                log::debug!("native text {text:?}: {e}");
+                log::debug!("native text of {} characters: {e}", text.chars().count());
                 return None;
             }
         };

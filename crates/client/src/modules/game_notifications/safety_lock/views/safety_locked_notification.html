@@ -1,0 +1,41 @@
+<ui-border theme="classic" class="absolute skin-6 border1" params="mouse_dragging_trigger use_parent_graphic_context">
+  ${generic.notification_title}
+  <span id="info_text" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" mouse_wheel_enabled="false">${notifications.text.safety_locked}</span>
+  <ui-region id="unlock_link_region" class="skin-6 overflow-visible" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+    <span id="unlock_link" class="skin-1 underline text" params="" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">${notifications.button.safety_locked_unlock}</span>
+  </ui-region>
+</ui-border>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.border1 {
+  width: 192px;
+  height: 79px;
+  --color: #6f6f6f00;
+}
+
+#info_text {
+  left: 8px;
+  top: 6px;
+  width: 174px;
+  height: 36px;
+}
+
+#unlock_link_region {
+  left: 8px;
+  top: 51px;
+  width: 35px;
+  height: 18px;
+}
+
+#unlock_link {
+  top: 2px;
+  width: 147px;
+  height: 17px;
+}
+</style>

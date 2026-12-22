@@ -1,0 +1,49 @@
+<ui-region theme="classic" id="collect_minimized" class="absolute overflow-visible" params="input_event_processor use_parent_graphic_context">
+  <ui-border class="skin-6 border1" tags="BGCOLOR" params="use_parent_graphic_context"/>
+  <ui-border class="skin-3 border2" params="use_parent_graphic_context" hidden/>
+  <ui-border class="skin-6 border3" params="use_parent_graphic_context">
+    <img id="club_icon" src="${image.library.url}returnusergifting/phone_smaller.png" class="skin-100" tags="ICON" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </ui-border>
+  <span class="skin-100 weight-bold il-regular-white text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${phone.number.collect.title}</span>
+</ui-region>
+
+<style>
+#collect_minimized {
+  width: 192px;
+  height: 29px;
+}
+
+.border1 {
+  width: 192px;
+  height: 29px;
+  --color: #68666100;
+}
+
+.border2 {
+  left: 3px;
+  top: 3px;
+  width: 186px;
+  height: 22px;
+  --color: #201e1900;
+  opacity: 0.8;
+}
+
+.border3 {
+  left: 163px;
+  width: 29px;
+  height: 29px;
+  --color: #96bdcb00;
+}
+
+#club_icon {
+  width: 29px;
+  height: 29px;
+}
+
+.text1 {
+  left: 10px;
+  top: 6px;
+  width: 154px;
+  height: 16px;
+}
+</style>

@@ -308,3 +308,18 @@ fn fitted_lists_grow_around_their_items() {
     assert_eq!((w.root.rect.w, w.root.rect.h), (64, 55));
     assert_eq!(w.root.find("other").map(|n| n.rect.x), Some(34));
 }
+
+#[test]
+fn a_vertical_box_stacks_its_children_and_a_horizontal_one_does_not() {
+    let child = |visible| Node { rect: Rect::new(3, 4, 10, 20), visible, ..Node::default() };
+    let boxed = |vertical: &str| {
+        let vars = [("vertical", vertical), ("spacing", "6"), ("padding_horizontal", "2"), ("padding_vertical", "1")];
+        let vars = vars.into_iter().map(|(key, value)| (key.into(), value.into())).collect();
+        let node = Node { kind: "boxsizer".into(), vars, children: vec![child(true), child(false), child(true)], ..Node::default() };
+        let mut window = Window::new(node);
+        window.arrange();
+        (window.root.children[0].rect, window.root.children[2].rect)
+    };
+    assert_eq!(boxed("true"), (Rect::new(2, 1, 10, 20), Rect::new(2, 27, 10, 20)));
+    assert_eq!(boxed("false"), (Rect::new(2, 1, 10, 20), Rect::new(18, 1, 10, 20)));
+}

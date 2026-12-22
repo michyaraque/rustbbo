@@ -1,16 +1,18 @@
 use proto::messages::{BonusRareInfo, SecondsUntil};
 
+use super::newcomers::DemoNewcomers;
 use super::room::Sink;
 
 pub const HOTEL_VIEW: &str = "demo.hotel.view";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct DemoLanding {
     pub stay_in_hotel_view: bool,
+    pub newcomers: DemoNewcomers,
 }
 
 impl DemoLanding {
-    pub fn room_to_enter(self) -> i32 {
+    pub fn room_to_enter(&self) -> i32 {
         if self.stay_in_hotel_view { 0 } else { 1 }
     }
 }

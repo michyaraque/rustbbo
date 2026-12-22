@@ -4,7 +4,7 @@ use super::button::{self, Button};
 use super::card;
 use super::localization::Localization;
 use super::prelude::{GREEN, INPUT_FIELD, LOGO};
-use super::slices::NineSplit;
+use crate::windows::slices::NineSplit;
 use super::token;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};

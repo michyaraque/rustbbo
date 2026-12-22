@@ -1,0 +1,84 @@
+<ui-border theme="classic" class="absolute skin-2 border1" tags="border" params="input_event_processor expand_to_accommodate_children">
+  <div id="header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-border class="skin-2 border2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <div class="skin-3 container1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <span class="skin-3 weight-bold text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${treasure_hunt.title}</span>
+  </div>
+  <span id="description" class="skin-3 wrap" tags="notification_text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${treasure_hunt.progress.desc}</span>
+  <canvas class="bitmap1" tags="notification_icon" params="use_parent_graphic_context"/>
+  <div id="treasure_hunt_image" class="skin-3" params="use_parent_graphic_context">
+    <img src="mysterybox_key_base" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" rotation="270" stretched_x="false" stretched_y="false"/>
+    <img src="mysterybox_key_overlay" class="skin-3 static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true" rotation="270" stretched_x="false" stretched_y="false"/>
+  </div>
+</ui-border>
+
+<style>
+.border1 {
+  width: 190px;
+  height: 87px;
+  --color: #664e1600;
+}
+
+#header {
+  width: 190px;
+  height: 24px;
+}
+
+.border2 {
+  width: 190px;
+  height: 24px;
+  --color: #382b0c00;
+}
+
+.container1 {
+  top: 15px;
+  width: 190px;
+  height: 10px;
+  background-color: #382b0cff;
+}
+
+.text1 {
+  left: 7px;
+  top: 4px;
+  width: 115px;
+  height: 17px;
+  opacity: 0.95;
+  color: #ffffff;
+}
+
+#description {
+  left: 58px;
+  top: 29px;
+  width: 119px;
+  height: 52px;
+  min-height: 52px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.bitmap1 {
+  left: 7px;
+  top: 30px;
+  width: 50px;
+  height: 50px;
+}
+
+#treasure_hunt_image {
+  left: 10px;
+  top: 33px;
+  width: 39px;
+  height: 39px;
+}
+
+.static-bitmap1 {
+  width: 39px;
+  height: 39px;
+  --color: #f0b83400;
+}
+
+.static-bitmap2 {
+  width: 39px;
+  height: 39px;
+}
+</style>
+

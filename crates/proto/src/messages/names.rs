@@ -203,7 +203,7 @@ macro_rules! name_message {
     )*};
 }
 
-name_message!(CheckUserName, ChangeUserNameInRoom, PurchaseNameChange);
+name_message!(CheckUserName, ChangeUserName, ChangeUserNameInRoom, PurchaseNameChange);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReleaseNameReservation(pub i32);

@@ -1,0 +1,56 @@
+<ui-border theme="classic" class="absolute skin-9 border1" params="mouse_dragging_trigger use_parent_graphic_context">
+  ${notifications.title.club_gift}
+  <img id="static_bitmap" src="" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <span id="desc" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">text here</span>
+  <button id="open_button" class="skin-4" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right">${notifications.button.view}</button>
+  <ui-region id="cancel_link_region" class="skin-6 overflow-visible" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+    <span id="cancel_link" class="skin-1 underline text" params="" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${notifications.button.cancel}</span>
+  </ui-region>
+</ui-border>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.border1 {
+  width: 192px;
+  height: 92px;
+  --color: #68666100;
+}
+
+#static_bitmap {
+  left: 6px;
+  top: 5px;
+  width: 55px;
+  height: 55px;
+}
+
+#desc {
+  left: 67px;
+  top: 7px;
+  width: 113px;
+  height: 45px;
+}
+
+#open_button {
+  left: 133px;
+  top: 54px;
+  width: 51px;
+  height: 28px;
+}
+
+#cancel_link_region {
+  left: 8px;
+  top: 60px;
+  width: 155px;
+  height: 17px;
+}
+
+#cancel_link {
+  width: 155px;
+  height: 17px;
+}
+</style>

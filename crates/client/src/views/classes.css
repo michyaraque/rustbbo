@@ -475,6 +475,10 @@
   --dynamic-style: brightness_and_shadow_under;
 }
 
+.dynamic-brightness-and-shadow-under-gentle {
+  --dynamic-style: brightness_and_shadow_under_gentle;
+}
+
 .dynamic-button {
   --dynamic-style: button;
 }

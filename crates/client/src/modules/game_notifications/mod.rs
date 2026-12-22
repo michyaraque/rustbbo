@@ -3,7 +3,9 @@ mod config;
 mod dialogs;
 mod face_icon;
 mod incoming;
+pub mod new_feature;
 mod pet_icon;
+pub mod safety_lock;
 mod stack;
 mod views;
 
@@ -13,7 +15,7 @@ use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::GetMOTD;
 use proto::wire::Reader;
-use ui::layout::localize;
+use ui::layout::{Node, localize};
 use ui::window::Window;
 
 use self::bubble::{BUTTON, Bubble, TEXT_TAG, Toggle, icon_slot, static_icon};
@@ -32,6 +34,9 @@ use crate::windows::{self, WindowPainter};
 
 const WIRED_LAYOUT: &str = "layout_notification_wired_xml";
 const FRIEND_LAYOUT: &str = "layout_notification_friendonline_xml";
+const HUNT_LAYOUT: &str = "layout_notification_treasurehunt_xml";
+const HUNT_VIEW: &str = "layout_notification_treasurehunt";
+const HUNT_PICTURE: &str = "treasure_hunt_image";
 const SWIPE_AWAY: &str = "slide_notification_away";
 const ACHIEVEMENTS_LINK: &str = "questengine/achievements";
 
@@ -82,17 +87,22 @@ fn build(
     text: &mut TextCache,
     config: &Config,
     n: &Notification,
+    hunt: Option<&Node>,
     texts: impl Fn(&str) -> Option<String>,
 ) -> Option<Bubble> {
     let style = config.style(n.style.key())?;
     let from_url = matches!(n.icon, NotificationIcon::Url(_));
     let (layout, view) = match (from_url, style.layout.as_deref()) {
-        (false, Some(WIRED_LAYOUT)) => (&ui.notifications.wired, config.view(style.view.as_deref())),
-        (false, Some(FRIEND_LAYOUT)) => (&ui.notifications.friend_online, config.view(style.view.as_deref())),
+        (false, Some(WIRED_LAYOUT)) => (&ui.notifications.wired.root, config.view(style.view.as_deref())),
+        (false, Some(FRIEND_LAYOUT)) => (&ui.notifications.friend_online.root, config.view(style.view.as_deref())),
+        (false, Some(HUNT_LAYOUT)) => (hunt?, config.view(style.view.as_deref())),
         (false, Some(_)) => return None,
-        (true, _) | (false, None) => (&ui.notifications.bubble, config.view(if from_url { None } else { style.view.as_deref() })),
+        (true, _) | (false, None) => (&ui.notifications.bubble.root, config.view(if from_url { None } else { style.view.as_deref() })),
     };
-    let mut root = layout.root.clone();
+    let mut root = layout.clone();
+    if let Some(picture) = root.find_mut(HUNT_PICTURE) {
+        picture.visible = n.icon == NotificationIcon::Style;
+    }
     match &n.icon {
         NotificationIcon::Style if !from_url => {
             if let Some(icon) = &style.icon {
@@ -102,7 +112,7 @@ fn build(
         NotificationIcon::Asset(asset) | NotificationIcon::Badge(asset) => icon_slot(&mut root, asset),
         NotificationIcon::Url(url) => static_icon(&mut root, url),
         NotificationIcon::Pet(_) => pet_icon::name_slot(&mut root),
-        NotificationIcon::Face(_) => face_icon::name_slot(&mut root),
+        NotificationIcon::Face(_) | NotificationIcon::Head(_) => face_icon::name_slot(&mut root),
         NotificationIcon::Style => {}
     }
     let content = localize(&n.text, &texts);
@@ -148,6 +158,13 @@ fn fit_text(window: &mut Window, ui: &UiContent, text: &mut TextCache) {
 }
 
 impl Notifications {
+    fn notify(&mut self, notification: Notification) {
+        match FaceImage::of(&notification.icon) {
+            Some(face) => self.faces.push((notification, face)),
+            None => self.add(notification),
+        }
+    }
+
     fn add(&mut self, notification: Notification) {
         if self.disabled || self.config.as_ref().is_some_and(|c| c.style(notification.style.key()).is_none()) {
             return;
@@ -165,7 +182,7 @@ impl Notifications {
 
     fn apply(&mut self, ctx: &mut Ctx, outcome: Outcome) {
         match outcome {
-            Outcome::Notify(n) => self.add(n),
+            Outcome::Notify(n) => self.notify(n),
             Outcome::Alert(a) => ctx.emit(Event::Alert(a)),
             Outcome::Enabled(on) => self.disabled = !on,
             Outcome::Motd(messages) => {
@@ -224,7 +241,7 @@ impl Module<Client> for Notifications {
         if ROOM_ENTRY.contains(&name) {
             if !self.disclaimer_shown {
                 self.disclaimer_shown = true;
-                let incoming = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &|_| false, reward_id: 0 };
+                let incoming = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &|_| false, chat_preview: &|_| None, reward_id: 0 };
                 self.add(incoming.disclaimer());
             }
             return;
@@ -238,7 +255,9 @@ impl Module<Client> for Notifications {
         } else {
             0
         };
-        let incoming = Incoming { gamedata: &boot.gamedata, own_id, is_asset: &is_asset, reward_id };
+        let chat = &boot.content.chat;
+        let chat_preview = |id: i32| chat.selector_preview(id).and_then(|asset| chat.bundle.url(&asset));
+        let incoming = Incoming { gamedata: &boot.gamedata, own_id, is_asset: &is_asset, chat_preview: &chat_preview, reward_id };
         for outcome in incoming.handle(name, r) {
             self.apply(ctx, outcome);
         }
@@ -247,15 +266,13 @@ impl Module<Client> for Notifications {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::Authenticated { .. } => ctx.post(&GetMOTD),
-            Event::Notify(n) => match &n.icon {
-                NotificationIcon::Face(figure) => self.faces.push((n.clone(), FaceImage::new(figure))),
-                _ => self.add(n.clone()),
-            },
+            Event::Notify(n) => self.notify(n.clone()),
             Event::NotificationDialog(dialog) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 let ui = &boot.content.ui;
                 let is_asset = |name: &str| !name.contains("://") && ui.url(name).is_some();
-                let outcome = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &is_asset, reward_id: 0 }.dialog(dialog);
+                let incoming = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &is_asset, chat_preview: &|_| None, reward_id: 0 };
+                let outcome = incoming.dialog(dialog);
                 self.apply(ctx, outcome);
             }
             &Event::DismissNotification(id) => self.dismiss(id),
@@ -285,10 +302,9 @@ impl Module<Client> for Notifications {
         if !self.queue.is_empty() && self.stack.has_space(&desk) {
             let n = self.queue.pop_front().expect("queued notification");
             let texts = |k: &str| boot.gamedata.texts.get(k);
-            if let Some(mut bubble) = build(ui, &mut ctx.state.text, config, &n, texts) {
-                if let NotificationIcon::Face(figure) = &n.icon {
-                    bubble.face = Some(FaceImage::new(figure));
-                }
+            let hunt = if n.style == NotificationStyle::TreasureHunt { ctx.state.instantiate(HUNT_VIEW) } else { None };
+            if let Some(mut bubble) = build(ui, &mut ctx.state.text, config, &n, hunt.as_ref(), texts) {
+                bubble.face = FaceImage::of(&n.icon);
                 self.stack.show(bubble, &desk);
             }
         }

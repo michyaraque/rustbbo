@@ -4,7 +4,6 @@ mod card;
 mod intercept;
 mod localization;
 mod prelude;
-mod slices;
 mod token;
 mod view;
 

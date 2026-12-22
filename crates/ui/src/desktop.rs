@@ -158,6 +158,10 @@ impl Frame {
         self.claims.iter().any(|c| c.window.is_some() && c.rect.contains(x, y))
     }
 
+    pub fn window_on_top(&self, x: i32, y: i32) -> bool {
+        self.claims.iter().rev().find(|c| c.rect.contains(x, y)).is_some_and(|c| c.window.is_some())
+    }
+
     pub fn topmost(&self, id: WindowId, x: i32, y: i32) -> bool {
         self.claims.iter().rev().find(|c| c.rect.contains(x, y)).is_none_or(|c| c.window.as_ref().is_some_and(|w| w.id == id))
     }

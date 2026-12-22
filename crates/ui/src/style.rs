@@ -4,13 +4,15 @@ use crate::skin::State;
 pub enum DynamicStyle {
     LiftedHover,
     BrightnessAndShadowUnder,
+    BrightnessAndShadowUnderGentle,
     Button,
     RewardTrackItem,
 }
 
-const NAMES: [(DynamicStyle, &str); 4] = [
+const NAMES: [(DynamicStyle, &str); 5] = [
     (DynamicStyle::LiftedHover, "lifted_hover"),
     (DynamicStyle::BrightnessAndShadowUnder, "brightness_and_shadow_under"),
+    (DynamicStyle::BrightnessAndShadowUnderGentle, "brightness_and_shadow_under_gentle"),
     (DynamicStyle::Button, "button"),
     (DynamicStyle::RewardTrackItem, "reward_track_item"),
 ];
@@ -80,6 +82,13 @@ impl Effect {
             (BrightnessAndShadowUnder, Icon, _) => Effect { etching: etch(0x4800_0000, 0, 1), ..n },
             (BrightnessAndShadowUnder, Background, Pressed) => Effect { mul: [0.9, 0.9, 0.9, 1.0], ..n },
             (BrightnessAndShadowUnder, Background, Disabled) => Effect { mul: [0.5, 0.5, 0.5, 0.7], ..n },
+            (BrightnessAndShadowUnderGentle, Icon, Hovering) => {
+                Effect { mul: [1.1, 1.1, 1.1, 1.0], add: [30; 3], etching: etch(0x4800_0000, 0, 1), ..n }
+            }
+            (BrightnessAndShadowUnderGentle, Icon, Pressed) => {
+                Effect { dy: 1, mul: [0.8, 0.8, 0.8, 1.0], etching: etch(0x8000_0000, 0, -1), ..n }
+            }
+            (BrightnessAndShadowUnderGentle, Icon, _) => Effect { etching: etch(0x4800_0000, 0, 1), ..n },
             (Button, Icon, Hovering) => Effect { add: [15; 3], ..n },
             (Button, Icon, Pressed) => Effect { dy: 1, mul: [0.8, 0.8, 0.8, 1.0], ..n },
             (RewardTrackItem, Icon, Hovering) => Effect { mul: [1.1, 1.1, 1.1, 1.0], add: [15; 3], etching: etch(0x4800_0000, 0, 1), ..n },

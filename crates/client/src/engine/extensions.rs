@@ -18,6 +18,10 @@ pub enum Extension {
     ClubGift,
     TalentPromo,
     MysteryBox,
+    Offers,
+    PhoneNumber,
+    NewFeature(usize),
+    SafetyLock,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -41,6 +45,9 @@ impl Listing {
                         | Extension::ClubPromotion
                         | Extension::ClubQuests
                         | Extension::TalentPromo
+                        | Extension::Offers
+                        | Extension::PhoneNumber
+                        | Extension::NewFeature(_)
                 )
             }
             Self::Cinematic => extension == Extension::Purse,

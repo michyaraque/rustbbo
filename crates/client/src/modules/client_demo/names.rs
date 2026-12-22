@@ -15,7 +15,7 @@ const OFFER: PaidNameChangeOffer =
     PaidNameChangeOffer { days_left: 0, reservation_limit: 3, credits: 10, currency: 5, activity_point_type: 5, banned: false };
 const COOLDOWN_DAYS: i32 = 30;
 
-pub const HANDLED: [&str; 4] = ["CheckUserName", "ChangeUserNameInRoom", "PurchaseNameChange", "ReleaseNameReservation"];
+pub const HANDLED: [&str; 5] = ["CheckUserName", "ChangeUserName", "ChangeUserNameInRoom", "PurchaseNameChange", "ReleaseNameReservation"];
 
 pub struct DemoNames {
     name: String,
@@ -83,7 +83,7 @@ impl DemoNames {
                 let check = self.check(&r.string().unwrap_or_default());
                 out.send("CheckUserNameResult", |w| check.write(w))
             }
-            "ChangeUserNameInRoom" => {
+            "ChangeUserName" | "ChangeUserNameInRoom" => {
                 let check = self.check(&r.string().unwrap_or_default());
                 out.send("ChangeUserNameResult", |w| check.write(w))?;
                 if check.result == NameResult::Ok {

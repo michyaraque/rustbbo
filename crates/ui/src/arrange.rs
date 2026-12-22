@@ -150,11 +150,15 @@ pub(crate) fn arrange(node: &mut Node) {
         "boxsizer" => {
             let pad_x = node.var("padding_horizontal").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
             let pad_y = node.var("padding_vertical").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
-            let mut x = pad_x;
+            let vertical = node.var("vertical") == Some("true");
+            let (mut x, mut y) = (pad_x, pad_y);
             for c in node.children.iter_mut().filter(|c| c.visible) {
-                c.rect.x = x;
-                c.rect.y = pad_y;
-                x += c.rect.w + spacing;
+                (c.rect.x, c.rect.y) = (x, y);
+                if vertical {
+                    y += c.rect.h + spacing;
+                } else {
+                    x += c.rect.w + spacing;
+                }
             }
         }
         "itemgrid_vertical" => {

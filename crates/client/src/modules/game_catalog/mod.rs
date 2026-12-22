@@ -1,3 +1,4 @@
+mod additions;
 mod amount;
 mod browse;
 mod builder;
@@ -135,6 +136,7 @@ pub struct Catalog {
     grabbed: Option<usize>,
     builder_seen: Option<(u32, i64)>,
     position: Option<(i32, i32)>,
+    additions: additions::NewAdditions,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -376,6 +378,9 @@ impl Module<Client> for Catalog {
                 let Ok(index) = parse_catalog_index(r) else { return };
                 let Some(mode) = CatalogType::parse(&index.catalog_type) else { return };
                 self.in_mode(ctx, mode, |c, ctx| c.receive_index(ctx, index));
+                if self.additions.take_page() {
+                    self.open_catalog_page(ctx, additions::PAGE, CatalogType::Normal);
+                }
             }
             "CatalogPage" => {
                 let Ok(page) = parse_catalog_page(r) else { return };

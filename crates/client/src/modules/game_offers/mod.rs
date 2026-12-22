@@ -1,4 +1,5 @@
 mod offer;
+pub mod rewards;
 mod view;
 mod views;
 

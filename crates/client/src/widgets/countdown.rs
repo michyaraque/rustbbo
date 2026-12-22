@@ -8,6 +8,8 @@ const COUNTER: &str = "counter";
 const SEPARATOR: &str = "separator";
 const VALUE: &str = "value";
 const UNIT: &str = "unit";
+const COLOR_STYLE: &str = "countdown:color_style";
+const COLOR_STYLES: [(&str, &str); 2] = [("0x000000", "0xb2ffffff"), ("0xffffff", "0x00000000")];
 const UNIT_KEY_PREFIX: &str = "countdown_clock_unit_";
 
 struct Unit {
@@ -51,6 +53,15 @@ pub fn clock(template: &Node, digits: usize, seconds: i32, localize: impl Fn(&st
         clock.children.push(counter);
     }
     clock
+}
+
+pub fn paint(clock: &mut Node, widget: &Node) {
+    let style = widget.var(COLOR_STYLE).and_then(|style| style.parse::<usize>().ok());
+    let Some((text, etching)) = style.and_then(|style| COLOR_STYLES.get(style)) else { return };
+    for unit in clock.children.iter_mut().filter_map(|counter| counter.find_mut(UNIT)) {
+        unit.vars.insert("text_color".into(), (*text).into());
+        unit.vars.insert("etching_color".into(), (*etching).into());
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

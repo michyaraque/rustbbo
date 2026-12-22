@@ -33,8 +33,10 @@ pub mod game_moderation;
 pub mod game_name_change;
 pub mod game_navigator;
 pub mod game_notifications;
+pub mod game_nux;
 pub mod game_offers;
 pub mod game_pet;
+pub mod game_phone;
 pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
@@ -65,6 +67,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_toolbar::Toolbar>()
         .register::<client_toolbar::me_menu::MeMenu>()
         .register::<client_toolbar::prog_menu::ProgMenu>()
+        .register::<client_toolbar::licenses::Licenses>()
         .register::<client_motion::Motions>()
         .register::<client_pages::Pages>()
         .register::<game_friend::bar::FriendBarModule>()
@@ -124,6 +127,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_catalog::builders_club::BuildersClubModule>()
         .register::<game_catalog::earnings::Earnings>()
         .register::<game_offers::Offers>()
+        .register::<game_offers::rewards::OfferRewards>()
         .register::<game_club::Club>()
         .register::<game_club::center::ClubCenter>()
         .register::<game_club::extension::Extension>()
@@ -185,8 +189,13 @@ pub fn register(modules: &mut Modules) {
         .register::<game_group::invitations::Invitations>()
         .register::<game_group::invite_friends::InviteFriends>()
         .register::<game_name_change::NameChange>()
+        .register::<game_phone::PhoneVerification>()
+        .register::<game_nux::NewUsers>()
+        .register::<game_nux::onboarding::Onboarding>()
         .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()
+        .register::<game_notifications::new_feature::NewFeatures>()
+        .register::<game_notifications::safety_lock::SafetyLock>()
         .register::<game_help::Help>()
         .register::<game_help::booklets::Booklets>()
         .register::<game_help::quiz::QuizWindow>()

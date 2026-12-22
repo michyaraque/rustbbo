@@ -108,6 +108,12 @@ impl Panel {
         self
     }
 
+    pub fn anchored(mut self) -> Self {
+        self.window.anchored = true;
+        self.raise = false;
+        self
+    }
+
     pub fn at(mut self, origin: (i32, i32)) -> Self {
         self.window.origin = origin;
         self
@@ -185,8 +191,9 @@ impl Panel {
         let Some(boot) = state.boot.clone() else { return };
         let clock =
             countdown::clock(&boot.content.ui.landing.countdown.root, digits, left, |key| boot.gamedata.texts.get(key).unwrap_or_default());
-        let clock = sized(clock, &boot.content.ui, &mut state.text);
+        let mut clock = sized(clock, &boot.content.ui, &mut state.text);
         if let Some(widget) = self.window.node_mut(name) {
+            countdown::paint(&mut clock, widget);
             widget.children = vec![clock];
         }
     }

@@ -1,0 +1,63 @@
+<ui-region theme="classic" id="main_region" class="absolute skin-3 dynamic-brightness-and-shadow-under-gentle">
+  <ui-border id="border" class="skin-9" tags="#bg" params="use_parent_graphic_context reflect_vertical_resize_to_parent">
+    <img id="static_bitmap" src="" class="skin-3" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <span id="desc" class="underline wrap" tags="#icon" params="use_parent_graphic_context reflect_vertical_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">some text here</span>
+    <ui-region id="cancel_link_region" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>
+      <img name="cancel_img" src="common_close_x" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img name="cancel_img" src="common_close_x" class="skin-3 static-bitmap2" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </ui-border>
+</ui-region>
+
+<style>
+#main_region {
+  width: 192px;
+  height: 34px;
+  --color: #fffabc00;
+}
+
+#border {
+  width: 192px;
+  height: 34px;
+  --color: #68666100;
+}
+
+#static_bitmap {
+  left: 8px;
+  top: 7px;
+  width: 20px;
+  height: 20px;
+}
+
+#desc {
+  left: 30px;
+  top: 7px;
+  width: 148px;
+  height: 17px;
+  max-width: 148px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#cancel_link_region {
+  left: 174px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+}
+
+.static-bitmap1 {
+  width: 9px;
+  height: 9px;
+  opacity: 0.55;
+}
+
+.static-bitmap2 {
+  left: 1px;
+  width: 9px;
+  height: 9px;
+  --color: #00000000;
+  opacity: 0.5;
+}
+</style>

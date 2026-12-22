@@ -1,16 +1,20 @@
 pub mod dialog;
 pub mod dropdown;
+pub mod droplist;
 pub mod editing;
+pub mod extension_panel;
 pub mod field_errors;
 pub mod html_labels;
 pub mod html_texts;
 pub mod lazy_list;
+pub mod link_color;
 pub mod lists;
 pub mod modal;
 pub mod panel;
 pub mod placeholders;
 pub mod rich_html;
 pub mod shapes;
+pub mod slices;
 pub mod table;
 pub mod view_panel;
 
@@ -80,7 +84,17 @@ fn fitted(tex: TexRect, dest: Rect, fit: &BitmapFit, outer: Option<Rect>, mut em
         if p.mirror[1] {
             quad.repeat[1] = -1.0;
         }
+        turn(&mut quad, p.quarter_turns);
         emit(quad.clip(clip));
+    }
+}
+
+fn turn(quad: &mut Quad, quarters: u8) {
+    let negated = |[x, y]: [f32; 2]| [-x, -y];
+    for _ in 0..quarters {
+        let (across, down) = (quad.axis_x, quad.axis_y);
+        quad.origin = [quad.origin[0] + across[0], quad.origin[1] + across[1]];
+        (quad.axis_x, quad.axis_y) = (down, negated(across));
     }
 }
 

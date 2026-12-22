@@ -29,6 +29,7 @@ impl Rights {
 }
 
 const RESPECT_FAILED: [i32; 2] = [4, 5];
+const SAFETY_LOCKED: i32 = 0;
 
 #[derive(Default)]
 pub struct Session {
@@ -56,6 +57,7 @@ impl ModuleDef<Client> for Session {
         "PerkAllowances",
         "IsFirstLoginOfDay",
         "ChangeUserNameResult",
+        "AccountSafetyLockStatusChange",
     ]);
 }
 
@@ -189,6 +191,11 @@ impl Module<Client> for Session {
                 {
                     me.name = check.name;
                     me.name_change_allowed = false;
+                }
+            }
+            "AccountSafetyLockStatusChange" => {
+                if let (Ok(status), Some(me)) = (r.int(), ctx.state.me.as_mut()) {
+                    me.account_safety_locked = status == SAFETY_LOCKED;
                 }
             }
             "UserNftChatStyles" => ctx.state.chat_style.nft = parse_style_ids(r).unwrap_or_default(),

@@ -57,9 +57,37 @@ impl TargetedOfferData {
     }
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OfferReward {
+    pub content_type: String,
+    pub class_id: i32,
+    pub name: String,
+    pub description: String,
+}
+
+impl OfferReward {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { content_type: r.string()?, class_id: r.int()?, name: r.string()?, description: r.string()? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.content_type).int(self.class_id).str(&self.name).str(&self.description);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rewards_name_their_product_before_their_texts() {
+        let reward = OfferReward { content_type: "s".into(), class_id: 17, name: "Lamp".into(), description: "Bright".into() };
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        reward.write(&mut w);
+        w.finish();
+        assert_eq!(OfferReward::parse(&mut Reader::new(&out[6..])).unwrap(), reward);
+    }
 
     #[test]
     fn targeted_offers_round_trip() {

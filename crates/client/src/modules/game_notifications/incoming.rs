@@ -1,7 +1,9 @@
 use assets::gamedata::Gamedata;
 use proto::messages::{
-    Badge, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, PetLevelNotification, PetReceived, RespectNotification, RoomMessagesPosted,
-    WiredTransactionFail, WiredTransactionSuccess, parse_achievement_level_up, parse_motd,
+    Badge, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, PetLevelNotification, PetReceived, ProductClaimResult,
+    RespectNotification, RoomMessagesPosted,
+    TreasureHuntProgress, TreasureHuntRefusal, TreasureHuntWinner, WiredTransactionFail, WiredTransactionSuccess, parse_achievement_level_up,
+    parse_motd, parse_style_change,
 };
 use proto::wire::Reader;
 
@@ -11,7 +13,7 @@ use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
-pub const PACKETS: [&str; 27] = [
+pub const PACKETS: [&str; 33] = [
     "MOTDNotification",
     "Broadcast",
     "NotificationDialog",
@@ -39,6 +41,12 @@ pub const PACKETS: [&str; 27] = [
     "WiredTransactionSuccess",
     "WiredTransactionFail",
     "WiredTradeTransactionNotification",
+    "TreasureHuntUpdate",
+    "TreasureHuntFail",
+    "TreasureHuntFirstWinner",
+    "NftEmeraldConvertResult",
+    "UserPurchasableChatStyleChanged",
+    "ClaimProductResult",
 ];
 
 pub const ROOM_ENTRY: [&str; 2] = ["RoomEntryInfo", "OpenConnection"];
@@ -50,6 +58,9 @@ const DIAMONDS: i32 = 5;
 const DIAMOND_ICON: &str = "if_icon_diamond_png";
 const ROOM_MESSAGES_ICON: &str = "if_icon_temp_png";
 const BUBBLE: &str = "BUBBLE";
+const EMERALD_CONVERTED: i16 = 0;
+const EMERALD_ELSEWHERE: i16 = 5;
+const EMERALD_ELSEWHERE_TEXT: &str = "To convert this Emerald furni, it needs to be in your Collector Wallet";
 const EVENT_PREFIX: &str = "event:";
 const IMAGE_LIBRARY: &str = "${image.library.url}";
 
@@ -73,6 +84,7 @@ pub struct Incoming<'a> {
     pub gamedata: &'a Gamedata,
     pub own_id: i32,
     pub is_asset: &'a dyn Fn(&str) -> bool,
+    pub chat_preview: &'a dyn Fn(i32) -> Option<String>,
     pub reward_id: i32,
 }
 
@@ -132,6 +144,47 @@ impl Incoming<'_> {
 
     fn with(&self, key: &str, params: &[(&str, &str)]) -> String {
         params.iter().fold(self.text(key), |t, (k, v)| fill(&t, k, v))
+    }
+
+    fn hunt_name(&self, hunt: &str) -> String {
+        self.gamedata.texts.get(&format!("treasure_hunt.{hunt}.name")).unwrap_or_else(|| hunt.to_owned())
+    }
+
+    fn hunt(&self, key: &str, params: &[(&str, &str)]) -> Notification {
+        Notification::new(self.with(key, params), NotificationStyle::TreasureHunt)
+    }
+
+    fn hunt_progress(&self, progress: &TreasureHuntProgress) -> Notification {
+        let name = self.hunt_name(&progress.hunt);
+        if progress.completed {
+            return self.hunt("treasure_hunt.won.desc", &[("hunt_name", &name)]);
+        }
+        let (done, total) = (progress.done.to_string(), progress.total.to_string());
+        self.hunt("treasure_hunt.progress.desc", &[("current", &done), ("total", &total), ("hunt_name", &name)])
+    }
+
+    fn emerald(&self, result: i16) -> Option<Notification> {
+        let text = match result {
+            EMERALD_CONVERTED => return None,
+            EMERALD_ELSEWHERE => {
+                let text = self.gamedata.texts.get("notification.nft.emerald_convert.not_in_collector");
+                text.unwrap_or_else(|| EMERALD_ELSEWHERE_TEXT.to_owned())
+            }
+            _ => self.text("notification.nft.emerald_convert_failed"),
+        };
+        Some(Notification::new(text, NotificationStyle::Info))
+    }
+
+    fn chat_style(&self, added: bool, id: i32) -> Notification {
+        let text = self.text(if added { "notification.chatstyles.added" } else { "notification.chatstyles.removed" });
+        let icon = (self.chat_preview)(id).map(NotificationIcon::Asset).unwrap_or_default();
+        Notification::new(text, NotificationStyle::Info).icon(icon)
+    }
+
+    fn claim(&self, result: &ProductClaimResult) -> Notification {
+        let claim = self.gamedata.texts.get(&format!("claim_product.name.{}", result.claim)).unwrap_or_else(|| result.claim.clone());
+        let text = self.with(&format!("claim_product.result.{}", result.outcome.to_wire()), &[("claim_name", &claim)]);
+        Notification::new(text, NotificationStyle::Info)
     }
 
     fn flag(&self, key: &str) -> bool {
@@ -264,6 +317,23 @@ impl Incoming<'_> {
                     Notification::new(text, NotificationStyle::Info).icon(NotificationIcon::Asset("chests_icon_trading_error".into())),
                 )
             }),
+            "TreasureHuntUpdate" => TreasureHuntProgress::parse(r).ok().map(|progress| Outcome::Notify(self.hunt_progress(&progress))),
+            "TreasureHuntFail" => TreasureHuntRefusal::parse(r).ok().map(|refusal| {
+                let (level, paying) = (refusal.level.to_string(), refusal.paying_level.to_string());
+                Outcome::Notify(self.hunt("treasure_hunt.level_fail.desc", &[("level", &level), ("level_paying", &paying)]))
+            }),
+            "TreasureHuntFirstWinner" => TreasureHuntWinner::parse(r).ok().map(|winner| {
+                let params = [("user_name", winner.name.as_str()), ("hunt_name", &self.hunt_name(&winner.hunt))];
+                Outcome::Notify(self.hunt("treasure_hunt.winner.desc", &params).icon(NotificationIcon::Head(winner.figure)))
+            }),
+            "NftEmeraldConvertResult" => {
+                let (Ok(_), Ok(result)) = (r.int(), r.short()) else { return Vec::new() };
+                self.emerald(result).map(Outcome::Notify)
+            }
+            "UserPurchasableChatStyleChanged" => {
+                parse_style_change(r).ok().map(|(added, id)| Outcome::Notify(self.chat_style(added, id)))
+            }
+            "ClaimProductResult" => ProductClaimResult::parse(r).ok().map(|result| Outcome::Notify(self.claim(&result))),
             _ => None,
         };
         outcome.into_iter().collect()
@@ -351,14 +421,14 @@ mod tests {
             resources: Default::default(),
             pets: Default::default(),
         };
-        g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled\nwired_transactions.notification.trade_error=Trade error: %error%\nwired_transactions.notification.trade_error.2=Full chest");
+        g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled\nwired_transactions.notification.trade_error=Trade error: %error%\nwired_transactions.notification.trade_error.2=Full chest\ntreasure_hunt.maze.name=The maze\ntreasure_hunt.won.desc=Won %hunt_name%\ntreasure_hunt.progress.desc=%current%/%total% of %hunt_name%\ntreasure_hunt.level_fail.desc=%level% or %level_paying%\ntreasure_hunt.winner.desc=%user_name% won %hunt_name%\nnotification.nft.emerald_convert_failed=No emeralds\nnotification.chatstyles.added=New bubble\nclaim_product.name.lamp=Lamp\nclaim_product.result.1=%claim_name% again");
         g.variables.extend("notification.items.enabled=true\nnotification.demo.toast={\"display\":\"BUBBLE\"}");
         g
     }
 
     fn handle(name: &str, f: impl FnOnce(&mut Writer)) -> Vec<Outcome> {
         let g = gamedata();
-        let incoming = Incoming { gamedata: &g, own_id: 7, is_asset: &|_| false, reward_id: 4 };
+        let incoming = Incoming { gamedata: &g, own_id: 7, is_asset: &|_| false, chat_preview: &|id| Some(format!("preview_{id}")), reward_id: 4 };
         incoming.handle(name, &mut Reader::new(&body(f)))
     }
 
@@ -403,6 +473,53 @@ mod tests {
             w.int(8).int(5).bool(false);
         });
         assert!(matches!(&out[0], Outcome::Alert(a) if a.summary == "Open at 08:05"));
+    }
+
+    fn notified(name: &str, f: impl FnOnce(&mut Writer)) -> Option<Notification> {
+        handle(name, f).into_iter().find_map(|outcome| match outcome {
+            Outcome::Notify(notification) => Some(notification),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn treasure_hunts_tell_their_progress_and_their_winner() {
+        let progress = |completed: bool| {
+            notified("TreasureHuntUpdate", |w| {
+                w.str("maze").int(2).int(5).bool(completed);
+            })
+        };
+        assert_eq!(progress(false).map(|n| (n.text, n.style)), Some(("2/5 of The maze".into(), NotificationStyle::TreasureHunt)));
+        assert_eq!(progress(true).map(|n| n.text).as_deref(), Some("Won The maze"));
+        let refused = notified("TreasureHuntFail", |w| {
+            w.str("maze").int(3).int(1);
+        });
+        assert_eq!(refused.map(|n| n.text).as_deref(), Some("3 or 1"));
+        let winner = notified("TreasureHuntFirstWinner", |w| {
+            w.str("other").int(9).str("Tester").str("hd-180-1").str("M");
+        });
+        let expected = Some(("Tester won other".into(), NotificationIcon::Head("hd-180-1".into())));
+        assert_eq!(winner.map(|n| (n.text, n.icon)), expected);
+    }
+
+    #[test]
+    fn emeralds_chat_styles_and_claims_are_told() {
+        let emerald = |result: i16| {
+            notified("NftEmeraldConvertResult", |w| {
+                w.int(1).short(result);
+            })
+        };
+        assert_eq!(emerald(0), None);
+        assert_eq!(emerald(5).map(|n| n.text).as_deref(), Some(EMERALD_ELSEWHERE_TEXT));
+        assert_eq!(emerald(3).map(|n| n.text).as_deref(), Some("No emeralds"));
+        let style = notified("UserPurchasableChatStyleChanged", |w| {
+            w.bool(true).int(7);
+        });
+        assert_eq!(style.map(|n| (n.text, n.icon)), Some(("New bubble".into(), NotificationIcon::Asset("preview_7".into()))));
+        let claim = notified("ClaimProductResult", |w| {
+            w.str("lamp").int(1);
+        });
+        assert_eq!(claim.map(|n| n.text).as_deref(), Some("Lamp again"));
     }
 
     #[test]

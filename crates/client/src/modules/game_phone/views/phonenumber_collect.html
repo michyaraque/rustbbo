@@ -1,0 +1,183 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor bound_to_parent_rect mouse_dragging_target" title="${phone.number.collect.title}">
+  <div class="container1" params="relative_horizontal_scale_strech">
+    <div class="container2" params="relative_horizontal_scale_strech"/>
+  </div>
+  <div class="skin-3 container3">
+    <ui-button-thick id="ok_button" class="skin-5" params="on_resize_align_center input_event_processor expand_to_accommodate_children">${phone.number.collect.send.button}</ui-button-thick>
+    <div class="skin-3 container4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <img id="club_icon" src="${image.library.url}returnusergifting/phone_frank.png" class="skin-100" tags="ICON" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-html id="collect_summary" class="skin-3 wrap" editable="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0">${phone.number.collect.summary}</ui-html>
+    </div>
+    <div id="phone_number_input_border" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <span class="skin-3 u-bold text text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${phone.number.collect.select.country}</span>
+      <span class="skin-3 u-bold text text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${phone.number.collect.input.number}</span>
+      <ui-boxsizer class="skin-3 boxsizer1" params="use_parent_graphic_context" padding_horizontal="0" padding_vertical="0" spacing="15">
+        <ui-border class="skin-4 border1" params="use_parent_graphic_context">
+          <input id="phone_number_input" class="skin-3 weight-bold" value="${phone.number.collect.input.init.text}" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+          <img src="common_small_pen" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+        </ui-border>
+      </ui-boxsizer>
+    </div>
+  </div>
+  <ui-droplist id="country_list" class="skin-3" params="input_event_processor use_parent_graphic_context bound_to_parent_rect">Choose country</ui-droplist>
+  <div id="user_input_buttons_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-border class="skin-3 border2" params="use_parent_graphic_context"/>
+    <ui-boxsizer id="user_input_buttons" class="skin-3" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context" padding_horizontal="0" padding_vertical="0" spacing="6" vertical="true">
+      <a id="skip_link" class="skin-3 weight-bold underline" params="on_resize_align_center input_event_processor" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${phone.number.collect.skip}</a>
+      <a id="never_link" class="skin-3 u-bold underline" params="on_resize_align_center input_event_processor" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${phone.number.collect.never.again}</a>
+    </ui-boxsizer>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-size: 9px;
+}
+
+.frame1 {
+  width: 477px;
+  height: 440px;
+  --color: #418db0ff;
+}
+
+.container1 {
+  left: -2px;
+  top: -3px;
+  width: 475px;
+  height: 198px;
+  background-color: #96bdcbff;
+}
+
+.container2 {
+  left: 2px;
+  top: 2px;
+  width: 471px;
+  height: 194px;
+  background-color: #6f95a4ff;
+}
+
+.container3 {
+  width: 471px;
+  height: 400px;
+}
+
+#ok_button {
+  left: 127px;
+  top: 266px;
+  width: 219px;
+  height: 38px;
+  min-width: 219px;
+  max-width: 219px;
+  --color: #4faf4f00;
+}
+
+.container4 {
+  left: 8px;
+  top: 8px;
+  width: 461px;
+  height: 182px;
+}
+
+#club_icon {
+  left: 6px;
+  width: 71px;
+  height: 89px;
+}
+
+#collect_summary {
+  left: 90px;
+  width: 360px;
+  height: 178px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#phone_number_input_border {
+  left: 8px;
+  top: 200px;
+  width: 464px;
+  height: 61px;
+}
+
+.text1 {
+  top: 2px;
+  width: 167px;
+  height: 14px;
+}
+
+.text2 {
+  left: 213px;
+  top: 2px;
+  width: 165px;
+  height: 14px;
+}
+
+.boxsizer1 {
+  left: 213px;
+  top: 18px;
+  width: 244px;
+  height: 42px;
+}
+
+.border1 {
+  width: 244px;
+  height: 38px;
+}
+
+#phone_number_input {
+  left: 7px;
+  top: 6px;
+  width: 180px;
+  height: 26px;
+  max-width: 240px;
+  font-size: 20px;
+}
+
+.static-bitmap1 {
+  left: 222px;
+  top: 11px;
+  width: 17px;
+  height: 18px;
+}
+
+#country_list {
+  left: 8px;
+  top: 218px;
+  width: 204px;
+  height: 38px;
+}
+
+#user_input_buttons_container {
+  left: 2px;
+  top: 308px;
+  width: 468px;
+  height: 87px;
+}
+
+.border2 {
+  left: 4px;
+  top: 8px;
+  width: 461px;
+  height: 78px;
+}
+
+#user_input_buttons {
+  left: 5px;
+  top: 15px;
+  width: 460px;
+  height: 64px;
+}
+
+#skip_link {
+  width: 460px;
+  height: 28px;
+  font-size: 22px;
+}
+
+#never_link {
+  top: 34px;
+  width: 460px;
+  height: 30px;
+  font-size: 24px;
+}
+</style>

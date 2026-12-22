@@ -5,6 +5,7 @@ use num_bigint::BigUint;
 use web_time::Instant;
 
 use crate::crypto::{CryptoError, DiffieHellman, Random, Rc4, RsaKey, hex_decode, hex_encode, parse_decimal};
+use crate::messages::LoginActions;
 use crate::protocol::Protocol;
 use crate::wire::{Deframer, Frame, WireError, Writer};
 
@@ -48,7 +49,7 @@ pub struct Incoming {
 pub enum Notice {
     MachineId(String),
     Disconnected { reason: i32 },
-    Authenticated { account_id: i32 },
+    Authenticated { account_id: i32, login_actions: LoginActions },
 }
 
 pub struct Session {
@@ -276,8 +277,9 @@ impl Session {
             }
             "AuthenticationOK" => {
                 let account_id = r.int().unwrap_or_default();
+                let login_actions = LoginActions::parse(&mut r).unwrap_or_default();
                 self.state = State::Ready;
-                self.notices.push_back(Notice::Authenticated { account_id });
+                self.notices.push_back(Notice::Authenticated { account_id, login_actions });
                 self.compose("InfoRetrieve", |_| {})?;
                 self.compose("EventLog", |w| {
                     w.str("Login").str("socket").str("client.auth_ok").str("").int(0);

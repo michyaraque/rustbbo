@@ -32,6 +32,7 @@ mod moderation;
 mod music;
 mod names;
 mod navigator;
+mod newcomers;
 mod notices;
 mod path;
 mod pets;
@@ -64,6 +65,8 @@ mod wired_contracts;
 mod wired_menu;
 mod wired_trade;
 mod wired_variable_fx;
+
+use std::sync::Arc;
 
 use framework::{Manifest, Module, ModuleDef};
 
@@ -111,6 +114,9 @@ impl Module<Client> for Demo {
         if self.started || !ctx.state.settings.demo {
             return;
         }
+        if let Some(gamedata) = ctx.state.boot.as_mut().and_then(|boot| Arc::get_mut(&mut boot.gamedata)) {
+            newcomers::write_texts(&gamedata.variables, &mut gamedata.texts);
+        }
         let Some(boot) = ctx.state.boot.clone() else {
             return;
         };
@@ -140,7 +146,10 @@ impl Module<Client> for Demo {
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
         room.spectator = boot.gamedata.variables.get(room_widgets::SPECTATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
-        let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
+        let landing = landing::DemoLanding {
+            stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true"),
+            newcomers: newcomers::DemoNewcomers::new(&boot.gamedata.variables),
+        };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
         let mut catalog = catalog::DemoCatalog::new(furnidata, &try_page);
         catalog.club = club::DemoClub::new(furnidata, &boot.gamedata.variables.get(club::STATUS).unwrap_or_default());

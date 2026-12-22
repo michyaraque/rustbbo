@@ -64,6 +64,10 @@ impl SetType {
         self.order.iter().rev().copied().find(|id| self.sets.get(id).is_some_and(fits))
     }
 
+    pub fn ordered(&self) -> impl Iterator<Item = (u32, &FigureSet)> {
+        self.order.iter().filter_map(|id| Some((*id, self.sets.get(id)?)))
+    }
+
     pub fn optional_from(&self, gender: SetGender) -> Option<i32> {
         self.mandatory(gender)?.iter().position(|mandatory| !mandatory).map(|level| level as i32)
     }

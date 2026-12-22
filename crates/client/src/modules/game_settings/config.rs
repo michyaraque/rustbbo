@@ -17,8 +17,4 @@ impl<'a> Config<'a> {
     pub fn flag_unless_unset(self, key: &str) -> bool {
         self.variables.get(key).is_none() || self.flag(key)
     }
-
-    pub fn integer(self, key: &str, default: i32) -> i32 {
-        self.variables.get(key).and_then(|v| v.trim().parse().ok()).unwrap_or(default)
-    }
 }

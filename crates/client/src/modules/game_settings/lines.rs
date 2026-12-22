@@ -14,22 +14,9 @@ pub const KEYBOARD_LAYOUTS: [&str; 3] = ["QWERTY", "AZERTY", "QWERTZ"];
 const CAMERA_FOLLOW: &str = "room.camera.follow_user";
 const WIRED_WARNING: &str = "wired.ui.safety.ignore.enabled";
 const WORD_FILTER: &str = "user.custom.filter.enabled";
-const SMS_VERIFICATION: &str = "sms.identity.verification.enabled";
-const SMS_BUTTON: &str = "sms.identity.verification.button.enabled";
-const PHONE_VERIFICATION: &str = "phone.verification.status";
-const PHONE_COLLECTION: &str = "phone.collection.status";
-const VERIFIED: i32 = 2;
-const NON_EXISTING: i32 = 0;
-const NEVER_AGAIN: i32 = 2;
 
 pub fn word_filter_enabled(config: &Config) -> bool {
     config.flag(WORD_FILTER)
-}
-
-pub fn phone_reset_visible(config: &Config) -> bool {
-    let verified = config.integer(PHONE_VERIFICATION, NON_EXISTING) == VERIFIED;
-    let collection = config.integer(PHONE_COLLECTION, NON_EXISTING);
-    config.flag(SMS_VERIFICATION) && !verified && (collection == NEVER_AGAIN || (config.flag(SMS_BUTTON) && collection == NON_EXISTING))
 }
 
 pub struct Model<'a> {
@@ -45,6 +32,13 @@ pub struct Model<'a> {
     pub refresh_hz: Option<u32>,
     pub window: (u32, u32),
     pub camera: Access,
+    pub phone: PhoneRow,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PhoneRow {
+    Shown,
+    Hidden,
 }
 
 fn position<T: PartialEq>(choices: &[T], value: &T) -> usize {
@@ -299,7 +293,7 @@ impl Model<'_> {
         let (texts, account) = (self.texts, self.account);
         let button = |button, label| Control::Button { button, label };
         let mut lines = vec![Line::Section(texts.session), setting(texts.log_out, button(Button::LogOut, texts.log_out_button))];
-        if phone_reset_visible(&self.config) && !account.phone_reset {
+        if self.phone == PhoneRow::Shown && !account.phone_reset {
             lines.push(setting(texts.phone, button(Button::VerifyPhone, texts.phone_button)));
         }
         lines.push(Line::Section(texts.accounts));
@@ -342,6 +336,7 @@ pub const SCROLL_SPEEDS: [ScrollSpeed; 3] = [ScrollSpeed::Slow, ScrollSpeed::Nor
 mod tests {
     use super::super::texts;
     use super::*;
+    use crate::session::phone::PhoneVerification;
     use assets::gamedata::Variables;
 
     fn lines(page: Page, variables: &str, account: &Account, options: &Options) -> Vec<Line> {
@@ -359,6 +354,7 @@ mod tests {
             refresh_hz: Some(144),
             window: (1920, 1080),
             camera: Access::Locked,
+            phone: if PhoneVerification::default().can_restart(&variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
         };
         model.lines(page)
     }
@@ -424,15 +420,5 @@ mod tests {
             .collect();
         assert_eq!(looks[..4], [KeyLook::Bound, KeyLook::Bound, KeyLook::Bound, KeyLook::Unbound]);
         assert_eq!(looks[5], KeyLook::Waiting);
-    }
-
-    #[test]
-    fn the_phone_row_follows_the_verification_variables() {
-        let visible = |vars: &str| phone_reset_visible(&Config::new(&Variables::parse(vars)));
-        assert!(!visible(""));
-        assert!(visible("sms.identity.verification.enabled=true\nphone.collection.status=2"));
-        assert!(!visible("sms.identity.verification.enabled=true\nphone.collection.status=0"));
-        assert!(visible("sms.identity.verification.enabled=1\nsms.identity.verification.button.enabled=true"));
-        assert!(!visible("sms.identity.verification.enabled=true\nphone.collection.status=2\nphone.verification.status=2"));
     }
 }

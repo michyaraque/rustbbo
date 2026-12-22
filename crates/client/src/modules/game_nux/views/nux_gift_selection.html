@@ -1,0 +1,197 @@
+<ui-window theme="classic" class="absolute skin-3 overflow-visible frame1" params="input_event_processor bound_to_parent_rect relative_vertical_scale_strech mouse_dragging_target" title="${nux.gift.selection.title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <div class="container1" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <div class="container2" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="nux_gift_selection_choose_one" class="u-headline-big wrap" params="mouse_dragging_trigger use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${nux.gift.selection.choose.one}</span>
+    </div>
+    <img id="club_icon" src="${image.library.url}nux/nux_present.png" class="skin-100" tags="ICON" params="" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <ui-itemlist-horizontal id="nux_gift_selection_list" params="relative_horizontal_scale_center use_parent_graphic_context expand_to_accommodate_children" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+    <div name="nux_gift_option" class="container3" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context expand_to_accommodate_children">
+      <div name="option_thumbnail" class="container4" params="">
+        <ui-background name="option_bitmap_bg" class="skin-3 background background1" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <img name="option_bitmap" class="skin-100 static-bitmap1" tags="ICON" params="" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+      <span name="option_heading" class="skin-3 u-bold wrap text text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Lorem Ipsum is simply dummy</span>
+      <button name="option_button" class="skin-3 button1" params="input_event_processor expand_to_accommodate_children">${nux.gift.selection.button.get}</button>
+    </div>
+    <div name="nux_gift_option" class="container5" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context expand_to_accommodate_children">
+      <div name="option_thumbnail" class="container6" params="">
+        <ui-background name="option_bitmap_bg" class="skin-3 background background2" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <img name="option_bitmap" class="skin-100 static-bitmap2" tags="ICON" params="" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+      <span name="option_heading" class="skin-3 u-bold wrap text text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Lorem Ipsum is simply dummy</span>
+      <button name="option_button" class="skin-3 button2" params="input_event_processor expand_to_accommodate_children">${nux.gift.selection.button.get}</button>
+    </div>
+    <div name="nux_gift_option" class="container7" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context expand_to_accommodate_children">
+      <div name="option_thumbnail" class="container8" params="">
+        <ui-background name="option_bitmap_bg" class="skin-3 background background3" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <img name="option_bitmap" class="skin-100 static-bitmap3" tags="ICON" params="" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+      <span name="option_heading" class="skin-3 u-bold wrap text text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Lorem Ipsum is simply dummy</span>
+      <button name="option_button" class="skin-3 button3" params="input_event_processor expand_to_accommodate_children">${nux.gift.selection.button.get}</button>
+    </div>
+  </ui-itemlist-horizontal>
+</ui-window>
+
+<style>
+.background {
+  background-color: #bfbfb8ff;
+}
+
+.text {
+  font-size: 9px;
+}
+
+.frame1 {
+  width: 487px;
+  height: 287px;
+  --color: #418db0ff;
+}
+
+.container1 {
+  left: -5px;
+  top: 8px;
+  width: 485px;
+  height: 60px;
+  background-color: #3d6373ff;
+}
+
+.container2 {
+  left: 2px;
+  top: 2px;
+  width: 481px;
+  height: 56px;
+  background-color: #0f4052ff;
+}
+
+#nux_gift_selection_choose_one {
+  left: 75px;
+  top: 13px;
+  width: 330px;
+  height: 28px;
+  max-height: 84px;
+  font-size: 22px;
+  color: #ffffff;
+}
+
+#club_icon {
+  left: 16px;
+  top: 10px;
+  width: 38px;
+  height: 41px;
+}
+
+#nux_gift_selection_list {
+  left: 50px;
+  top: 78px;
+  width: 374px;
+  height: 443px;
+}
+
+.container3 {
+  width: 118px;
+  height: 435px;
+}
+
+.container4 {
+  width: 108px;
+  height: 108px;
+}
+
+.background1 {
+  width: 108px;
+  height: 108px;
+}
+
+.static-bitmap1 {
+  width: 108px;
+  height: 108px;
+}
+
+.text1 {
+  top: 112px;
+  width: 108px;
+  height: 24px;
+  max-height: 32px;
+}
+
+.button1 {
+  top: 140px;
+  width: 110px;
+  height: 30px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+.container5 {
+  left: 128px;
+  width: 118px;
+  height: 435px;
+}
+
+.container6 {
+  width: 108px;
+  height: 108px;
+}
+
+.background2 {
+  width: 108px;
+  height: 108px;
+}
+
+.static-bitmap2 {
+  width: 108px;
+  height: 108px;
+}
+
+.text2 {
+  top: 112px;
+  width: 108px;
+  height: 24px;
+  max-height: 32px;
+}
+
+.button2 {
+  top: 140px;
+  width: 110px;
+  height: 30px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+.container7 {
+  left: 256px;
+  width: 118px;
+  height: 435px;
+}
+
+.container8 {
+  width: 108px;
+  height: 108px;
+}
+
+.background3 {
+  width: 108px;
+  height: 108px;
+}
+
+.static-bitmap3 {
+  width: 108px;
+  height: 108px;
+}
+
+.text3 {
+  top: 112px;
+  width: 108px;
+  height: 24px;
+  max-height: 32px;
+}
+
+.button3 {
+  top: 140px;
+  width: 110px;
+  height: 30px;
+  min-width: 110px;
+  max-width: 110px;
+}
+</style>

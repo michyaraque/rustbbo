@@ -88,6 +88,9 @@ fn landing_view(ctx: &mut Ctx) -> Option<LandingView> {
 
 impl HotelView {
     fn activate(&mut self, ctx: &mut Ctx) {
+        if !ctx.state.net.login_actions.is_empty() {
+            return;
+        }
         if self.view.is_none() {
             self.view = landing_view(ctx);
         }
@@ -224,7 +227,7 @@ impl Module<Client> for HotelView {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::RoomEntered { .. } => self.active = false,
-            Event::RoomLeft => self.activate(ctx),
+            Event::RoomLeft | Event::OnboardingFinished => self.activate(ctx),
             Event::Hover { x, y } if self.active => {
                 self.pointer = (x as i32, y as i32);
                 if let Some(view) = self.view.as_mut() {

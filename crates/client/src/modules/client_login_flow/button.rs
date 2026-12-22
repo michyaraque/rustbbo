@@ -1,5 +1,5 @@
 use super::prelude::Art;
-use super::slices::Scale9;
+use crate::windows::slices::Scale9;
 
 pub const GRID: Scale9 = Scale9 { left: 8, top: 10, width: 6, height: 4 };
 pub const HEIGHT: f32 = 40.0;

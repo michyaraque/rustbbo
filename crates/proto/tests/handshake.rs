@@ -157,7 +157,7 @@ fn full_handshake_with_rc4_both_ways() {
     });
     server_out.apply(&mut ok);
     s.receive(&ok, &mut rng).unwrap();
-    assert!(matches!(s.poll_notice(), Some(Notice::Authenticated { account_id: 99 })));
+    assert!(matches!(s.poll_notice(), Some(Notice::Authenticated { account_id: 99, .. })));
     assert_eq!(s.state(), State::Ready);
     let mut ids = Vec::new();
     while let Some(mut bytes) = s.poll_transmit() {

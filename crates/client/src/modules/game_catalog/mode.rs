@@ -184,6 +184,7 @@ impl Catalog {
             self.visible = false;
             return;
         }
+        self.additions.catalog_shown(ctx);
         self.visible = true;
         if let Some(view) = self.view.as_ref() {
             ctx.state.ui.activate(view.window.id());
@@ -268,6 +269,7 @@ impl Catalog {
 
     pub(super) fn receive_index(&mut self, ctx: &mut Ctx, index: CatalogIndex) {
         let deep = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(DEEP_HIERARCHY)).is_none_or(|v| v != "false");
+        self.additions.report(index.new_additions);
         let mut root = index.root;
         if self.mode == CatalogType::Normal
             && let Some(boot) = ctx.state.boot.as_ref()
@@ -282,6 +284,7 @@ impl Catalog {
             Some(Requested::Name(name)) => self.open_page(ctx, &name),
             Some(Requested::Page { page_id, offer_id }) => self.open_page_by_id(ctx, page_id, offer_id),
             Some(Requested::Offer(offer_id)) => self.open_offer_page(ctx, offer_id, true),
+            None if ctx.state.boot.as_ref().is_some_and(|b| self.additions.offer_page(&b.gamedata.variables, self.mode)) => {}
             None => {
                 let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
                 self.navigate(ctx, page);

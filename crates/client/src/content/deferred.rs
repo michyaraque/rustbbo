@@ -1,6 +1,9 @@
 use super::help::HELP_BUNDLE;
 
 pub const MODERATION_BUNDLE: &str = "moderation-com";
+const CATALOG_BUNDLE: &str = "catalog-com";
+const NOTIFICATIONS_BUNDLE: &str = "notifications-com";
+const TOOLBAR_BUNDLE: &str = "toolbar-com";
 const FRIEND_BAR_BUNDLE: &str = "friend-bar-com";
 const WINDOW_BUNDLE: &str = "window-manager-com";
 const ROOM_BUNDLE: &str = "room-ui-com";
@@ -14,7 +17,6 @@ const ROOM_UI_BUNDLE: &str = "room-ui-com";
 const GROUPS_BUNDLE: &str = "groups-com";
 const NAVIGATOR_BUNDLE: &str = "navigator-com";
 const QUEST_BUNDLE: &str = "quest-engine-com";
-const TOOLBAR_BUNDLE: &str = "toolbar-com";
 
 pub const DEFERRED: &[Deferred] = &[
     Deferred { bundle: GROUPS_BUNDLE, layouts: &["group_invitation", "group_invitation_settings", "group_invite_friends", "groups_overview"] },
@@ -127,6 +129,35 @@ pub const DEFERRED: &[Deferred] = &[
         ],
     },
     Deferred {
+        bundle: TOOLBAR_BUNDLE,
+        layouts: &[
+            "campaign_calendar_xml",
+            "nux_gift_selection_xml",
+            "nux_noob_room_offer_xml",
+            "nux_offer_old_user_xml",
+            "offer_extension_xml",
+            "phonenumber_collect_xml",
+            "phonenumber_collect_minimized_xml",
+            "phonenumber_country_menu_item_xml",
+            "phonenumber_verify_xml",
+            "third_party_licenses_xml",
+        ],
+    },
+    Deferred {
+        bundle: NOTIFICATIONS_BUNDLE,
+        layouts: &[
+            "layout_notification_treasurehunt_xml",
+            "new_feature_notification_xml",
+            "new_feature_notification_countdown_xml",
+            "new_feature_notification_promo_xml",
+            "safety_locked_notification_xml",
+        ],
+    },
+    Deferred {
+        bundle: CATALOG_BUNDLE,
+        layouts: &["offer_center_xml"],
+    },
+    Deferred {
         bundle: QUEST_BUNDLE,
         layouts: &[
             "AchievementResolutionCompleted",
@@ -137,7 +168,6 @@ pub const DEFERRED: &[Deferred] = &[
             "SeasonalCalendar",
         ],
     },
-    Deferred { bundle: TOOLBAR_BUNDLE, layouts: &["campaign_calendar_xml"] },
     Deferred {
         bundle: MODERATION_BUNDLE,
         layouts: &[

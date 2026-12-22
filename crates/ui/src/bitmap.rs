@@ -65,6 +65,7 @@ pub struct BitmapFit {
     pub fit_to_contents: bool,
     pub align: u32,
     pub square: bool,
+    pub quarter_turns: u8,
 }
 
 impl Default for BitmapFit {
@@ -78,6 +79,7 @@ impl Default for BitmapFit {
             fit_to_contents: false,
             align: 0,
             square: false,
+            quarter_turns: 0,
         }
     }
 }
@@ -92,12 +94,20 @@ pub struct Placement {
     pub columns: u32,
     pub rows: u32,
     pub clip: Rect,
+    pub quarter_turns: u8,
 }
 
 impl Placement {
     pub fn tiles(&self) -> impl Iterator<Item = (f32, f32)> + '_ {
         (0..self.rows).flat_map(move |r| (0..self.columns).map(move |c| (self.x + c as f32 * self.w, self.y + r as f32 * self.h)))
     }
+}
+
+const RIGHT_ANGLE: f32 = 90.0;
+const QUARTERS: f32 = 4.0;
+
+fn quarter_turns(degrees: f32) -> u8 {
+    (degrees / RIGHT_ANGLE).round().rem_euclid(QUARTERS) as u8
 }
 
 impl BitmapFit {
@@ -114,6 +124,7 @@ impl BitmapFit {
             fit_to_contents: flag("fit_size_to_contents", false),
             align: node.params & (ALIGN_CENTER | ALIGN_MIDDLE),
             square: flag("square_icon", false),
+            quarter_turns: quarter_turns(number("rotation", 0.0)),
         }
     }
 
@@ -126,7 +137,7 @@ impl BitmapFit {
             let (sx, sy) = (aw / side, ah / side);
             (((side - iw) / 2.0 * sx).trunc(), ((side - ih) / 2.0 * sy).trunc(), (iw * sx).round(), (ih * sy).round())
         };
-        Placement { x: area.x as f32 + x, y: area.y as f32 + y, w, h, mirror: [false; 2], columns: 1, rows: 1, clip: area }
+        Placement { x: area.x as f32 + x, y: area.y as f32 + y, w, h, mirror: [false; 2], columns: 1, rows: 1, clip: area, quarter_turns: 0 }
     }
 
     pub fn place(&self, image: (u32, u32), area: Rect) -> Option<Placement> {
@@ -163,6 +174,7 @@ impl BitmapFit {
             columns: count(self.wrap[0], aw, w),
             rows: count(self.wrap[1], ah, h),
             clip: area,
+            quarter_turns: self.quarter_turns,
         })
     }
 
@@ -257,6 +269,11 @@ mod tests {
         let fitted = BitmapFit { fit_to_contents: true, align: ALIGN_RIGHT | ALIGN_BOTTOM, ..fit(Pivot::BottomRight, false) };
         let p = fitted.place((12, 9), Rect::new(0, 0, 50, 40)).unwrap();
         assert_eq!((p.x, p.y, p.w, p.h), (38.0, 31.0, 12.0, 9.0));
+    }
+
+    #[test]
+    fn rotations_become_quarter_turns() {
+        assert_eq!([0.0, 90.0, 270.0, 360.0, -90.0].map(quarter_turns), [0, 1, 3, 0, 3]);
     }
 
     #[test]

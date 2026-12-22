@@ -1,4 +1,5 @@
 mod bar;
+pub mod licenses;
 pub mod me_menu;
 pub mod prog_menu;
 mod promo;

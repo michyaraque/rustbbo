@@ -64,6 +64,7 @@ pub enum Event {
     WiredVariablesReady,
     HighScoreDisplay { id: i32, show: bool },
     HotelViewReady,
+    OnboardingFinished,
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
     RightClick { x: f32, y: f32 },
@@ -273,6 +274,9 @@ pub enum ConfirmAction {
     PickResolution,
     ResetResolution(i32),
     FollowRoomLink,
+    NeverAskPhone,
+    RefuseWelcomeGifts,
+    ClaimFeature(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -315,6 +319,7 @@ pub struct Net {
     pub commands: Vec<NetCommand>,
     pub link: Link,
     pub account_id: i32,
+    pub login_actions: proto::messages::LoginActions,
     pub latency_ms: Option<u32>,
     pub hotel: Option<String>,
 }
@@ -475,6 +480,7 @@ pub struct State {
     pub sound: SoundStatus,
     pub preferences: Preferences,
     pub hotel: crate::session::hotel::HotelStatus,
+    pub phone: crate::session::phone::PhoneVerification,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::session::wallet::Wallet,
     pub unseen: crate::session::unseen::UnseenItems,

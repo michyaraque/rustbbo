@@ -122,6 +122,7 @@ impl Engine {
             chat_block: Default::default(),
             preferences: Default::default(),
             hotel: Default::default(),
+            phone: Default::default(),
             exit: None,
             raise_window: false,
             clipboard: None,
@@ -380,10 +381,11 @@ impl Engine {
                     self.state.net.link = Link::Handshaking;
                     self.emit(Event::Connected);
                 }
-                Pumped::Notice(Notice::Authenticated { account_id }) => {
+                Pumped::Notice(Notice::Authenticated { account_id, login_actions }) => {
                     self.state.loading.step(CONNECTING.into());
                     self.state.net.link = Link::Online;
                     self.state.net.account_id = account_id;
+                    self.state.net.login_actions = login_actions;
                     self.emit(Event::Authenticated { account_id });
                 }
                 Pumped::Notice(Notice::MachineId(id)) => {

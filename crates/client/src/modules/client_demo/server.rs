@@ -28,6 +28,7 @@ use super::messenger::{DemoMessenger, FRIENDS};
 use super::moderation::{self, DemoModeration};
 use super::music::DemoMusic;
 use super::navigator;
+use super::newcomers;
 use super::notices;
 use super::pets::DemoPets;
 use super::profiles::{self, DemoProfiles};
@@ -60,8 +61,8 @@ pub fn spawn(
     let url = listener.url().to_string();
     task::spawn("demo-hotel", async move || {
         while let Some(visitor) = listener.accept().await {
-            let (protocol, room, catalog, trading, marketplace) =
-                (protocol.clone(), room.clone(), catalog.clone(), trading.clone(), marketplace.clone());
+            let (protocol, room, catalog, trading, marketplace, landing) =
+                (protocol.clone(), room.clone(), catalog.clone(), trading.clone(), marketplace.clone(), landing.clone());
             task::spawn("demo-guest", async move || {
                 if let Err(e) = serve(visitor, &protocol, room, catalog, trading, marketplace, landing).await {
                     log::info!("demo hotel: {e}");
@@ -159,11 +160,13 @@ async fn serve(
             match name {
                 "SSOTicket" => {
                     out.send("AuthenticationOK", |w| {
-                        w.int(1).int(0).int(1);
+                        w.int(1);
+                        landing.newcomers.actions().write(w);
+                        w.int(1);
                     })?;
                     out.send("UserObject", |w| {
                         w.int(1).str("Demo").str("hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62").str("M").str("").str("Demo");
-                        w.bool(false).int(0).int(3).int(3).bool(false).str("").bool(true).bool(false);
+                        w.bool(false).int(0).int(3).int(3).bool(false).str("").bool(true).bool(landing.newcomers.is_locked());
                         w.bool(false).str("").int(1).int(3);
                     })?;
                     out.send("UserRights", |w| {
@@ -173,7 +176,7 @@ async fn serve(
                         w.bool(true).bool(false).bool(true);
                     })?;
                     out.send("NoobnessLevel", |w| {
-                        w.int(0);
+                        w.int(landing.newcomers.level());
                     })?;
                     out.send("IsFirstLoginOfDay", |w| {
                         w.bool(true);
@@ -191,6 +194,7 @@ async fn serve(
                     habbicons.send_login(&mut out)?;
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
+                    landing.newcomers.send_login(&mut out)?;
                     progression.send_login(&mut out)?;
                     invitations.send_login(&mut out)?;
                     campaigns.send_login(&mut out)?;
@@ -199,6 +203,7 @@ async fn serve(
                         moderation.promote(&mut out)?;
                     }
                 }
+                name if newcomers::HANDLED.contains(&name) => landing.newcomers.handle(&mut out, name, &mut r)?,
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 super::variable_leaderboard::REQUEST => variable_leaderboard.handle(&mut out, &mut r, room.overlays)?,
