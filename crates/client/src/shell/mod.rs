@@ -17,7 +17,7 @@ use self::native as host;
 #[cfg(target_family = "wasm")]
 use self::web as host;
 
-const PRODUCT: &str = "Rustbbo";
+pub const PRODUCT: &str = "Rustbbo";
 
 fn window_title(hotel: Option<&str>, name: Option<&str>) -> String {
     let code = hotel.map(|h| crate::modules::client_login::hotel::code(h).to_uppercase());

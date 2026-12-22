@@ -8,6 +8,7 @@ use client::engine::Engine;
 use client::engine::keybinds;
 use client::host::{Event, Exit, Settings};
 use client::modules;
+use client::modules::client_login::deeplink;
 use client::shell;
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 
@@ -75,6 +76,7 @@ struct Options {
     select: Option<client::engine::pick::Target>,
     say: Option<String>,
     link: Option<String>,
+    deeplink: Option<String>,
     open: Option<client::host::ToolbarIcon>,
     room_level: Option<i32>,
     steps: Vec<Step>,
@@ -102,6 +104,7 @@ fn options() -> Options {
         select: None,
         say: None,
         link: None,
+        deeplink: None,
         open: None,
         room_level: None,
         steps: Vec::new(),
@@ -110,6 +113,15 @@ fn options() -> Options {
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--ticket" => settings.ticket = args.next(),
+            "--folder" => {
+                if let Some(Err(e)) = args.next().map(std::env::set_current_dir) {
+                    log::warn!("could not work in the given folder: {e}");
+                }
+            }
+            deeplink::ARGUMENT => {
+                o.deeplink = args.next();
+                break;
+            }
             "--hotel" => settings.hotel = args.next(),
             "--fingerprint" => settings.fingerprint = args.next(),
             "--var" => settings.variables.extend(args.next()),
@@ -293,7 +305,13 @@ fn snapshot(o: Options) {
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,wgpu_core=warn,wgpu_hal=warn,naga=warn")).init();
-    let o = options();
+    let mut o = options();
+    if let Some(link) = o.deeplink.take() {
+        if deeplink::hand_over(&link) {
+            return;
+        }
+        o.settings.ticket = deeplink::ticket(&link);
+    }
     if let Some(dir) = &o.settings.cache_dir {
         let _ = std::fs::create_dir_all(dir);
     }

@@ -119,6 +119,7 @@ impl Engine {
             preferences: Default::default(),
             hotel: Default::default(),
             exit: None,
+            raise_window: false,
             clipboard: None,
             leaderboard_edit: None,
             wired_variables: Default::default(),

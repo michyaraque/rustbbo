@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 374 | 636 | 58.8 |
 | protocol (overall) | 773 | 1289 | 60.0 |
 | interfaces (window layouts the reference uses, ported as views) | 309 | 624 | 49.5 |
-| roadmap items checked (only what has been planned so far) | 149 | 190 | 78.4 |
+| roadmap items checked (only what has been planned so far) | 150 | 191 | 78.5 |
 | mapping rows (section 2) | 20 done, 23 partial, 3 missing | 46 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -290,6 +290,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] room downloads: 16 at a time over kept connections instead of 4, only passing failures (timeouts, 408, 425, 429 and server errors) are repeated so a file that does not exist costs one request, and the textures that arrive together are spread over the frames (6 ms each); 300 furni nobody had downloaded: from 1.58 s in 0.8.0 and 1.28 s in 0.9.0 to 0.41 s
 - [x] `:chooser` and `:furni` (game_room::chooser: UsersView and ChooserFurniView over the shared table of windows::table, live search, user type and owner menus, sizable; a row picks its user or furni, the hovered row colours it in the room and the chosen furni stays lighter as FurniChooserWidget, scene::chooser_highlight; closed when the room disables the chooser); not ported: the menu of overlapping furni (FurniAreaMenu)
 - [x] coloured pets can be clicked: every image keeps its opaque pixels for the pointer, not only those up to 200 px
+- [x] login links (approved deviation, asked by the user): `Intercept deeplink` in the corner of the login screen makes the client the program of `habbo://hab?server=…&token=…` (platform::deeplink: the user's registry on Windows, a desktop entry with xdg-mime on Linux, a small opener app with launch services on macOS, nothing in the browser), remembering the program that had them to give them back; a link reaches the login screen already open through a local mailbox with a secret, which types the code and enters, or starts the client with it; tried on Windows and Linux, on macOS only compiled
 - [x] browser version: `crates/platform` holds what differs per platform (HTTP, cache, files, tasks, clock), client::shell the native and browser entry points and `crates/web` the page; `python tools/web.py build` and `serve` make and serve it and the `pages` workflow, started by hand, deploys it; the page needs a gamedata copy other sites may read, none is set yet; no chat translation there
 - [x] the demo with `--login` no longer contacts the game servers
 - [x] drop menus: the chosen text ends with an ellipsis before the arrow, while the reference lets it run under it (approved deviation)

@@ -29,6 +29,8 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--var key=value` | override an external variable (repeatable), e.g. `custom.chat.styles.enabled=true` |
 | `--gamedata <url>` | site serving `/gamedata/hashes2` (default the hotel's own website) |
 | `--client-assets <url>` | client bundles: a classic-js release `…/generated` URL on the Habbo CDN (default the current release) or a local unpacked folder |
+| `--deeplink "habbo://hab?server=hhes&token=…"` | log in with a login link of the website; with `Intercept deeplink` checked on the login screen the system opens those links with this client, and gives them back to the program that had them when it is unchecked |
+| `--folder <path>` | work in that folder (used by the links) |
 | `--demo` | start a local hotel that speaks the real protocol |
 | `--login` | open the login screen even in `--demo` (any well-formed invented ticket enters the demo hotel) |
 | `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |

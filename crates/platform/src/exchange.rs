@@ -83,3 +83,10 @@ pub struct Usage {
     pub memory: u64,
     pub cpu: Option<f32>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LinkHandler<'a> {
+    pub scheme: &'a str,
+    pub argument: &'a str,
+    pub name: &'a str,
+}

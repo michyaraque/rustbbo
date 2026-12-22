@@ -1,5 +1,6 @@
 pub mod identity;
 mod boot;
+pub mod deeplink;
 pub mod hotel;
 
 use std::sync::Arc;

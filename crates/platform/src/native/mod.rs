@@ -1,6 +1,7 @@
 pub mod browser;
 pub mod cache;
 pub mod clipboard;
+pub mod deeplink;
 pub mod files;
 pub mod http;
 pub mod local;

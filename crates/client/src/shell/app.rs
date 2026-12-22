@@ -131,6 +131,12 @@ impl App {
             self.clipboard.write(copied);
         }
         self.paste();
+        if std::mem::take(&mut self.engine.state.raise_window)
+            && let Some(gpu) = self.gpu.as_ref()
+        {
+            gpu.window.set_minimized(false);
+            gpu.window.focus_window();
+        }
         match self.engine.state.exit.take() {
             None => false,
             Some(Exit::Quit) => {
