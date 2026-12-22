@@ -92,6 +92,34 @@ fn composite(dst: u32, src: [f32; 4], blend: Blend) -> u32 {
     (byte(alpha) << 24) | (byte(out[0] / alpha) << 16) | (byte(out[1] / alpha) << 8) | byte(out[2] / alpha)
 }
 
+#[derive(Debug, Clone, Copy)]
+struct Mix {
+    mul: [f32; 4],
+    blend: Blend,
+    copies: bool,
+}
+
+impl Mix {
+    fn new(transform: ColorTransform, blend: Blend) -> Self {
+        Self { mul: transform.mul, blend, copies: blend == Blend::Normal && transform == ColorTransform::IDENTITY }
+    }
+
+    fn over(&self, dst: u32, pixel: u32) -> u32 {
+        match pixel >> 24 {
+            0 => dst,
+            255 if self.copies => pixel,
+            _ if self.copies && dst >> 24 == 0 => pixel,
+            _ => self.blended(dst, pixel),
+        }
+    }
+
+    fn blended(&self, dst: u32, pixel: u32) -> u32 {
+        let part = |shift: u32, mul: f32| (channel(pixel, shift) * mul).clamp(0.0, 1.0);
+        let [red, green, blue, alpha] = self.mul;
+        composite(dst, [part(16, red), part(8, green), part(0, blue), part(24, alpha)], self.blend)
+    }
+}
+
 impl Bitmap {
     pub fn new(width: i32, height: i32) -> Self {
         let (width, height) = (width.max(0), height.max(0));
@@ -104,13 +132,20 @@ impl Bitmap {
     }
 
     pub fn to_premultiplied(&self) -> Rgba {
-        let mut pixels = Vec::with_capacity(self.pixels.len() * 4);
-        for &p in &self.pixels {
-            let a = p >> 24;
-            let pre = |shift: u32| (((p >> shift) & 255) * a + 127) / 255;
-            pixels.extend_from_slice(&[pre(16) as u8, pre(8) as u8, pre(0) as u8, a as u8]);
+        self.premultiplied(self.bounds())
+    }
+
+    pub fn premultiplied(&self, area: Rect) -> Rgba {
+        let (left, right) = (area.x as usize, (area.x + area.w) as usize);
+        let mut pixels = Vec::with_capacity((area.w * area.h * 4) as usize);
+        for row in self.pixels.chunks_exact(self.width.max(1) as usize).skip(area.y as usize).take(area.h as usize) {
+            for &p in &row[left..right] {
+                let a = p >> 24;
+                let pre = |shift: u32| (((p >> shift) & 255) * a + 127) / 255;
+                pixels.extend_from_slice(&[pre(16) as u8, pre(8) as u8, pre(0) as u8, a as u8]);
+            }
         }
-        Rgba { width: self.width as u32, height: self.height as u32, pixels }
+        Rgba { width: area.w as u32, height: area.h as u32, pixels }
     }
 
     pub fn bounds(&self) -> Rect {
@@ -147,23 +182,27 @@ impl Bitmap {
             x1 = x1.min(c.x + c.w.max(0));
             y1 = y1.min(c.y + c.h.max(0));
         }
-        let m = transform.mul;
+        let mix = Mix::new(transform, blend);
         for y in y0..y1 {
-            let sy = y - at.ty;
+            let from = ((y - at.ty) * src.width) as usize;
+            let source = &src.pixels[from..from + src.width as usize];
+            let row = (y * self.width) as usize;
+            let target = &mut self.pixels[row..row + self.width as usize];
+            if at.scale_x == 1.0 && at.tx.fract() == 0.0 {
+                let shift = at.tx as i32;
+                let (first, last) = (x0.max(shift), x1.min(shift + src.width));
+                if first < last {
+                    let pairs = target[first as usize..last as usize].iter_mut().zip(&source[(first - shift) as usize..]);
+                    pairs.for_each(|(dst, &pixel)| *dst = mix.over(*dst, pixel));
+                }
+                continue;
+            }
             for x in x0..x1 {
                 let sx = ((x as f32 + 0.5 - at.tx) / at.scale_x).floor() as i32;
-                if sx < 0 || sx >= src.width {
-                    continue;
+                if sx >= 0 && sx < src.width {
+                    let dst = &mut target[x as usize];
+                    *dst = mix.over(*dst, source[sx as usize]);
                 }
-                let p = src.pixels[(sy * src.width + sx) as usize];
-                let color = [
-                    (channel(p, 16) * m[0]).clamp(0.0, 1.0),
-                    (channel(p, 8) * m[1]).clamp(0.0, 1.0),
-                    (channel(p, 0) * m[2]).clamp(0.0, 1.0),
-                    (channel(p, 24) * m[3]).clamp(0.0, 1.0),
-                ];
-                let at = (y * self.width + x) as usize;
-                self.pixels[at] = composite(self.pixels[at], color, blend);
             }
         }
     }
@@ -225,6 +264,40 @@ mod tests {
         let mut dst = Bitmap::new(4, 1);
         dst.draw(&src, Placement { tx: 0.0, ty: 0, scale_x: 2.0 }, ColorTransform::IDENTITY, Blend::Normal, Some(Rect::new(1, 0, 2, 1)));
         assert_eq!(dst.pixels, vec![0, 0xFF11_1111, 0xFF22_2222, 0]);
+    }
+
+    #[test]
+    fn copied_pixels_equal_the_blended_ones() {
+        let mix = Mix::new(ColorTransform::IDENTITY, Blend::Normal);
+        for alpha in 0..=255u32 {
+            for value in 0..=255u32 {
+                let pixel = alpha << 24 | value << 16 | (255 - value) << 8 | value ^ 0x55;
+                for dst in [0, 0x00FF_FFFF, 0x4012_3456, 0xFF80_FF01] {
+                    assert_eq!(mix.over(dst, pixel), mix.blended(dst, pixel), "{pixel:08x} over {dst:08x}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn whole_pixel_placements_equal_the_sampled_ones() {
+        let mut src = Bitmap::new(7, 3);
+        src.pixels.iter_mut().zip(1u32..).for_each(|(p, i)| *p = i.wrapping_mul(0x9E37_79B9));
+        for (x, y) in [(-9, 0), (-3, -1), (0, 0), (2, 1), (5, 2), (12, 0)] {
+            let clip = Some(Rect::new(1, 0, 6, 3));
+            let mut dst = solid(9, 4, 0x8040_2010);
+            let mut expected = dst.clone();
+            dst.draw(&src, Placement::at(x, y), ColorTransform::alpha(0.5), Blend::Normal, clip);
+            for (py, px) in (0..3).flat_map(|py| (1..7).map(move |px| (py, px))) {
+                let at = (py * 9 + px) as usize;
+                let inside = (0..7).contains(&(px - x)) && (0..3).contains(&(py - y));
+                if inside {
+                    let mix = Mix::new(ColorTransform::alpha(0.5), Blend::Normal);
+                    expected.pixels[at] = mix.blended(expected.pixels[at], src.get(px - x, py - y));
+                }
+            }
+            assert_eq!(dst, expected, "placed at {x},{y}");
+        }
     }
 
     #[test]

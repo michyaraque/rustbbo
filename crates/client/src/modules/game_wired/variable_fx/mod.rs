@@ -12,6 +12,7 @@ mod logic;
 pub(super) mod model;
 pub(super) mod renderers;
 mod stack;
+mod strips;
 pub(super) mod styles;
 mod visual;
 
@@ -27,11 +28,12 @@ use proto::messages::{
 use proto::wire::{Reader, WireResult};
 
 use self::assets::{FxAssets, Loaded};
-use self::draw::{Uploader, avatar_anchor, furni_anchor, paint};
+use self::draw::{avatar_anchor, furni_anchor, paint};
 use self::holder::{Configs, Entity, Holder};
 use self::ids::Category;
 use self::logic::{LogicConfig, StatusUpdate};
 use self::model::ConfigData;
+use self::strips::StripCache;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 
@@ -47,8 +49,7 @@ pub struct VariableFx {
     captured: AHashSet<i32>,
     hovered: Option<Entity>,
     next_addition: u64,
-    generation: u64,
-    key: String,
+    strips: StripCache,
     gone: Vec<Entity>,
 }
 
@@ -192,12 +193,8 @@ impl VariableFx {
     }
 
     fn reset(&mut self, ctx: &mut Ctx) {
-        let mut uploader = Uploader { assets: &mut ctx.state.assets, key: &mut self.key, generation: &mut self.generation };
-        for (_, mut holder) in self.holders.drain() {
-            for (_, texture) in holder.textures.drain() {
-                uploader.release(texture);
-            }
-        }
+        self.holders.clear();
+        self.strips.clear(&mut ctx.state.assets);
         self.furni = Configs::default();
         self.avatar = Configs::default();
         ctx.state.stacked_additions.clear_variable_fx();
@@ -238,12 +235,11 @@ impl VariableFx {
         if self.gone.is_empty() {
             return;
         }
-        let mut uploader = Uploader { assets: &mut ctx.state.assets, key: &mut self.key, generation: &mut self.generation };
         for i in 0..self.gone.len() {
             let entity = self.gone[i];
             let Some(mut holder) = self.holders.remove(&entity) else { continue };
             for (_, texture) in holder.textures.drain() {
-                uploader.release(texture);
+                self.strips.release(texture);
             }
             let keep = match entity {
                 Entity::Furni(id) => self.captured.remove(&id),
@@ -341,11 +337,10 @@ impl Module<Client> for VariableFx {
         let Some(view) = state.room.as_ref().filter(|v| v.is_ready()) else { return };
         let center = state.screen.center();
         let scale = view.geometry.scale() as i32;
-        let mut uploader = Uploader { assets: &mut state.assets, key: &mut self.key, generation: &mut self.generation };
         for (&entity, holder) in self.holders.iter_mut() {
             if !holder.stack.is_shown() {
                 for (_, texture) in holder.textures.drain() {
-                    uploader.release(texture);
+                    self.strips.release(texture);
                 }
                 continue;
             }
@@ -370,7 +365,7 @@ impl Module<Client> for VariableFx {
                 Entity::Unit(index) => Target::Unit(index),
             };
             frame.painter.set_light(state.cinematic.light(target, [sx, sy]));
-            let bounds = paint(holder, entity, at, anchor, depth, &mut uploader, &mut frame.painter);
+            let bounds = paint(holder, at, anchor, depth, &mut self.strips, &mut state.assets, &mut frame.painter);
             if let (Entity::Unit(index), Some(bounds)) = (entity, bounds) {
                 state.stacked_additions.set_variable_fx_bounds(index, bounds);
             }

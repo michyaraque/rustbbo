@@ -25,6 +25,7 @@ use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
+pub use gpu_timer::Timing;
 pub use headless::headless;
 pub(crate) use instance::{Globals, Instance};
 use prepare::{Batch, SceneCut, Shown};
@@ -58,6 +59,7 @@ pub struct Renderer {
     scene_cut: Option<SceneCut>,
     white: TexRect,
     timer: Option<gpu_timer::GpuTimer>,
+    timing: Timing,
     compositor: Compositor,
     capture: capture::CapturePass,
     proxy: zoom_proxy::ZoomProxyPass,
@@ -117,7 +119,15 @@ impl Renderer {
     }
 
     pub fn gpu_ms(&self) -> Option<f32> {
-        self.timer.as_ref().and_then(|t| t.last_ms())
+        self.active_timer().and_then(|t| t.last_ms())
+    }
+
+    pub fn time_passes(&mut self, timing: Timing) {
+        self.timing = timing;
+    }
+
+    fn active_timer(&self) -> Option<&gpu_timer::GpuTimer> {
+        self.timer.as_ref().filter(|_| self.timing == Timing::On)
     }
 
     pub fn gpu_memory(&self) -> Option<u64> {

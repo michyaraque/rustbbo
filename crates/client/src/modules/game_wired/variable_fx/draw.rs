@@ -3,7 +3,8 @@ use std::fmt::{self, Write};
 use render::Quad;
 use room::furni::Layer;
 
-use super::holder::{Entity, Holder, Texture};
+use super::holder::{Holder, Texture};
+use super::strips::StripCache;
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::scene::stacked_additions::StackBounds;
 use crate::scene::painter::Painter;
@@ -94,19 +95,18 @@ impl Uploader<'_> {
 
 pub fn paint(
     holder: &mut Holder,
-    entity: Entity,
     at: [f32; 2],
     anchor: Anchor,
     depth: f64,
-    uploader: &mut Uploader,
+    strips: &mut StripCache,
+    assets: &mut AssetStore,
     painter: &mut Painter,
 ) -> Option<StackBounds> {
-    let (kind, id) = entity.tag();
     let Holder { stack, textures, .. } = holder;
     textures.retain(|id, texture| {
         let alive = stack.visible_entries().any(|e| e.addition.id == *id);
         if !alive {
-            uploader.release(std::mem::take(texture));
+            strips.release(std::mem::take(texture));
         }
         alive
     });
@@ -114,14 +114,18 @@ pub fn paint(
     let mut bounds: Option<StackBounds> = None;
     for (i, entry) in holder.stack.visible_entries().enumerate() {
         let texture = holder.textures.entry(entry.addition.id).or_default();
-        uploader.upload(format_args!("{kind}{id}:{}", entry.addition.id), texture, entry.addition.frame());
-        let Some((_, tex)) = texture.current else { continue };
+        if let Some((bitmap, version)) = entry.addition.frame() {
+            strips.show(assets, texture, bitmap, version);
+        }
+        let Some((width, height)) = texture.size() else { continue };
         let s = entry.sprite;
-        let (dx, dy) = (anchor.x - tex.w as i32 / 2, anchor.y + entry.y() - tex.h as i32);
-        let own = StackBounds::sprite(dx, dy, tex.w as i32, tex.h as i32);
+        let (dx, dy) = (anchor.x - width / 2, anchor.y + entry.y() - height);
+        let own = StackBounds::sprite(dx, dy, width, height);
         bounds = Some(bounds.map_or(own, |b| b.union(own)));
-        let quad = Quad::sprite(tex, at[0] + dx as f32, at[1] + dy as f32, false).tint(0xFFFFFF, s.alpha.clamp(0, 255) as u8);
-        painter.push(sort - i as f64 * ENTRY_DEPTH, quad);
+        for (x, tex) in strips.pieces(texture) {
+            let quad = Quad::sprite(tex, at[0] + (dx + x) as f32, at[1] + dy as f32, false).tint(0xFFFFFF, s.alpha.clamp(0, 255) as u8);
+            painter.push(sort - i as f64 * ENTRY_DEPTH, quad);
+        }
     }
     bounds
 }

@@ -378,7 +378,7 @@ impl Compositor {
         if masks > 0 {
             passes[SLOTS - 1] = PassData { size: extent, ..PassData::zeroed() };
         }
-        for (i, p) in passes.iter().enumerate() {
+        for (i, p) in passes.iter().enumerate().filter(|(_, p)| p.size[0] > 0.0) {
             queue.write_buffer(&self.uniforms, i as u64 * self.stride, bytemuck::bytes_of(p));
         }
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("compose") });

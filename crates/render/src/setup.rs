@@ -184,6 +184,7 @@ impl Renderer {
             composite_at: None,
             scene_cut: None,
             timer,
+            timing: Default::default(),
             white,
             compositor,
             capture,

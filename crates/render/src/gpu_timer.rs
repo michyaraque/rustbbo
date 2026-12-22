@@ -6,6 +6,13 @@ const MAPPING: u8 = 1;
 const READY: u8 = 2;
 const BYTES: u64 = 16;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Timing {
+    #[default]
+    Off,
+    On,
+}
+
 pub struct GpuTimer {
     queries: wgpu::QuerySet,
     resolve: wgpu::Buffer,

@@ -19,7 +19,7 @@ use platform::notice::{Failure, failed};
 use platform::socket::{NetEvent, Transport};
 use proto::crypto::OsRandom;
 use proto::session::{Incoming, Notice, Session};
-use render::{DrawList, Renderer};
+use render::{DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Shortcut};
@@ -503,6 +503,7 @@ impl Engine {
         self.state.capture.run(renderer, &self.list, &self.state.screen);
         self.state.stats.record(Phase::Compose, start);
         self.state.stats.rank_modules(self.modules.costs());
+        renderer.time_passes(if self.state.options.display.performance { Timing::On } else { Timing::Off });
         let stats = &mut self.state.stats;
         stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
         stats.frame_ms = stats.frame_ms * 0.95 + dt * 1000.0 * 0.05;

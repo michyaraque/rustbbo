@@ -5,6 +5,7 @@ use ahash::AHashMap;
 use super::assets::FxAssets;
 use super::logic::{HolderLogic, LogicConfigs};
 use super::stack::{Controller, Stack};
+use super::strips::StripTexture;
 use super::visual::VisualConfigs;
 
 pub const STACK_LAYER: i32 = 0;
@@ -22,13 +23,6 @@ impl Entity {
 
     pub fn is_user(self) -> bool {
         matches!(self, Self::Unit(_))
-    }
-
-    pub fn tag(self) -> (char, i32) {
-        match self {
-            Self::Furni(id) => ('f', id),
-            Self::Unit(id) => ('u', id),
-        }
     }
 }
 
@@ -50,7 +44,7 @@ pub struct Holder {
     pub logic: HolderLogic,
     controller: Controller,
     pub stack: Stack,
-    pub textures: AHashMap<u64, Texture>,
+    pub textures: AHashMap<u64, StripTexture>,
 }
 
 impl Holder {

@@ -1,4 +1,5 @@
 use crate::Renderer;
+use crate::gpu_timer::Timing;
 use crate::prepare::SceneCut;
 use crate::quad::Blend;
 
@@ -52,7 +53,7 @@ impl Renderer {
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(self.clear_color), store: wgpu::StoreOp::Store },
                 })],
                 depth_stencil_attachment: None,
-                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes()),
+                timestamp_writes: self.active_timer().and_then(|t| t.writes()),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -68,13 +69,13 @@ impl Renderer {
                 }
             }
         }
-        let timed = self.timer.as_ref().is_some_and(|t| t.writes().is_some());
-        if let Some(timer) = &self.timer {
+        let timed = self.active_timer().is_some_and(|t| t.writes().is_some());
+        if let Some(timer) = self.active_timer() {
             timer.resolve(&mut encoder);
         }
         self.queue.submit([encoder.finish()]);
         self.instances.recall();
-        if let Some(timer) = &mut self.timer {
+        if let Some(timer) = self.timer.as_mut().filter(|_| self.timing == Timing::On) {
             timer.after_submit(&self.device, timed);
         }
         if self.staging.capacity() > 65536 && self.staging.len() < 4096 {
