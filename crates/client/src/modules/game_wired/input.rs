@@ -156,6 +156,9 @@ impl Wired {
         if self.confirm.is_some() {
             return;
         }
+        if self.covers_field(x, y) {
+            ctx.state.text.field.ignore_press();
+        }
         if self.menu_window.as_ref().is_some_and(|m| m.contains(x, y)) {
             return;
         }
@@ -381,6 +384,7 @@ impl Wired {
                     _ => {}
                 });
             }
+            Hit::Tool(id, tool) => self.message_tool(ctx, id, tool),
             Hit::Knob(_) | Hit::Embed(_) => {}
             Hit::Mode(id) => self.open_mode_menu(ctx, id),
             Hit::Dropdown(id) => self.open_dropdown(ctx, id),
@@ -478,7 +482,7 @@ impl Wired {
         true
     }
 
-    fn open_dropdown(&mut self, ctx: &mut Ctx, id: ControlId) {
+    pub(super) fn open_dropdown(&mut self, ctx: &mut Ctx, id: ControlId) {
         if let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) {
             if h.open() {
                 self.rebuild_hierarchy(ctx, id);

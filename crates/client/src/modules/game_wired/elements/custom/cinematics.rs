@@ -600,11 +600,16 @@ impl Logic for CinematicSpeech {
         if control == self.operation {
             self.refresh(form);
         }
-        Request::None
+        self.message.changed(form, control)
     }
 
     fn pressed(&mut self, form: &mut Form, control: ControlId) -> Request {
         self.message.pressed(form, control)
+    }
+
+    fn message_preview(&self, form: &Form) -> Option<(ControlId, crate::modules::game_wired::message_editor::Preview)> {
+        use super::messages::{NOTIFICATION_INFO, WIDE_BUBBLE};
+        self.message.preview(form, NOTIFICATION_INFO, crate::modules::game_chat::bubble::ChatKind::Speak, WIDE_BUBBLE, Some(String::new()))
     }
 
     fn finalize(&mut self, form: &mut Form, history: &mut History) {

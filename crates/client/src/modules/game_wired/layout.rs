@@ -279,7 +279,9 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     pub fn detached(&mut self, detached: &Detached) -> Node {
         let title = self.localize(&detached.title);
-        self.titled(&title, &detached.blocks, detached.width, None)
+        let mut frame = self.titled(&title, &detached.blocks, detached.width, None);
+        self.open_palette(&mut frame, detached);
+        frame
     }
 
     pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {

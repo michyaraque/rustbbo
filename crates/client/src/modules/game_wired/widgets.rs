@@ -271,6 +271,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::PackIcon(pack)) => super::trax::pack_icon(id, *pack),
             Some(Control::Samples(pad)) => self.sample_pad(id, *pad, e),
             Some(Control::Packs(grid)) => self.pack_grid(id, grid, e),
+            Some(Control::MessageToolbar(toolbar)) => self.message_toolbar(id, toolbar, e),
+            Some(Control::MessagePreview(bubble)) => self.message_preview(id, *bubble, e),
             Some(Control::Anchor) | None => Node::default(),
         }
     }

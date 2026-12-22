@@ -281,6 +281,8 @@ pub enum Control {
     PackIcon(i32),
     Samples(SamplePad),
     Packs(PackGrid),
+    MessageToolbar(super::message_editor::Toolbar),
+    MessagePreview(Option<(i32, i32)>),
     Anchor,
 }
 
@@ -495,6 +497,10 @@ impl Form {
     pub fn detach(&mut self, title: Caption, width: i32, blocks: Vec<Block>) -> DetachedId {
         self.detached.push(Detached { title, blocks, width, visible: false });
         DetachedId(self.detached.len() - 1)
+    }
+
+    pub fn is_detached_visible(&self, id: DetachedId) -> bool {
+        self.detached.get(id.0).is_some_and(|d| d.visible)
     }
 
     pub fn show_detached(&mut self, id: DetachedId, visible: bool) {

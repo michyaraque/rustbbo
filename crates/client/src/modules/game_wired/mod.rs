@@ -17,6 +17,7 @@ mod input_sources;
 mod hit;
 mod input;
 mod layout;
+mod message_editor;
 mod palette;
 mod pickers;
 mod requests;
@@ -207,6 +208,8 @@ pub struct Wired {
     requests: Vec<elements::custom::Request>,
     composer: Composer,
     pack_icons: trax::icons::PackIcons,
+    selection: Option<(ControlId, ui::edit::Selection)>,
+    message_preview: message_editor::PreviewBubble,
 }
 
 impl ModuleDef<Client> for Wired {
@@ -377,6 +380,7 @@ impl Wired {
             }
         }
         let mut bitmaps = glow::bitmaps(&self.glows, ui, &mut state.assets, &mut state.compositions);
+        bitmaps.extend(self.message_preview.bitmap(&boot, state));
         if !avatars.is_empty() {
             let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
             for (id, figure) in avatars {
@@ -499,6 +503,9 @@ impl Module<Client> for Wired {
                 if let (Some(accepted), Some(focus)) = (self.typed(&text), ctx.state.focus.as_mut()) {
                     focus.text = accepted;
                 }
+                if let Some(focus) = ctx.state.focus.as_ref() {
+                    self.remember_selection(focus);
+                }
             }
             None if self.focused.is_some() => {
                 self.focused = None;
@@ -605,6 +612,7 @@ impl Module<Client> for Wired {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.refresh_message_preview(ctx);
         self.paint(ctx, frame);
     }
 }

@@ -108,6 +108,10 @@ impl FieldState {
         self.dragging = None;
     }
 
+    pub fn ignore_press(&mut self) {
+        self.pending = None;
+    }
+
     pub fn hover(&mut self, x: f32, y: f32, down: bool) {
         if down && self.dragging.is_some() && !matches!(self.pending, Some(PointerEdit::Press { .. })) {
             self.pending = Some(PointerEdit::Drag { x, y });

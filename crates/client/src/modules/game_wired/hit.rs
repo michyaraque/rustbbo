@@ -26,6 +26,7 @@ pub enum Hit {
     Embed(ControlId),
     Sample(ControlId, i32),
     Pack(ControlId, i32),
+    Tool(ControlId, i32),
 }
 
 const PREFIX: &str = "wired_";
@@ -59,6 +60,7 @@ impl Hit {
             Self::Embed(c) => format!("{PREFIX}{}_embed", c.0),
             Self::Sample(c, v) => format!("{PREFIX}{}_sample_{v}", c.0),
             Self::Pack(c, v) => format!("{PREFIX}{}_pack_{v}", c.0),
+            Self::Tool(c, v) => format!("{PREFIX}{}_tool_{v}", c.0),
         }
     }
 
@@ -99,6 +101,7 @@ impl Hit {
             ("embed", None) => Self::Embed(control),
             ("sample", Some(v)) => Self::Sample(control, v),
             ("pack", Some(v)) => Self::Pack(control, v),
+            ("tool", Some(v)) => Self::Tool(control, v),
             _ => return None,
         })
     }
@@ -106,7 +109,7 @@ impl Hit {
     pub fn control(self) -> Option<ControlId> {
         match self {
             Self::Close | Self::Menu | Self::Save | Self::Cancel | Self::Snapshot => None,
-            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) | Self::Palette(c, _) | Self::Sample(c, _) | Self::Pack(c, _) => Some(c),
+            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) | Self::Palette(c, _) | Self::Sample(c, _) | Self::Pack(c, _) | Self::Tool(c, _) => Some(c),
             Self::Input(c)
             | Self::Number(c)
             | Self::Left(c)
@@ -129,6 +132,10 @@ impl Hit {
 
     pub fn pack_icon(control: ControlId, pack: i32) -> String {
         format!("{PREFIX}{}_packicon_{pack}", control.0)
+    }
+
+    pub fn message_bubble(control: ControlId) -> String {
+        format!("{PREFIX}{}_bubble", control.0)
     }
 
     pub fn sample_note(control: ControlId, index: i32) -> String {
@@ -175,6 +182,7 @@ mod tests {
             Hit::Palette(c, 4),
             Hit::Sample(c, 9),
             Hit::Pack(c, 80),
+            Hit::Tool(c, 13),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }

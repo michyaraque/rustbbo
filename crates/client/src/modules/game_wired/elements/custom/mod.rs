@@ -26,10 +26,9 @@ mod tests;
 
 use proto::messages::WiredDefinition;
 
-pub use self::messages::OpenMessageEditor;
-
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
 use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
+use crate::modules::game_wired::message_editor::Preview;
 use crate::modules::game_wired::varpick::History;
 
 pub struct Def<'a> {
@@ -68,8 +67,7 @@ pub enum Request {
     CaptureHandItem,
     CaptureFigure,
     SynchronizeSharedAddons,
-    OpenMessageEditor(OpenMessageEditor),
-    HideMessageEditor,
+    InsertText { area: ControlId, text: String },
     GenerateApiKey { read: bool },
     Copy { text: String, notice: &'static str },
     PreviewSample(i32),
@@ -140,6 +138,10 @@ pub trait Logic: Sized {
     fn guilds(&mut self, _form: &mut Form, _guilds: &[proto::messages::GroupEntry]) {}
 
     fn validate(&self, _form: &Form) -> Option<String> {
+        None
+    }
+
+    fn message_preview(&self, _form: &Form) -> Option<(ControlId, Preview)> {
         None
     }
 
@@ -231,6 +233,10 @@ macro_rules! customs {
 
             pub fn validate(&self, form: &Form) -> Option<String> {
                 match self { $(Self::$name(l) => l.validate(form)),* }
+            }
+
+            pub fn message_preview(&self, form: &Form) -> Option<(ControlId, Preview)> {
+                match self { $(Self::$name(l) => l.message_preview(form)),* }
             }
 
             pub fn form_problem(&self, form: &Form) -> Option<Caption> {

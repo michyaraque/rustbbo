@@ -41,6 +41,7 @@ impl Wired {
         self.menu_window = None;
         self.knob = None;
         self.drag = None;
+        self.selection = None;
         self.popup = None;
         if self.searching.take().is_some() && ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
             ctx.state.focus = None;
