@@ -91,6 +91,7 @@ impl Inventory {
 
     pub(super) fn apply_furni_filter(&mut self, ctx: &Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
+        let before = self.filter.clone();
         if self.view.is_some() {
             let main = self.selected_main();
             if main.is_attribute() && self.type_ids_for(ctx, main) != self.type_ids {
@@ -103,6 +104,9 @@ impl Inventory {
             self.filter.sort = self.menu_index(Menu::FurniSort);
         }
         self.filter.text = self.furni_text.clone();
+        if self.filter != before {
+            self.pages.rewind();
+        }
         let wired = self.wired.filters();
         let offerable = |item: &Item| {
             let tradeable = item.group.items.iter().filter(|i| i.tradeable && !self.is_locked(i.ref_id)).count();

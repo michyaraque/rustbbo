@@ -15,7 +15,11 @@ const RARITY: &str = "4";
 const RENTED: [(&str, i32, bool); 3] = [("divider_nor1", 604_800, false), ("divider_nor2", 432_000, true), ("divider_nor3", 7_200, true)];
 const GIFT: &str = "present_wrap*";
 const WRAPPINGS: [i32; 6] = [1010, 5003, 8010, 3007, 2, 6001];
-const STOCK: [(&str, usize); 15] = [
+const BADGE_DISPLAY: &str = "badge_display";
+const DISPLAYED: [&str; 4] = ["0", "ACH_Login5", "Alma", "21-12-2026"];
+const STOCK: [(&str, usize); 17] = [
+    (BADGE_DISPLAY, 1),
+    ("hween13_roombg", 1),
     ("present_wrap*1", 2),
     ("present_wrap*5", 2),
     ("present_wrap*9", 2),
@@ -44,6 +48,7 @@ const GUILD_STOCK: [(&str, usize); 7] = [
 pub(super) const GUILD_VALUES: [&str; 5] = ["0", "7", "b01014s01024", "FFD601", "E8E8E8"];
 const POSTER: &str = "poster";
 const POSTER_CATEGORY: i32 = 6;
+const PRESENT_CATEGORY: i32 = 9;
 const FLAGS: [&str; 3] = ["500", "502", "504"];
 const WALL_STOCK: [(&str, usize); 5] =
     [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2), (super::camera::PHOTO_CLASS, 2), (POSTER, 3)];
@@ -107,6 +112,10 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
             StuffValues::Strings(GUILD_VALUES.iter().map(|value| (*value).to_string()).collect())
         } else if f.special_type == FURNI_CHEST {
             StuffValues::Map(vec![("state".into(), "0".into()), ("contents_count".into(), CHEST_COUNT.into())])
+        } else if f.classname.starts_with(GIFT) {
+            super::presents::card_values(id)
+        } else if *f.classname == *BADGE_DISPLAY {
+            StuffValues::Strings(DISPLAYED.map(str::to_string).to_vec())
         } else if *f.classname == *RARE {
             StuffValues::Map(vec![("state".into(), "0".into()), ("rarity".into(), RARITY.into())])
         } else {
@@ -125,6 +134,8 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
             TRAX_SONG
         } else if *f.classname == *POSTER {
             POSTER_CATEGORY
+        } else if f.classname.starts_with(GIFT) {
+            PRESENT_CATEGORY
         } else if f.special_type == FURNI_CHEST || PET_PRODUCTS.contains(&f.special_type) {
             f.special_type
         } else {

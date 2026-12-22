@@ -42,6 +42,7 @@ pub enum Event {
     ToggleCamera(CameraOrigin),
     OpenWallPhoto { id: i32 },
     OpenInventoryPhoto { type_id: i32, data: String },
+    OpenInventoryPresent(Box<proto::messages::StuffData>),
     Progression(ProgressionItem),
     OpenCatalogPage(String),
     OpenCatalogPageById { page_id: i32, offer_id: i32 },

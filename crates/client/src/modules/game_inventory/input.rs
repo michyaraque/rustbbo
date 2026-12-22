@@ -171,7 +171,7 @@ impl Inventory {
             Some(Click::Place) if ctx.state.room.is_none() => {}
             Some(Click::Place | Click::Preview) => self.place(ctx),
             Some(Click::NextItem) => self.show_next_item(),
-            Some(Click::ViewItem) => self.view_photo(ctx),
+            Some(Click::ViewItem) => self.view_item(ctx),
             Some(Click::Use) => self.use_selected(ctx),
             Some(Click::GoToItem) => self.go_to_item(ctx),
             Some(Click::Rent(request)) => self.rent_selected(ctx, request),

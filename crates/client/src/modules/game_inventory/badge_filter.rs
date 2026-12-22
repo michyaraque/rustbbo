@@ -68,6 +68,7 @@ pub struct BadgeFilter {
     pub pages: Pages,
     rarities: Vec<RarityFilter>,
     shown: Vec<usize>,
+    listed: (BadgeKind, RarityFilter, String),
 }
 
 impl BadgeFilter {
@@ -94,6 +95,10 @@ impl BadgeFilter {
     }
 
     pub fn list<'a>(&mut self, badges: impl Iterator<Item = (usize, &'a OwnedBadge)>, uncommon: bool, words: impl Fn(&str) -> [String; 2]) {
+        if (self.listed.0, self.listed.1, &self.listed.2) != (self.kind, self.rarity, &self.text) {
+            self.listed = (self.kind, self.rarity, self.text.clone());
+            self.pages.rewind();
+        }
         let text = self.text.to_lowercase();
         self.shown.clear();
         self.shown.extend(
@@ -119,6 +124,7 @@ impl BadgeFilter {
 mod tests {
     use proto::messages::Badge;
 
+    use super::super::pages::PageClick;
     use super::*;
 
     fn owned(code: &str, rarity: i32) -> OwnedBadge {
@@ -147,6 +153,17 @@ mod tests {
         assert_eq!(found(&mut filter, &badges), [1]);
         filter.text = "LOVE".into();
         assert_eq!(found(&mut filter, &badges), [1, 2, 3]);
+    }
+
+    #[test]
+    fn a_new_search_starts_at_the_first_page() {
+        let badges: Vec<_> = (0..500).map(|i| owned(&format!("B{i}"), 0)).collect();
+        let mut filter = BadgeFilter::default();
+        found(&mut filter, &badges);
+        filter.pages.turn(PageClick::At(2));
+        assert_eq!(found(&mut filter, &badges)[0], 400, "the same search stays on its page");
+        filter.text = "b".into();
+        assert_eq!(found(&mut filter, &badges)[0], 0);
     }
 
     #[test]

@@ -269,7 +269,7 @@ pub fn locale_cmp(a: &str, b: &str) -> Ordering {
     a.to_lowercase().cmp(&b.to_lowercase())
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FurniFilter {
     pub main: MainFilter,
     pub kind: String,

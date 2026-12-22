@@ -99,6 +99,9 @@ impl TokenStock {
     }
 
     pub fn set_filter(&mut self, filter: TokenFilter) {
+        if self.filter != filter {
+            self.pages.rewind();
+        }
         self.filter = filter;
         self.refilter();
     }

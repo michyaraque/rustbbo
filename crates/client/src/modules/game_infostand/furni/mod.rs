@@ -19,6 +19,7 @@ use super::music::{JukeboxSong, MusicFurni};
 use super::place;
 use crate::engine::pick::Target;
 use crate::host::{ConfirmAction, Ctx, Event, Frame, State};
+use crate::imaging::badge_display::shown_badge;
 use crate::imaging::furni_image::{FurniImages, FurniLook, IconLook, Posed, Wrapped};
 use crate::imaging::mannequin_image::{MannequinImages, Sources};
 use crate::modules::game_furni::widget::FurniWidget;
@@ -214,7 +215,7 @@ impl FurniStand {
                             };
                             Some(self.mannequins.image(&mut sources, id, outfit, direction.unwrap_or_default()))
                         }
-                        None => badge,
+                        None => badge.or_else(|| shown_badge(&mut state.assets, &boot.content.ui, &f.class, &f.object.data.values)),
                     };
                     (
                         Some(FurniLook { class: &f.class, state: image_state(&f.object.data), color: f.visual.look().color_id }),

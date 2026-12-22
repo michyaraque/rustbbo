@@ -7,7 +7,7 @@ use room::furni::{GuildData, gift};
 use super::ICON_CENTER;
 use super::model::POSTER;
 use crate::host::Ctx;
-use crate::imaging::furni_image::{FurniImages, IconLook, item_class};
+use crate::imaging::furni_image::{FurniImages, IconLook, IconSource, item_class};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct IconKey {
@@ -57,14 +57,18 @@ pub enum Progress {
 
 struct Icon {
     quads: Vec<Quad>,
+    source: IconSource,
     sheet: TexRect,
 }
 
 #[derive(Default)]
 pub struct ItemIcons(AHashMap<IconKey, Icon>);
 
-fn sheet_of(ctx: &Ctx, library: &str) -> Option<TexRect> {
-    ctx.state.assets.peek(library)?.sheet
+fn sheet_of(ctx: &Ctx, source: &IconSource, library: &str) -> Option<TexRect> {
+    match source {
+        IconSource::Library => ctx.state.assets.peek(library)?.sheet,
+        IconSource::Loose(url) => ctx.state.assets.peek_image(url),
+    }
 }
 
 impl ItemIcons {
@@ -80,7 +84,7 @@ impl ItemIcons {
         let Some(class) = item_class(&gamedata.furnidata, key.wall, key.type_id, &key.poster) else { return Progress::Pending };
         let library = base_class(&class);
         if let Some(icon) = self.0.get(key) {
-            if sheet_of(ctx, library) == Some(icon.sheet) {
+            if sheet_of(ctx, &icon.source, library) == Some(icon.sheet) {
                 return Progress::Kept;
             }
             self.0.remove(key);
@@ -93,9 +97,11 @@ impl ItemIcons {
             wrapping: Some(gift::wrapping(key.extra)),
         };
         let mut quads = Vec::new();
-        images.icon_of(&mut ctx.state.assets, gamedata, look, ICON_CENTER, &mut quads);
-        let Some(sheet) = sheet_of(ctx, library) else { return Progress::Pending };
-        self.0.insert(key.clone(), Icon { quads, sheet });
+        let source = images.icon_of(&mut ctx.state.assets, gamedata, look, ICON_CENTER, &mut quads);
+        let Some((source, sheet)) = source.and_then(|source| sheet_of(ctx, &source, library).map(|sheet| (source, sheet))) else {
+            return Progress::Pending;
+        };
+        self.0.insert(key.clone(), Icon { quads, source, sheet });
         Progress::Drawn
     }
 }

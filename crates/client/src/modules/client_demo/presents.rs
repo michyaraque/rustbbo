@@ -1,7 +1,7 @@
 use assets::gamedata::{FurniType, Furnidata};
 use proto::messages::{
     CreditFurniRedeem, GotMysteryBoxPrize, MysteryBoxKeys, OpenPetPackage, OpenPetPackageRequested, OpenPetPackageResult, PetData,
-    PetFigure, PetNameStatus, PetReceived, PresentOpen, PresentOpened, ProductKind,
+    PetFigure, PetNameStatus, PetReceived, PresentOpen, PresentOpened, ProductKind, StuffValues,
 };
 use proto::wire::Reader;
 
@@ -112,14 +112,23 @@ impl Inside {
     }
 }
 
+pub fn card_values(id: i32) -> StuffValues {
+    let wrapping = [Wrapping::Named, Wrapping::StaffNamed, Wrapping::Staff][id as usize % 3];
+    StuffValues::Map(card(wrapping))
+}
+
 fn data(wrapping: Wrapping) -> Stuff {
+    Stuff::Map(card(wrapping))
+}
+
+fn card(wrapping: Wrapping) -> Vec<(String, String)> {
     let sender = matches!(wrapping, Wrapping::Named | Wrapping::StaffNamed);
     let trusted = matches!(wrapping, Wrapping::Staff | Wrapping::StaffNamed);
     let mut values = vec![("MESSAGE", MESSAGE), ("TRUSTED_SENDER", if trusted { "true" } else { "false" })];
     if sender {
         values.extend([("PURCHASER_NAME", SENDER), ("PURCHASER_FIGURE", SENDER_FIGURE)]);
     }
-    Stuff::Map(values.into_iter().map(|(key, value)| (key.into(), value.into())).collect())
+    values.into_iter().map(|(key, value)| (key.into(), value.into())).collect()
 }
 
 fn furni(furnidata: &Furnidata, placement: &Placement) -> Option<Furni> {

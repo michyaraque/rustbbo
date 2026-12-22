@@ -4,11 +4,11 @@ use ahash::{AHashMap, AHasher};
 use render::{ComposeKind, Quad, TexRect};
 use room::furni::{FurniVisualization, Shore, SparkCanvas, ThumbnailSlot};
 
+use crate::imaging::badge_display::badge_url;
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
 
-const BADGE_ALBUM: &str = "${image.library.url}album1584/";
 const RIGHT_WALL: i32 = 2;
 const LEFT_WALLS: [i32; 2] = [0, 4];
 const SLOPE: f32 = 0.5;
@@ -50,7 +50,7 @@ impl ComposedImages {
     pub fn badge(&mut self, assets: &mut AssetStore, content: &UiContent, id: i32, visual: &mut FurniVisualization) -> Option<TexRect> {
         let code = visual.badge()?;
         if self.badges.get(&id).is_none_or(|badge| *badge.code != *code) {
-            self.badges.insert(id, BadgeImage { code: code.into(), key: format!("{BADGE_ALBUM}{code}.png") });
+            self.badges.insert(id, BadgeImage { code: code.into(), key: badge_url(code) });
         }
         let name = &self.badges.get(&id)?.key;
         let image = assets.image(name, || content.url(name))?;

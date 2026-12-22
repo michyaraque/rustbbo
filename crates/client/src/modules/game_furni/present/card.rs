@@ -28,6 +28,7 @@ const LIST_LEFT: i32 = 10;
 pub enum Access {
     Owner,
     Visitor,
+    Stored,
 }
 
 pub struct Card<'a> {
@@ -122,8 +123,7 @@ pub fn build(layout: &Node, texts: &Variables, variables: &Variables, card: &Car
             show_unknown_sender(&mut window, sender);
         }
     }
-    let owner = card.access == Access::Owner;
-    window.show("give_gift_button", owner && sender.name.is_some());
-    window.show("open_gift_button", owner);
+    window.show("give_gift_button", card.access != Access::Visitor && sender.name.is_some());
+    window.show("open_gift_button", card.access == Access::Owner);
     window
 }

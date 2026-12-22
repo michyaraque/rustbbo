@@ -1,10 +1,10 @@
 use ui::layout::Node;
 
 use super::view::{InventoryView, THUMB_NORMAL, THUMB_UNSEEN};
+pub use crate::imaging::badge_display::badge_url;
 
 pub const BADGE_PREFIX: &str = "owned_badge:";
 const BADGES: &str = "badges";
-const BADGE_ALBUM: &str = "${image.library.url}album1584/";
 const HIDDEN: [&str; 4] = ["item_grid_pages", "myBadgesTitle", "achievements_score_container", "badgeRarityBorder"];
 const THUMB_PARTS_HIDDEN: [&str; 2] = ["bitmap", "number_container"];
 
@@ -23,10 +23,6 @@ pub struct BadgeDetails {
     pub owners: Option<String>,
     pub button: String,
     pub enabled: bool,
-}
-
-pub fn badge_url(code: &str) -> String {
-    format!("{BADGE_ALBUM}{code}.png")
 }
 
 fn badge_image(node: &mut Node, code: &str) {

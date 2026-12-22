@@ -104,6 +104,7 @@ impl Engine {
             placing: None,
             placing_unit: None,
             placing_class: String::new(),
+            present_cards: Default::default(),
             purchase_ghost: None,
             menus_minimized: false,
             social: Default::default(),

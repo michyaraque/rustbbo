@@ -259,9 +259,16 @@ impl Module<Client> for Inventory {
         self.sync_rent_buttons(ctx);
         if let Some((name, description, class, _)) = self.describe(ctx)
             && let photo = self.photo_caption(&class)
+            && let present = self.stored_present(ctx, &class).is_some()
             && let Some(view) = self.view.as_mut()
         {
-            let subject = if photo.is_some() { view::PreviewSubject::Photo } else { view::PreviewSubject::Furni };
+            let several = self.groups.get(self.selected).is_some_and(|group| group.items.len() > 1);
+            let subject = match (&photo, present) {
+                (Some(_), _) => view::PreviewSubject::Photo,
+                (None, true) if several => view::PreviewSubject::Presents,
+                (None, true) => view::PreviewSubject::Present,
+                (None, false) => view::PreviewSubject::Furni,
+            };
             view.set_preview(name, photo.unwrap_or(description), subject);
         }
         self.sync_furni_info(ctx);

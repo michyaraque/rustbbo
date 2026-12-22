@@ -55,6 +55,12 @@ pub struct IconLook<'a> {
     pub wrapping: Option<(i32, i32)>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IconSource {
+    Library,
+    Loose(String),
+}
+
 fn is_gift(library: &Library) -> bool {
     library.furni.as_ref().is_some_and(|furni| matches!(furni.visualization, Visualization::GiftWrapped | Visualization::GiftWrappedFireworks))
 }
@@ -84,11 +90,22 @@ fn layer_quad(sheet: TexRect, image: Option<TexRect>, l: &Layer, origin: [f32; 2
 }
 
 pub fn thumbnail(assets: &mut AssetStore, gamedata: &Gamedata, class: &str, center: [f32; 2], out: &mut Vec<Quad>) {
-    let Some(url) = gamedata.furni_icon_url(class, &assets.aliases) else { return };
-    let Some(image) = assets.image(&url, || Some(url.clone())) else { return };
+    loose_icon(assets, gamedata, class, center, out);
+}
+
+fn loose_icon(
+    assets: &mut AssetStore,
+    gamedata: &Gamedata,
+    class: &str,
+    center: [f32; 2],
+    out: &mut Vec<Quad>,
+) -> Option<IconSource> {
+    let url = gamedata.furni_icon_url(class, &assets.aliases)?;
+    let image = assets.image(&url, || Some(url.clone()))?;
     let x = (center[0] - f32::from(image.w) / 2.0).floor();
     let y = (center[1] - f32::from(image.h) / 2.0).floor();
     out.push(Quad::sprite(image, x, y, false));
+    Some(IconSource::Loose(url))
 }
 
 impl FurniImages {
@@ -179,10 +196,17 @@ impl FurniImages {
         self.icon_of(assets, gamedata, IconLook { class, color, guild: None, wrapping: None }, center, out);
     }
 
-    pub fn icon_of(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: IconLook, center: [f32; 2], out: &mut Vec<Quad>) {
+    pub fn icon_of(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        furni: IconLook,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) -> Option<IconSource> {
         let IconLook { class, color, guild, wrapping } = furni;
-        let Some(content) = assets.furni(class, gamedata) else { return };
-        let Some(sheet) = content.loaded.sheet else { return };
+        let content = assets.furni(class, gamedata)?;
+        let Some(sheet) = content.loaded.sheet else { return loose_icon(assets, gamedata, class, center, out) };
         let origin = match wrapping.filter(|_| is_gift(&content.loaded.library)) {
             Some(frames) => {
                 let state = FurniState { wrapping: Some(frames), ..FurniState::new(PREVIEW_DIRECTION, 0, color) };
@@ -194,8 +218,9 @@ impl FurniImages {
                 self.centered(center)
             }
         };
-        let Some(origin) = origin else { return };
+        let Some(origin) = origin else { return loose_icon(assets, gamedata, class, center, out) };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, None, l, origin)));
+        Some(IconSource::Library)
     }
 }
 

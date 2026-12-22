@@ -1,12 +1,17 @@
+use proto::messages::{InventoryItem, StuffData};
 use render::TexRect;
 use room::furni::GuildData;
 
 use super::icons::{IconKey, Progress};
+use super::model::Group;
 use super::view::{Category, PREVIEW_SLOT};
 use super::{FLOOR_ITEM, GRID, Inventory, LANDSCAPE, PHOTO_CLASS, WALL_PAPER};
 use crate::host::{Ctx, Event};
+use crate::imaging::badge_display::shown_badge;
 use crate::imaging::furni_image::FurniLook;
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
+use crate::modules::game_furni::present::has_card;
+use crate::modules::game_furni::widget::FurniWidget;
 use crate::scene::preview::{BadgedSubject, Placement as PreviewPlacement, Subject};
 
 const PREVIEW_PHOTO: i32 = 0;
@@ -35,7 +40,26 @@ impl Inventory {
         shown.tex
     }
 
-    pub(super) fn view_photo(&self, ctx: &mut Ctx) {
+    pub(super) fn stored_present<'a>(&'a self, ctx: &'a Ctx, class: &str) -> Option<&'a StuffData> {
+        let group = self.groups.get(self.selected).filter(|group| !group.wall)?;
+        let library = &ctx.state.assets.peek(assets::gamedata::base_class(class))?.library;
+        let logic = &library.furni.as_ref()?.logic_type;
+        if FurniWidget::of_logic(logic) != Some(FurniWidget::Present) {
+            return None;
+        }
+        let item = self.chosen_item(group);
+        Some(&item.data).filter(|data| has_card(data)).or_else(|| ctx.state.present_cards.of(item))
+    }
+
+    fn chosen_item<'a>(&self, group: &'a Group) -> &'a InventoryItem {
+        self.item_index.and_then(|index| group.items.get(index)).unwrap_or_else(|| group.first())
+    }
+
+    pub(super) fn view_item(&self, ctx: &mut Ctx) {
+        let class = self.describe(ctx).map(|(_, _, class, _)| class);
+        if let Some(card) = class.and_then(|class| self.stored_present(ctx, &class).cloned()) {
+            return ctx.emit(Event::OpenInventoryPresent(Box::new(card)));
+        }
         if let Some(item) = self.shown_item() {
             ctx.emit(Event::OpenInventoryPhoto { type_id: item.type_id, data: item.data.state.clone() });
         }
@@ -89,11 +113,12 @@ impl Inventory {
             let placement = if group.wall { PreviewPlacement::Wall } else { PreviewPlacement::Floor };
             let look = FurniLook { class: &class, state, color };
             let values = (!group.wall).then_some(&group.first().data.values);
-            let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement, extra: group.first().extra };
-            let badge = selected_guild
-                .as_ref()
-                .and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false))
-                .or(photo);
+            let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement, extra: self.chosen_item(group).extra };
+            let badge = shown_badge(&mut ctx.state.assets, &boot.content.ui, &class, &group.first().data.values);
+            let guild = selected_guild.as_ref();
+            let badge = badge.or(photo).or_else(|| {
+                guild.and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false))
+            });
             let subject = BadgedSubject { subject, badge };
             self.room.paint_badged(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.preview);
         }

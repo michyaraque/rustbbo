@@ -86,6 +86,10 @@ impl Pages {
         std::mem::replace(&mut self.current, page) != page
     }
 
+    pub fn rewind(&mut self) {
+        self.current = 0;
+    }
+
     pub fn range(&self) -> Range<usize> {
         let start = self.current * ITEMS_PER_PAGE;
         start..(start + ITEMS_PER_PAGE).min(self.total)
