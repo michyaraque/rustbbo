@@ -35,6 +35,10 @@ pub mod socket {
     pub use crate::imp::socket::Transport;
 }
 
+pub mod watchdog {
+    pub use crate::imp::watchdog::{Journal, Watchdog};
+}
+
 pub mod usage {
     pub use crate::exchange::Usage;
     pub use crate::imp::usage::Meter;

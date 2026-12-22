@@ -4,6 +4,7 @@ use proto::messages::{ClientFocusGained, ClientFocusLost, GetInterstitial};
 use crate::host::{Client, Ctx, Event};
 
 const INTERSTITIALS_ENABLED: &str = "interstitials.2016.enabled";
+const TELLS_FOCUS: &str = "client.tells.focus";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Change {
@@ -19,11 +20,11 @@ pub struct Presence {
 
 impl ModuleDef<Client> for Presence {
     const MANIFEST: Manifest =
-        Manifest::new("client_presence").describe("Tells the server when the window gains or loses the focus").autoload(17);
+        Manifest::new("client_presence").describe("Tells the server when the window gains or loses the focus, only if asked to").autoload(17);
 }
 
-fn shows_interstitials(ctx: &Ctx) -> bool {
-    ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(INTERSTITIALS_ENABLED))
+fn enabled(ctx: &Ctx, variable: &str) -> bool {
+    ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(variable))
 }
 
 impl Presence {
@@ -38,18 +39,18 @@ impl Module<Client> for Presence {
         match event {
             Event::Authenticated { .. } => {
                 self.online = true;
-                if self.away {
+                if self.away && enabled(ctx, TELLS_FOCUS) {
                     ctx.post(&ClientFocusLost);
                 }
             }
             Event::Disconnected { .. } => self.online = false,
-            Event::RoomEntered { .. } if shows_interstitials(ctx) => ctx.post(&GetInterstitial),
+            Event::RoomEntered { .. } if enabled(ctx, INTERSTITIALS_ENABLED) => ctx.post(&GetInterstitial),
             _ => {}
         }
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        let Some(change) = self.follow(ctx.state.screen.focused).filter(|_| self.online) else { return };
+        let Some(change) = self.follow(ctx.state.screen.focused).filter(|_| self.online && enabled(ctx, TELLS_FOCUS)) else { return };
         match change {
             Change::Gained => ctx.post(&ClientFocusGained),
             Change::Lost => ctx.post(&ClientFocusLost),

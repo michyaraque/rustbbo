@@ -3,6 +3,7 @@ mod gpu;
 mod keys;
 #[cfg(not(target_family = "wasm"))]
 mod native;
+mod recovery;
 #[cfg(target_family = "wasm")]
 mod web;
 

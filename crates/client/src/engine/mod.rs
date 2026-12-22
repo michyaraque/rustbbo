@@ -14,7 +14,7 @@ const CONNECTING: &str = "Connecting to game";
 
 use ::assets::cache::ResponseCache;
 use ::assets::fetch::Http;
-use platform::clock::Instant;
+use platform::clock::{Duration, Instant};
 use platform::notice::{Failure, failed};
 use platform::socket::{NetEvent, Transport};
 use proto::crypto::OsRandom;
@@ -32,6 +32,7 @@ const GPU_MEMORY_PERIOD: f32 = 0.5;
 const DOWNLOADS: usize = 16;
 
 struct Connection {
+    heard: Instant,
     session: Session,
     transport: Transport,
 }
@@ -333,7 +334,7 @@ impl Engine {
                 NetCommand::Connect { endpoint, protocol, credentials } => {
                     log::info!("connecting to {}", endpoint.url);
                     self.connection =
-                        Some(Connection { session: Session::new(protocol, credentials), transport: Transport::connect(endpoint) });
+                        Some(Connection { heard: Instant::now(), session: Session::new(protocol, credentials), transport: Transport::connect(endpoint) });
                     self.state.net.link = Link::Connecting;
                 }
                 NetCommand::Disconnect => {
@@ -344,12 +345,17 @@ impl Engine {
         }
     }
 
+    pub fn server_silence(&self) -> Option<Duration> {
+        self.connection.as_ref().filter(|_| self.state.net.link == Link::Online).map(|conn| conn.heard.elapsed())
+    }
+
     fn collect(&mut self) -> Vec<Pumped> {
         let Some(conn) = self.connection.as_mut() else {
             return Vec::new();
         };
         let mut out = Vec::new();
         while let Ok(event) = conn.transport.events.try_recv() {
+            conn.heard = Instant::now();
             let before = conn.session.state();
             let failure = match event {
                 NetEvent::Opened => {

@@ -261,6 +261,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
 - [x] performance: inventory spent 62 ms per frame looking up every thumb by name in the whole window tree (O(n²)); visible thumbs now come from one tree pass and pet and bot images are cached
 - [x] performance: atlas occupancy measured with the bench (4 to 5 pages, 42 to 52 % used in the demo room; not measured on a real hotel)
+- [x] a visible window that gets no images recovers: its surface is configured again after 2 s and created again after 6 s or when it is lost (shell::recovery); every stop of the main thread over 1 s is written with its stage to `stalls.log` in the cache folder (platform::watchdog), and so is a server that sends nothing for 30 s
+- [ ] ClientFocusLost and ClientFocusGained are not sent unless `client.tells.focus=true` (deviation, under test): with them a crowded room stopped after coming back from another window; the reference sends both, the cause is not proved
 - [x] performance pass of 2026-12-22: headless bench (`bench` bin of client, `docs/migration/benchmarks.md`), window trees fingerprinted and sized only after a change, sprites off screen left out, partial quad uploads, additive sprites batched with the normal ones, parallel loading
 - [ ] performance: compose the avatars of a crowded room across frames or from a cache of poses (about 1 ms per server tick with 100)
 - [ ] performance: draw the variable effects on the GPU instead of uploading a new image per frame

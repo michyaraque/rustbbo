@@ -5,6 +5,7 @@ use std::time::Duration;
 use platform::clipboard::Clipboard;
 use platform::clock::Instant;
 use platform::notice::{Failure, failed};
+use platform::watchdog::{Journal, Watchdog};
 use render::Renderer;
 use ui::edit::Modifiers as EditModifiers;
 use ui::window::Pointer;
@@ -15,6 +16,7 @@ use winit::window::{CursorIcon, Window, WindowId};
 
 use super::gpu::{Gpu, TICK, present_mode};
 use super::keys::{bound_key, edit_key, key_code};
+use super::recovery::{Remedy, SurfaceHealth, Trouble};
 use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
@@ -25,6 +27,21 @@ use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
 
 const EARLY: Duration = Duration::from_millis(1);
+const PATIENCE: Duration = Duration::from_secs(1);
+const SERVER_PATIENCE: Duration = Duration::from_secs(30);
+
+#[derive(Debug, Clone, Copy)]
+enum Stage {
+    Events,
+    Logic,
+    Draw,
+    Acquire,
+    Present,
+}
+
+impl Stage {
+    const NAMES: [&str; 5] = ["window events", "game logic", "drawing", "waiting for the screen", "presenting"];
+}
 
 pub fn relaunch(engine: &mut Engine, settings: &Settings) {
     let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
@@ -76,11 +93,20 @@ pub struct App {
     cursor_hidden: bool,
     minimized: bool,
     occluded: bool,
+    health: SurfaceHealth,
+    journal: Journal,
+    watchdog: Watchdog,
+    server_silent: bool,
 }
 
 impl App {
     pub fn new(engine: Engine, settings: Settings) -> Self {
+        let journal = Journal::open(settings.cache_dir.as_deref());
         Self {
+            health: SurfaceHealth::default(),
+            watchdog: Watchdog::start(journal.clone(), &Stage::NAMES, PATIENCE),
+            journal,
+            server_silent: false,
             engine,
             settings,
             title: (None, None),
@@ -113,6 +139,8 @@ impl App {
             gpu.resize(size.width, size.height);
         }
         let screen = &mut self.engine.state.screen;
+        let journal = self.journal.clone();
+        gpu.renderer.device.set_device_lost_callback(move |reason, message| journal.note(&format!("graphics device lost: {reason:?} {message}")));
         screen.native_zoom = native_zoom(gpu.window.scale_factor());
         screen.monitor = monitor_size(&gpu.window);
         screen.refresh_hz = host::refresh_rate(&gpu.window);
@@ -166,6 +194,7 @@ impl App {
 
     fn tick(&mut self) -> f32 {
         let Some(gpu) = self.gpu.as_mut() else { return 0.0 };
+        self.watchdog.enter(Stage::Logic as u8);
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.25);
         self.last = now;
@@ -201,6 +230,7 @@ impl App {
         let dt = self.tick();
         let Some(gpu) = self.gpu.as_mut() else { return Shown::Retry };
         let size = (gpu.config.width, gpu.config.height);
+        self.watchdog.enter(Stage::Draw as u8);
         self.engine.draw(&mut gpu.renderer, dt);
         let icon = match self.engine.state.ui.pointer {
             Pointer::Arrow => CursorIcon::Default,
@@ -235,21 +265,19 @@ impl App {
             return Shown::Unchanged;
         }
         let render = start.elapsed();
+        self.watchdog.enter(Stage::Acquire as u8);
         let start = Instant::now();
         let acquired = gpu.surface.get_current_texture();
         self.engine.state.stats.record(Phase::Acquire, start);
         let texture = match acquired {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
-            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
-                gpu.surface.configure(&gpu.renderer.device, &gpu.config);
-                gpu.renderer.invalidate();
-                return Shown::Retry;
-            }
-            _ => {
-                gpu.renderer.invalidate();
-                return Shown::Occluded;
-            }
+            wgpu::CurrentSurfaceTexture::Outdated => return self.missed(Trouble::Outdated),
+            wgpu::CurrentSurfaceTexture::Lost => return self.missed(Trouble::Lost),
+            wgpu::CurrentSurfaceTexture::Occluded => return self.missed(Trouble::Covered),
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Validation => return self.missed(Trouble::Stalled),
         };
+        self.health.presented();
+        self.watchdog.enter(Stage::Present as u8);
         let view = texture.texture.create_view(&Default::default());
         let now = Instant::now();
         let start = now.checked_sub(render).unwrap_or(now);
@@ -258,6 +286,38 @@ impl App {
         gpu.renderer.queue.present(texture);
         self.engine.state.stats.record(Phase::Render, start);
         Shown::Presented
+    }
+
+    fn missed(&mut self, trouble: Trouble) -> Shown {
+        let Some(gpu) = self.gpu.as_mut() else { return Shown::Retry };
+        gpu.renderer.invalidate();
+        match self.health.remedy(trouble, Instant::now()) {
+            Remedy::Wait => return Shown::Occluded,
+            Remedy::Reconfigure => gpu.reconfigure(),
+            Remedy::Recreate => gpu.recreate(),
+        }
+        if self.health.is_repeated() || trouble == Trouble::Lost {
+            self.journal.note(&format!("the window got no image ({trouble:?}), its surface was renewed"));
+        }
+        if self.health.is_repeated() { Shown::Occluded } else { Shown::Retry }
+    }
+
+    fn note_silence(&mut self) {
+        let silent = self.engine.server_silence().is_some_and(|silence| silence >= SERVER_PATIENCE);
+        if std::mem::replace(&mut self.server_silent, silent) != silent {
+            self.journal.note(if silent { "nothing arrives from the server" } else { "the server is heard again or the connection is over" });
+        }
+    }
+
+    fn note_slow_frame(&self, begun: Instant) {
+        let spent = begun.elapsed();
+        if spent < PATIENCE {
+            return;
+        }
+        let slowest = self.engine.modules.last_costs().max_by(|a, b| a.1.total().total_cmp(&b.1.total()));
+        let phases = &self.engine.state.stats.last_phases;
+        let focused = self.engine.state.screen.focused;
+        self.journal.note(&format!("a frame took {} ms (focused {focused}): phases {phases:.0?}, slowest module {slowest:?}", spent.as_millis()));
     }
 }
 
@@ -275,7 +335,11 @@ impl ApplicationHandler for App {
         let now = Instant::now();
         if now >= self.due {
             let shown = if hidden { self.background() } else { self.redraw() };
-            if self.finish(event_loop) {
+            self.note_slow_frame(now);
+            self.note_silence();
+            let left = self.finish(event_loop);
+            self.watchdog.enter(Stage::Events as u8);
+            if left {
                 return;
             }
             self.due = self.next_frame(shown, now);

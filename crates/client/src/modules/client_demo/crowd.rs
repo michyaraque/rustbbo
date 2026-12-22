@@ -181,7 +181,7 @@ impl DemoCrowd {
                     status = format!("/mv {nx},{ny},0/");
                     walker.at = (nx, ny);
                 }
-                w.int(FIRST_UNIT + i as i32).int(0).int(x).int(y).str("0").int(walker.facing).int(walker.facing).int(0).str(&status).int(0);
+                w.int(FIRST_UNIT + i as i32).int(x).int(y).str("0").int(walker.facing).int(walker.facing).int(0).str(&status).int(0);
             }
         })?;
         for _ in 0..TALKERS_PER_TICK {
@@ -280,6 +280,31 @@ mod tests {
         assert_eq!((map.width, map.height), (6, 6));
         assert_eq!((map.get(1, 1), map.get(2, 1), map.get(5, 5)), (0, 1, 0));
         assert!(map.get(0, 3) < 0 && map.get(3, 0) < 0);
+    }
+
+    struct Statuses(Vec<i32>);
+
+    impl Sink for Statuses {
+        fn send(&mut self, name: &str, body: impl FnOnce(&mut proto::wire::Writer)) -> Result<(), String> {
+            let mut bytes = Vec::new();
+            let mut writer = proto::wire::Writer::begin(&mut bytes, 0);
+            body(&mut writer);
+            let range = writer.finish();
+            if name == "UserUpdate" {
+                let read = proto::messages::parse_statuses(&mut proto::wire::Reader::new(&bytes[range][6..])).map_err(|e| e.to_string())?;
+                self.0.extend(read.iter().map(|status| status.index));
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn every_walker_is_read_from_the_movement_message() {
+        let walkers = [(1, 1), (3, 3)].map(|at| Walker { at, facing: 3 }).to_vec();
+        let mut crowd = DemoCrowd { walkers, free: vec![true; 25], side: 5, seed: 1, spoken: 0 };
+        let mut read = Statuses(Vec::new());
+        crowd.tick(&mut read).expect("the client reads what the demo writes");
+        assert_eq!(read.0, [FIRST_UNIT, FIRST_UNIT + 1]);
     }
 
     #[test]

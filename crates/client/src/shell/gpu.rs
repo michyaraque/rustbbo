@@ -10,6 +10,7 @@ use crate::engine::options::{Display, GraphicsApi};
 pub const TICK: Duration = Duration::from_micros(16_667);
 
 pub struct Gpu {
+    instance: wgpu::Instance,
     pub adapter: String,
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
@@ -22,13 +23,13 @@ pub fn present_mode(vsync: bool) -> wgpu::PresentMode {
     if vsync { wgpu::PresentMode::AutoVsync } else { wgpu::PresentMode::AutoNoVsync }
 }
 
-async fn graphics(window: &Arc<Window>, api: GraphicsApi) -> Option<(wgpu::Surface<'static>, wgpu::Adapter)> {
+async fn graphics(window: &Arc<Window>, api: GraphicsApi) -> Option<(wgpu::Instance, wgpu::Surface<'static>, wgpu::Adapter)> {
     let descriptor = wgpu::InstanceDescriptor { backends: api.backends(), ..wgpu::InstanceDescriptor::new_without_display_handle() };
     let instance = wgpu::util::new_instance_with_webgpu_detection(descriptor).await;
     let surface = instance.create_surface(window.clone()).map_err(|e| log::warn!("graphics {api:?}: {e}")).ok()?;
     let options = wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() };
     let adapter = instance.request_adapter(&options).await.map_err(|e| log::warn!("graphics {api:?}: {e}")).ok()?;
-    Some((surface, adapter))
+    Some((instance, surface, adapter))
 }
 
 fn limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
@@ -45,7 +46,7 @@ impl Gpu {
             Some(chosen) => Some(chosen),
             None => graphics(&window, GraphicsApi::Automatic).await,
         };
-        let (surface, adapter) = chosen.ok_or("no graphics adapter")?;
+        let (instance, surface, adapter) = chosen.ok_or("no graphics adapter")?;
         let timestamps = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
         let descriptor = wgpu::DeviceDescriptor { required_features: timestamps, required_limits: limits(&adapter), ..Default::default() };
         let (device, queue) = adapter.request_device(&descriptor).await.map_err(|e| format!("graphics device: {e}"))?;
@@ -63,13 +64,25 @@ impl Gpu {
         let adapter = format!("{} ({:?})", info.name, info.backend);
         log::info!("graphics {adapter}, {:?}", config.present_mode);
         let interval = host::refresh_interval(&window);
-        Ok(Self { window, surface, config, renderer, adapter, interval })
+        Ok(Self { instance, window, surface, config, renderer, adapter, interval })
+    }
+
+    pub fn reconfigure(&mut self) {
+        self.surface.configure(&self.renderer.device, &self.config);
+        self.renderer.invalidate();
+    }
+
+    pub fn recreate(&mut self) {
+        match self.instance.create_surface(self.window.clone()) {
+            Ok(surface) => self.surface = surface,
+            Err(e) => log::warn!("new surface: {e}"),
+        }
+        self.reconfigure();
     }
 
     pub fn resize(&mut self, width: u32, height: u32) {
         self.config.width = width.max(1);
         self.config.height = height.max(1);
-        self.surface.configure(&self.renderer.device, &self.config);
-        self.renderer.invalidate();
+        self.reconfigure();
     }
 }
