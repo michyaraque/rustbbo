@@ -208,7 +208,7 @@ async fn serve(
                 }
                 "NewNavigatorInit" => navigator::init(&mut out)?,
                 "CreateFlat" => navigator::create_flat(&mut out, &r.string().unwrap_or_default())?,
-                "ForwardToSomeRoom" => navigator::forward_to_some_room(&mut out)?,
+                "ForwardToSomeRoom" | "VisitUser" => navigator::forward_to_some_room(&mut out)?,
                 "GetNextTargetedOffer" => navigator::targeted_offer(&mut out)?,
                 "NavigatorAddSavedSearch" => {
                     let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());

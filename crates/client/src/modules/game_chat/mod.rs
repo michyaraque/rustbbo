@@ -398,6 +398,12 @@ impl Module<Client> for Chat {
                         ctx.emit(Event::OpenFloorPlanEditor);
                     }
                 }
+                Some(commands::Command::Visit(visited)) => {
+                    let name = visited.name(ctx.state);
+                    ctx.send("VisitUser", |w| {
+                        w.str(&name);
+                    });
+                }
                 None => self.say(ctx, text.trim(), *shift),
             },
             _ => {}

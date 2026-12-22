@@ -1,3 +1,6 @@
+use crate::engine::pick::Target;
+use crate::host::State;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Expression(i32),
@@ -10,6 +13,26 @@ pub enum Command {
     PlayTest,
     FloorPlanEditor,
     Camera,
+    Visit(Visited),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Visited {
+    Named(String),
+    Selected,
+}
+
+impl Visited {
+    pub fn name(self, state: &State) -> String {
+        match self {
+            Self::Named(name) => name,
+            Self::Selected => match state.selected {
+                Some(Target::Unit(index)) => state.units.get(index).map(|unit| unit.info.name.clone()),
+                _ => None,
+            }
+            .unwrap_or_else(|| SELECTED.to_string()),
+        }
+    }
 }
 
 const WAVE: i32 = 1;
@@ -18,6 +41,7 @@ const LAUGH: i32 = 3;
 const IDLE: i32 = 5;
 const JUMP: i32 = 6;
 const RESPECT: i32 = 7;
+const SELECTED: &str = "x";
 
 pub fn parse(text: &str, vip: bool) -> Option<Command> {
     let mut words = text.split(' ');
@@ -34,6 +58,7 @@ pub fn parse(text: &str, vip: bool) -> Option<Command> {
         ":zoom" => Some(Command::Zoom(arg.parse().unwrap_or(1))),
         ":cam" | ":camera" => Some(Command::Camera),
         ":fs" | ":fullscreen" => Some(Command::Fullscreen),
+        ":visit" => Some(Command::Visit(if arg == SELECTED { Visited::Selected } else { Visited::Named(arg.to_string()) })),
         ":debug" => Some(Command::Debug),
         ":wf" | ":wired" => Some(Command::WiredMenu("wiredmenu/open")),
         ":var" | ":variables" => Some(Command::WiredMenu("wiredmenu/open/variable_overview")),
@@ -67,5 +92,14 @@ mod tests {
         assert_eq!(parse(":floor", false), Some(Command::FloorPlanEditor));
         assert_eq!(parse(":BCFLOOR", false), Some(Command::FloorPlanEditor));
         assert_eq!(parse("hola o/", false), None);
+    }
+
+    #[test]
+    fn visits_a_named_user_or_the_selected_one() {
+        let named = |name: &str| Some(Command::Visit(Visited::Named(name.into())));
+        assert_eq!(parse(":visit Alma", false), named("Alma"));
+        assert_eq!(parse(":VISIT Alma now", false), named("Alma"));
+        assert_eq!(parse(":visit", false), named(""));
+        assert_eq!(parse(":visit x", false), Some(Command::Visit(Visited::Selected)));
     }
 }
