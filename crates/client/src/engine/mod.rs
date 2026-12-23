@@ -24,7 +24,7 @@ use render::{DrawList, Renderer, Timing};
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
 use self::options::{InterfaceScale, Options, OptionsFile};
-use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
+use crate::host::{Access, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
 use crate::windows::editing::{FieldId, FieldMemory};
 use ui::edit::Selection;
 
@@ -349,6 +349,7 @@ impl Engine {
         let clamped = selection.clamp(text.chars().count());
         *selection = clamped;
         self.state.text.field.begin(field, clamped);
+        self.state.text.field.access = self.state.focus.as_ref().map_or_else(Access::default, |focus| focus.access);
         if let Some(r) = recalled.filter(|_| switched) {
             self.state.text.field.restore(&r);
         }

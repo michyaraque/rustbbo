@@ -3,6 +3,7 @@ use std::hash::{Hash, Hasher};
 use ui::edit::{Editor, FieldLayout, Restrict, Rules, Selection, Unit};
 
 use crate::engine::input::{DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP};
+use crate::host::Access;
 
 const PENDING_FRAMES: u8 = 2;
 const MULTI_CLICKS: u32 = 3;
@@ -89,6 +90,7 @@ pub struct FieldState {
     pub selection: Selection,
     pub layout: FieldLayout,
     pub rules: Rules,
+    pub access: Access,
     restrict: String,
     owner: Option<FieldId>,
     pending: Option<PointerEdit>,

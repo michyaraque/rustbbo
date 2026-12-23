@@ -4,8 +4,10 @@ use ui::skin::Rect;
 
 use super::lines::{GUTTER, draw_line, line_x, style, wrap_lines};
 use crate::engine::text::{Style, TextCache};
+use crate::host::Access;
 
-const SELECTION_COLOR: u32 = 0x0A84FF;
+const EDITED_SELECTION: u32 = 0x0A84FF;
+const READ_SELECTION: u32 = 0x0078D7;
 const SELECTION_ALPHA: f32 = 0.35;
 
 fn field_lines<'t>(
@@ -47,8 +49,12 @@ fn record_field(cache: &mut TextCache, style: Style, field: (f32, f32, f32, f32)
 fn draw_selection_and_caret(cache: &mut TextCache, out: &mut DrawList, selection: ui::edit::Selection, color: u32) {
     let white = cache.white;
     let alpha = (SELECTION_ALPHA * 255.0).round() as u8;
+    let tint = match cache.field.access {
+        Access::Edit => EDITED_SELECTION,
+        Access::Read => READ_SELECTION,
+    };
     cache.field.layout.selection_rects(selection.begin(), selection.end(), |r| {
-        out.push(Quad::sprite(white, r.x, r.y, false).scaled(r.width, r.height.round().max(1.0)).tint(SELECTION_COLOR, alpha));
+        out.push(Quad::sprite(white, r.x, r.y, false).scaled(r.width, r.height.round().max(1.0)).tint(tint, alpha));
     });
     if cache.caret_visible && cache.field.layout.shows(selection.caret) {
         let caret = cache.field.layout.caret_rect(selection.caret);

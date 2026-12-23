@@ -176,6 +176,16 @@ fn double_and_triple_clicks_select_words_and_lines_and_drag_extends_them() {
 }
 
 #[test]
+fn a_double_click_on_a_placeholder_selects_it_whole() {
+    let x = |i: usize| 2.0 + i as f32 * ADVANCE + 1.0;
+    let mut f = Field::new("a $(my_x.y) b) $(z");
+    for (at, selected) in [(2, 2..11), (3, 2..11), (5, 2..11), (10, 2..11), (12, 12..13), (0, 0..1), (17, 17..18)] {
+        f.editor().press(x(at), 5.0, 2, false);
+        assert_eq!(f.selection, Selection::range(selected.start, selected.end), "at {at}");
+    }
+}
+
+#[test]
 fn up_and_down_keep_the_column_on_multiline_fields_only() {
     let mut f = Field::new("abcdef\nxyz");
     f.layout = line_layout(&[(0, 6), (7, 3)]);

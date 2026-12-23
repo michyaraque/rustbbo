@@ -49,6 +49,15 @@ impl<'a> Words<'a> {
         t
     }
 
+    pub fn placeholder_at(&self, index: usize) -> Option<Range<usize>> {
+        let line = |c: &char| !matches!(c, '\r' | '\n');
+        let start =
+            (0..=index).rev().take_while(|&i| self.chars.get(i).is_some_and(line)).find(|&i| self.chars[i..].starts_with(&['$', '(']))?;
+        let length = self.chars[start..].iter().take_while(|c| line(c)).position(|&c| c == ')')?;
+        let end = start + length + 1;
+        (index < end).then_some(start..end)
+    }
+
     pub fn range_at(&self, index: usize, direction: Direction) -> Range<usize> {
         let len = self.chars.len();
         if len == 0 {

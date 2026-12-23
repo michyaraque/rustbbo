@@ -274,6 +274,9 @@ fn snapshot(o: Options) -> ExitCode {
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
                     engine.emit(Event::Click { x, y });
+                    engine.emit(Event::Release { x, y });
+                    engine.emit(Event::Press { x, y });
+                    engine.emit(Event::Click { x, y });
                     engine.emit(Event::DoubleClick { x, y });
                     engine.emit(Event::Release { x, y });
                 }

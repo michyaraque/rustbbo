@@ -1,7 +1,8 @@
 use ui::edit::{Editor, FieldLayout, Rules, Selection};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Access {
+    #[default]
     Edit,
     Read,
 }

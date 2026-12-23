@@ -242,7 +242,11 @@ impl Editor<'_> {
             return 0..0;
         }
         let words = Words::new(&chars);
-        if let Some(r) = self.layout.char_index_at(x, y).filter(|&r| chars.get(r).is_some_and(|&c| !words::is_separator(c))) {
+        let under = self.layout.char_index_at(x, y);
+        if let Some(placeholder) = under.and_then(|r| words.placeholder_at(r)) {
+            return placeholder;
+        }
+        if let Some(r) = under.filter(|&r| chars.get(r).is_some_and(|&c| !words::is_separator(c))) {
             return words.range_at(r, Direction::Forward);
         }
         let caret = self.layout.caret_index_at(x, y);
