@@ -52,6 +52,9 @@ pub fn prepare(template: &Node) -> Window {
     if let Some(home) = window.node_mut("home_icon") {
         home.kind = "static_bitmap".into();
         home.vars.insert("asset_uri".into(), "icon_home".into());
+        for axis in ["stretched_x", "stretched_y"] {
+            home.vars.insert(axis.into(), "false".into());
+        }
     }
     for slot in (0..BADGE_SLOTS).map(|i| format!("badge_{i}")).chain(["badge_group".to_string()]) {
         if let Some(node) = window.node_mut(&slot) {

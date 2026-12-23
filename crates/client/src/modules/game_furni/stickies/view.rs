@@ -71,6 +71,7 @@ impl StickieWindow {
             && let Some(delete) = self.window.node_mut(DELETE)
         {
             delete.vars.insert(ASSET_VAR.into(), DELETE_IMAGE.into());
+            delete.vars.insert("stretched_x".into(), "false".into());
         }
         let colors = self.note.shows_colors();
         for name in COLOR_BUTTON_NAMES {
