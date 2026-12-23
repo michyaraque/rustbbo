@@ -1,9 +1,9 @@
 mod background;
 mod button;
 mod card;
+mod default_client;
 mod environment;
 mod environment_view;
-mod intercept;
 mod localization;
 mod prelude;
 mod token;
@@ -28,7 +28,7 @@ pub struct LoginFlow {
     loading: Option<Receiver<Result<prelude::Loaded, String>>>,
     screen: Option<Screen>,
     interceptor: Option<Interceptor>,
-    intercept: intercept::InterceptBox,
+    default_client: default_client::DefaultClientButton,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,18 +176,18 @@ impl Module<Client> for LoginFlow {
                     Shown::Token => screen.view.hover((*x, *y)),
                     Shown::Environments => screen.environment_view.hover((*x, *y)),
                 }
-                self.intercept.hover((*x, *y));
+                self.default_client.hover((*x, *y));
             }
             Event::Press { x, y } => {
                 match screen.shown {
                     Shown::Token => screen.view.press((*x, *y)),
                     Shown::Environments => screen.environment_view.press((*x, *y)),
                 }
-                self.intercept.press((*x, *y));
+                self.default_client.press((*x, *y));
             }
             Event::Release { x, y } => {
                 if let Some(interceptor) = self.interceptor.as_mut()
-                    && self.intercept.release((*x, *y))
+                    && self.default_client.release((*x, *y))
                 {
                     interceptor.toggle();
                 }
@@ -232,7 +232,13 @@ impl Module<Client> for LoginFlow {
             }
         }
         if let Some(interceptor) = self.interceptor.as_ref() {
-            self.intercept.draw(&mut frame.overlay, &mut state.text, white, w as f32, interceptor.state());
+            let environment = screen.localization.environment();
+            let card_bottom = match screen.shown {
+                Shown::Token => screen.view.bottom(),
+                Shown::Environments => screen.environment_view.bottom(),
+            };
+            let tools = (&mut state.text, white);
+            self.default_client.draw(&mut frame.overlay, tools, (w as f32, h as f32), card_bottom, environment, interceptor.state());
         }
     }
 }

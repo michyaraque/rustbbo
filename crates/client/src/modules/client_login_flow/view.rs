@@ -9,7 +9,7 @@ use super::token;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 
-const CARD_WIDTH: f32 = 420.0;
+pub const CARD_WIDTH: f32 = 420.0;
 pub const PADDING: f32 = 32.0;
 pub const SCREEN_MARGIN: f32 = 16.0;
 const LOGO_GAP: f32 = 16.0;
@@ -106,6 +106,10 @@ impl SsoTokenView {
         }
     }
 
+    pub fn bottom(&self) -> f32 {
+        self.layout.y + self.layout.height
+    }
+
     pub fn can_play(&self) -> bool {
         self.play.active
     }
@@ -176,7 +180,7 @@ impl SsoTokenView {
         l.link_height = text.line_height(LINK_STYLE);
         l.height = l.link + l.link_height + BOTTOM;
         l.x = snap(((w as f32 - CARD_WIDTH) / 2.0).max(SCREEN_MARGIN));
-        l.y = snap(((h as f32 - l.height) / 2.0).max(SCREEN_MARGIN));
+        l.y = card::top(h as f32, l.height);
         self.layout = l;
         self.cancel.w = button::natural_width(text, &localization.text(CANCEL)).min((inner_width() - BETWEEN_BUTTONS) / 2.0);
         self.play.x = PADDING + self.cancel.w + BETWEEN_BUTTONS;

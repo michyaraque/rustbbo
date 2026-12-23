@@ -72,6 +72,10 @@ impl EnvironmentView {
         })
     }
 
+    pub fn bottom(&self) -> f32 {
+        self.layout.y + self.layout.height
+    }
+
     pub fn hover(&mut self, point: (f32, f32)) {
         self.use_ticket.hover(self.local(point), self.layout.footer);
     }
@@ -99,7 +103,7 @@ impl EnvironmentView {
         let footer = flags + rows * (THUMB + SPACING) - SPACING + BOTTOM_GAP;
         let height = footer + button::HEIGHT + PADDING;
         let x = snap(((w - width) / 2.0).max(SCREEN_MARGIN));
-        let y = snap(((h - height) / 2.0).max(SCREEN_MARGIN));
+        let y = card::top(h, height);
         self.layout = Layout { x, y, width, height, title, flags, footer, per_row };
         self.use_ticket.w = button::natural_width(text, caption);
         self.use_ticket.x = width - PADDING - self.use_ticket.w;

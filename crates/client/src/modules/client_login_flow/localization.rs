@@ -7,17 +7,24 @@ const FALLBACK: &str = "en";
 pub struct Localization {
     sources: AHashMap<Box<str>, String>,
     texts: Variables,
+    environment: Box<str>,
 }
 
 impl Localization {
     pub fn new(sources: AHashMap<Box<str>, String>) -> Self {
-        let mut localization = Self { sources, texts: Variables::default() };
+        let mut localization = Self { sources, texts: Variables::default(), environment: FALLBACK.into() };
         localization.load("");
         localization
     }
 
     pub fn load(&mut self, environment: &str) -> bool {
+        let known = self.sources.contains_key(format!("{DEFAULT}_{environment}").as_str());
+        self.environment = if known { environment } else { FALLBACK }.into();
         self.load_embedded(environment, true)
+    }
+
+    pub fn environment(&self) -> &str {
+        &self.environment
     }
 
     fn load_embedded(&mut self, environment: &str, fall_back: bool) -> bool {
@@ -62,8 +69,10 @@ mod tests {
         let mut l = Localization::new(sources());
         assert_eq!((l.text("title"), l.text("shared")), ("Sign In".to_string(), "all".to_string()));
         assert!(l.load("es"));
+        assert_eq!(l.environment(), "es");
         assert_eq!((l.text("title"), l.text("prompt")), ("Entrar".to_string(), "Login code".to_string()));
         assert!(l.load("xx"));
+        assert_eq!(l.environment(), "en");
         assert_eq!(l.text("title"), "Sign In");
         assert_eq!(l.text("missing.key"), "missing.key");
     }
