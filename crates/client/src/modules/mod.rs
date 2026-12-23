@@ -3,6 +3,7 @@ pub mod client_disconnect;
 pub mod client_exit;
 pub mod client_demo;
 pub mod client_graphics;
+pub mod client_language;
 pub mod client_hints;
 pub mod client_hud;
 pub mod client_loading;
@@ -69,6 +70,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_presence::Presence>()
         .register::<client_stats::PerfOverlay>()
         .register::<client_graphics::SoftwareNotice>()
+        .register::<client_language::Languages>()
         .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()
         .register::<client_loading::skeleton::LoadingSkeleton>()

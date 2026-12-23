@@ -109,6 +109,14 @@ impl Quests {
         }
     }
 
+    fn reword(&mut self, ctx: &Ctx) {
+        let Some(boot) = boot(ctx) else { return };
+        let locale = Locale::new(&boot.gamedata);
+        for (_, tracker) in &mut self.trackers {
+            tracker.refresh_details(&locale, self.in_room);
+        }
+    }
+
     fn on_room_enter(&mut self, ctx: &Ctx) {
         self.in_room = true;
         let Some(boot) = ctx.state.boot.as_ref() else { return };
@@ -432,6 +440,7 @@ impl Module<Client> for Quests {
             Event::Quests(QuestsEvent::ShowDetails(ref quest)) => self.show_calendar_details(ctx, quest),
             Event::Progression(ProgressionItem::Quests) if !self.list.is_visible() => self.show_quests(ctx),
             Event::RoomEntered { .. } => self.on_room_enter(ctx),
+            Event::LanguageChanged => self.reword(ctx),
             Event::RoomLeft => self.on_room_exit(),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(x as i32, y as i32),

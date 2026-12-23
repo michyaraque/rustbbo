@@ -5,7 +5,6 @@ use crate::aliases::ObjectAliases;
 use crate::fetch::{FetchError, Http};
 use crate::pets::{self, PetTypes};
 
-
 #[derive(Debug, Clone, Default)]
 pub struct Variables {
     map: AHashMap<Box<str>, Box<str>>,
@@ -246,7 +245,7 @@ struct FurnidataJson {
 
 const FURNIDATA: &str = "furnidata";
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Furnidata {
     floor: AHashMap<i32, FurniType>,
     wall: AHashMap<i32, FurniType>,
@@ -273,6 +272,17 @@ impl Furnidata {
         data.floor.shrink_to_fit();
         data.wall.shrink_to_fit();
         Ok(data)
+    }
+
+    pub fn rename_like(&mut self, other: &Self) {
+        for (own, others) in [(&mut self.floor, &other.floor), (&mut self.wall, &other.wall)] {
+            let names: AHashMap<&str, &str> = others.values().map(|kind| (&*kind.classname, &*kind.name)).collect();
+            for kind in own.values_mut() {
+                if let Some(name) = names.get(&*kind.classname).filter(|name| !name.is_empty()) {
+                    kind.name = (*name).into();
+                }
+            }
+        }
     }
 
     pub fn floor(&self, id: i32) -> Option<&FurniType> {
@@ -363,6 +373,26 @@ impl Gamedata {
         Ok(Self { variables: self.variables.clone(), texts: self.texts.clone(), furnidata, resources, pets: self.pets.clone() })
     }
 
+    pub async fn worded_like(&self, native: &Furnidata, http: &Http, site: &str) -> Result<Self, FetchError> {
+        let base = format!("{}/gamedata/hashes2", site.trim_end_matches('/'));
+        let invalid = |what: &str| FetchError::lasting(base.clone(), format!("invalid {what}"));
+        let theirs = resources(&http.get_text(&base).await?).map_err(|_| invalid("hashes2"))?;
+        let texts_url = theirs.get("external_texts").ok_or_else(|| invalid("external_texts"))?;
+        let names = async || match theirs.get(FURNIDATA) {
+            Some(url) => http.get(url).await.and_then(|json| Furnidata::parse(&json).map_err(|_| invalid(FURNIDATA))),
+            None => Err(invalid(FURNIDATA)),
+        };
+        let (translation, names) = platform::task::both(async || http.get_text(texts_url).await, names).await;
+        let mut texts = self.texts.clone();
+        texts.merge_localization(&translation?);
+        let mut furnidata = native.clone();
+        match names {
+            Ok(names) => furnidata.rename_like(&names),
+            Err(e) => log::warn!("the names of the furni stay as they are: {e}"),
+        }
+        Ok(Self { variables: self.variables.clone(), texts, furnidata, resources: self.resources.clone(), pets: self.pets.clone() })
+    }
+
     pub fn furni_url(&self, class: &str, aliases: &ObjectAliases) -> Option<String> {
         let base = base_class(class);
         let template = self.variables.get("flash.dynamic.download.name.template")?;
@@ -420,6 +450,20 @@ fn hab(url: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn furni_take_the_names_of_another_hotel_and_keep_the_ones_it_lacks() {
+        let named = |chair: &str, class: &str| {
+            let json = format!(
+                r#"{{"roomitemtypes":{{"furnitype":[{{"id":1,"classname":"chair","name":"{chair}"}},{{"id":2,"classname":"{class}","name":"Lamp"}}]}}}}"#
+            );
+            Furnidata::parse(json.as_bytes()).unwrap()
+        };
+        let mut own = named("Silla", "lamp");
+        own.rename_like(&named("Chair", "other"));
+        let name = |id| own.floor(id).map(|kind| &*kind.name);
+        assert_eq!((name(1), name(2)), (Some("Chair"), Some("Lamp")));
+    }
 
     #[test]
     fn localizations_trim_skip_empty_values_and_unescape_line_breaks() {

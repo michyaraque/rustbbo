@@ -53,7 +53,7 @@ fn go_on(state: &mut State, next: Next) {
 fn open(state: &mut State, prompt: Prompt) -> Option<Shown> {
     let boot = state.boot.clone()?;
     let writer = Writer {
-        texts: texts::for_hotel(state.net.hotel.as_deref()),
+        texts: texts::for_hotel(state.language_hotel()),
         shop: state.updates.shop()?,
         keep_previous: state.options.updates.keep_previous,
     };

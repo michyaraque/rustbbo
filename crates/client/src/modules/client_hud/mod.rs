@@ -133,7 +133,9 @@ impl Hud {
             }
         }
         root.resize(CHAT_WIDTH, CHAT_HEIGHT);
-        self.chat_input = Some(Window::new(root));
+        let mut window = Window::new(root);
+        window.reword(&ctx.state.ui.wording);
+        self.chat_input = Some(window);
     }
 
     fn build_selector(&mut self, ctx: &Ctx) -> Option<StyleSelector> {
@@ -257,6 +259,11 @@ impl Hud {
 impl Module<Client> for Hud {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::LanguageChanged => {
+                self.chat_input = None;
+                self.placeholder.clear();
+                self.block_template.clear();
+            }
             Event::Click { .. } if !ctx.state.shows_chat_input() => {}
             Event::Click { x, y } if ctx.state.room.is_some() => self.click(ctx, x as i32, y as i32),
             Event::Hover { x, y } => {

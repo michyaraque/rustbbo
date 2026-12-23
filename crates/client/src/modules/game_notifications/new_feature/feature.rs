@@ -1,5 +1,7 @@
 use assets::gamedata::Variables;
 
+use crate::host::State;
+
 const PREFIX: &str = "notifications.new_feature";
 const ACTIVE: &str = "notifications.new_feature.active";
 const CLAIM_LINK: &str = "claim_product/open/";
@@ -111,8 +113,9 @@ impl Feature {
         }
     }
 
-    pub fn text_key(&self) -> String {
-        format!("{PREFIX}.{}.desc", self.key)
+    pub fn text(&self, state: &State) -> String {
+        let texts = state.boot.as_ref().map(|boot| &boot.gamedata.texts);
+        texts.and_then(|texts| texts.get(&format!("{PREFIX}.{}.desc", self.key))).unwrap_or_default()
     }
 }
 

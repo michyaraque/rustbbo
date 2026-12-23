@@ -137,6 +137,8 @@ pub enum Event {
     GiveGift { receiver: Option<String> },
     PurchasePlaced(crate::scene::placement::PurchaseSpot),
     FurnidataUpdated,
+    ChangeLanguage(String),
+    LanguageChanged,
     PlaceOwnedItem(OwnedItem),
     ShowOwnedItem(OwnedItem),
     PetUpdateRequested { pet_id: i32 },

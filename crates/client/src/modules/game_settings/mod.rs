@@ -112,7 +112,7 @@ impl ModuleDef<Client> for Settings {
 }
 
 fn texts(state: &State) -> &'static Texts {
-    texts::for_hotel(state.net.hotel.as_deref())
+    texts::for_hotel(state.language_hotel())
 }
 
 fn editing_word(state: &State) -> bool {
@@ -136,6 +136,16 @@ impl Settings {
         state.ui.activate(view.window.id());
         self.view = Some(view);
         self.seen = None;
+    }
+
+    fn reopen(&mut self, ctx: &mut Ctx) {
+        let Some((page, origin)) = self.view.as_ref().map(|view| (view.page(), view.window.origin)) else { return };
+        self.close(ctx);
+        self.toggle(ctx);
+        self.turn(ctx, page);
+        if let Some(view) = self.view.as_mut() {
+            view.window.origin = origin;
+        }
     }
 
     fn close(&mut self, ctx: &mut Ctx) {
@@ -399,6 +409,7 @@ impl Module<Client> for Settings {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ToggleSettings => self.toggle(ctx),
+            Event::LanguageChanged => self.reopen(ctx),
             Event::WiredWarningOptOut(OptOut::Accepted) => changes::ignore_wired_warning(ctx),
             Event::Confirmed(ConfirmAction::UnlinkAccount) => {
                 if let Some(request) = self.account.confirm_unlink() {

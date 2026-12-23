@@ -48,7 +48,7 @@ impl ExitConfirm {
             return;
         };
         let state = &mut *ctx.state;
-        let captions = texts::for_hotel(state.net.hotel.as_deref()).captions();
+        let captions = texts::for_hotel(state.language_hotel()).captions();
         let Some(dialog) = state.views.window(VIEW, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &captions) else {
             state.exit = Some(Exit::Quit);
             return;

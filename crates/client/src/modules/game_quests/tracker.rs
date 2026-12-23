@@ -163,7 +163,7 @@ impl QuestTracker {
         }
     }
 
-    fn refresh_details(&mut self, locale: &Locale, in_room: bool) {
+    pub fn refresh_details(&mut self, locale: &Locale, in_room: bool) {
         let Some(q) = self.quest.clone() else { return };
         let Some(root) = self.window.as_mut().map(|w| &mut w.root) else { return };
         let name = locale.quest_name(&q);

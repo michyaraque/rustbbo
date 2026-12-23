@@ -108,6 +108,7 @@ pub struct State {
     pub club: crate::session::club::Club,
     pub translation: crate::modules::game_chat::translate::engine::Translation,
     pub additions: crate::additions::Additions,
+    pub language: Option<&'static str>,
 }
 
 #[derive(Clone)]
@@ -131,6 +132,10 @@ pub struct FurniFilters {
 }
 
 impl State {
+    pub fn language_hotel(&self) -> Option<&str> {
+        self.language.or(self.net.hotel.as_deref())
+    }
+
     pub fn shows_chat_input(&self) -> bool {
         self.cinematic.shows_chat_input() && !self.spectator.is_watching()
     }

@@ -1,6 +1,7 @@
-use ui::layout::{Node, TOOL_TIP_CAPTION};
+use ui::layout::{Node, TOOL_TIP_CAPTION, localize_at};
 use ui::param::{self, DRAG_TARGET, INPUT_PROCESSOR};
 use ui::skin::{Descriptions, State};
+use ui::wording::{Place, Worded};
 
 use crate::components::{self, Templates};
 use crate::css::{self, Cascade, Sheet};
@@ -27,11 +28,11 @@ const RESERVED: [&str; 15] =
 const ASSET: &str = "asset_uri";
 const MARGINS: [&str; 4] = ["margin_left", "margin_top", "margin_right", "margin_bottom"];
 
-fn localize(text: &str, lookup: &impl Fn(&str) -> Option<String>) -> String {
-    match ui::layout::text_key(text) {
-        Some(key) => lookup(key).unwrap_or_default(),
-        None => text.to_string(),
-    }
+fn localize(place: Place, text: &str, lookup: &impl Fn(&str) -> Option<String>, worded: &mut Vec<Worded>) -> String {
+    let Some(key) = ui::layout::text_key(text) else { return text.to_string() };
+    let found = lookup(key).unwrap_or_default();
+    worded.push(Worded::new(place, key, &found));
+    found
 }
 
 fn computed(element: &Element, ancestors: &[&Element], cascade: Cascade, variables: &[(&str, &str)]) -> Result<Computed, Error> {
@@ -92,13 +93,15 @@ fn node(element: &Element, kind: String, style: &Computed, lookup: &impl Fn(&str
         (None, true) => element.attr("title").unwrap_or_default().to_string(),
         (None, false) => element.text(),
     };
+    let mut worded = Vec::new();
+    let caption = localize(Place::Caption, &caption, lookup, &mut worded);
     let mut node = Node {
         params: params(element, &kind)?,
         kind: kind.into(),
         name: element.attr("id").or_else(|| element.attr("name")).unwrap_or_default().into(),
         style: style.skin_style.unwrap_or(0),
         visible: style.visible && !element.has_attr("hidden"),
-        caption: localize(&caption, lookup),
+        caption,
         tags: element
             .attr("tags")
             .map(|t| t.split(',').map(str::trim).filter(|t| !t.is_empty()).map(Into::into).collect())
@@ -117,10 +120,10 @@ fn node(element: &Element, kind: String, style: &Computed, lookup: &impl Fn(&str
         node.vars.insert(ASSET.into(), src.into());
     }
     if let Some(tip) = element.attr("title").filter(|_| !frame) {
-        node.vars.insert(TOOL_TIP_CAPTION.into(), ui::layout::localize(tip, lookup).into());
+        node.vars.insert(TOOL_TIP_CAPTION.into(), localize_at(Place::ToolTip, tip, lookup, &mut worded).into());
     }
     for (key, value) in element.attrs.iter().filter(|(k, _)| !RESERVED.contains(&&**k)) {
-        let value = if &**key == TOOL_TIP_CAPTION { ui::layout::localize(value, lookup) } else { value.to_string() };
+        let value = if &**key == TOOL_TIP_CAPTION { localize_at(Place::ToolTip, value, lookup, &mut worded) } else { value.to_string() };
         node.vars.insert(key.clone(), value.into());
     }
     if let Some(margins) = style.margins {
@@ -131,7 +134,9 @@ fn node(element: &Element, kind: String, style: &Computed, lookup: &impl Fn(&str
             node.margins[index] = value;
         }
     }
-    node.items = element.elements().filter(|e| &*e.tag == OPTION).map(|e| localize(&e.text(), lookup)).collect();
+    let options = element.elements().filter(|e| &*e.tag == OPTION).enumerate();
+    node.items = options.map(|(index, e)| localize(Place::Item(index), &e.text(), lookup, &mut worded)).collect();
+    node.worded = worded;
     let paint = &style.paint;
     if let Some((color, alpha)) = paint.color {
         node.color = Some(color);

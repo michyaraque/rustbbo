@@ -93,7 +93,7 @@ impl Module<Client> for ChatScreenshot {
         match ctx.state.capture.screenshots.take() {
             Some(Ok(negative)) => self.saving.push(save(negative)),
             Some(Err(refusal)) => {
-                let texts = texts::for_hotel(ctx.state.net.hotel.as_deref());
+                let texts = texts::for_hotel(ctx.state.language_hotel());
                 tell(ctx, texts.refusal(refusal));
             }
             None => {}

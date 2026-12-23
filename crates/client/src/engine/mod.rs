@@ -129,6 +129,7 @@ impl Engine {
             owned_furni: Default::default(),
             recycling: Default::default(),
             additions: Default::default(),
+            language: None,
             habbicons: Default::default(),
             stacked_additions: Default::default(),
             sent_lines: Default::default(),

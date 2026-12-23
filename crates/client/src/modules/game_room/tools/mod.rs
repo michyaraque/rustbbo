@@ -11,6 +11,7 @@ use proto::messages::{GuestRoom, PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
 use ui::layout::Node;
 use ui::window::Window;
+use ui::wording::Wording;
 
 use self::captions::Widening;
 use self::info::{RoomInfo, Surroundings};
@@ -99,8 +100,9 @@ impl RoomTools {
         }
     }
 
-    fn build(template: &Node) -> (Window, String) {
+    fn build(template: &Node, wording: &Wording) -> (Window, String) {
         let mut window = Window::new(template.clone());
+        window.reword(wording);
         for name in HIDDEN {
             window.show(name, false);
         }
@@ -342,6 +344,10 @@ impl Module<Client> for RoomTools {
             self.share = None;
             return;
         }
+        if let Event::LanguageChanged = event {
+            self.window = None;
+            return;
+        }
         if let Event::LikeRoom = event {
             return self.like_room(ctx);
         }
@@ -401,7 +407,7 @@ impl Module<Client> for RoomTools {
         }
         let ui = &boot.content.ui;
         if self.window.is_none() {
-            let (window, caption) = Self::build(&ui.room_tools.toolbar.root);
+            let (window, caption) = Self::build(&ui.room_tools.toolbar.root, &ctx.state.ui.wording);
             self.window = Some(window);
             self.zoom_caption = caption;
             self.captioned = None;

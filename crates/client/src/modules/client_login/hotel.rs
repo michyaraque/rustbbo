@@ -93,6 +93,11 @@ pub fn websocket_url(hotel: &str) -> String {
 }
 
 const VARIABLES: &str = "external_variables";
+const HOTEL: &str = "{hotel}";
+
+pub fn gamedata_site(copy: &str, hotel: &str) -> String {
+    if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').replace(HOTEL, hotel) }
+}
 
 pub fn origin(hotel: &str) -> String {
     format!("https://www.habbo.{hotel}")

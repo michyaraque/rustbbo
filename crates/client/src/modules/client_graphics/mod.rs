@@ -29,7 +29,7 @@ fn untold(state: &State) -> Option<String> {
 impl Module<Client> for SoftwareNotice {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let Some(name) = untold(ctx.state) else { return };
-        let text = texts::for_hotel(ctx.state.net.hotel.as_deref());
+        let text = texts::for_hotel(ctx.state.language_hotel());
         ctx.state.options.software_told = Some(name);
         ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Info).display_ms(SHOWN_MS)));
     }

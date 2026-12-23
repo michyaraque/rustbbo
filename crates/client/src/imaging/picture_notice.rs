@@ -27,7 +27,7 @@ pub fn tell_saved(ctx: &mut Ctx, picture: Picture, saved: &io::Result<String>) {
         Ok(path) => log::info!("{picture:?} saved to {path}"),
         Err(e) => log::warn!("{picture:?} not saved: {e}"),
     }
-    let text = text(picture, saved.is_ok(), ctx.state.net.hotel.as_deref());
+    let text = text(picture, saved.is_ok(), ctx.state.language_hotel());
     ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Info)));
 }
 

@@ -118,8 +118,7 @@ impl Notice {
     pub fn show(&mut self, ctx: &mut Ctx) {
         let Some(mut bar) = ExtensionPanel::open(ctx, self.feature.look.view(), Extension::NewFeature(self.index)) else { return };
         let panel = &mut bar.panel;
-        let text = ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.texts.get(&self.feature.text_key()));
-        panel.caption(DESCRIPTION, text.unwrap_or_default());
+        panel.caption(DESCRIPTION, self.feature.text(ctx.state));
         panel.image(PICTURE, self.feature.image.as_str());
         color(&mut panel.window, &self.feature);
         if self.feature.look == Look::Countdown {
@@ -166,6 +165,10 @@ impl Notice {
 
     pub fn event(&mut self, state: &State, event: &Event) -> Option<Click> {
         let panel = &mut self.bar.as_mut()?.panel;
+        if let Event::LanguageChanged = event {
+            panel.caption(DESCRIPTION, self.feature.text(state));
+            return None;
+        }
         if let Event::Hover { x, y } = *event {
             let (region, label) = if self.feature.look == Look::Normal { (CANCEL, CANCEL_LINK) } else { (MAIN, DESCRIPTION) };
             link_color::hover(&mut panel.window, region, label, (x as i32, y as i32));

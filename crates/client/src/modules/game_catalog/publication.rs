@@ -40,8 +40,14 @@ impl Catalog {
 
     pub(super) fn use_gamedata(&mut self, ctx: &mut Ctx, gamedata: Arc<Gamedata>) {
         let Some(boot) = ctx.state.boot.as_mut() else { return };
-        let replaced = std::mem::replace(&mut boot.gamedata, gamedata.clone());
+        let replaced = std::mem::replace(&mut boot.gamedata, gamedata);
         platform::task::spawn("furnidata", async move || drop(replaced));
+        self.show_currency(ctx);
+        ctx.emit(Event::FurnidataUpdated);
+    }
+
+    pub(super) fn show_currency(&mut self, ctx: &mut Ctx) {
+        let Some(gamedata) = ctx.state.boot.as_ref().map(|boot| boot.gamedata.clone()) else { return };
         for mode in [CatalogType::Normal, CatalogType::Builder] {
             self.in_mode(ctx, mode, |c, _| {
                 if let Some(view) = c.view.as_mut() {
@@ -49,6 +55,5 @@ impl Catalog {
                 }
             });
         }
-        ctx.emit(Event::FurnidataUpdated);
     }
 }

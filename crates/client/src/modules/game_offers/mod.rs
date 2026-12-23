@@ -224,6 +224,13 @@ impl Module<Client> for Offers {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::LanguageChanged = event {
+            if self.view.as_ref().is_some_and(|view| view.kind == Kind::Minimized) {
+                self.destroy_view(ctx);
+                self.build(ctx, Kind::Minimized, 1);
+            }
+            return;
+        }
         match *event {
             Event::Authenticated { .. } => ctx.send("GetNextTargetedOffer", |_| {}),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),

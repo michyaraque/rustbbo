@@ -6,6 +6,7 @@ use crate::dom::{self, Element};
 use crate::param::{self, H_CENTER, H_MOVE, H_STRETCH, V_CENTER, V_MOVE, V_STRETCH};
 use crate::skin::{Rect, State};
 use crate::style::DynamicStyle;
+use crate::wording::{Place, Worded};
 
 pub const INHERIT_STYLE: i32 = -1;
 const LOADING_TAG: &str = "_LOADING";
@@ -38,6 +39,7 @@ pub struct Node {
     pub width_limits: (i32, i32),
     pub height_limits: (i32, i32),
     pub margins: [i32; 4],
+    pub worded: Vec<Worded>,
 }
 
 impl Default for Node {
@@ -68,6 +70,7 @@ impl Default for Node {
             width_limits: (0, 0),
             height_limits: (0, 0),
             margins: [0; 4],
+            worded: Vec::new(),
         }
     }
 }
@@ -118,6 +121,14 @@ pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
     }
 }
 
+pub fn localize_at(place: Place, text: &str, lookup: impl Fn(&str) -> Option<String>, worded: &mut Vec<Worded>) -> String {
+    let text = percent_decode(text);
+    let Some(key) = text_key(&text) else { return text };
+    let found = lookup(key).unwrap_or_default();
+    worded.push(Worded::new(place, key, &found));
+    found
+}
+
 pub const TEXT_KINDS: [&str; 7] = ["text", "input", "password", "label", "formatted_text", "html", "link"];
 
 impl Node {
@@ -153,6 +164,7 @@ impl Node {
             width_limits,
             height_limits,
             margins,
+            worded: _,
         } = self;
         (kind, name, rect, params, style, visible, caption, color, alpha).hash(h);
         let entries = vars.iter().fold(0u64, |sum, entry| {
@@ -170,13 +182,14 @@ impl Node {
 
     fn from_element(e: &Element, lookup: &impl Fn(&str) -> Option<String>) -> Self {
         let num = |k: &str| e.num(k).unwrap_or(0);
+        let mut worded = Vec::new();
         let vars: AHashMap<Box<str>, Box<str>> = e
             .child("variables")
             .into_iter()
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| {
                 let (key, value) = (v.attr("key")?, v.attr("value")?);
-                let value = if key == TOOL_TIP_CAPTION { localize(value, lookup) } else { value.to_string() };
+                let value = if key == TOOL_TIP_CAPTION { localize_at(Place::ToolTip, value, lookup, &mut worded) } else { value.to_string() };
                 Some((key.into(), value.into()))
             })
             .collect();
@@ -187,7 +200,9 @@ impl Node {
             .filter(|v| v.attr("key") == Some("item_array"))
             .flat_map(|v| v.child("value").and_then(|v| v.child("Array")).into_iter())
             .flat_map(|a| a.children_named("var"))
-            .filter_map(|v| v.attr("value").map(|t| localize(t, lookup)))
+            .filter_map(|v| v.attr("value"))
+            .enumerate()
+            .map(|(index, t)| localize_at(Place::Item(index), t, lookup, &mut worded))
             .collect();
         let mut margins = [0; 4];
         for side in e
@@ -220,6 +235,7 @@ impl Node {
             (None, Some(_)) => INHERIT_STYLE,
             (None, None) => 0,
         };
+        let caption = e.attr("caption").map(|c| localize_at(Place::Caption, c, lookup, &mut worded)).unwrap_or_default();
         Self {
             kind: e.name.as_str().into(),
             name: e.attr("name").unwrap_or_default().into(),
@@ -227,7 +243,7 @@ impl Node {
             params: named.unwrap_or(num("params") as u32),
             style,
             visible: e.attr("visible") != Some("false"),
-            caption: e.attr("caption").map(|c| localize(c, lookup)).unwrap_or_default(),
+            caption,
             color: e.num("color").map(|c| (c & 0xFFFFFF) as u32),
             alpha: e.num("color").map_or(255, |c| (c >> 24) as u8),
             vars,
@@ -246,6 +262,7 @@ impl Node {
             width_limits: (num("width_min") as i32, num("width_max") as i32),
             height_limits: (num("height_min") as i32, num("height_max") as i32),
             margins,
+            worded,
         }
     }
 

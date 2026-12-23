@@ -9,6 +9,7 @@ use crate::skin::{Rect, State};
 use crate::target;
 use crate::text::TextStyles;
 use crate::tooltip::Hint;
+use crate::wording::Wording;
 use lift::{Hit, LiftDrag};
 use scale::ScaleDrag;
 
@@ -182,6 +183,7 @@ pub struct Window {
     pressed: Option<(Vec<usize>, State)>,
     scratch: Vec<usize>,
     settled: Option<(Print, u64)>,
+    worded: Option<(Print, u32)>,
 }
 
 impl Window {
@@ -199,7 +201,17 @@ impl Window {
             pressed: None,
             scratch: Vec::new(),
             settled: None,
+            worded: None,
         }
+    }
+
+    pub fn reword(&mut self, wording: &Wording) -> bool {
+        if wording.epoch() == 0 || self.worded == Some((self.root.print(), wording.epoch())) {
+            return false;
+        }
+        let is_changed = wording.write(&mut self.root);
+        self.worded = Some((self.root.print(), wording.epoch()));
+        is_changed
     }
 
     pub fn in_context(mut self, context: Context) -> Self {

@@ -33,7 +33,7 @@ impl ModuleDef<Client> for ChatTranslate {
 }
 
 fn texts(ctx: &Ctx) -> &'static Texts {
-    texts::for_hotel(ctx.state.net.hotel.as_deref())
+    texts::for_hotel(ctx.state.language_hotel())
 }
 
 impl ChatTranslate {

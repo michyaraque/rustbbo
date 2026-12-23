@@ -94,6 +94,7 @@ impl Purse {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let mut window = Window::new(ui.purse.root.clone());
+        window.reword(&ctx.state.ui.wording);
         if !diamonds_enabled(&boot.gamedata.variables)
             && let Some(list) = window.node_mut("purse_itemlist")
         {
@@ -203,6 +204,10 @@ impl Module<Client> for Purse {
             if let Some(window) = self.window.as_mut() {
                 window.show(EARNINGS_UNSEEN, showing);
             }
+            return;
+        }
+        if let Event::LanguageChanged = event {
+            self.window = None;
             return;
         }
         if let Event::ClubChanged = event {

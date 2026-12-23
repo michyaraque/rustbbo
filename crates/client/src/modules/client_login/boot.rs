@@ -7,7 +7,7 @@ use crossbeam_channel::{Receiver, bounded};
 use platform::task;
 use proto::protocol::Protocol;
 
-use super::hotel::{environment, origin};
+use super::hotel::{environment, gamedata_site, origin};
 use crate::content::laps::Laps;
 use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
@@ -43,7 +43,6 @@ pub fn start(http: Http, copy: String, client_assets: String, hotel: String, ove
     Booting { result, progress }
 }
 
-const HOTEL: &str = "{hotel}";
 const URL_PREFIX: &str = "url.prefix";
 const LOCALIZATION_BUNDLE: &str = "localization-com";
 const EMBEDDED_LOCALIZATIONS: [&str; 3] = ["default_localizations_en", "default_localizations", "development_localizations"];
@@ -77,8 +76,7 @@ async fn boot(
 }
 
 async fn load_gamedata(http: &Http, copy: &str, client_assets: &str, hotel: &str, overrides: &[String]) -> Result<Gamedata, String> {
-    let site = if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').replace(HOTEL, hotel) };
-    let mut gamedata = Gamedata::load(http, &site).await.map_err(|e| e.to_string())?;
+    let mut gamedata = Gamedata::load(http, &gamedata_site(copy, hotel)).await.map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
     gamedata.variables.extend(&overrides.join("\n"));
     if !gamedata.variables.boolean("furni.descriptions.enabled") {

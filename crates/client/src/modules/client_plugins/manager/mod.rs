@@ -85,7 +85,7 @@ pub struct Manager {
 }
 
 pub fn language(state: &State) -> Language {
-    Language::for_hotel(state.net.hotel.as_deref())
+    Language::for_hotel(state.language_hotel())
 }
 
 pub fn title(state: &State) -> &'static str {

@@ -26,6 +26,7 @@ pub enum Command {
     Ping,
     ToggleMouse,
     Link(String),
+    Language(String),
     WiredReset,
     PlayTest,
     FloorPlanEditor,
@@ -185,7 +186,7 @@ pub fn parse(text: &str, caller: &Caller) -> Option<Command> {
         ":floor" | ":bcfloor" => Command::FloorPlanEditor,
         ":csmm" if caller.employee => Command::SnowWarResync,
         ":ss" | ":screenshot" => Command::Screenshot(screenshot(text)),
-        ":lang" => Command::Nothing,
+        ":lang" => Command::Language(arg.to_owned()),
         ":news" if caller.news => Command::Nothing,
         ":mail" if caller.mail => Command::Nothing,
         _ => return None,
@@ -277,7 +278,7 @@ mod tests {
         assert_eq!((guest(":csmm"), guest(":news")), (None, None));
         assert_eq!(parse(":csmm", &Caller { employee: true, ..Caller::default() }), Some(Command::SnowWarResync));
         assert_eq!(parse(":news", &Caller { news: true, ..Caller::default() }), Some(Command::Nothing));
-        assert_eq!(guest(":lang es"), Some(Command::Nothing));
+        assert_eq!(guest(":lang ES"), Some(Command::Language("ES".into())));
     }
 
     #[test]

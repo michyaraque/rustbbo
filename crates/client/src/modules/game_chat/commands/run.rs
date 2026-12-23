@@ -156,6 +156,7 @@ pub fn run(ctx: &mut Ctx, command: Command) {
         Command::Ping => ping(ctx),
         Command::ToggleMouse => ctx.state.screen.mouse_hidden = !ctx.state.screen.mouse_hidden,
         Command::Link(link) => ctx.emit(Event::ClientLink(link)),
+        Command::Language(language) => ctx.emit(Event::ChangeLanguage(language)),
         Command::WiredReset => ctx.emit(Event::WiredEditorReset),
         Command::PlayTest => ctx.emit(Event::WiredMenu(MenuLink::SwitchPlayTest)),
         Command::FloorPlanEditor if ctx.state.controller_level() >= GUILD_ADMIN => ctx.emit(Event::OpenFloorPlanEditor),

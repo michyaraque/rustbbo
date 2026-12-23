@@ -183,6 +183,7 @@ pub struct Frame {
     spare: Vec<Claim>,
     pub look: Look,
     pub roll: Roll,
+    pub wording: crate::wording::Wording,
 }
 
 impl Frame {
