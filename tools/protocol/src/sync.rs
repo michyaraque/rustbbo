@@ -136,6 +136,11 @@ pub fn synchronize<F: Fetcher, L: FnMut(&str)>(http: &F, options: &SyncOptions, 
             written.push(major.clone());
         }
         let fresh = built.report.events.new_unmatched.len() + built.report.composers.new_unmatched.len();
+        for (kind, counts) in [("incoming", &built.report.events.counts), ("outgoing", &built.report.composers.counts)] {
+            if counts.usage + counts.order > 0 {
+                log(&format!("{major}: {kind} messages told apart by where they are created {}, by their neighbours {}", counts.usage, counts.order));
+            }
+        }
         log(&format!(
             "{major}: {release} incoming {} outgoing {} new {}{}",
             built.protocol.incoming.len(),

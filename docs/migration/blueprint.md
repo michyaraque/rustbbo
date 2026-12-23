@@ -121,7 +121,7 @@ Status: done, partial, missing.
 
 Phase A, verification base
 - [x] A/B parity harness (`tools/parity`): legacy classes run in Node; plane parser golden passes on 6 maps, 337 planes
-- [x] own protocol sync in Rust (`protocol-sync` under `tools/protocol`): public clienturls and the official classic-js launcher give the message table, hello, RSA modulus and subprotocol; Oxc parsing, structural and order matching names messages against the previous protocol, writes `protocols/<major>.json` and `versions.json`, runs every four hours and takes manual fixes from `overrides.json`
+- [x] own protocol sync in Rust (`protocol-sync` under `tools/protocol`): public clienturls and the official classic-js launcher give the message table, hello, RSA modulus and subprotocol; Oxc parsing, structural and order matching names messages against the previous protocol, equal messages (such as the empty ones) are told apart by the code around each `new` and those nobody creates by their neighbours, it stops instead of guessing when that is not clear, writes `protocols/<major>.json` and `versions.json`, runs every four hours and takes manual fixes from `overrides.json`
 - [x] goldens for avatar part placement (tools/parity/avatars.mjs)
 - [x] goldens for furni sprite lists (tools/parity/furni.mjs) and plane materials (materials.mjs)
 - [x] split files over 400 lines

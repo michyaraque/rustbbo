@@ -8,6 +8,7 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::protocol::{Extract, Hello, MessageEntry};
 use crate::syntax::{Mode, canonicalize, kind, tokenize, walk};
+use crate::usage::creation_sites;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TableKind {
@@ -605,6 +606,7 @@ pub fn extract_client(code: &str, release: &str) -> Result<Extract, Error> {
         .ok_or_else(|| Error::msg("hello message is not in the composer table"))?;
     let key = rsa_key(&collected.keys)?;
     let subprotocol = subprotocol(&collected.websockets, &collected.bindings, collected.classic_literals)?;
+    let mut sites = creation_sites(code, &resolved.iter().map(|entry| entry.class_var.as_str()).collect());
     let mut events = Vec::new();
     let mut composers = Vec::new();
     for entry in resolved {
@@ -619,6 +621,7 @@ pub fn extract_client(code: &str, release: &str) -> Result<Extract, Error> {
         };
         let message = MessageEntry {
             id: entry.id,
+            sites: sites.remove(&entry.class_var).unwrap_or_default(),
             class_var: entry.class_var,
             primary: canonicalize(&nodes, Mode::Normalized),
             detail: canonicalize(&nodes, Mode::Detail),

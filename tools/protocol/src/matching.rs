@@ -6,6 +6,7 @@ use serde::Deserialize;
 use crate::error::Error;
 use crate::protocol::{Extract, MessageEntry, ProtocolFile, short_name};
 use crate::syntax::similarity;
+use crate::usage::{Evidence, Site, contradicts, pair_by_usage};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -37,6 +38,8 @@ pub struct MatchCounts {
     pub exact: usize,
     pub detail: usize,
     pub fuzzy: usize,
+    pub usage: usize,
+    pub order: usize,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -94,6 +97,8 @@ enum MatchMethod {
     Exact,
     Detail,
     Fuzzy,
+    Usage,
+    Order,
 }
 
 #[derive(Debug, Clone)]
@@ -171,10 +176,38 @@ fn detail_matches(
         let Some(new_group) = new_groups.get(signature) else {
             continue;
         };
-        if old_group.len() == new_group.len() {
+        if is_plausible(old, new, old_group, new_group) {
             pair_group(old_group, new_group, matched, used_new, MatchMethod::Detail);
         }
     }
+}
+
+fn usage_matches(
+    old: &[NamedEntry],
+    new: &[&MessageEntry],
+    (old_indices, new_indices): (&[usize], &[usize]),
+    matched: &mut HashMap<usize, Match>,
+    used_new: &mut HashSet<usize>,
+) {
+    let old_indices: Vec<usize> = old_indices.iter().copied().filter(|index| !matched.contains_key(index)).collect();
+    let new_indices: Vec<usize> = new_indices.iter().copied().filter(|index| !used_new.contains(index)).collect();
+    let old_sites: Vec<&[Site]> = old_indices.iter().map(|&index| old[index].entry.sites.as_slice()).collect();
+    let new_sites: Vec<&[Site]> = new_indices.iter().map(|&index| new[index].sites.as_slice()).collect();
+    for (left, right, evidence) in pair_by_usage(&old_sites, &new_sites) {
+        let method = match evidence {
+            Evidence::Usage => MatchMethod::Usage,
+            Evidence::Order => MatchMethod::Order,
+        };
+        matched.insert(old_indices[left], Match { new_index: new_indices[right], method });
+        used_new.insert(new_indices[right]);
+    }
+}
+
+fn is_plausible(old: &[NamedEntry], new: &[&MessageEntry], old_indices: &[usize], new_indices: &[usize]) -> bool {
+    let is_alone = old_indices.len() == 1;
+    old_indices.len() == new_indices.len()
+        && (is_alone
+            || old_indices.iter().zip(new_indices).all(|(&left, &right)| !contradicts(&old[left].entry.sites, &new[right].sites)))
 }
 
 struct GapAligner<'a, 'b> {
@@ -256,12 +289,13 @@ fn match_kind(old: &[NamedEntry], new: &[&MessageEntry], threshold: f64) -> Resu
         let Some(new_indices) = new_groups.get(signature) else {
             continue;
         };
-        if old_indices.len() == new_indices.len() {
+        if is_plausible(old, new, old_indices, new_indices) {
             pair_group(old_indices, new_indices, &mut matched, &mut used_new, MatchMethod::Exact);
         } else {
             quarantined_old.extend(old_indices.iter().copied());
             quarantined_new.extend(new_indices.iter().copied());
             detail_matches(old, new, old_indices, new_indices, &mut matched, &mut used_new);
+            usage_matches(old, new, (old_indices, new_indices), &mut matched, &mut used_new);
         }
     }
     let detail_pairs: Vec<(usize, usize)> = matched
@@ -334,6 +368,8 @@ fn match_kind(old: &[NamedEntry], new: &[&MessageEntry], threshold: f64) -> Resu
             MatchMethod::Exact => counts.exact += 1,
             MatchMethod::Detail => counts.detail += 1,
             MatchMethod::Fuzzy => counts.fuzzy += 1,
+            MatchMethod::Usage => counts.usage += 1,
+            MatchMethod::Order => counts.order += 1,
         }
     }
     Ok(KindMatch { matched, unresolved, new_unmatched, quarantined_old, quarantined_new, counts })

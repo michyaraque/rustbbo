@@ -6,3 +6,4 @@ pub mod matching;
 pub mod protocol;
 pub mod sync;
 pub mod syntax;
+pub mod usage;

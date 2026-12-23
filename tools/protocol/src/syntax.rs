@@ -83,7 +83,7 @@ pub fn walk<'a>(value: &'a Value, visit: &mut impl FnMut(&'a Value)) {
     }
 }
 
-fn is_hashed(name: &str) -> bool {
+pub fn is_hashed(name: &str) -> bool {
     let bytes = name.as_bytes();
     bytes.len() >= 8
         && bytes[0] == b'_'

@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::error::Error;
+use crate::usage::Site;
 
 pub const FORMAT: u32 = 2;
 const KEY_LINE: usize = 64;
@@ -22,6 +23,7 @@ pub struct MessageEntry {
     pub primary: String,
     pub detail: String,
     pub tokens: Vec<String>,
+    pub sites: Vec<Site>,
 }
 
 #[derive(Debug, Clone)]
