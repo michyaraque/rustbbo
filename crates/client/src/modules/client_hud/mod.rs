@@ -32,19 +32,21 @@ const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
 const HELP_HOVER_REGION: &str = "helpbutton_show_hover_region";
 const HELP_HIDE_MS: f64 = 400.0;
 const GAP: i32 = 12;
-const MIN_ROOM: i32 = 100;
 const BOTTOM_DOCKED: i32 = 104;
 const BOTTOM_RAISED: i32 = 160;
 const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
 const STYLES_REGION: &str = "styles";
 
+fn docked(width: i32, hud: HudLayout) -> Option<i32> {
+    let from = hud.toolbar_area + GAP;
+    let to = width - hud.friend_bar - CHAT_WIDTH - hud.chat_beside;
+    (from <= to).then(|| (width / 2 - CHAT_WIDTH / 2).clamp(from, to))
+}
+
 fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
-    let (area, friends) = (hud.toolbar_area, hud.friend_bar);
-    let centered = width / 2 - CHAT_WIDTH / 2;
-    if width - area - friends > CHAT_WIDTH + GAP && centered >= area + GAP + MIN_ROOM && centered + CHAT_WIDTH <= width - friends {
-        (centered, height - BOTTOM_DOCKED)
-    } else {
-        (centered.max(hud.room_tools_right + GAP), height - BOTTOM_RAISED)
+    match docked(width, hud) {
+        Some(x) => (x, height - BOTTOM_DOCKED),
+        None => ((width / 2 - CHAT_WIDTH / 2).max(hud.room_tools_right + GAP), height - BOTTOM_RAISED),
     }
 }
 
@@ -389,5 +391,44 @@ impl Module<Client> for Hud {
                 .window(&mut selector.window, &mut state.ui);
         }
         self.draw_habbicons(ctx, frame);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::ToolbarIcon;
+
+    const HUD: HudLayout = HudLayout {
+        toolbar_right: 550,
+        toolbar_area: 397,
+        friend_bar: 120,
+        room_tools_right: 0,
+        icons: [None; ToolbarIcon::ALL.len()],
+        credits: None,
+        bounce: None,
+        chat_extra: None,
+        chat_beside: 39,
+        chat_top: None,
+        chat_reminder: None,
+        infostand: None,
+    };
+
+    #[test]
+    fn the_chat_goes_in_the_bar_whenever_it_fits() {
+        assert_eq!(chat_origin(1920, 900, HUD), (725, 796));
+        assert_eq!(chat_origin(1383, 900, HUD), (456, 796));
+    }
+
+    #[test]
+    fn the_chat_leaves_the_centre_only_as_much_as_it_needs() {
+        assert_eq!(chat_origin(1100, 900, HUD), (409, 796));
+        assert_eq!(chat_origin(1383, 900, HudLayout { toolbar_area: 40, friend_bar: 600, ..HUD }), (273, 796));
+    }
+
+    #[test]
+    fn the_chat_goes_up_when_there_is_no_room() {
+        assert_eq!(chat_origin(1038, 900, HUD), (284, 740));
+        assert_eq!(chat_origin(800, 900, HudLayout { room_tools_right: 200, ..HUD }), (212, 740));
     }
 }

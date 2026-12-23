@@ -184,6 +184,7 @@ impl Module<Client> for ChatTranslate {
         }
         let Some(button) = self.button.as_mut() else { return };
         button.place(anchor);
+        state.hud.chat_beside = button.width_beside();
         button.update_state(state.translation.settings().enabled, &state.assets);
         let (window, bitmaps) = button.parts();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)

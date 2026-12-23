@@ -48,6 +48,10 @@ impl GlobeButton {
         self.window.origin = (anchor.x + anchor.w + GAP, anchor.y + (anchor.h - height) / 2);
     }
 
+    pub fn width_beside(&self) -> i32 {
+        GAP + self.window.root.rect.w
+    }
+
     pub fn update_state(&mut self, on: bool, assets: &AssetStore) {
         if self.shown == Some(on) && !self.dot.is_empty() {
             return;
