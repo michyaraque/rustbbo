@@ -58,6 +58,16 @@ fn text_flows_beside_a_picture_and_returns_to_the_edge_below_it() {
 }
 
 #[test]
+fn blank_lines_stay_beside_a_picture_wider_than_the_field() {
+    let picture = Picture { start: 0, width: 80.0, height: 40.0, align_right: false, hspace: 0.0, vspace: 0.0 };
+    let page = "<p> </p><p> </p><p> </p><p>aa</p>";
+    let (narrow, wide) = (with_picture(page, 60.0, picture), with_picture(page, 200.0, picture));
+    assert_eq!(narrow.text_height, wide.text_height);
+    let word = |layout: &RichLayout| layout.lines.iter().find(|line| line.text == "aa").map(|line| (line.y, line.fragments[0].x));
+    assert_eq!(word(&narrow), Some((45.0, 0.0)));
+}
+
+#[test]
 fn a_picture_inside_the_text_breaks_its_line_and_gives_the_layout_its_height() {
     let picture = Picture { start: 3, width: 20.0, height: 50.0, align_right: false, hspace: 0.0, vspace: 0.0 };
     let l = with_picture("aa bb", 200.0, picture);

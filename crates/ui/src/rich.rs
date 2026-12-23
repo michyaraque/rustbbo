@@ -335,8 +335,9 @@ impl<M: Measure> Builder<'_, M> {
     fn token(&mut self, token: &str, style: &RunStyle) {
         let space = token.chars().all(is_space);
         let first = token.chars().next().map(String::from).unwrap_or_default();
-        while self.text.is_empty()
-            && (self.x >= self.limit || (!space && (self.x > 0.0 || self.limit < self.wrap) && self.end_x(&first, style) > self.limit))
+        while !space
+            && self.text.is_empty()
+            && (self.x >= self.limit || ((self.x > 0.0 || self.limit < self.wrap) && self.end_x(&first, style) > self.limit))
         {
             self.push_line();
         }
