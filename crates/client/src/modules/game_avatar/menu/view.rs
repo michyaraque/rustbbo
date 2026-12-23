@@ -30,19 +30,10 @@ pub fn menu_window(template: &Node) -> (Window, i32, String) {
     (window, gap, respect)
 }
 
-pub fn show_buttons(window: &mut Window, shown: &[&str], hide_icons: bool) {
+pub fn show_buttons(window: &mut Window, shown: &[&str]) {
     let Some(list) = window.node_mut("buttons") else { return };
     for item in &mut list.children {
         item.visible = shown.contains(&&*item.name);
-        if !hide_icons || !item.visible {
-            continue;
-        }
-        let Some(button) = item.children.iter_mut().find(|c| &*c.name == "button") else { continue };
-        if button.children.iter().any(|c| &*c.name == "label")
-            && let Some(icon) = button.children.iter_mut().find(|c| &*c.name == "icon")
-        {
-            icon.visible = false;
-        }
     }
 }
 
@@ -71,13 +62,10 @@ pub fn apply_buttons(window: &mut Window, shown: &[Button]) {
         item.visible = spec.is_some();
         let (Some(spec), Some(button)) = (spec, item.children.iter_mut().find(|c| &*c.name == "button")) else { continue };
         button.state = if spec.enabled { State::Default } else { State::Disabled };
-        let labelled = button.children.iter().any(|c| &*c.name == "label");
-        for child in &mut button.children {
-            match &*child.name {
-                "icon" if labelled => child.visible = spec.vip,
-                "icon_vip" if spec.vip => child.visible = true,
-                _ => {}
-            }
+        if spec.vip
+            && let Some(icon) = button.children.iter_mut().find(|c| &*c.name == "icon_vip")
+        {
+            icon.visible = true;
         }
     }
 }

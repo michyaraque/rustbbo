@@ -34,7 +34,7 @@ pub use self::subject::{RoomSettings, peer_info};
 use crate::widgets::context_menu::anchor;
 use crate::widgets::context_menu::buttons;
 use crate::widgets::context_menu::locate;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, text_width};
 
 const SIGN_ICONS: [&str; 7] =
     ["sign_icon_heart", "sign_icon_skull", "sign_icon_13", "sign_icon_14", "sign_icon_15", "sign_icon_16", "sign_icon_17"];
@@ -194,7 +194,7 @@ impl AvatarMenu {
                     window.select(checkbox, selected);
                 }
             }
-            (None, None) => view::show_buttons(window, &shown, self.kind == Kind::User),
+            (None, None) => view::show_buttons(window, &shown),
         }
         if self.kind == Kind::RentableBot
             && let Some(commands) = unit.and_then(|u| self.bot_commands.get(&u.info.web_id))
@@ -350,7 +350,10 @@ impl Module<Client> for AvatarMenu {
             true => {
                 self.minimized.get_or_insert_with(|| Window::new(boot.content.ui.minimized_menu.root.clone()).in_context(Context::Widgets))
             }
-            false => window,
+            false => {
+                buttons::place_arrows(window, |label| text_width(&boot.content.ui, &mut state.text, label));
+                window
+            }
         };
         if state.units.get(index).is_none() {
             return;

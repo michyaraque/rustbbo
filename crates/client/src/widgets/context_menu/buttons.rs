@@ -9,6 +9,11 @@ const ICON_COLOR: u32 = 0xFFFFFF;
 const BUTTON: &str = "button";
 const LABEL: &str = "label";
 const ICON_VIP: &str = "icon_vip";
+const ARROW_LEFT: &str = "arrow_left";
+const ARROW_RIGHT: &str = "arrow_right";
+const ARROW_MARGIN: i32 = 8;
+const ARROW_ENABLED: u32 = 0xD4D1CD;
+const ARROW_DISABLED: u32 = 0x585553;
 const MODERATE_TAG: &str = "moderate";
 const BUTTON_DEFAULT: u32 = 0x2D2A27;
 const BUTTON_HOVER: u32 = 0x48A4CD;
@@ -40,6 +45,24 @@ pub fn paint_items(window: &mut Window, container: &str) {
         if let Some(button) = button_of(item) {
             paint_button(button);
         }
+    }
+}
+
+pub fn place_arrows(window: &mut Window, mut text_width: impl FnMut(&Node) -> i32) {
+    let Some(list) = window.node_mut(BUTTONS) else { return };
+    for button in list.children.iter_mut().filter(|item| item.visible).filter_map(button_of) {
+        let is_arrow = |node: &Node| node.has_tag(ARROW_LEFT) || node.has_tag(ARROW_RIGHT);
+        let Some(at) = button.children.iter().position(is_arrow) else { continue };
+        let Some(label) = button.children.iter().find(|child| &*child.name == LABEL) else { continue };
+        let (twice_middle, width) = (2 * label.rect.x + label.rect.w, text_width(label));
+        let color = if button.state == State::Disabled { ARROW_DISABLED } else { ARROW_ENABLED };
+        let arrow = &mut button.children[at];
+        arrow.rect.x = if arrow.has_tag(ARROW_LEFT) {
+            (twice_middle - width) / 2 - arrow.rect.w - ARROW_MARGIN
+        } else {
+            (twice_middle + width) / 2 + ARROW_MARGIN
+        };
+        arrow.color = Some(color);
     }
 }
 
@@ -83,6 +106,23 @@ mod tests {
         assert_eq!(clicked_button(&path(&["", "border", "buttons", "friend", "button", "label"])), Some("friend"));
         assert_eq!(clicked_button(&path(&["buttons", "relationship_grid", "relationship_heart", "button"])), Some("relationship_heart"));
         assert_eq!(clicked_button(&path(&["buttons"])), None);
+    }
+
+    #[test]
+    fn arrows_go_beside_the_text_of_their_button() {
+        let rect = |x: i32, w: i32| ui::skin::Rect::new(x, 0, w, 10);
+        let item = |tag: &str| {
+            let label = Node { name: LABEL.into(), rect: rect(3, 103), ..Node::default() };
+            let arrow = Node { name: ICON.into(), rect: rect(92, 5), tags: vec![tag.into()], ..Node::default() };
+            let button = Node { name: BUTTON.into(), children: vec![label, arrow], ..Node::default() };
+            Node { children: vec![button], ..Node::default() }
+        };
+        let list = Node { name: BUTTONS.into(), children: vec![item(ARROW_RIGHT), item(ARROW_LEFT)], ..Node::default() };
+        let mut window = Window::new(Node { children: vec![list], ..Node::default() });
+        place_arrows(&mut window, |_| 41);
+        let list = window.root.find(BUTTONS).unwrap();
+        let arrows: Vec<i32> = list.children.iter().filter_map(|item| Some(item.find(ICON)?.rect.x)).collect();
+        assert_eq!(arrows, [83, 21]);
     }
 
     #[test]
