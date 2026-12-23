@@ -1,0 +1,27 @@
+[package]
+name = "{{name}}"
+version = "1.0.0"
+edition = "2024"
+authors = [{{author}}]
+publish = false
+
+[package.metadata.plugin]
+icon = "icon.png"
+name = { en = "{{title}}" }
+description = { en = "Says hello" }
+permissions = ["chat"]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+plugins = { git = "https://github.com/michyaraque/rustbbo" }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
