@@ -61,7 +61,6 @@ struct Templates {
     invitation: Node,
     info: Node,
     bubble: chat_bubble::Templates,
-    timestamp: Node,
 }
 
 pub struct MessengerView {
@@ -133,12 +132,11 @@ impl MessengerView {
             root.rect.h = frame.y + frame.h;
         }
         let bubble = chat_bubble::Templates::new(&layouts.chat_bubble.root);
-        let timestamp = layouts.timestamp.root.clone();
         let mut window = Window::new(root);
         window.visible = false;
         Self {
             window,
-            templates: Templates { avatar, normal, notification, invitation, info, bubble, timestamp },
+            templates: Templates { avatar, normal, notification, invitation, info, bubble },
             overflow: false,
             habbicons: Vec::new(),
         }
@@ -288,8 +286,6 @@ impl MessengerView {
     }
 
     fn bubble(&self, index: usize, bubble: &Bubble, width: i32, texts: &impl Texts) -> Node {
-        let mut stamp = self.templates.timestamp.clone();
-        stamp.caption = texts.time(bubble.timestamp);
         let root = self.templates.bubble.build(chat_bubble::Bubble {
             slot: bubble_slot(index),
             name: &bubble.name,
@@ -302,7 +298,7 @@ impl MessengerView {
                 .enumerate()
                 .map(|(k, (message, awaiting))| self.message(message, *awaiting, width, || habbicon_slot(index, k)))
                 .collect(),
-            stamp,
+            sent: texts.time(bubble.timestamp),
         });
         let mut widget = self.templates.normal.clone();
         widget.rect.w = width;

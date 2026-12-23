@@ -136,5 +136,4 @@ pub struct MessengerLayouts {
     pub window: Layout,
     pub chat_bubble: Layout,
     pub input: Layout,
-    pub timestamp: Layout,
 }

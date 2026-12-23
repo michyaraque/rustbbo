@@ -61,7 +61,7 @@ def strip_xml(name):
 
 REPLACED = {
     "settings", "setting_category", "me_menu_sound_settings", "toolbar_chat_settings", "me_menu_other_settings",
-    "me_menu_account_connections", "custom_word_filter_settings", "custom_word_filter_item",
+    "me_menu_account_connections", "custom_word_filter_settings", "custom_word_filter_item", "updating_timestamp",
 }
 
 

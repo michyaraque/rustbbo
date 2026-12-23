@@ -5,7 +5,6 @@ use ui::param::INPUT_PROCESSOR;
 use crate::host::State;
 use crate::modules::game_help::panel::{AGO, Panel, friendly, template};
 use crate::widgets::chat_bubble::{self, MESSAGE_REGION, NAME_REGION, Side};
-use crate::widgets::composite::timestamp;
 
 const LIST: &str = "chat_list";
 const ITEMLIST: &str = "_ITEMLIST";
@@ -164,8 +163,6 @@ impl Conversation {
         };
         let width = self.templates.wrapper.rect.w;
         let slot = FACES[face_slot(bubble.speaker, bubble.side)].2;
-        let mut stamp = timestamp();
-        stamp.caption = friendly(state, now - bubble.since, AGO, STAMP_THRESHOLD);
         let mut root = self.templates.bubble.build(chat_bubble::Bubble {
             slot: slot.to_owned(),
             name: &if bubble.speaker == Speaker::Guide { parties.1 } else { parties.0 }.name,
@@ -173,7 +170,7 @@ impl Conversation {
             width,
             offline: false,
             messages: bubble.lines.iter().map(|line| self.templates.bubble.text(line, width)).collect(),
-            stamp,
+            sent: friendly(state, now - bubble.since, AGO, STAMP_THRESHOLD),
         });
         if let Some(face) = root.find_mut(slot) {
             face.params |= INPUT_PROCESSOR;

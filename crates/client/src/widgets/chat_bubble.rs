@@ -1,6 +1,8 @@
 use ui::layout::Node;
 use ui::param::{INPUT_PROCESSOR, RESIZE_TO_CHILDREN};
 
+use super::composite::timestamp;
+
 const MESSAGE_INSET: i32 = 5;
 const OFFLINE_HEIGHT: i32 = 16;
 const AVATAR: &str = "user_avatar";
@@ -22,7 +24,7 @@ pub struct Bubble<'a> {
     pub width: i32,
     pub offline: bool,
     pub messages: Vec<Node>,
-    pub stamp: Node,
+    pub sent: String,
 }
 
 pub struct Templates {
@@ -94,7 +96,8 @@ impl Templates {
             container.children = bubble.messages;
         }
         if let Some(post) = wrapper.find_mut("post_time") {
-            let mut stamp = bubble.stamp;
+            let mut stamp = timestamp();
+            stamp.caption = bubble.sent;
             stamp.rect.w = post.rect.w;
             post.children = vec![stamp];
         }
@@ -110,4 +113,31 @@ pub fn fit(root: &mut Node) {
     let Some(bottom) = root.find(WRAPPER).map(|wrapper| wrapper.rect.y + wrapper.rect.h) else { return };
     root.params &= !RESIZE_TO_CHILDREN;
     root.rect.h = bottom;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_time_starts_at_the_left_of_the_bubble_on_both_sides() {
+        let layout = crate::views::fixture(include_str!("../modules/game_messenger/views/illumina_chat_bubble.html"));
+        let templates = Templates::new(&layout);
+        for (side, wrapper_x) in [(Side::Left, 52), (Side::Right, 0)] {
+            let bubble = Bubble {
+                slot: "bubble_0".into(),
+                name: "Ana",
+                side,
+                width: 259,
+                offline: false,
+                messages: vec![templates.text("hello", 259)],
+                sent: "4 months ago".into(),
+            };
+            let root = templates.build(bubble);
+            let wrapper = root.find(WRAPPER).unwrap();
+            let time = &wrapper.find("post_time").unwrap().children[0];
+            assert_eq!((wrapper.rect.x, time.rect.x, time.caption.as_str()), (wrapper_x, 0, "4 months ago"), "{side:?}");
+            assert_eq!((&*time.kind, time.var("auto_size")), ("label", None), "{side:?}");
+        }
+    }
 }

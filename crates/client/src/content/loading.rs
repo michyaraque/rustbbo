@@ -213,7 +213,6 @@ impl UiContent {
             window: parse(12, "messenger_xml")?,
             chat_bubble: parse(0, "illumina_chat_bubble_xml")?,
             input: parse(0, "illumina_input_xml")?,
-            timestamp: parse(0, "updating_timestamp_xml")?,
         };
         let room_settings = crate::content::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
         let create_room = crate::content::layouts::CreateRoomLayouts::load(|name| parse(4, name))?;

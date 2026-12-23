@@ -13,7 +13,7 @@ const TIMESTAMP_STYLE: i32 = 100;
 const TIMESTAMP_COLOR: &str = "0x555555";
 const CENTRED_LIST: &str = "itemlist_horizontal";
 
-pub fn timestamp() -> Node {
+pub(super) fn timestamp() -> Node {
     Node {
         kind: "label".into(),
         params: PARENT_CONTEXT,
