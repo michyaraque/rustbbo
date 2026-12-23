@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-91.3%25-blue" alt="Port progress 91.3%">
-  <img src="https://img.shields.io/badge/protocol-1177%2F1289-blue" alt="Protocol 1177 of 1289 messages">
+  <img src="https://img.shields.io/badge/port-91.5%25-blue" alt="Port progress 91.5%">
+  <img src="https://img.shields.io/badge/protocol-1179%2F1289-blue" alt="Protocol 1179 of 1289 messages">
   <img src="https://img.shields.io/badge/interfaces-561%2F647-blue" alt="Interfaces 561 of 647 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
@@ -81,7 +81,7 @@ they are written.
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 1177 | 1289 | 91.3 |
+| protocol (incoming and outgoing messages handled) | 1179 | 1289 | 91.5 |
 | interfaces (window layouts of the original client) | 561 | 647 | 86.7 |
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
@@ -96,6 +96,42 @@ the marketplace (public, own and private offers, selling from the inventory), tr
 sound and trax, alerts and the disconnection alert, the offline demo hotel.
 
 Not yet: landscapes and window masks, effects, the remaining windows (see the roadmap in `docs/migration/blueprint.md`).
+
+## Plugins
+
+The client has a shop of plugins: small programs of other players that add something to it or change it. Each one runs isolated,
+says who made it and asks for permission for what it does.
+
+They are written in Rust. This one stops you from walking with a key:
+
+```rust
+use plugins::prelude::*;
+
+#[plugin]
+struct Statue {
+    is_on: bool,
+}
+
+#[events]
+impl Events for Statue {
+    fn walk(&mut self, step: &mut Walk) {
+        if self.is_on {
+            step.cancel();
+        }
+    }
+}
+
+#[actions]
+impl Statue {
+    /// Stops walking, or walks again.
+    #[key(Key::F6)]
+    fn toggle(&mut self) {
+        self.is_on = !self.is_on;
+    }
+}
+```
+
+`cargo plugin new` and `cargo plugin dev` open it in a demo room in a minute. [The guide](docs/plugins.md) has the rest.
 
 ## License
 
