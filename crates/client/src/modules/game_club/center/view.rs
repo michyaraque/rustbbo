@@ -115,6 +115,7 @@ impl CenterView {
         }
         if let Some(avatar) = window.node_mut(AVATAR) {
             avatar.kind = "bitmap".into();
+            avatar.clipping = false;
         }
         if let Some(icon) = window.node_mut(AMOUNT_ICON).filter(|n| n.var(ASSET).is_some_and(|a| writer.ui.url(a).is_none())) {
             icon.vars.remove(ASSET);
