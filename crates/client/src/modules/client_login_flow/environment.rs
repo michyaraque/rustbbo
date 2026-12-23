@@ -51,7 +51,7 @@ impl Environments {
 
     pub fn remember(&self, dir: Option<&Path>, id: &str) {
         let listed = self.list.iter().any(|environment| environment.id == id);
-        if !listed || remembered(dir) == id {
+        if !listed || remembered(dir).as_deref() == Some(id) {
             return;
         }
         storage::save(dir, FILE, id.to_string());
@@ -62,9 +62,13 @@ pub fn normalized(id: &str) -> String {
     id.replacen("hh", "", 1).replacen("br", "pt", 1).replacen("us", "en", 1)
 }
 
-pub fn remembered(dir: Option<&Path>) -> String {
-    let stored = storage::read(dir, FILE).map(|id| normalized(id.trim()));
-    stored.filter(|id| !id.is_empty()).unwrap_or_else(|| DEFAULT.into())
+fn remembered(dir: Option<&Path>) -> Option<String> {
+    storage::read(dir, FILE).map(|id| normalized(id.trim())).filter(|id| !id.is_empty())
+}
+
+pub fn first(dir: Option<&Path>, configuration: &Variables, spoken: Option<String>) -> String {
+    let listed = |id: &String| configuration.get(LIST).is_some_and(|ids| ids.split('/').any(|known| known == id));
+    remembered(dir).or_else(|| spoken.filter(listed)).unwrap_or_else(|| DEFAULT.into())
 }
 
 #[cfg(test)]
@@ -90,14 +94,21 @@ mod tests {
         let environments = Environments::new(&configuration(), "en");
         let dir = std::env::temp_dir().join(format!("environment-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        assert_eq!(remembered(Some(&dir)), "en");
+        assert_eq!(remembered(Some(&dir)), None);
         environments.remember(Some(&dir), "s2");
-        assert_eq!(remembered(Some(&dir)), "s2");
+        assert_eq!(remembered(Some(&dir)).as_deref(), Some("s2"));
         environments.remember(Some(&dir), "0123456789abcdef");
-        assert_eq!(remembered(Some(&dir)), "s2");
+        assert_eq!(remembered(Some(&dir)).as_deref(), Some("s2"));
         std::fs::write(dir.join(FILE), "hhbr").unwrap();
-        assert_eq!(remembered(Some(&dir)), "pt");
+        assert_eq!(remembered(Some(&dir)).as_deref(), Some("pt"));
+        assert_eq!(first(Some(&dir), &configuration(), Some("en".into())), "pt");
         std::fs::remove_dir_all(&dir).unwrap();
-        assert_eq!(remembered(None), "en");
+    }
+
+    #[test]
+    fn the_first_time_the_language_of_the_computer_is_used() {
+        let spoken = |code: &str| first(None, &configuration(), Some(code.into()));
+        assert_eq!((spoken("pt"), spoken("ja")), ("pt".into(), "en".into()));
+        assert_eq!(first(None, &configuration(), None), "en");
     }
 }

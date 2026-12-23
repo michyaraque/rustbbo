@@ -26,6 +26,31 @@ pub mod http {
     pub use crate::imp::http::{Client, Stranger};
 }
 
+pub mod language {
+    pub fn preferred() -> Option<String> {
+        crate::imp::language::tag().as_deref().and_then(primary)
+    }
+
+    fn primary(tag: &str) -> Option<String> {
+        let code = tag.split(['-', '_', '.', '@']).next()?;
+        let is_code = (2..=3).contains(&code.len()) && code.bytes().all(|letter| letter.is_ascii_alphabetic());
+        is_code.then(|| code.to_ascii_lowercase())
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn the_language_is_the_first_part_of_the_tag() {
+            assert_eq!(primary("es-ES").as_deref(), Some("es"));
+            assert_eq!(primary("PT_br.UTF-8").as_deref(), Some("pt"));
+            assert_eq!(primary("fil").as_deref(), Some("fil"));
+            assert_eq!((primary("C"), primary("POSIX"), primary("")), (None, None, None));
+        }
+    }
+}
+
 pub mod local {
     pub use crate::exchange::{Method, Received, Request, Response};
     pub use crate::imp::local::{Listener, Peer, Visitor, serve};

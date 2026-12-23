@@ -29,7 +29,7 @@ const INPUT_SLICES: NineSplit = NineSplit { widths: [10, 310, 10], heights: [5, 
 const PASSWORD: char = '*';
 
 const TITLE: &str = "connection.login.title";
-const PROMPT: &str = "connection.login.code.prompt";
+const PROMPT: &str = "login.login_code.title";
 const CAPTION: &str = "connection.login.useTicket";
 const PLAY: &str = "connection.login.play";
 const CANCEL: &str = "generic.cancel";

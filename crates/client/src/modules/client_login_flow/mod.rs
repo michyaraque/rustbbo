@@ -101,8 +101,9 @@ impl LoginFlow {
         for (key, image) in std::mem::take(&mut loaded.images) {
             ctx.state.assets.adopt(key, Decoded::Image(image));
         }
-        let current = environment::remembered(ctx.state.settings.cache_dir.as_deref());
+        let current = environment::first(ctx.state.settings.cache_dir.as_deref(), &loaded.configuration, platform::language::preferred());
         self.screen = Some(Screen::new(loaded, &current));
+        ctx.state.focus = Some(Focus::new(NAME, FIELD, ""));
     }
 
     fn release_token(&mut self, ctx: &mut Ctx, point: (f32, f32)) {
@@ -129,6 +130,7 @@ impl LoginFlow {
         if action == environment_view::Action::UseTicket {
             screen.environments.remember(ctx.state.settings.cache_dir.as_deref(), &id);
             screen.shown = Shown::Token;
+            ctx.state.focus = Some(Focus::new(NAME, FIELD, screen.view.text()));
         }
     }
 }
