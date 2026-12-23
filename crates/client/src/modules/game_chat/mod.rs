@@ -310,19 +310,15 @@ impl Module<Client> for Chat {
                 line.deadline = None;
             }
             let line = &*line;
-            let unit = state.units.get(line.index);
-            let speaker = line.speaker.as_ref();
-            let figure = match speaker {
-                Some(speaker) => Some(speaker.figure.clone()),
-                None => unit.map(bubble::Likeness::of),
-            };
-            let name = speaker.map(|speaker| speaker.name.as_str()).or(unit.map(|u| u.info.name.as_str())).unwrap_or_default();
+            let speaker = line.speaker.clone().or_else(|| state.units.get(line.index).map(incoming::Speaker::of));
+            let player = speaker.as_ref().and_then(|speaker| speaker.player);
+            let name = speaker.as_ref().map(|speaker| speaker.name.as_str()).unwrap_or_default();
             let bubble = bubble::Bubble {
                 name,
                 text: line.text.shown(),
                 style: line.style,
-                figure: figure.as_ref().map(bubble::Likeness::portrayed),
-                color: speaker.map(|speaker| speaker.color).or(line.dress.bubble_color),
+                figure: speaker.as_ref().map(|speaker| speaker.figure.portrayed()),
+                color: player.map(|player| player.color).or(line.dress.bubble_color),
                 text_color: line.dress.text_color,
                 user_x: 0.0,
                 kind: system::chat_kind(line.kind),
@@ -333,7 +329,7 @@ impl Module<Client> for Chat {
             let [x0, y0, x1, y1] = layout.bounds;
             let height = (y1 - y0) as f64;
             let ov = layout.overlap().map(|v| v as f64);
-            let offset_x = speaker.map(|speaker| speaker.offset_x);
+            let offset_x = player.map(|player| player.offset_x);
             let user_screen_x = match offset_x {
                 Some(offset_x) => player_x(&state.screen, offset_x),
                 None => screen_x(&state.screen, Some(view), line.location),
@@ -350,8 +346,10 @@ impl Module<Client> for Chat {
                 timestamp: line.timestamp,
                 view_bottom: state.screen.height as f64 * VIEW_BOTTOM_STAGE_RATIO,
             };
-            let name = name.to_owned();
-            let face = if speaker.is_some() { Face::Speaker } else { unit.map_or(Face::StyleIcon, |u| Face::of(u.info.kind)) };
+            let (name, figure, face) = match speaker {
+                Some(speaker) => (speaker.name, Some(speaker.figure), speaker.face),
+                None => (String::new(), None, Face::StyleIcon),
+            };
             let Some(line) = self.incoming.pop_front() else { break };
             let shown = Shown {
                 id: self.next_id,

@@ -6,9 +6,10 @@ use super::bubble;
 use super::commands::{self, Command};
 use super::translated::Translated;
 use super::arena::{PLAYER_INDEX, arena_style};
-use super::{Chat, Line, own_unit};
+use super::{Chat, Face, Line, own_unit};
 use crate::chat::dress::LineDress;
 use crate::host::Ctx;
+use crate::modules::game_avatar::Unit;
 use crate::modules::game_chat::translate::engine::Request;
 use crate::modules::game_snowwar::ArenaChat;
 
@@ -27,11 +28,24 @@ pub(super) struct Incoming {
     pub(super) dress: LineDress,
 }
 
+#[derive(Clone)]
 pub(super) struct Speaker {
     pub(super) name: String,
     pub(super) figure: bubble::Likeness,
+    pub(super) face: Face,
+    pub(super) player: Option<Player>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Player {
     pub(super) offset_x: f64,
     pub(super) color: u32,
+}
+
+impl Speaker {
+    pub(super) fn of(unit: &Unit) -> Self {
+        Self { name: unit.info.name.clone(), figure: bubble::Likeness::of(unit), face: Face::of(unit.info.kind), player: None }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,8 +88,8 @@ impl Chat {
             speaker: Some(Speaker {
                 name: chat.name.clone(),
                 figure: bubble::Likeness::Person(parse_figure(&chat.figure)),
-                offset_x: f64::from(chat.offset_x),
-                color: chat.color,
+                face: Face::Speaker,
+                player: Some(Player { offset_x: f64::from(chat.offset_x), color: chat.color }),
             }),
             dress: LineDress::default(),
         });
@@ -112,7 +126,8 @@ impl Chat {
         let now = ctx.time() * 1000.0;
         self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
         self.last_chat_ms = now;
-        let location = ctx.state.units.get(m.index).map(|u| u.motion.position());
+        let unit = ctx.state.units.get(m.index);
+        let (location, speaker) = (unit.map(|u| u.motion.position()), unit.map(Speaker::of));
         let echo = (origin != Origin::Client && own_unit(ctx.state) == Some(m.index))
             .then(|| self.sent.iter().find(|(sent, _)| *sent == m.text))
             .flatten();
@@ -144,7 +159,7 @@ impl Chat {
             timestamp: now + self.same_time as f64,
             location,
             deadline,
-            speaker: None,
+            speaker,
             dress: ctx.state.chat_dress.line,
         });
         self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
@@ -157,7 +172,43 @@ impl Chat {
 
 #[cfg(test)]
 mod tests {
+    use proto::messages::{RoomUnit, UnitKind};
+
     use super::*;
+
+    const PIP: i32 = 3;
+
+    fn pip() -> RoomUnit {
+        RoomUnit {
+            web_id: 7,
+            name: "Pip".into(),
+            motto: String::new(),
+            figure: "hd-180-1".into(),
+            index: PIP,
+            x: 4,
+            y: 5,
+            z: 0.0,
+            direction: 0,
+            kind: UnitKind::User,
+            sex: "M".into(),
+            group_id: 0,
+            group_name: String::new(),
+            achievement_score: 0,
+            moderator: false,
+            collectibles: Default::default(),
+            badges_rank: 0,
+            room_group_role: 0,
+            pet: None,
+            rentable: None,
+        }
+    }
+
+    #[test]
+    fn a_line_keeps_who_said_it_after_they_leave() {
+        let speaker = Speaker::of(&Unit::new(pip(), 0.0));
+        assert_eq!((speaker.name.as_str(), speaker.face, speaker.player.is_none()), ("Pip", Face::Speaker, true));
+        assert_eq!(speaker.figure, bubble::Likeness::Person(parse_figure("hd-180-1")));
+    }
 
     #[test]
     fn numeric_entities_are_removed_from_plain_chat() {
