@@ -115,6 +115,7 @@ fn bind(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, sampler: &wgpu::S
 }
 
 pub const MAX_PAGE_SIZE: u32 = 2048;
+pub const MAX_PICTURE_SIZE: u32 = MAX_PAGE_SIZE - 2 * PAD as u32;
 
 impl Atlas {
     pub fn new(device: &wgpu::Device, layout: wgpu::BindGroupLayout) -> Self {

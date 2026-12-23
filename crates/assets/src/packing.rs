@@ -110,6 +110,17 @@ mod tests {
     }
 
     #[test]
+    fn a_row_of_frames_never_takes_more_than_the_page_leaves() {
+        let mut library = Library::from_parts("strip", br#"{"name":"strip","assets":{}}"#, None).unwrap();
+        for at in 0..48u16 {
+            library.assets.insert(format!("frame_{at}").into(), frame(0, at * 51, 64, 51));
+        }
+        let strip = Rgba { width: 64, height: 48 * 51, pixels: vec![0; 64 * 48 * 51 * 4] };
+        let (sheet, _) = fit_sheet(&mut library, strip, 2046);
+        assert_eq!((sheet.width, sheet.height), (31 * 64, 2 * 51));
+    }
+
+    #[test]
     fn small_sheets_stay_untouched() {
         let mut library = Library::from_parts("small", br#"{"name":"small","assets":{}}"#, None).unwrap();
         let (sheet, packing) = fit_sheet(&mut library, Rgba { width: 2, height: 2, pixels: vec![0; 16] }, 4);

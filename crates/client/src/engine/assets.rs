@@ -29,7 +29,7 @@ fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
     let png = library.sheet.take();
     let (pixels, packing) = match &png {
         Some(png) => {
-            let (sheet, packing) = fit_sheet(&mut library, decode_png_premultiplied(png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE);
+            let (sheet, packing) = fit_sheet(&mut library, decode_png_premultiplied(png).map_err(|e| e.to_string())?, render::atlas::MAX_PICTURE_SIZE);
             (Some(sheet), packing)
         }
         None => (None, None),
@@ -110,7 +110,7 @@ pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, Stri
     let mut library = Library::from_parts(name, json, Some(png)).map_err(|e| e.to_string())?;
     let (pixels, source) = match library.sheet.take() {
         Some(png) => {
-            let (sheet, packing) = fit_sheet(&mut library, decode_png_premultiplied(&png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE);
+            let (sheet, packing) = fit_sheet(&mut library, decode_png_premultiplied(&png).map_err(|e| e.to_string())?, render::atlas::MAX_PICTURE_SIZE);
             (Some(sheet), Some(SheetSource { png, packing }))
         }
         None => (None, None),
@@ -350,6 +350,9 @@ impl AssetStore {
                 let (content, region, origin) = match decoded {
                     Decoded::Library(library, pixels, source) => {
                         let region = pixels.as_ref().and_then(|p| upload(p, renderer));
+                        if let (None, Some(p)) = (&region, &pixels) {
+                            log::warn!("asset {key}: its sheet of {}x{} does not fit in the graphics memory", p.width, p.height);
+                        }
                         if let (Some(r), Some(p)) = (&region, &pixels) {
                             self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
                         }
