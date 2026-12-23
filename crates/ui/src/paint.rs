@@ -165,7 +165,9 @@ impl<'a, S: Skins> Painter<'a, S> {
             (true, false) => None,
         };
         let fixed_field = sized_by_text && &*node.kind != "label" && node.var("auto_size").is_none_or(|a| a == "none");
-        let clip = if ((own_context || node.clipping) && !sized_by_text) || fixed_field { narrow(outer, rect) } else { outer };
+        let sized_by_picture = node.var("asset_uri").is_some() && node.var("fit_size_to_contents") == Some("true");
+        let grows = sized_by_text || sized_by_picture;
+        let clip = if ((own_context || node.clipping) && !grows) || fixed_field { narrow(outer, rect) } else { outer };
         let forced = match (own_context, node.clipping) {
             (true, true) => Some(Rect::new(rect.x, rect.y, OPEN_EXTENT, OPEN_EXTENT)),
             (true, false) => None,
@@ -361,6 +363,32 @@ mod tests {
         Painter::new(&theme, &NoSkins).paint(&root, (0, 0), &mut out);
         let alphas: Vec<f32> = out.iter().filter_map(|c| if let Command::Text { spec, .. } = c { Some(spec.alpha) } else { None }).collect();
         assert_eq!(alphas, [0.6, 0.25, 0.25]);
+    }
+
+    #[test]
+    fn a_picture_that_sizes_its_node_is_only_cut_by_what_is_around_it() {
+        struct NoSkins;
+        impl Skins for NoSkins {
+            fn skin(&self, _: &str) -> Option<&Skin> {
+                None
+            }
+            fn request(&self, _: &str) {}
+        }
+        let picture = |fits: &str| {
+            let mut node = Node { kind: "static_bitmap".into(), rect: Rect::new(10, 60, 40, 30), params: PARENT_CONTEXT, ..Node::default() };
+            node.vars.insert("asset_uri".into(), "hotel".into());
+            node.vars.insert("fit_size_to_contents".into(), fits.into());
+            node
+        };
+        let clip_of = |fits: &str| {
+            let root = Node { rect: Rect::new(0, 0, 100, 90), children: vec![picture(fits)], ..Node::default() };
+            let mut out = Vec::new();
+            let theme = Theme::default();
+            Painter::new(&theme, &NoSkins).paint(&root, (0, 0), &mut out);
+            out.iter().rev().find_map(|command| if let Command::Clip(clip) = command { *clip } else { None })
+        };
+        assert_eq!(clip_of("true"), Some(Rect::new(0, 0, 100, 90)));
+        assert_eq!(clip_of("false"), Some(Rect::new(10, 60, 40, 30)));
     }
 
     #[test]
