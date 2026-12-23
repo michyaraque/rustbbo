@@ -170,6 +170,7 @@ impl FriendBar {
         self.window.show("line", !self.collapsed);
         self.apply_messenger();
         self.window.arrange();
+        self.fit_finds(None);
         self.pack();
         self.hovered = None;
         if let Some(tab) = self.selected.filter(|t| self.tabs.contains(t)) {
@@ -224,8 +225,6 @@ impl FriendBar {
                 }
             }
             (Tab::Find(_), _) => {
-                node.rect.h = FIND_EXPANDED_HEIGHT;
-                node.rect.y = TAB_HEIGHT - FIND_EXPANDED_HEIGHT;
                 for name in FIND_HIDDEN {
                     if let Some(n) = node.find_mut(name) {
                         n.visible = true;
@@ -235,6 +234,16 @@ impl FriendBar {
             (Tab::Friend(_), None) => {}
         }
         self.window.arrange();
+        self.fit_finds(Some(tab));
+    }
+
+    fn fit_finds(&mut self, expanded: Option<Tab>) {
+        for &tab in self.tabs.iter().filter(|tab| matches!(tab, Tab::Find(_))) {
+            if let Some(node) = self.window.root.find_mut(&tab.node_name()) {
+                node.rect.h = if expanded == Some(tab) { FIND_EXPANDED_HEIGHT } else { TAB_HEIGHT };
+                node.rect.y = TAB_HEIGHT - node.rect.h;
+            }
+        }
     }
 
     fn pack(&mut self) {
@@ -295,7 +304,50 @@ impl FriendBar {
 
 #[cfg(test)]
 mod tests {
+    use assets::gamedata::{Furnidata, Variables};
+    use ui::param::REFLECT_V;
+    use ui::skin::Rect;
+
     use super::*;
+
+    fn named(name: &str, kind: &str, height: i32, children: Vec<Node>) -> Node {
+        Node { name: name.into(), kind: kind.into(), rect: Rect::new(0, 0, 100, height), children, ..Node::default() }
+    }
+
+    fn templates() -> Templates {
+        let items = vec![named("header", "region", 31, vec![]), named("text", "text", 62, vec![])];
+        let content = Node { params: REFLECT_V, ..named("tab_content", "itemlist", 140, items) };
+        Templates {
+            bar: named("bar", "container", 36, vec![named("list", "itemlist_horizontal", 36, vec![])]),
+            friend: Node::default(),
+            find: named("frame", "border", 164, vec![content]),
+            controls: Node::default(),
+            facebook: Node::default(),
+        }
+    }
+
+    fn gamedata() -> Gamedata {
+        Gamedata {
+            variables: Variables::default(),
+            texts: Variables::default(),
+            furnidata: Furnidata::default(),
+            resources: ahash::AHashMap::default(),
+            pets: Default::default(),
+        }
+    }
+
+    #[test]
+    fn the_find_tabs_keep_their_height_when_their_text_hides() {
+        let mut bar = FriendBar::new(templates());
+        let height = |bar: &FriendBar, at: usize| bar.window.root.find(&Tab::Find(at).node_name()).map(|tab| (tab.rect.y, tab.rect.h));
+        bar.rebuild(&[], 1000, &gamedata(), &Node::default());
+        assert_eq!(bar.tabs, [Tab::Find(0), Tab::Find(1), Tab::Find(2)]);
+        assert_eq!(height(&bar, 0), Some((0, TAB_HEIGHT)));
+        bar.selected = Some(Tab::Find(1));
+        bar.rebuild(&[], 1000, &gamedata(), &Node::default());
+        assert_eq!(height(&bar, 1), Some((TAB_HEIGHT - FIND_EXPANDED_HEIGHT, FIND_EXPANDED_HEIGHT)));
+        assert_eq!(height(&bar, 2), Some((0, TAB_HEIGHT)));
+    }
 
     #[test]
     fn tabs_fill_the_space_with_find_friends_padding() {

@@ -19,7 +19,7 @@ use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::imaging::still::{Outcome, Settled};
 use crate::widgets::counter;
 use crate::widgets::spotlight::Source;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, autosize};
 
 const ALL_FRIENDS: &str = "icon_all_friends";
 const REQUESTS_ENABLED: &str = "friendbar.requests.enabled";
@@ -394,6 +394,7 @@ impl Module<Client> for FriendBarModule {
         let width = screen_w - ctx.state.hud.toolbar_right;
         if self.dirty || width != self.width {
             bar.rebuild(&self.friends, width, &boot.gamedata, self.message.as_ref().unwrap_or(&Node::default()));
+            autosize(&mut bar.window, ui, &mut ctx.state.text);
             self.width = width;
             self.dirty = false;
             self.faces_ready = None;
