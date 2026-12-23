@@ -121,13 +121,21 @@ impl GraphicsApi {
         }
     }
 
-    fn tag(self) -> &'static str {
+    pub fn tag(self) -> &'static str {
         match self {
             Self::Automatic => "automatic",
             Self::Vulkan => "vulkan",
             Self::Dx12 => "dx12",
             Self::Metal => "metal",
             Self::OpenGl => "opengl",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<Self> {
+        match name {
+            "auto" => Some(Self::Automatic),
+            "gl" => Some(Self::OpenGl),
+            _ => Self::ALL.into_iter().find(|api| api.tag() == name),
         }
     }
 
@@ -140,10 +148,6 @@ impl GraphicsApi {
             Self::OpenGl if cfg!(target_family = "wasm") => "WebGL",
             Self::OpenGl => "OpenGL",
         }
-    }
-
-    pub fn attempts(self) -> impl Iterator<Item = Self> {
-        std::iter::once(self).chain((self != Self::Automatic).then_some(Self::Automatic))
     }
 
     pub fn backends(self) -> wgpu::Backends {

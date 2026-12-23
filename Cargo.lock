@@ -522,6 +522,7 @@ dependencies = [
  "whatlang",
  "winit",
  "winresource",
+ "xkbcommon-dl",
  "zip",
 ]
 
@@ -2998,6 +2999,7 @@ dependencies = [
  "etagere",
  "glam",
  "log",
+ "naga",
  "wgpu",
  "winit",
 ]

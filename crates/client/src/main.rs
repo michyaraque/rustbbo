@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use client::engine::Engine;
 use client::engine::keybinds;
+use client::engine::options::GraphicsApi;
 use client::host::{Event, Exit, Settings};
 use client::modules;
 use client::modules::client_login::deeplink;
@@ -129,6 +130,12 @@ fn options() -> Options {
             "--var" => settings.variables.extend(args.next()),
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
             "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
+            "--backend" => {
+                settings.backend = args.next().and_then(|name| GraphicsApi::named(&name));
+                if settings.backend.is_none() {
+                    log::warn!("--backend takes auto, vulkan, gl, dx12 or metal");
+                }
+            }
             "--demo" => settings.demo = true,
             "--login" => settings.ask_ticket = true,
             "--no-cache" => settings.cache_dir = None,
@@ -175,7 +182,11 @@ fn options() -> Options {
 
 fn snapshot(o: Options) {
     let path = o.snapshot.clone().expect("snapshot path");
-    let mut renderer = render::headless().expect("no gpu adapter");
+    let mut renderer = match o.settings.backend {
+        Some(api) => render::headless_on(api.backends(), None),
+        None => render::headless(),
+    }
+    .expect("no gpu adapter");
     let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.forget_options();
     engine.start();
@@ -193,7 +204,7 @@ fn snapshot(o: Options) {
             Some(Exit::Quit) => break,
             Some(Exit::Login) => {
                 shell::relaunch(&mut engine, &o.settings);
-                renderer = render::headless().expect("no gpu adapter");
+                renderer = renderer.emptied();
                 acted = false;
             }
             None => {}

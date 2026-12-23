@@ -1,13 +1,17 @@
 mod alt_code;
 mod app;
+mod attempts;
 mod gpu;
 mod keys;
 #[cfg(not(target_family = "wasm"))]
 mod native;
 mod recovery;
 mod reopening;
+mod stages;
 #[cfg(target_family = "wasm")]
 mod web;
+#[cfg(all(unix, not(target_os = "macos")))]
+mod windowing;
 
 pub use self::app::relaunch;
 #[cfg(not(target_family = "wasm"))]

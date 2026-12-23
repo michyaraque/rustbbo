@@ -3,6 +3,7 @@
 pub mod atlas;
 mod capture;
 mod compose;
+mod device;
 pub mod filter;
 mod gpu_timer;
 #[cfg(not(target_family = "wasm"))]
@@ -25,11 +26,12 @@ pub use atlas::premultiply;
 pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
+pub use device::{Hardware, device_request, instance_request, least_limits};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 pub use gpu_timer::Timing;
 #[cfg(not(target_family = "wasm"))]
-pub use headless::{headless, headless_alone};
+pub use headless::{headless, headless_alone, headless_on};
 pub(crate) use instance::{Globals, Instance};
 use prepare::{Batch, SceneCut, Shown};
 pub use quad::{Blend, Clip, DrawList, FilterId, Quad, ZoomProxy, intern};

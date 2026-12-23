@@ -1,6 +1,28 @@
+use render::Hardware;
+
 pub const TOP_MODULES: usize = 5;
 
 const PHASE_SMOOTHING: f32 = 0.1;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Adapter {
+    pub name: String,
+    pub api: &'static str,
+    pub hardware: Hardware,
+}
+
+impl Adapter {
+    pub fn is_software(&self) -> bool {
+        self.hardware == Hardware::Software
+    }
+}
+
+impl std::fmt::Display for Adapter {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let software = if self.is_software() { ", software" } else { "" };
+        write!(f, "{} ({}{software})", self.name, self.api)
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub struct Stats {
@@ -12,7 +34,7 @@ pub struct Stats {
     pub atlas_pages: usize,
     pub gpu_ms: Option<f32>,
     pub gpu_memory: Option<u64>,
-    pub adapter: String,
+    pub adapter: Option<Adapter>,
     pub phases: [f32; Phase::ALL.len()],
     pub last_phases: [f32; Phase::ALL.len()],
     pub top_modules: [(&'static str, f32); TOP_MODULES],
