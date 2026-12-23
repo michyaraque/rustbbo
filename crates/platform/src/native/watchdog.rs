@@ -1,12 +1,11 @@
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use super::disk::{self, Change};
 use crate::clock::unix_millis;
 
-const FILE: &str = "stalls.log";
 const LARGEST: u64 = 64 * 1024;
 const CHECK_EVERY: Duration = Duration::from_millis(250);
 const STAGE_BITS: u32 = 8;
@@ -16,25 +15,20 @@ const NOT_STARTED: u64 = 0;
 pub struct Journal(Option<PathBuf>);
 
 impl Journal {
-    pub fn open(dir: Option<&Path>) -> Self {
-        let path = dir.map(|dir| dir.join(FILE));
-        if let Some(path) = path.as_ref().filter(|path| is_full(path)) {
-            let _ = std::fs::remove_file(path);
+    pub fn open(dir: Option<&Path>, file: &str) -> Self {
+        let path = dir.map(|dir| dir.join(file));
+        if let Some(path) = &path {
+            disk::later(path.clone(), Change::DeleteOver(LARGEST));
         }
         Self(path)
     }
 
     pub fn note(&self, line: &str) {
         log::warn!("{line}");
-        let Some(path) = self.0.as_ref().filter(|path| !is_full(path)) else { return };
-        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
-            let _ = writeln!(file, "{} {line}", unix_millis());
+        if let Some(path) = &self.0 {
+            disk::later(path.clone(), Change::Append { line: format!("{} {line}", unix_millis()), limit: LARGEST });
         }
     }
-}
-
-fn is_full(path: &Path) -> bool {
-    std::fs::metadata(path).is_ok_and(|file| file.len() > LARGEST)
 }
 
 #[derive(Debug)]
@@ -101,6 +95,7 @@ mod tests {
     use super::*;
 
     const STAGES: [&str; 2] = ["idle", "draw"];
+    const FILE: &str = "stops.log";
 
     #[test]
     fn a_stall_is_told_once_and_again_when_it_ends() {
@@ -120,7 +115,7 @@ mod tests {
     fn a_blocked_thread_leaves_a_line_in_the_journal() {
         let dir = std::env::temp_dir().join(format!("watchdog-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a temporary folder");
-        let watchdog = Watchdog::start(Journal::open(Some(&dir)), &STAGES, Duration::from_millis(20));
+        let watchdog = Watchdog::start(Journal::open(Some(&dir), FILE), &STAGES, Duration::from_millis(20));
         watchdog.enter(1);
         let told = (0..200).any(|_| {
             std::thread::sleep(Duration::from_millis(10));

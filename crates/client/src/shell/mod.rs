@@ -6,6 +6,7 @@ mod keys;
 mod native;
 mod recovery;
 mod reopening;
+mod rhythm;
 #[cfg(target_family = "wasm")]
 mod web;
 

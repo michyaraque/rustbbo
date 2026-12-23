@@ -54,9 +54,7 @@ impl Settings {
     }
 
     pub fn store(&self, dir: Option<&Path>) {
-        if let Err(e) = storage::write(dir, FILE, &self.encode()) {
-            log::warn!("translation settings not saved: {e}");
-        }
+        storage::save(dir, FILE, self.encode());
     }
 }
 

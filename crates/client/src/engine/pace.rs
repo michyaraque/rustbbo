@@ -1,4 +1,5 @@
 use platform::clock::{Duration, Instant};
+use platform::standing::{Speed, Standing, Urgency};
 
 use super::options::{BackgroundRate, Display};
 
@@ -18,9 +19,24 @@ impl Pace {
     }
 
     pub fn next(self, due: Instant, now: Instant) -> Instant {
-        let steady = due + self.presented;
-        if steady > now { steady } else { now + self.presented }
+        beat(self.presented, due, now)
     }
+
+    pub fn rest(self, due: Instant, now: Instant) -> Instant {
+        beat(self.idle, due, now)
+    }
+
+    pub fn standing(self, background: BackgroundRate) -> Standing {
+        Standing {
+            urgency: if self.presented.is_zero() { Urgency::Usual } else { Urgency::Raised },
+            speed: if background == BackgroundRate::Unchanged { Speed::Full } else { Speed::SystemDecides },
+        }
+    }
+}
+
+pub fn beat(step: Duration, due: Instant, now: Instant) -> Instant {
+    let steady = due + step;
+    if steady > now { steady } else { now + step }
 }
 
 #[cfg(test)]
@@ -34,6 +50,26 @@ mod tests {
         let pace = Pace { presented: millis(10), idle: millis(10) };
         assert_eq!(pace.next(start, start + millis(1)), start + millis(10));
         assert_eq!(pace.next(start, start + millis(25)), start + millis(35));
+    }
+
+    #[test]
+    fn late_awakenings_do_not_add_up() {
+        let (start, millis) = (Instant::now(), Duration::from_millis);
+        let pace = Pace { presented: millis(33), idle: millis(33) };
+        for wait in [Pace::next, Pace::rest] {
+            let due = (0..30).fold(start, |due, turn| wait(pace, due, due + millis(turn % 5)));
+            assert_eq!(due, start + millis(30 * 33));
+        }
+    }
+
+    #[test]
+    fn a_client_that_never_rests_gives_way_and_a_saving_one_lets_the_system_slow_it() {
+        let (display, monitor) = (Display { vsync: false, ..Display::default() }, Duration::from_millis(8));
+        let standing = |frame_limit, background| Pace::new(monitor, &Display { frame_limit, ..display }, background).standing(background);
+        let (raised, usual) = (Urgency::Raised, Urgency::Usual);
+        assert_eq!(standing(FrameLimit::Monitor, BackgroundRate::Unchanged), Standing { urgency: raised, speed: Speed::Full });
+        assert_eq!(standing(FrameLimit::Monitor, BackgroundRate::Fps(30)), Standing { urgency: raised, speed: Speed::SystemDecides });
+        assert_eq!(standing(FrameLimit::Unlimited, BackgroundRate::Unchanged), Standing { urgency: usual, speed: Speed::Full });
     }
 
     #[test]

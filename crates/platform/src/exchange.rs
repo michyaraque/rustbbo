@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum RequestError {
     #[error("http status {0}")]
@@ -82,6 +84,47 @@ pub enum Failure {
 pub struct Usage {
     pub memory: u64,
     pub cpu: Option<f32>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Vitals {
+    pub thread: Duration,
+    pub process: Duration,
+    pub page_faults: u32,
+    pub resident: u64,
+}
+
+impl Vitals {
+    pub fn since(self, before: Self, lasted: Duration) -> String {
+        let share = |spent: Duration, was: Duration| spent.saturating_sub(was).as_secs_f64() / lasted.as_secs_f64().max(f64::EPSILON) * 100.0;
+        format!(
+            "main thread {:.1}% of a core, process {:.1}%, {} page faults, {} MiB in memory",
+            share(self.thread, before.thread),
+            share(self.process, before.process),
+            self.page_faults.wrapping_sub(before.page_faults),
+            self.resident >> 20,
+        )
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Urgency {
+    #[default]
+    Usual,
+    Raised,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Speed {
+    #[default]
+    SystemDecides,
+    Full,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Standing {
+    pub urgency: Urgency,
+    pub speed: Speed,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

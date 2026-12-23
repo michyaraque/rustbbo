@@ -6,11 +6,12 @@ use std::time::Duration;
 use platform::clipboard::Clipboard;
 use platform::clock::Instant;
 use platform::notice::{Failure, failed};
+use platform::standing::Standing;
 use platform::watchdog::{Journal, Watchdog};
 use ui::edit::Modifiers as EditModifiers;
 use ui::window::Pointer;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::window::{CursorIcon, Window, WindowId};
 
@@ -19,34 +20,22 @@ use super::gpu::{Gpu, TICK, present_mode};
 use super::keys::{bound_key, edit_key, key_code};
 use super::recovery::{REOPEN_AFTER, Remedy, SurfaceHealth, Trouble};
 use super::reopening::{Outage, Reopening, Software};
+use super::rhythm::{Picture, Posture, Rhythm, Stage, Turn};
 use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
 use crate::engine::keybinds;
 use crate::engine::options::{BackgroundRate, Display, FrameLimit};
-use crate::engine::pace::Pace;
+use crate::engine::pace::{Pace, beat};
 use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
 
 const EARLY: Duration = Duration::from_millis(1);
+const STALLS: &str = "stalls.log";
+const RHYTHM: &str = "rhythm.log";
 const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
-
-#[derive(Debug, Clone, Copy)]
-enum Stage {
-    Events,
-    Logic,
-    Draw,
-    Acquire,
-    Present,
-    Reopen,
-}
-
-impl Stage {
-    const NAMES: [&str; 6] =
-        ["window events", "game logic", "drawing", "waiting for the screen", "presenting", "replacing the graphics device"];
-}
 
 pub fn relaunch(engine: &mut Engine, settings: &Settings) {
     let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
@@ -105,18 +94,21 @@ pub struct App {
     health: SurfaceHealth,
     journal: Journal,
     alt_code: AltCode,
-    watchdog: Watchdog,
+    rhythm: Rhythm,
+    standing: Option<Standing>,
     server_silent: bool,
 }
 
 impl App {
     pub fn new(engine: Engine, settings: Settings) -> Self {
-        let journal = Journal::open(settings.cache_dir.as_deref());
+        let journal = Journal::open(settings.cache_dir.as_deref(), STALLS);
+        let recorded = settings.rhythm.then(|| Journal::open(settings.cache_dir.as_deref(), RHYTHM));
         Self {
             health: SurfaceHealth::default(),
-            watchdog: Watchdog::start(journal.clone(), &Stage::NAMES, PATIENCE),
+            rhythm: Rhythm::new(Watchdog::start(journal.clone(), &Stage::NAMES, PATIENCE), recorded),
             journal,
             alt_code: AltCode::default(),
+            standing: None,
             server_silent: false,
             engine,
             settings,
@@ -189,7 +181,7 @@ impl App {
     }
 
     fn replace(&mut self, mut gpu: Gpu) {
-        self.watchdog.enter(Stage::Reopen as u8);
+        self.rhythm.enter(Stage::Reopen);
         if let Some(lost) = self.gpu.take() {
             gpu.succeed(lost);
         }
@@ -200,7 +192,7 @@ impl App {
         let outage = self.outage.get_or_insert_with(|| Outage::new(now));
         outage.reopened(now);
         self.journal.note(&format!("a new graphics device is open after {} ms, its images come back", outage.millis(now)));
-        self.watchdog.enter(Stage::Events as u8);
+        self.rhythm.enter(Stage::Events);
     }
 
     fn reopen(&mut self, now: Instant) {
@@ -258,7 +250,7 @@ impl App {
 
     fn tick(&mut self) -> f32 {
         let Some(gpu) = self.gpu.as_mut() else { return 0.0 };
-        self.watchdog.enter(Stage::Logic as u8);
+        self.rhythm.enter(Stage::Logic);
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.25);
         self.last = now;
@@ -267,26 +259,32 @@ impl App {
         dt
     }
 
-    fn pace(&self, monitor: Duration) -> Pace {
+    fn pace(&self, monitor: Duration) -> (Pace, BackgroundRate) {
         let display = &self.engine.state.options.display;
         let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
         let asked = self.engine.state.screen.frame_rate.map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
-        Pace::new(monitor, asked.as_ref().unwrap_or(display), background)
+        (Pace::new(monitor, asked.as_ref().unwrap_or(display), background), background)
     }
 
-    fn next_frame(&self, shown: Shown, now: Instant) -> Instant {
+    fn next_frame(&mut self, shown: Shown, now: Instant) -> Instant {
         let monitor = self.gpu.as_ref().map_or(TICK, |g| g.interval);
-        let pace = self.pace(monitor);
+        let (pace, background) = self.pace(monitor);
+        let standing = pace.standing(background);
+        if self.standing != Some(standing) {
+            standing.take();
+            self.standing = Some(standing);
+        }
         match shown {
             Shown::Presented => pace.next(self.due, now),
             Shown::Retry => now,
-            Shown::Unchanged => now + pace.idle,
-            Shown::Occluded => now + TICK,
+            Shown::Unchanged => pace.rest(self.due, now),
+            Shown::Occluded => beat(TICK, self.due, now),
         }
     }
 
     fn background(&mut self) -> Shown {
         self.tick();
+        self.engine.modules.account();
         Shown::Occluded
     }
 
@@ -300,7 +298,7 @@ impl App {
             return Shown::Occluded;
         }
         let size = (gpu.config.width, gpu.config.height);
-        self.watchdog.enter(Stage::Draw as u8);
+        self.rhythm.enter(Stage::Draw);
         self.engine.draw(&mut gpu.renderer, dt);
         let icon = match self.engine.state.ui.pointer {
             Pointer::Arrow => CursorIcon::Default,
@@ -337,7 +335,7 @@ impl App {
             return Shown::Unchanged;
         }
         let render = start.elapsed();
-        self.watchdog.enter(Stage::Acquire as u8);
+        self.rhythm.enter(Stage::Acquire);
         let start = Instant::now();
         let acquired = gpu.surface.get_current_texture();
         self.engine.state.stats.record(Phase::Acquire, start);
@@ -349,7 +347,7 @@ impl App {
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Validation => return self.missed(Trouble::Stalled),
         };
         self.health.presented();
-        self.watchdog.enter(Stage::Present as u8);
+        self.rhythm.enter(Stage::Present);
         let view = texture.texture.create_view(&Default::default());
         let now = Instant::now();
         let start = now.checked_sub(render).unwrap_or(now);
@@ -399,6 +397,29 @@ impl App {
         }
     }
 
+    fn posture(&self) -> Posture {
+        if self.minimized {
+            Posture::Minimized
+        } else if self.occluded {
+            Posture::Hidden
+        } else if self.engine.state.screen.focused {
+            Posture::Front
+        } else {
+            Posture::Back
+        }
+    }
+
+    fn slowest_module(&self) -> Option<(&'static str, f32)> {
+        self.engine.modules.last_costs().map(|(name, cost)| (name, cost.total())).max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
+    fn record_turn(&mut self, shown: &Shown) {
+        if self.rhythm.is_recorded() {
+            let picture = if matches!(shown, Shown::Presented) { Picture::New } else { Picture::Same };
+            self.rhythm.turn(Turn { posture: self.posture(), picture, module: self.slowest_module(), phases: self.engine.state.stats.last_phases });
+        }
+    }
+
     fn note_slow_frame(&self, begun: Instant) {
         let spent = begun.elapsed();
         if spent < PATIENCE {
@@ -412,6 +433,10 @@ impl App {
 }
 
 impl ApplicationHandler for App {
+    fn new_events(&mut self, _event_loop: &ActiveEventLoop, _cause: StartCause) {
+        self.rhythm.enter(Stage::Events);
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.adopt_gpu();
         self.follow_reopening();
@@ -427,14 +452,16 @@ impl ApplicationHandler for App {
         if now >= self.due {
             let shown = if hidden { self.background() } else { self.redraw() };
             self.note_slow_frame(now);
+            self.rhythm.enter(Stage::Events);
             self.note_silence();
             let left = self.finish(event_loop);
-            self.watchdog.enter(Stage::Events as u8);
+            self.record_turn(&shown);
             if left {
                 return;
             }
             self.due = self.next_frame(shown, now);
         }
+        self.rhythm.enter(Stage::Waiting);
         event_loop.set_control_flow(if self.due > Instant::now() { ControlFlow::WaitUntil(self.due) } else { ControlFlow::Poll });
     }
 

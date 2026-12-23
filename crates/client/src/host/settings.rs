@@ -11,5 +11,6 @@ pub struct Settings {
     pub demo: bool,
     pub ask_ticket: bool,
     pub stats: bool,
+    pub rhythm: bool,
     pub cache_dir: Option<PathBuf>,
 }

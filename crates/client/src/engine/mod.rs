@@ -564,6 +564,7 @@ impl Engine {
     pub fn leave(&mut self) {
         self.shutdown();
         self.options_file.store(&self.state.options);
+        platform::storage::settle();
         self.state.updates.leave(&self.state.options.updates);
     }
 }

@@ -1,6 +1,11 @@
 use std::process::Command;
 
 pub(crate) fn open(url: &str) {
+    let url = url.to_string();
+    super::task::spawn("browser", async move || start(&url));
+}
+
+fn start(url: &str) {
     #[cfg(windows)]
     let mut command = {
         let mut c = Command::new("rundll32");

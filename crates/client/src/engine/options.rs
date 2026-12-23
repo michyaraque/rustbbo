@@ -304,9 +304,7 @@ impl OptionsFile {
             return;
         }
         self.stored.clone_from(options);
-        if let Err(e) = storage::write(self.dir.as_deref(), FILE, &options.encode()) {
-            log::warn!("options not saved: {e}");
-        }
+        storage::save(self.dir.as_deref(), FILE, options.encode());
     }
 }
 

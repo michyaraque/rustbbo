@@ -54,9 +54,7 @@ impl Environments {
         if !listed || remembered(dir) == id {
             return;
         }
-        if let Err(e) = storage::write(dir, FILE, id) {
-            log::warn!("environment not saved: {e}");
-        }
+        storage::save(dir, FILE, id.to_string());
     }
 }
 

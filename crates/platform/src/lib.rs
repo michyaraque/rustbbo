@@ -1,4 +1,4 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 pub mod browser;
 pub mod clock;
@@ -31,6 +31,10 @@ pub mod notice {
     pub use crate::imp::notice::failed;
 }
 
+pub mod standing {
+    pub use crate::exchange::{Speed, Standing, Urgency};
+}
+
 pub mod socket {
     pub use crate::exchange::{Endpoint, NetEvent};
     pub use crate::imp::socket::Transport;
@@ -38,6 +42,10 @@ pub mod socket {
 
 pub mod watchdog {
     pub use crate::imp::watchdog::{Journal, Watchdog};
+}
+
+pub mod vitals {
+    pub use crate::exchange::Vitals;
 }
 
 pub mod usage {

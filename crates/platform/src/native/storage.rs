@@ -1,10 +1,17 @@
-use std::io;
 use std::path::Path;
 
+use super::disk::{self, Change};
+
+pub use super::disk::settle;
+
 pub fn read(dir: Option<&Path>, name: &str) -> Option<String> {
-    std::fs::read_to_string(dir?.join(name)).ok()
+    let path = dir?.join(name);
+    settle();
+    std::fs::read_to_string(path).ok()
 }
 
-pub fn write(dir: Option<&Path>, name: &str, text: &str) -> io::Result<()> {
-    dir.map_or(Ok(()), |dir| std::fs::write(dir.join(name), text))
+pub fn save(dir: Option<&Path>, name: &str, text: String) {
+    if let Some(dir) = dir {
+        disk::later(dir.join(name), Change::Replace(text));
+    }
 }

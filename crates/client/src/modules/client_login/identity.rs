@@ -18,9 +18,7 @@ fn parse(text: &str) -> Option<Identity> {
 }
 
 fn store(dir: Option<&Path>, identity: &Identity) {
-    if let Err(e) = storage::write(dir, FILE, &format!("{}\n{}\n", identity.machine_id, identity.fingerprint)) {
-        log::warn!("identity not saved: {e}");
-    }
+    storage::save(dir, FILE, format!("{}\n{}\n", identity.machine_id, identity.fingerprint));
 }
 
 pub fn load(dir: Option<&Path>) -> Identity {

@@ -5,7 +5,7 @@ use std::time::Duration;
 pub struct Journal;
 
 impl Journal {
-    pub fn open(_dir: Option<&Path>) -> Self {
+    pub fn open(_dir: Option<&Path>, _file: &str) -> Self {
         Self
     }
 

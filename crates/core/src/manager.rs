@@ -16,6 +16,7 @@ struct Entry<H: Host> {
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Cost {
+    pub events: f32,
     pub packets: f32,
     pub update: f32,
     pub draw: f32,
@@ -23,7 +24,7 @@ pub struct Cost {
 
 impl Cost {
     pub fn total(self) -> f32 {
-        self.packets + self.update + self.draw
+        self.events + self.packets + self.update + self.draw
     }
 }
 
@@ -270,6 +271,10 @@ impl<H: Host> Modules<H> {
                 entry.spent.draw += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
+        self.account();
+    }
+
+    pub fn account(&mut self) {
         for entry in &mut self.entries {
             entry.cost += (entry.spent.total() - entry.cost) * COST_SMOOTHING;
             entry.last = std::mem::take(&mut entry.spent);
@@ -295,11 +300,15 @@ impl<H: Host> Modules<H> {
                 return;
             }
             let events = std::mem::take(&mut self.bus.events);
+            let mut begun = Instant::now();
             for event in &events {
                 for &i in &self.order {
                     let entry = &mut self.entries[i];
                     if let Some(m) = entry.instance.as_mut().filter(|_| H::hears(state, &entry.manifest, event)) {
                         m.event(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, event);
+                        let ended = Instant::now();
+                        entry.spent.events += (ended - begun).as_secs_f32() * 1000.0;
+                        begun = ended;
                     }
                 }
             }

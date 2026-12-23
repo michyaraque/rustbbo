@@ -133,6 +133,7 @@ fn options() -> Options {
             "--login" => settings.ask_ticket = true,
             "--no-cache" => settings.cache_dir = None,
             "--stats" => settings.stats = true,
+            "--rhythm" => settings.rhythm = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--size" => o.size = point(args.next()).map_or(SNAPSHOT_SIZE, |(w, h)| (w as u32, h as u32)),

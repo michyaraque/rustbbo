@@ -1,0 +1,69 @@
+#![expect(unsafe_code, reason = "only the system knows and sets how the process runs")]
+
+use std::time::Duration;
+
+use windows_sys::Win32::Foundation::{FILETIME, HANDLE};
+use windows_sys::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+use windows_sys::Win32::System::Threading::{
+    GetCurrentProcess, GetCurrentThread, GetProcessTimes, GetThreadTimes, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+    PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling, SetProcessInformation, SetThreadPriority,
+    THREAD_PRIORITY_ABOVE_NORMAL, THREAD_PRIORITY_NORMAL,
+};
+
+use crate::exchange::{Speed, Standing, Urgency, Vitals};
+
+type TimesOf = unsafe extern "system" fn(HANDLE, *mut FILETIME, *mut FILETIME, *mut FILETIME, *mut FILETIME) -> i32;
+
+const TICKS_PER_MICRO: u64 = 10;
+
+fn spent(times: TimesOf, handle: HANDLE) -> Option<Duration> {
+    let nothing = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+    let [mut created, mut ended, mut kernel, mut user] = [nothing; 4];
+    // SAFETY: the handle is the pseudo handle of this process or thread and the four pointers are to live locals.
+    let told = unsafe { times(handle, &mut created, &mut ended, &mut kernel, &mut user) };
+    let ticks = |time: FILETIME| u64::from(time.dwHighDateTime) << 32 | u64::from(time.dwLowDateTime);
+    (told != 0).then(|| Duration::from_micros((ticks(kernel) + ticks(user)) / TICKS_PER_MICRO))
+}
+
+pub fn vitals() -> Option<Vitals> {
+    let size = size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    let mut memory = PROCESS_MEMORY_COUNTERS { cb: size, ..Default::default() };
+    // SAFETY: the pseudo handles need no closing, and `memory` is as large as the size that goes with it.
+    let (process, thread, told) = unsafe {
+        let process = GetCurrentProcess();
+        (process, GetCurrentThread(), K32GetProcessMemoryInfo(process, &mut memory, size))
+    };
+    (told != 0).then_some(())?;
+    Some(Vitals {
+        thread: spent(GetThreadTimes, thread)?,
+        process: spent(GetProcessTimes, process)?,
+        page_faults: memory.PageFaultCount,
+        resident: memory.WorkingSetSize as u64,
+    })
+}
+
+pub fn stand(standing: Standing) {
+    let priority = match standing.urgency {
+        Urgency::Usual => THREAD_PRIORITY_NORMAL,
+        Urgency::Raised => THREAD_PRIORITY_ABOVE_NORMAL,
+    };
+    let throttling = PROCESS_POWER_THROTTLING_STATE {
+        Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+        ControlMask: match standing.speed {
+            Speed::SystemDecides => 0,
+            Speed::Full => PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        },
+        StateMask: 0,
+    };
+    // SAFETY: the pseudo handles need no closing, and `throttling` lives through the call that is told its size.
+    let (raised, freed) = unsafe {
+        let size = size_of_val(&throttling) as u32;
+        (
+            SetThreadPriority(GetCurrentThread(), priority),
+            SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, (&raw const throttling).cast(), size),
+        )
+    };
+    if raised == 0 || freed == 0 {
+        log::debug!("the system does not take {standing:?}");
+    }
+}
