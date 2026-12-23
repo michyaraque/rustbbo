@@ -40,6 +40,7 @@ pub enum Command<'a> {
     Bitmap {
         name: &'a str,
         dest: Rect,
+        around: Option<Rect>,
         effect: Effect,
     },
     Fill {
@@ -236,7 +237,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                         color: node.color,
                         effect: local,
                     }),
-                    None if !node.name.is_empty() => out.push(Command::Bitmap { name: &node.name, dest: rect, effect: local }),
+                    None if !node.name.is_empty() && !culled => out.push(Command::Bitmap { name: &node.name, dest: rect, around: outer, effect: local }),
                     None => {}
                 }
             }

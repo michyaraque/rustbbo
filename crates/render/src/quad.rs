@@ -61,6 +61,17 @@ pub enum Clip {
 }
 
 impl Clip {
+    pub fn within(self, outer: Clip) -> Clip {
+        match (self, outer) {
+            (Clip::None, outer) => outer,
+            (Clip::Rect { x, y, w, h }, Clip::Rect { x: left, y: top, w: width, h: height }) => {
+                let (from, to) = ((x.max(left), y.max(top)), ((x + w).min(left + width), (y + h).min(top + height)));
+                Clip::Rect { x: from.0, y: from.1, w: (to.0 - from.0).max(0.0), h: (to.1 - from.1).max(0.0) }
+            }
+            (own, _) => own,
+        }
+    }
+
     pub(crate) fn encode(self) -> ([f32; 4], u8) {
         match self {
             Clip::None => ([0.0; 4], 0),
@@ -215,5 +226,22 @@ pub fn intern(filters: &mut Vec<Filter>, filter: &Filter) -> FilterId {
             filters.push(*filter);
             FilterId((filters.len() - 1) as u16)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Clip;
+
+    fn rect(x: f32, y: f32, w: f32, h: f32) -> Clip {
+        Clip::Rect { x, y, w, h }
+    }
+
+    #[test]
+    fn a_clip_stays_inside_of_the_one_around_it() {
+        let list = rect(0.0, 100.0, 300.0, 200.0);
+        assert_eq!(Clip::None.within(list), list);
+        assert_eq!(rect(10.0, 80.0, 50.0, 50.0).within(list), rect(10.0, 100.0, 50.0, 30.0));
+        assert_eq!(rect(10.0, 40.0, 50.0, 50.0).within(list), rect(10.0, 100.0, 50.0, 0.0));
     }
 }

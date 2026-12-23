@@ -77,6 +77,10 @@ pub fn fade(quads: &mut [Quad], transparency: u8) {
     }
 }
 
+fn area(r: Rect) -> Clip {
+    Clip::Rect { x: r.x as f32, y: r.y as f32, w: r.w as f32, h: r.h as f32 }
+}
+
 fn settled(q: &Quad) -> bool {
     q.filter.is_none() && q.tex.page != text::PENDING_PAGE && q.tex.page != crate::engine::compose::PENDING_PAGE
 }
@@ -223,9 +227,10 @@ impl<'a> WindowPainter<'a> {
             let mut clip = None;
             for c in commands {
                 let start = self.out.quads.len();
+                let brings_clips = matches!(c, Command::Bitmap { .. });
                 match c {
                     Command::Clip(rect) => clip = rect,
-                    Command::Bitmap { name, dest, effect } => {
+                    Command::Bitmap { name, dest, around, effect } => {
                         if let Some(&(_, quads)) = self.bitmaps.iter().find(|(n, _)| *n == name) {
                             if quads.iter().any(|q| q.tex.page == crate::engine::compose::PENDING_PAGE) {
                                 self.holes.dig(self.out, self.text.white, dest, crate::windows::placeholders::key(name));
@@ -240,6 +245,9 @@ impl<'a> WindowPainter<'a> {
                                     q.color[3],
                                     &Effect { etching: None, ..effect },
                                 );
+                            }
+                            for q in self.out.quads[start..].iter_mut().filter(|q| q.clip != Clip::None) {
+                                q.clip = around.map_or(q.clip, |around| q.clip.within(area(around)));
                             }
                         }
                     }
@@ -298,9 +306,9 @@ impl<'a> WindowPainter<'a> {
                     }
                 }
                 if let Some(r) = clip {
-                    let rect = Clip::Rect { x: r.x as f32, y: r.y as f32, w: r.w as f32, h: r.h as f32 };
-                    for q in self.out.quads[start..].iter_mut().filter(|q| q.clip == Clip::None) {
-                        q.clip = rect;
+                    let is_narrowed = |q: &&mut Quad| !brings_clips || q.clip == Clip::None;
+                    for q in self.out.quads[start..].iter_mut().filter(is_narrowed) {
+                        q.clip = q.clip.within(area(r));
                     }
                 }
             }
