@@ -388,6 +388,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] browser version: `crates/platform` holds what differs per platform (HTTP, cache, files, tasks, clock), client::shell the native and browser entry points and `crates/web` the page; `python tools/web.py build` and `serve` make and serve it and the `pages` workflow, started by hand, deploys it; the page needs a gamedata copy other sites may read, none is set yet; no chat translation there
 - [x] the demo with `--login` no longer contacts the game servers
 - [x] drop menus: the chosen text ends with an ellipsis before the arrow, while the reference lets it run under it (approved deviation)
+- [x] the native client prefers a graphics card over software rendering whatever its API, tries the next adapter when one fails, limits software rendering to 30 pictures per second when the limit is Monitor and tells the player once (deviation, the reference has no equivalent; docs/graphics.md)
 - [x] whispering never shows the typing bubble (approved deviation): the reference only keeps it quiet for texts that begin with a colon, so the hotel's own word for whispering shows it
 - [x] the visited rooms of the room tools are cut with three dots, begin at the left edge and only the latest that fit above the toolbar are listed (approved deviation): in the reference long names leave the panel and keep their leading blanks
 - [x] wired element editors: 219 of 219 ported (`python tools/wired_census.py`). How they are built:
