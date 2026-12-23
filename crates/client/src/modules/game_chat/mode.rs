@@ -1,4 +1,6 @@
 use super::commands::SELECTED;
+use super::outgoing::COMMAND_PREFIX;
+use super::typing::Draft;
 
 pub const WHISPER_KEY: &str = "widgets.chatinput.mode.whisper";
 pub const SHOUT_KEY: &str = "widgets.chatinput.mode.shout";
@@ -59,6 +61,14 @@ impl Modes<'_> {
             _ => {}
         }
         Outgoing { kind, text: words.join(" "), keep }
+    }
+
+    pub fn draft(&self, line: &str) -> Draft {
+        if line.is_empty() {
+            return Draft::Empty;
+        }
+        let is_whisper = line.split(' ').next().is_some_and(|word| calls(word, self.whisper));
+        if line.starts_with(COMMAND_PREFIX) || is_whisper { Draft::Private } else { Draft::Spoken }
     }
 
     pub fn revised(&self, before: &str, now: &str, peer: Option<&str>) -> Option<String> {
@@ -126,6 +136,18 @@ mod tests {
         assert_eq!(SPANISH.split(":hablar hola", true, None).kind, Kind::Speak);
         assert_eq!(SPANISH.split("susurrar es facil", false, None).kind, Kind::Speak);
         assert_eq!(SPANISH.split(": hola", false, None).text, ": hola");
+    }
+
+    #[test]
+    fn whispers_and_commands_are_private_drafts() {
+        for line in ["Susurrar", "Susurrar Pip", "Susurrar Pip hola", ":susurrar Pip hola", ":kick Pip", ":"] {
+            assert_eq!(SPANISH.draft(line), Draft::Private, "{line}");
+        }
+        for line in ["Susurra", "Susurrarle a Pip", "susurrar es facil", "¡Gritar! hola", "Hablar hola", "hola :)"] {
+            assert_eq!(SPANISH.draft(line), Draft::Spoken, "{line}");
+        }
+        assert_eq!(MODES.draft(":tell Pip hola"), Draft::Private);
+        assert_eq!(MODES.draft(""), Draft::Empty);
     }
 
     #[test]
