@@ -2,10 +2,11 @@ mod captions;
 mod info;
 mod list;
 mod share;
+mod title;
 mod visits;
 mod views;
 
-use crate::content::localization::Params;
+use assets::gamedata::Variables;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GuestRoom, PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
@@ -17,7 +18,9 @@ use self::captions::Widening;
 use self::info::{RoomInfo, Surroundings};
 use self::list::HistoryList;
 use self::share::{EnteredRoom, ShareWindow};
+use self::title::RoomTitle;
 use self::visits::RoomVisits;
+use crate::content::localization::Params;
 use crate::host::{CameraOrigin, Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::modules::game_settings::UiFlag;
 use crate::widgets::spotlight::Source;
@@ -80,6 +83,8 @@ pub struct RoomTools {
     liked: bool,
     camera: bool,
     info: Option<RoomInfo>,
+    title: Option<RoomTitle>,
+    titled: bool,
 }
 
 impl ModuleDef<Client> for RoomTools {
@@ -89,6 +94,13 @@ impl ModuleDef<Client> for RoomTools {
         .autoload(37)
         .packets(&["GetGuestRoomResult", "RoomRating", "PerkAllowances"])
         .layer(94);
+}
+
+fn owner_line(texts: &Variables, room: &GuestRoom) -> String {
+    match room.show_owner {
+        true => format!("{} {}", texts.get("room.tool.room.owner.prefix").unwrap_or_else(|| "By".into()), room.owner_name),
+        false => texts.get("room.tool.public.room").unwrap_or_else(|| "Public room".into()),
+    }
 }
 
 impl RoomTools {
@@ -256,7 +268,7 @@ impl RoomTools {
 
     fn show_info(&mut self, ctx: &mut Ctx, room: &GuestRoom) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let (variables, texts) = (&boot.gamedata.variables, &boot.gamedata.texts);
+        let variables = &boot.gamedata.variables;
         if ctx.state.cinematic.is_running() || !variables.boolean(info::ENABLED) {
             return;
         }
@@ -264,14 +276,17 @@ impl RoomTools {
             let delay = variables.get(info::COLLAPSE_DELAY).and_then(|ms| ms.parse().ok()).unwrap_or(info::DEFAULT_COLLAPSE_DELAY_MS);
             self.info = ctx.state.instantiate(info::VIEW).map(|root| RoomInfo::new(root, delay));
         }
-        let owner = match room.show_owner {
-            true => format!("{} {}", texts.get("room.tool.room.owner.prefix").unwrap_or_else(|| "By".into()), room.owner_name),
-            false => texts.get("room.tool.public.room").unwrap_or_else(|| "Public room".into()),
-        };
+        let owner = owner_line(&boot.gamedata.texts, room);
         let around = self.surroundings(ctx);
         if let Some(info) = self.info.as_mut() {
             info.show(room, &owner, around, &boot.content.ui, &mut ctx.state.text);
         }
+    }
+
+    fn name_room(&mut self, ctx: &Ctx, room: &GuestRoom) {
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        self.title = RoomTitle::of(room, &owner_line(&boot.gamedata.texts, room), ctx.state.me.as_ref().map(|me| me.id));
+        self.titled = false;
     }
 
     fn click_info(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
@@ -308,6 +323,9 @@ impl Module<Client> for RoomTools {
         let Ok(result) = parse_guest_room_result(r) else { return };
         let room = &result.room;
         self.visits.update_room_name(room.id, &room.name);
+        if result.enter_room || self.entered.as_ref().is_some_and(|entered| entered.flat_id == room.id) {
+            self.name_room(ctx, room);
+        }
         if result.enter_room {
             self.show_info(ctx, room);
             self.like = self.can_rate;
@@ -342,6 +360,8 @@ impl Module<Client> for RoomTools {
             }
             self.list = None;
             self.share = None;
+            self.title = None;
+            self.titled = false;
             return;
         }
         if let Event::LanguageChanged = event {
@@ -407,7 +427,12 @@ impl Module<Client> for RoomTools {
         }
         let ui = &boot.content.ui;
         if self.window.is_none() {
-            let (window, caption) = Self::build(&ui.room_tools.toolbar.root, &ctx.state.ui.wording);
+            let (mut window, caption) = Self::build(&ui.room_tools.toolbar.root, &ctx.state.ui.wording);
+            let state = &mut *ctx.state;
+            if let Some(row) = state.views.root(title::VIEW, ui, &boot.gamedata.texts, &mut state.text, &[]) {
+                title::attach(&mut window, row);
+            }
+            self.titled = false;
             self.window = Some(window);
             self.zoom_caption = caption;
             self.captioned = None;
@@ -416,6 +441,9 @@ impl Module<Client> for RoomTools {
         }
         self.zoom = ctx.state.screen.room_level;
         if let Some(window) = self.window.as_mut() {
+            if !std::mem::replace(&mut self.titled, true) {
+                title::show(window, self.title.as_ref());
+            }
             if self.captioned != Some(self.zoom) {
                 self.captioned = Some(self.zoom);
                 window.caption("zoom_text", self.zoom_caption.fill_param("zoom_level", &self.zoom.to_string()));

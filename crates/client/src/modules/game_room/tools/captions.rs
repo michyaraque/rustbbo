@@ -1,6 +1,8 @@
 use ui::layout::Node;
 use ui::window::Window;
 
+use super::title;
+
 const PANEL: &str = "window_bg";
 const ROWS: &str = "itemlist_buttons";
 const HISTORY: &str = "cnt_history";
@@ -14,7 +16,7 @@ pub struct Widening(i32);
 impl Widening {
     pub fn fit(&mut self, window: &mut Window, mut fitting: impl FnMut(&Node) -> i32) {
         let Some(rows) = window.root.find(ROWS) else { return };
-        let missing = rows.children.iter().filter(|row| row.visible).filter_map(|row| missing_width(row, &mut fitting)).max().unwrap_or(0);
+        let missing = rows.children.iter().filter(|row| row.visible && &*row.name != title::ROW).filter_map(|row| missing_width(row, &mut fitting)).max().unwrap_or(0);
         let widening = (self.0 + missing).max(0);
         let change = widening - self.0;
         if change == 0 {
