@@ -75,6 +75,11 @@ impl Rendering<'_> {
         matches!(self.search_code, "roomads_view" | "new_ads") || self.search_code.starts_with("eventcategory__")
     }
 
+    fn name_of<'r>(&self, room: &'r GuestRoom) -> &'r str {
+        let event = room.ad.as_ref().map(|ad| ad.name.as_str()).filter(|name| self.event_view() && !name.trim().is_empty());
+        event.unwrap_or(&room.name)
+    }
+
     pub fn mode(&self, block: &ResultBlock) -> ViewMode {
         if !self.thumbnails_allowed && self.search_code != OFFICIAL_VIEW { ViewMode::Rows } else { block.view }
     }
@@ -135,7 +140,7 @@ impl ResultTemplates {
     fn common(&self, entry: &mut Node, room: &GuestRoom, r: &Rendering) {
         entry.name = format!("{ROW_PREFIX}{}", room.id).into();
         if let Some(n) = entry.find_mut("room_name") {
-            n.caption = if r.event_view() { room.ad.as_ref().map(|a| a.name.clone()).unwrap_or_default() } else { room.name.clone() };
+            n.caption = r.name_of(room).to_owned();
         }
         if let Some(n) = entry.find_mut("room_usercount") {
             n.caption = room.users.to_string();
@@ -294,6 +299,28 @@ mod tests {
         assert_eq!(collapsed, vec!["hot".to_string()]);
     }
 
+    fn group_room() -> GuestRoom {
+        let mut data = Vec::new();
+        let mut w = proto::wire::Writer::begin(&mut data, 0);
+        w.int(7).str("Room").int(1).str("Owner").int(0).int(0).int(10).str("").int(0).int(0).int(0).int(0).int(0);
+        w.int(2).int(4).str("Group").str("b0101");
+        w.finish();
+        GuestRoom::parse(&mut proto::wire::Reader::new(&data[6..])).unwrap()
+    }
+
+    #[test]
+    fn a_room_without_an_event_keeps_its_name_among_the_events() {
+        let source = ThumbnailSource::default();
+        let among = |search_code| Rendering { search_code, thumbnails_allowed: true, source: &source };
+        let mut room = group_room();
+        assert_eq!(among("roomads_view").name_of(&room), "Room");
+        let event = |name: &str| Some(proto::messages::RoomAd { name: name.into(), description: String::new(), expires_in_min: 5 });
+        room.ad = event("Party");
+        assert_eq!((among("roomads_view").name_of(&room), among(HOTEL_VIEW).name_of(&room)), ("Party", "Room"));
+        room.ad = event(" ");
+        assert_eq!(among("roomads_view").name_of(&room), "Room");
+    }
+
     #[test]
     fn tiles_of_group_rooms_show_their_badge() {
         let named = |name: &str, visible: bool| Node { name: name.into(), visible, ..Node::default() };
@@ -306,12 +333,7 @@ mod tests {
             no_results: Node::default(),
             width: 0,
         };
-        let mut data = Vec::new();
-        let mut w = proto::wire::Writer::begin(&mut data, 0);
-        w.int(7).str("Room").int(1).str("Owner").int(0).int(0).int(10).str("").int(0).int(0).int(0).int(0).int(0);
-        w.int(2).int(4).str("Group").str("b0101");
-        w.finish();
-        let mut room = GuestRoom::parse(&mut proto::wire::Reader::new(&data[6..])).unwrap();
+        let mut room = group_room();
         let source = ThumbnailSource::default();
         let rendering = Rendering { search_code: HOTEL_VIEW, thumbnails_allowed: true, source: &source };
         let mut tiles = Tiles::default();
