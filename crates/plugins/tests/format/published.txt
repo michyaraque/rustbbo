@@ -1,4 +1,4 @@
-1.1.0 1 0
+1.1.1 1 1
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -2110,6 +2110,7 @@ Asked ThemeCall[2] BarColor { color: ?Color }
 Asked ThemeCall[3] BarOpacity { percent: u8 }
 Asked ThemeCall[4] Hide { part: ScreenPart }
 Asked ThemeCall[5] Show { part: ScreenPart }
+Asked ThemeCall[6] HeaderColor { color: ?Color }
 Asked Things[0] Me
 Asked Things[10] OwnedBy(text)
 Asked Things[11] Class(text)
@@ -3494,6 +3495,7 @@ Told Target[6] Furni(Furni)
 Told Target[7] Window
 Told Theme.bar_color -> ()
 Told Theme.bar_opacity -> ()
+Told Theme.header_color -> ()
 Told Theme.hide -> ()
 Told Theme.show -> ()
 Told Theme.window_color -> ()
