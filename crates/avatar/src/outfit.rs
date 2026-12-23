@@ -38,16 +38,19 @@ mod tests {
     use crate::figure::parse_figure;
     use crate::kind;
 
-    const DATA: &str = r#"{"figuredata":{"colors":{"palette":[{"id":3,"color":[{"id":61,"club":0,"content":"119911"},{"id":62,"club":2,"content":"222222"}]}]},
-        "sets":{"settype":[
-            {"type":"lg","paletteid":3,"mand_m_0":1,"mand_m_1":1,"mand_f_0":1,"mand_f_1":1,"set":[
-                {"id":270,"gender":"M","club":0,"part":[]},{"id":275,"gender":"M","club":0,"part":[]},
-                {"id":280,"gender":"M","club":1,"part":[]},{"id":700,"gender":"F","club":0,"part":[]}]},
-            {"type":"ch","paletteid":3,"mand_m_0":1,"mand_m_1":0,"mand_f_0":1,"mand_f_1":1,"set":[{"id":215,"gender":"U","club":1,"part":[]}]}]}}}"#;
+    const DATA: &str = r#"<figuredata><colors>
+        <palette id="3"><color id="61" club="0">119911</color><color id="62" club="2">222222</color></palette></colors><sets>
+        <settype type="lg" paletteid="3" mand_m_0="1" mand_m_1="1" mand_f_0="1" mand_f_1="1">
+            <set id="270" gender="M" club="0"/>
+            <set id="275" gender="M" club="0"/>
+            <set id="280" gender="M" club="1"/>
+            <set id="700" gender="F" club="0"/></settype>
+        <settype type="ch" paletteid="3" mand_m_0="1" mand_m_1="0" mand_f_0="1" mand_f_1="1">
+            <set id="215" gender="U" club="1"/></settype></sets></figuredata>"#;
 
     #[test]
     fn missing_and_unknown_mandatory_parts_take_the_last_free_set() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let completed = |figure: &str, gender| {
             let mut figure = parse_figure(figure);
             data.complete(&mut figure, gender);
@@ -61,7 +64,7 @@ mod tests {
 
     #[test]
     fn the_club_level_counts_sets_colours_and_parts_only_members_may_leave_out() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let level = |figure: &str| data.club_level(&parse_figure(figure), SetGender::Male, &[kind!("ch"), kind!("lg")]);
         assert_eq!(level("lg-270-61.ch-215-61"), 1);
         assert_eq!(level("lg-270-62.ch-215-61"), 2);
@@ -71,7 +74,7 @@ mod tests {
 
     #[test]
     fn the_built_in_figure_data_sits_beneath_the_downloaded_one() {
-        let mut data = FigureData::parse_json(DATA).unwrap();
+        let mut data = FigureData::parse(DATA).unwrap();
         data.add_built_in(
             r#"<figuredata><colors><palette id="3"><color id="61" index="1" club="0" selectable="0">FFFFFF</color><color id="99998" index="1" club="0" selectable="0">FAFAFA</color></palette></colors>
                <sets><!--<settype type="bd" paletteid="3"/>--><settype type="hd" paletteid="3" mand_m_1="1"><set id="99999" gender="U" club="0"><part id="1" type="bd" index="0" colorindex="1"/><part id="1" type="hd" index="0" colorindex="1"/><hiddenlayers><layer parttype="hr"/></hiddenlayers></set></settype>

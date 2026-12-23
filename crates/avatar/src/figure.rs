@@ -1,5 +1,4 @@
 use ahash::AHashMap;
-use serde_json::Value;
 
 use crate::kind::PartKind;
 
@@ -113,136 +112,7 @@ pub fn parse_figure(figure: &str) -> Vec<FigureEntry> {
         .collect()
 }
 
-fn list(v: Option<&Value>) -> Vec<&Value> {
-    match v {
-        Some(Value::Array(a)) => a.iter().collect(),
-        Some(o @ Value::Object(_)) => vec![o],
-        _ => Vec::new(),
-    }
-}
-
-fn num(v: Option<&Value>) -> Option<i64> {
-    match v? {
-        Value::Number(n) => n.as_i64(),
-        Value::String(s) => s.trim().parse().ok(),
-        _ => None,
-    }
-}
-
-fn color_rgb(v: Option<&Value>) -> u32 {
-    match v {
-        Some(Value::String(s)) => parse_hex_to_uint32(s.trim()),
-        Some(Value::Number(n)) => match (n.as_u64(), n.as_f64()) {
-            (Some(u), _) => parse_hex_to_uint32(&u.to_string()),
-            (None, Some(f)) => parse_hex_to_uint32(&number_text(f)),
-            _ => 0,
-        },
-        _ => 0,
-    }
-}
-
-fn number_text(f: f64) -> String {
-    if f.abs() < 1e21 {
-        return format!("{f}");
-    }
-    let e = format!("{f:e}");
-    match e.split_once('e') {
-        Some((m, x)) if !x.starts_with('-') => format!("{m}e+{x}"),
-        _ => e,
-    }
-}
-
-pub(crate) fn parse_hex_to_uint32(text: &str) -> u32 {
-    let (negative, rest) = match text.as_bytes().first() {
-        Some(b'-') => (true, &text[1..]),
-        Some(b'+') => (false, &text[1..]),
-        _ => (false, text),
-    };
-    let rest = rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")).unwrap_or(rest);
-    let digits = rest.find(|c: char| !c.is_ascii_hexdigit()).map_or(rest, |end| &rest[..end]);
-    if digits.is_empty() {
-        return 0;
-    }
-    let significant = digits.trim_start_matches('0');
-    if significant.len() > 32 {
-        return 0;
-    }
-    let value = u128::from_str_radix(if significant.is_empty() { "0" } else { significant }, 16).unwrap_or(0) as f64;
-    let value = if negative { -value } else { value };
-    value.rem_euclid(4_294_967_296.0) as u32
-}
-
 impl FigureData {
-    pub fn parse_json(text: &str) -> Result<Self, serde_json::Error> {
-        let root: Value = serde_json::from_str(text)?;
-        let data = root.get("figuredata").unwrap_or(&root);
-        let mut out = Self::default();
-        for palette in list(data.get("colors").and_then(|c| c.get("palette"))) {
-            let Some(id) = num(palette.get("id")) else { continue };
-            let ordered: Vec<PaletteColor> = list(palette.get("color"))
-                .into_iter()
-                .filter_map(|c| {
-                    Some(PaletteColor {
-                        id: num(c.get("id"))? as u32,
-                        index: num(c.get("index")).unwrap_or(0) as i32,
-                        club: num(c.get("club")).unwrap_or(0) as i32,
-                        selectable: num(c.get("selectable")).unwrap_or(0) != 0,
-                        rgb: color_rgb(c.get("content")),
-                    })
-                })
-                .collect();
-            out.palettes.insert(id as u32, ordered.iter().map(|c| (c.id, c.rgb)).collect());
-            out.palette_colors.insert(id as u32, ordered);
-        }
-        for settype in list(data.get("sets").and_then(|s| s.get("settype"))) {
-            let Some(kind) = settype.get("type").and_then(Value::as_str).and_then(PartKind::new) else { continue };
-            let flag = |key: &str| num(settype.get(key)).unwrap_or(0) != 0;
-            let mut entry = SetType {
-                palette: num(settype.get("paletteid")).unwrap_or(0) as u32,
-                sets: AHashMap::new(),
-                mandatory_male: [flag("mand_m_0"), flag("mand_m_1")],
-                mandatory_female: [flag("mand_f_0"), flag("mand_f_1")],
-                order: Vec::new(),
-            };
-            for set in list(settype.get("set")) {
-                let Some(id) = num(set.get("id")) else { continue };
-                let mut parts: Vec<FigurePart> = list(set.get("part"))
-                    .into_iter()
-                    .filter_map(|p| {
-                        Some(FigurePart {
-                            kind: PartKind::new(p.get("type")?.as_str()?)?,
-                            id: num(p.get("id"))? as u32,
-                            color_index: num(p.get("colorindex")).unwrap_or(0) as u8,
-                            index: num(p.get("index")).unwrap_or(0) as i32,
-                        })
-                    })
-                    .collect();
-                parts.sort_by(|a, b| a.kind.cmp(&b.kind).then(b.index.cmp(&a.index)));
-                let hidden = list(set.get("hiddenlayers").and_then(|h| h.get("layer")))
-                    .into_iter()
-                    .filter_map(|l| l.get("parttype").and_then(Value::as_str).and_then(PartKind::new))
-                    .collect();
-                let flag = |key: &str| num(set.get(key)).unwrap_or(0) != 0;
-                entry.order.push(id as u32);
-                entry.sets.insert(
-                    id as u32,
-                    FigureSet {
-                        parts,
-                        hidden,
-                        gender: SetGender::parse(set.get("gender").and_then(Value::as_str).unwrap_or_default()),
-                        club: num(set.get("club")).unwrap_or(0) as i32,
-                        colorable: flag("colorable"),
-                        selectable: flag("selectable"),
-                        preselectable: flag("preselectable"),
-                        sellable: flag("sellable"),
-                    },
-                );
-            }
-            out.types.insert(kind, entry);
-        }
-        Ok(out)
-    }
-
     pub fn set(&self, kind: PartKind, id: u32) -> Option<(&SetType, &FigureSet)> {
         let t = self.types.get(&kind)?;
         Some((t, t.sets.get(&id)?))
@@ -426,10 +296,13 @@ mod tests {
                 FigureEntry { kind: crate::kind!("wa"), set: 2007, colors: vec![] },
             ]
         );
-        let data = FigureData::parse_json(
-            r#"{"figuredata":{"colors":{"palette":[{"id":1,"color":[{"id":1,"content":"FFCB98"}]}]},
-               "sets":{"settype":[{"type":"hd","paletteid":1,"set":[{"id":180,"part":[{"type":"hd","id":1,"colorindex":1},{"type":"bd","id":1,"colorindex":1}]}]},
-                                  {"type":"ha","paletteid":1,"set":{"id":5,"part":{"type":"ha","id":5,"colorindex":0},"hiddenlayers":{"layer":{"parttype":"hr"}}}}]}}}"#,
+        let data = FigureData::parse(
+            r#"<figuredata><colors>
+        <palette id="1"><color id="1">FFCB98</color></palette></colors><sets>
+        <settype type="hd" paletteid="1">
+            <set id="180"><part type="hd" id="1" colorindex="1"/><part type="bd" id="1" colorindex="1"/></set></settype>
+        <settype type="ha" paletteid="1">
+            <set id="5"><part type="ha" id="5" colorindex="0"/><hiddenlayers><layer parttype="hr"/></hiddenlayers></set></settype></sets></figuredata>"#,
         )
         .unwrap();
         let (t, s) = data.set(crate::kind!("hd"), 180).unwrap();
@@ -437,10 +310,11 @@ mod tests {
         assert_eq!(data.color(t.palette, 1), Some(0xFFCB98));
         assert_eq!(data.set(crate::kind!("ha"), 5).unwrap().1.hidden, vec![crate::kind!("hr")]);
         assert_eq!(s.gender, SetGender::Unisex);
-        let editor = FigureData::parse_json(
-            r#"{"figuredata":{"colors":{"palette":[{"id":3,"color":[{"id":61,"index":2,"club":2,"selectable":1,"content":"119911"},{"id":62,"index":1,"club":0,"selectable":0,"content":"222222"}]}]},
-               "sets":{"settype":[{"type":"ch","paletteid":3,"mand_m_0":1,"mand_m_1":0,"mand_f_0":1,"mand_f_1":1,
-                                   "set":[{"id":215,"gender":"M","club":2,"colorable":1,"selectable":1,"preselectable":1,"sellable":1,"part":{"type":"ch","id":215,"colorindex":1}}]}]}}}"#,
+        let editor = FigureData::parse(
+            r#"<figuredata><colors>
+        <palette id="3"><color id="61" index="2" club="2" selectable="1">119911</color><color id="62" index="1" club="0" selectable="0">222222</color></palette></colors><sets>
+        <settype type="ch" paletteid="3" mand_m_0="1" mand_m_1="0" mand_f_0="1" mand_f_1="1">
+            <set id="215" gender="M" club="2" colorable="1" selectable="1" preselectable="1" sellable="1"><part type="ch" id="215" colorindex="1"/></set></settype></sets></figuredata>"#,
         )
         .unwrap();
         let (shirts, shirt) = editor.set(crate::kind!("ch"), 215).unwrap();
@@ -468,15 +342,5 @@ mod tests {
         .unwrap();
         let names: Vec<&str> = multi.libraries(crate::kind!("ea"), 7).map(|l| multi.name(l)).collect();
         assert_eq!(names, vec!["a", "b"]);
-    }
-
-    #[test]
-    fn numeric_colour_contents_read_like_the_reference() {
-        let data = FigureData::parse_json(
-            r#"{"figuredata":{"colors":{"palette":[{"id":3,"color":[{"id":1,"content":"AbCdEf"},{"id":2,"content":123456},{"id":3,"content":1234E5},{"id":4,"content":7.5e40},{"id":5}]}]},"sets":{"settype":[]}}}"#,
-        )
-        .unwrap();
-        let colors: Vec<u32> = (1..=5).map(|id| data.color(3, id).unwrap()).collect();
-        assert_eq!(colors, vec![0xABCDEF, 0x123456, 0x23400000, 7, 0]);
     }
 }

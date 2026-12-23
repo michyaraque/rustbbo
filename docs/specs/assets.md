@@ -26,7 +26,7 @@ Drawing: offsetX = -x; flipped: offsetX = x - w. Sprite top-left = anchor + offs
 ## URLs
 - Furni: `{flash.dynamic.download.url}{flash.dynamic.download.name.template}` with %typeid% (class without *N) and %revision% (furnidata revision); typical `https://images.habbo.com/dcr/hof_furni/<rev>/<class>.hab`. Posters: `poster` + extradata.
 - Figure libs: `{flash.dynamic.avatar.download.url}{flash.dynamic.avatar.download.name.template}` (%libname%, %revision%); figuremap from `flash.dynamic.avatar.download.configuration` `<map><lib id revision><part id type/>`. Mandatory hh_human_body, hh_human_item. effectmap.xml, HabboAvatarActions.xml under the avatar URL.
-- Gamedata from the hotel site `https://www.habbo.{hotel}`; `{site}/gamedata/hashes2` → `{hashes:[{name,url,hash}]}`, fetch `{url}/{hash}`. Names: external_texts, external_variables, furnidata, productdata, figurepartlist_json. external_* are key=value lines with ${key} interpolation.
+- Gamedata from the hotel site `https://www.habbo.{hotel}`; `{site}/gamedata/hashes2` → `{hashes:[{name,url,hash}]}`, fetch `{url}/{hash}`. Names: external_texts, external_variables, furnidata, productdata, figurepartlist (XML). external_* are key=value lines with ${key} interpolation.
 - furnidata JSON: roomitemtypes.furnitype[] / wallitemtypes.furnitype[] with id, classname, revision, name, xdim, ydim, partcolors, …; furnitype may be a single object.
 
 ## Avatar

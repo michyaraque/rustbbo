@@ -14,10 +14,14 @@ const ACTIONS: &str = r#"<actions>
     <action id="Move" state="mv" precedence="600" geometrytype="vertical" activepartset="walk" assetpartdefinition="wlk"/>
     <action id="Default" precedence="1000" state="std" main="1" isdefault="1" geometrytype="vertical" activepartset="figure" assetpartdefinition="std"/></actions>"#;
 
-const FIGURE_DATA: &str = r#"{"figuredata":{"colors":{"palette":[{"id":1,"color":[{"id":1,"content":"FFCB98"},{"id":42,"content":"333333"},{"id":7,"content":"AA0000"}]}]},
-   "sets":{"settype":[{"type":"hd","paletteid":1,"set":[{"id":180,"part":[{"type":"hd","id":1,"colorindex":1},{"type":"bd","id":1,"colorindex":1},{"type":"lh","id":1,"colorindex":1},{"type":"rh","id":1,"colorindex":1}]}]},
-                      {"type":"hr","paletteid":1,"set":[{"id":115,"part":[{"type":"hr","id":115,"colorindex":1}]}]},
-                      {"type":"cc","paletteid":1,"set":[{"id":900,"part":[{"type":"cc","id":901,"colorindex":1},{"type":"lc","id":902,"colorindex":1},{"type":"rc","id":902,"colorindex":1},{"type":"lc","id":903,"colorindex":2},{"type":"rc","id":903,"colorindex":2}],"hiddenlayers":{"layer":{"parttype":"ls"}}}]}]}}}"#;
+const FIGURE_DATA: &str = r#"<figuredata><colors>
+        <palette id="1"><color id="1">FFCB98</color><color id="42">333333</color><color id="7">AA0000</color></palette></colors><sets>
+        <settype type="hd" paletteid="1">
+            <set id="180"><part type="hd" id="1" colorindex="1"/><part type="bd" id="1" colorindex="1"/><part type="lh" id="1" colorindex="1"/><part type="rh" id="1" colorindex="1"/></set></settype>
+        <settype type="hr" paletteid="1">
+            <set id="115"><part type="hr" id="115" colorindex="1"/></set></settype>
+        <settype type="cc" paletteid="1">
+            <set id="900"><part type="cc" id="901" colorindex="1"/><part type="lc" id="902" colorindex="1"/><part type="rc" id="902" colorindex="1"/><part type="lc" id="903" colorindex="2"/><part type="rc" id="903" colorindex="2"/><hiddenlayers><layer parttype="ls"/></hiddenlayers></set></settype></sets></figuredata>"#;
 
 const MAP: &str = r#"<map><lib id="hh_human_body" revision="1"><part id="1" type="bd"/><part id="1" type="hd"/><part id="1" type="lh"/><part id="1" type="rh"/></lib>
     <lib id="hair" revision="2"><part id="115" type="hr"/></lib>
@@ -88,7 +92,7 @@ impl World {
             .unwrap(),
         );
         Self {
-            data: FigureData::parse_json(FIGURE_DATA).unwrap(),
+            data: FigureData::parse(FIGURE_DATA).unwrap(),
             map,
             animations: Animations::parse(include_str!("../../tests/animation.xml")).unwrap(),
             actions,

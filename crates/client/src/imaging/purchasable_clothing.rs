@@ -29,13 +29,16 @@ pub fn wearable_sets(params: &str, figures: &FigureData, gender: &str) -> Vec<(P
 mod tests {
     use super::*;
 
-    const FIGURES: &str = r#"{"figuredata":{"colors":{"palette":[]},"sets":{"settype":[
-        {"type":"ch","paletteid":3,"set":[{"id":3001,"gender":"F","club":0,"colorable":1,"selectable":1,"part":[]},{"id":3002,"gender":"U","club":0,"colorable":1,"selectable":1,"part":[]}]},
-        {"type":"ha","paletteid":3,"set":[{"id":4001,"gender":"M","club":0,"colorable":1,"selectable":1,"part":[]}]}]}}}"#;
+    const FIGURES: &str = r#"<figuredata><colors></colors><sets>
+        <settype type="ch" paletteid="3">
+            <set id="3001" gender="F" club="0" colorable="1" selectable="1"/>
+            <set id="3002" gender="U" club="0" colorable="1" selectable="1"/></settype>
+        <settype type="ha" paletteid="3">
+            <set id="4001" gender="M" club="0" colorable="1" selectable="1"/></settype></sets></figuredata>"#;
 
     #[test]
     fn keeps_only_the_sets_made_for_the_wearer() {
-        let figures = FigureData::parse_json(FIGURES).unwrap();
+        let figures = FigureData::parse(FIGURES).unwrap();
         let ch = PartKind::new("ch").unwrap();
         let ha = PartKind::new("ha").unwrap();
         assert_eq!(wearable_sets("3001, 3002,4001,999", &figures, "M"), vec![(ch, 3002), (ha, 4001)]);

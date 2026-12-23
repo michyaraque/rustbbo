@@ -257,14 +257,12 @@ mod tests {
     fn data() -> FigureData {
         let palette = |id: u32| {
             let colors: Vec<String> = (0..20)
-                .map(|n| {
-                    format!(r#"{{"id":{},"index":{},"club":0,"selectable":{},"content":"AABBCC"}}"#, 30 + n, 19 - n, u32::from(n != 1))
-                })
+                .map(|n| format!(r#"<color id="{}" index="{}" club="0" selectable="{}">AABBCC</color>"#, 30 + n, 19 - n, u32::from(n != 1)))
                 .collect();
-            format!(r#"{{"id":{id},"color":[{}]}}"#, colors.join(","))
+            format!(r#"<palette id="{id}">{}</palette>"#, colors.concat())
         };
         let set = |id: u32, gender: &str, club: u32, pre: u32| {
-            format!(r#"{{"id":{id},"gender":"{gender}","club":{club},"colorable":1,"selectable":1,"preselectable":{pre},"part":[]}}"#)
+            format!(r#"<set id="{id}" gender="{gender}" club="{club}" colorable="1" selectable="1" preselectable="{pre}"/>"#)
         };
         let hair = [
             set(891, "U", 0, 1),
@@ -277,10 +275,11 @@ mod tests {
             set(145, "M", 0, 1),
             set(890, "M", 0, 1),
         ];
-        let kinds = [("hr", hair.join(",")), ("hd", set(180, "M", 0, 1)), ("ch", set(255, "U", 0, 1))];
-        let types: Vec<String> = kinds.iter().map(|(kind, sets)| format!(r#"{{"type":"{kind}","paletteid":1,"set":[{sets}]}}"#)).collect();
-        let json = format!(r#"{{"colors":{{"palette":[{}]}},"sets":{{"settype":[{}]}}}}"#, palette(1), types.join(","));
-        FigureData::parse_json(&json).unwrap()
+        let kinds = [("hr", hair.concat()), ("hd", set(180, "M", 0, 1)), ("ch", set(255, "U", 0, 1))];
+        let types: Vec<String> =
+            kinds.iter().map(|(kind, sets)| format!(r#"<settype type="{kind}" paletteid="1">{sets}</settype>"#)).collect();
+        let xml = format!("<figuredata><colors>{}</colors><sets>{}</sets></figuredata>", palette(1), types.concat());
+        FigureData::parse(&xml).unwrap()
     }
 
     #[test]

@@ -317,23 +317,23 @@ mod tests {
     use super::*;
     use crate::imaging::figure_container::{CHEST, HAIR};
 
-    const DATA: &str = r#"{"figuredata":{"colors":{"palette":[
-        {"id":1,"color":[{"id":10,"index":1,"club":0,"selectable":1,"content":"FFCB98"},{"id":11,"index":0,"club":2,"selectable":1,"content":"AA0000"},{"id":12,"index":2,"club":0,"selectable":0,"content":"00AA00"}]},
-        {"id":3,"color":[{"id":61,"index":5,"club":0,"selectable":1,"content":"111111"},{"id":62,"index":3,"club":2,"selectable":1,"content":"222222"},{"id":63,"index":4,"club":0,"selectable":1,"content":"333333"}]}]},
-        "sets":{"settype":[
-            {"type":"hd","paletteid":1,"mand_m_0":1,"mand_m_1":1,"mand_f_0":1,"mand_f_1":1,"set":[
-                {"id":180,"gender":"M","club":0,"selectable":1,"part":{"type":"hd","id":1,"colorindex":1}},
-                {"id":600,"gender":"F","club":0,"selectable":1,"part":{"type":"hd","id":1,"colorindex":1}}]},
-            {"type":"ch","paletteid":3,"mand_m_0":1,"mand_m_1":0,"mand_f_0":1,"mand_f_1":1,"set":[
-                {"id":215,"gender":"M","club":0,"selectable":1,"part":{"type":"ch","id":215,"colorindex":1}},
-                {"id":220,"gender":"U","club":2,"selectable":1,"part":[{"type":"ch","id":220,"colorindex":1},{"type":"ls","id":220,"colorindex":2}]},
-                {"id":230,"gender":"U","club":0,"selectable":1,"sellable":1,"part":{"type":"ch","id":230,"colorindex":1}},
-                {"id":240,"gender":"F","club":0,"selectable":1,"part":{"type":"ch","id":240,"colorindex":1}},
-                {"id":250,"gender":"U","club":0,"selectable":0,"part":{"type":"ch","id":250,"colorindex":1}}]},
-            {"type":"hr","paletteid":3,"set":[{"id":100,"gender":"U","club":0,"selectable":1,"part":{"type":"hr","id":100,"colorindex":1}}]}]}}}"#;
+    const DATA: &str = r#"<figuredata><colors>
+        <palette id="1"><color id="10" index="1" club="0" selectable="1">FFCB98</color><color id="11" index="0" club="2" selectable="1">AA0000</color><color id="12" index="2" club="0" selectable="0">00AA00</color></palette>
+        <palette id="3"><color id="61" index="5" club="0" selectable="1">111111</color><color id="62" index="3" club="2" selectable="1">222222</color><color id="63" index="4" club="0" selectable="1">333333</color></palette></colors><sets>
+        <settype type="hd" paletteid="1" mand_m_0="1" mand_m_1="1" mand_f_0="1" mand_f_1="1">
+            <set id="180" gender="M" club="0" selectable="1"><part type="hd" id="1" colorindex="1"/></set>
+            <set id="600" gender="F" club="0" selectable="1"><part type="hd" id="1" colorindex="1"/></set></settype>
+        <settype type="ch" paletteid="3" mand_m_0="1" mand_m_1="0" mand_f_0="1" mand_f_1="1">
+            <set id="215" gender="M" club="0" selectable="1"><part type="ch" id="215" colorindex="1"/></set>
+            <set id="220" gender="U" club="2" selectable="1"><part type="ch" id="220" colorindex="1"/><part type="ls" id="220" colorindex="2"/></set>
+            <set id="230" gender="U" club="0" selectable="1" sellable="1"><part type="ch" id="230" colorindex="1"/></set>
+            <set id="240" gender="F" club="0" selectable="1"><part type="ch" id="240" colorindex="1"/></set>
+            <set id="250" gender="U" club="0" selectable="0"><part type="ch" id="250" colorindex="1"/></set></settype>
+        <settype type="hr" paletteid="3">
+            <set id="100" gender="U" club="0" selectable="1"><part type="hr" id="100" colorindex="1"/></set></settype></sets></figuredata>"#;
 
     fn data() -> FigureData {
-        FigureData::parse_json(DATA).unwrap()
+        FigureData::parse(DATA).unwrap()
     }
 
     fn rules(gender: Gender, club_level: i32) -> Rules<'static> {

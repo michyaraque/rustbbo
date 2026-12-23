@@ -42,8 +42,8 @@ impl AvatarContent {
     }
 
     pub async fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
-        let figure_url = gamedata.figure_data_url().ok_or("gamedata has no figurepartlist_json")?;
-        let mut figure = FigureData::parse_json(&http.get_text(figure_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let figure_url = gamedata.figure_data_url().ok_or("gamedata has no figurepartlist")?;
+        let mut figure = FigureData::parse(&http.get_text(figure_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let map_url = gamedata.figure_map_url().ok_or("no figure map url")?;
         let mut map = FigureMap::parse(&http.get_text(&map_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let lib = Bundle::load(http, root, "avatar-render-lib").await?;

@@ -2,7 +2,7 @@
 
 ## Data
 - Built into the client (fetch from the client assets source): avatar-render-lib/HabboAvatarGeometry.xml, HabboAvatarPartSets.xml, HabboAvatarAnimation.xml, action_offset_lay.xml.
-- From the avatar CDN: HabboAvatarActions.xml, figuremap.xml, figure libraries `{lib}.hab`. figuredata from gamedata `figurepartlist_json`.
+- From the avatar CDN: HabboAvatarActions.xml, figuremap.xml, figure libraries `{lib}.hab`. figuredata from gamedata `figurepartlist` (XML), never from `figurepartlist_json`: that file writes the hex colours that look like numbers as numbers (`1234e5` → `1.234E8`), and their digits are lost.
 
 ## Draw order (body parts, paint order back to front), body direction, vertical/sitting
 | dir | order |

@@ -435,7 +435,7 @@ impl Gamedata {
     }
 
     pub fn figure_data_url(&self) -> Option<&str> {
-        self.resources.get("figurepartlist_json").map(String::as_str)
+        self.resources.get("figurepartlist").map(String::as_str)
     }
 }
 

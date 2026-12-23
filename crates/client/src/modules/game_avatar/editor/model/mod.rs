@@ -265,18 +265,18 @@ mod tests {
     use crate::imaging::figure_container::{CHEST, HAIR, HEAD};
     use proto::messages::OutfitData;
 
-    const DATA: &str = r#"{"figuredata":{"colors":{"palette":[
-        {"id":1,"color":[{"id":1,"index":0,"club":0,"selectable":1,"content":"FFCB98"},{"id":7,"index":1,"club":0,"selectable":1,"content":"F5DA88"},{"id":8,"index":2,"club":2,"selectable":1,"content":"AA0000"}]},
-        {"id":3,"color":[{"id":66,"index":0,"club":0,"selectable":1,"content":"111111"},{"id":70,"index":1,"club":2,"selectable":1,"content":"222222"}]}]},
-        "sets":{"settype":[
-            {"type":"hd","paletteid":1,"mand_m_0":1,"mand_m_1":1,"mand_f_0":1,"mand_f_1":1,"set":[
-                {"id":180,"gender":"M","club":0,"selectable":1,"part":{"type":"hd","id":1,"colorindex":1}},
-                {"id":185,"gender":"M","club":0,"selectable":1,"part":{"type":"hd","id":2,"colorindex":1}},
-                {"id":600,"gender":"F","club":0,"selectable":1,"part":{"type":"hd","id":1,"colorindex":1}}]},
-            {"type":"ch","paletteid":3,"mand_m_0":1,"mand_m_1":0,"mand_f_0":1,"mand_f_1":1,"set":[
-                {"id":215,"gender":"M","club":0,"selectable":1,"part":{"type":"ch","id":215,"colorindex":1}},
-                {"id":220,"gender":"U","club":2,"selectable":1,"part":{"type":"ch","id":220,"colorindex":1}}]},
-            {"type":"hr","paletteid":3,"set":[{"id":100,"gender":"U","club":0,"selectable":1,"part":{"type":"hr","id":100,"colorindex":1}}]}]}}}"#;
+    const DATA: &str = r#"<figuredata><colors>
+        <palette id="1"><color id="1" index="0" club="0" selectable="1">FFCB98</color><color id="7" index="1" club="0" selectable="1">F5DA88</color><color id="8" index="2" club="2" selectable="1">AA0000</color></palette>
+        <palette id="3"><color id="66" index="0" club="0" selectable="1">111111</color><color id="70" index="1" club="2" selectable="1">222222</color></palette></colors><sets>
+        <settype type="hd" paletteid="1" mand_m_0="1" mand_m_1="1" mand_f_0="1" mand_f_1="1">
+            <set id="180" gender="M" club="0" selectable="1"><part type="hd" id="1" colorindex="1"/></set>
+            <set id="185" gender="M" club="0" selectable="1"><part type="hd" id="2" colorindex="1"/></set>
+            <set id="600" gender="F" club="0" selectable="1"><part type="hd" id="1" colorindex="1"/></set></settype>
+        <settype type="ch" paletteid="3" mand_m_0="1" mand_m_1="0" mand_f_0="1" mand_f_1="1">
+            <set id="215" gender="M" club="0" selectable="1"><part type="ch" id="215" colorindex="1"/></set>
+            <set id="220" gender="U" club="2" selectable="1"><part type="ch" id="220" colorindex="1"/></set></settype>
+        <settype type="hr" paletteid="3">
+            <set id="100" gender="U" club="0" selectable="1"><part type="hr" id="100" colorindex="1"/></set></settype></sets></figuredata>"#;
 
     fn session(data: &FigureData, club: i32) -> Session<'_> {
         Session { data, club_level: club, membership: Membership { club: club >= 1, vip: club >= 2 }, owned_sets: &[] }
@@ -288,7 +288,7 @@ mod tests {
 
     #[test]
     fn opening_loads_the_own_figure_on_the_generic_tab_with_the_wardrobe() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let s = session(&data, 2);
         let mut e = editor();
         e.open(&s, "hd-185-7.ch-215-66.hr-100-66", "M");
@@ -305,7 +305,7 @@ mod tests {
 
     #[test]
     fn picking_parts_and_colours_edits_the_figure() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let s = session(&data, 2);
         let mut e = editor();
         e.open(&s, "hd-185-7.ch-215-66.hr-100-66", "M");
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn club_parts_open_the_club_center_for_members_without_club() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let s = session(&data, 0);
         let mut e = editor();
         e.open(&s, "hd-185-7.ch-215-66", "M");
@@ -345,7 +345,7 @@ mod tests {
 
     #[test]
     fn switching_gender_shows_the_other_default_figure() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let s = session(&data, 2);
         let mut e = editor();
         e.open(&s, "hd-185-7", "M");
@@ -356,7 +356,7 @@ mod tests {
 
     #[test]
     fn wardrobe_slots_store_and_wear_outfits() {
-        let data = FigureData::parse_json(DATA).unwrap();
+        let data = FigureData::parse(DATA).unwrap();
         let s = session(&data, 2);
         let mut e = editor();
         e.open(&s, "hd-185-7", "M");

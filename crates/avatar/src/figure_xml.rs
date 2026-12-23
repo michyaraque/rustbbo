@@ -1,6 +1,6 @@
 use quick_xml::events::{BytesStart, Event};
 
-use crate::figure::{FigureData, FigurePart, FigureSet, PaletteColor, SetGender, SetType, parse_hex_to_uint32};
+use crate::figure::{FigureData, FigurePart, FigureSet, PaletteColor, SetGender, SetType};
 use crate::kind::PartKind;
 
 fn attr(e: &BytesStart, name: &str) -> Option<String> {
@@ -18,6 +18,26 @@ fn flag(e: &BytesStart, name: &str) -> bool {
 
 fn part_kind(e: &BytesStart, name: &str) -> Option<PartKind> {
     PartKind::new(&attr(e, name)?)
+}
+
+fn parse_hex_to_uint32(text: &str) -> u32 {
+    let (negative, rest) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let rest = rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")).unwrap_or(rest);
+    let digits = rest.find(|c: char| !c.is_ascii_hexdigit()).map_or(rest, |end| &rest[..end]);
+    if digits.is_empty() {
+        return 0;
+    }
+    let significant = digits.trim_start_matches('0');
+    if significant.len() > 32 {
+        return 0;
+    }
+    let value = u128::from_str_radix(if significant.is_empty() { "0" } else { significant }, 16).unwrap_or(0) as f64;
+    let value = if negative { -value } else { value };
+    value.rem_euclid(4_294_967_296.0) as u32
 }
 
 struct OpenType {
@@ -116,6 +136,12 @@ impl Reading {
 }
 
 impl FigureData {
+    pub fn parse(xml: &str) -> Result<Self, quick_xml::Error> {
+        let mut out = Self::default();
+        out.add_built_in(xml)?;
+        Ok(out)
+    }
+
     pub fn add_built_in(&mut self, xml: &str) -> Result<(), quick_xml::Error> {
         let mut reader = quick_xml::Reader::from_str(xml);
         let mut reading = Reading::default();
@@ -132,5 +158,21 @@ impl FigureData {
                 _ => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colours_that_look_like_numbers_keep_their_digits() {
+        let data = FigureData::parse(
+            r#"<figuredata><colors><palette id="2"><color id="1">1234e5</color><color id="2">135E1F</color><color id="3">012E34</color>
+               <color id="4">123456</color><color id="5">AbCdEf</color><color id="6"/></palette></colors><sets/></figuredata>"#,
+        )
+        .unwrap();
+        let colors: Vec<u32> = (1..=6).filter_map(|id| data.color(2, id)).collect();
+        assert_eq!(colors, [0x1234E5, 0x135E1F, 0x012E34, 0x123456, 0xABCDEF, 0]);
     }
 }

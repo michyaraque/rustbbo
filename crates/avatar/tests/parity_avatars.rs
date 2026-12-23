@@ -15,6 +15,53 @@ use serde_json::Value;
 
 const GOLDEN: &[u8] = include_bytes!("golden/avatars.json.gz");
 
+fn attributes(element: &Value) -> String {
+    let mut out = String::new();
+    for (name, value) in element.as_object().unwrap() {
+        match value {
+            Value::String(text) if name != "content" => write!(out, r#" {name}="{text}""#).unwrap(),
+            Value::Number(number) => write!(out, r#" {name}="{number}""#).unwrap(),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn one_or_many(value: &Value) -> &[Value] {
+    match value {
+        Value::Array(items) => items,
+        Value::Null => &[],
+        one => std::slice::from_ref(one),
+    }
+}
+
+fn figure_xml(figures: &Value) -> String {
+    let mut xml = String::from("<figuredata><colors>");
+    for palette in one_or_many(&figures["colors"]["palette"]) {
+        write!(xml, "<palette{}>", attributes(palette)).unwrap();
+        for color in one_or_many(&palette["color"]) {
+            write!(xml, "<color{}>{}</color>", attributes(color), color["content"].as_str().unwrap()).unwrap();
+        }
+        xml.push_str("</palette>");
+    }
+    xml.push_str("</colors><sets>");
+    for kind in one_or_many(&figures["sets"]["settype"]) {
+        write!(xml, "<settype{}>", attributes(kind)).unwrap();
+        for set in one_or_many(&kind["set"]) {
+            write!(xml, "<set{}>", attributes(set)).unwrap();
+            for part in one_or_many(&set["part"]) {
+                write!(xml, "<part{}/>", attributes(part)).unwrap();
+            }
+            for layer in one_or_many(&set["hiddenlayers"]["layer"]) {
+                write!(xml, "<layer{}/>", attributes(layer)).unwrap();
+            }
+            xml.push_str("</set>");
+        }
+        xml.push_str("</settype>");
+    }
+    xml + "</sets></figuredata>"
+}
+
 struct Asset {
     library: String,
     name: String,
@@ -113,7 +160,7 @@ impl Reference {
         for animations in golden["effects"].as_object().unwrap().values() {
             effects.register(EffectAnimation::from_animations(animations).unwrap());
         }
-        let mut data = FigureData::parse_json(&golden["figuredata"].to_string()).unwrap();
+        let mut data = FigureData::parse(&figure_xml(&golden["figuredata"])).unwrap();
         data.add_built_in(golden["builtin"].as_str().unwrap()).unwrap();
         let text = |key: &str| golden["structure"][key].as_str().unwrap();
         effects.register(EffectAnimation::parse_xml(text("sixseven")).unwrap());
