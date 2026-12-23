@@ -187,6 +187,9 @@ impl Wired {
             return;
         }
         let Some(surface) = self.surface_at(&ctx.state.ui, x, y) else { return };
+        if let (Surface::Main, Some(window)) = (surface, self.window.as_ref()) {
+            self.reading.press(NAME, window, (x, y), &mut ctx.state.focus);
+        }
         let Some(window) = self.surface(surface) else { return };
         if let Some(Hit::Knob(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p))
             && self.enabled(id)

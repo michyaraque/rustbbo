@@ -316,6 +316,17 @@ const BOXES: &[WiredBox] = &[
         variables: &[],
         text: "",
     },
+    WiredBox {
+        class: "wf_xtra_text_output_username",
+        at: (14, 9),
+        specifics: Specifics::Addon,
+        code: 14,
+        ints: &[0],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+        text: "name",
+    },
 ];
 
 const PLAY_TRAX_SOUND: i32 = 85;

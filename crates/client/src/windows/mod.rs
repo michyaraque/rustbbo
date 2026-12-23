@@ -42,6 +42,19 @@ pub use self::painter::{WindowPainter, fade};
 
 fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, spec: &TextSpec) {
     let runs = ui::paint::html_runs(html);
+    if spec.wrap || spec.caret {
+        let mut end = 0;
+        let mut line = 0;
+        let inks: Vec<fields::Inked> = runs
+            .iter()
+            .map(|run| {
+                end += run.text.chars().count() + run.line - line;
+                line = run.line;
+                fields::Inked { end, color: run.color.unwrap_or(spec.color) }
+            })
+            .collect();
+        return fields::draw_wrapped(cache, out, rect, &ui::paint::plain_html(html), spec, &inks);
+    }
     let base = style(spec, spec.color);
     let line_height = cache.line_height(base);
     let run_style = |r: &ui::paint::HtmlRun| Style {

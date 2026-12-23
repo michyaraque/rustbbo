@@ -207,7 +207,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = text_margins(node);
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
-                    let rich = matches!(&*node.kind, "formatted_text" | "html") && node.caption.contains("<font") && !spec.wrap;
+                    let rich = matches!(&*node.kind, "formatted_text" | "html") && node.caption.contains("<font");
                     if rich {
                         out.push(Command::Html { rect: inner, html: &node.caption, spec });
                     } else {

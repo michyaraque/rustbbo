@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use ui::layout::Node;
 use ui::scrollbar;
 use ui::target;
@@ -14,7 +16,15 @@ pub struct Reading {
 }
 
 fn is_readable(node: &Node) -> bool {
-    &*node.kind == "input" && node.var("editable") == Some("false") && node.var("selectable") != Some("false")
+    match &*node.kind {
+        "input" => node.var("editable") == Some("false") && node.var("selectable") != Some("false"),
+        "html" => node.var("selectable") == Some("true"),
+        _ => false,
+    }
+}
+
+fn text(node: &Node) -> Cow<'_, str> {
+    if &*node.kind == "html" { ui::paint::plain_html(&node.caption) } else { node.caption.as_str().into() }
 }
 
 fn at_path_mut<'a>(root: &'a mut Node, path: &[usize]) -> Option<&'a mut Node> {
@@ -32,7 +42,7 @@ impl Reading {
         if self.spot == spot && focus.as_ref().is_some_and(|focus| focus.is(owner, FIELD)) {
             return;
         }
-        *focus = Some(Focus::reading(owner, FIELD, node.caption.clone()));
+        *focus = Some(Focus::reading(owner, FIELD, text(node)));
         self.spot = spot;
     }
 
@@ -41,7 +51,7 @@ impl Reading {
         let node = at_path_mut(&mut window.root, path).filter(|node| is_readable(node));
         let focus = focus.filter(|focus| focus.is(owner, FIELD));
         let reads = node.is_some_and(|node| {
-            let reads = focus.is_some_and(|focus| focus.text == node.caption);
+            let reads = focus.is_some_and(|focus| focus.text == text(node));
             let caret = if reads { "true" } else { "false" };
             if node.var(CARET) != Some(caret) {
                 node.vars.insert(CARET.into(), caret.into());
@@ -71,6 +81,21 @@ mod tests {
             vars,
             ..Node::default()
         }
+    }
+
+    #[test]
+    fn a_selectable_html_is_read_without_its_marks() {
+        let mut html = field(0, "false", "Use <font color=\"#ffffaa\">$(name)</font>");
+        html.kind = "html".into();
+        let mut window = Window::new(Node { rect: Rect::new(0, 0, 50, 10), children: vec![html], ..Node::default() });
+        let (mut reading, mut focus) = (Reading::default(), None);
+        reading.press("module", &window, (5, 5), &mut focus);
+        assert_eq!(focus, None);
+        window.root.children[0].vars.insert("selectable".into(), "true".into());
+        reading.press("module", &window, (5, 5), &mut focus);
+        assert_eq!(focus.as_ref().map(|focus| focus.text.as_str()), Some("Use $(name)"));
+        reading.sync("module", &mut window, focus.as_ref());
+        assert_eq!(window.root.children[0].var(CARET), Some("true"));
     }
 
     #[test]

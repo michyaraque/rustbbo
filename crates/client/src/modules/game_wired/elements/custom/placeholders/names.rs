@@ -36,7 +36,7 @@ impl PlaceholderName {
         input.restrict = Some(NAME_RESTRICT);
         let input = form.add(Control::Input(input));
         let text =
-            Text { html: true, lines: Some(PREVIEW_LINES), ..Text::multiline(preview(form.metrics().yellow_text_color, prefix, "")) };
+            Text { html: true, selectable: true, lines: Some(PREVIEW_LINES), ..Text::multiline(preview(form.metrics().yellow_text_color, prefix, "")) };
         let index = form.blocks.len();
         form.blocks.push(section(title, Block::List(List::vertical(vec![Block::Control(input), Block::Text(text)]))));
         Self { input, index, prefix }

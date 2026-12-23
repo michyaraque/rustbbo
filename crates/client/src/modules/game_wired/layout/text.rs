@@ -12,6 +12,9 @@ impl<'a, E: Env> Layouter<'a, E> {
     pub(in crate::modules::game_wired) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
         let mut node = if t.html { self.style.element("text_html") } else { self.style.text(t.bold) };
         node.caption = caption.to_string();
+        if t.selectable {
+            node.vars.insert("selectable".into(), "true".into());
+        }
         if let Some(size) = t.font_size {
             node.vars.insert("font_size".into(), size.to_string().into());
         }
@@ -51,6 +54,9 @@ impl<'a, E: Env> Layouter<'a, E> {
         if let Some(lines) = t.lines {
             let h = self.env.font_size(&node) * lines;
             let w = node.rect.w;
+            if t.html {
+                node.rect.h = h;
+            }
             return container(w, h, vec![node]);
         }
         node

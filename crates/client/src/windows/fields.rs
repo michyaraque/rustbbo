@@ -67,7 +67,55 @@ pub fn draw_edited_line(cache: &mut TextCache, out: &mut DrawList, style: Style,
     draw_selection_and_caret(cache, out, selection, style.color);
 }
 
-pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct Inked {
+    pub end: usize,
+    pub color: u32,
+}
+
+pub(super) fn pieces<'t>(line: &'t str, start: usize, inks: &[Inked], color: u32) -> Vec<(&'t str, u32)> {
+    let mut pieces = Vec::new();
+    let (mut rest, mut at) = (line, start);
+    for ink in inks {
+        let length = ink.end.saturating_sub(at);
+        if length == 0 || rest.is_empty() {
+            continue;
+        }
+        let cut = rest.char_indices().nth(length).map_or(rest.len(), |(cut, _)| cut);
+        pieces.push((&rest[..cut], ink.color));
+        (rest, at) = (&rest[cut..], ink.end);
+    }
+    if !rest.is_empty() {
+        pieces.push((rest, color));
+    }
+    pieces
+}
+
+fn draw_inked(cache: &mut TextCache, out: &mut DrawList, style: Style, spec: &TextSpec, at: (f32, f32), pieces: Vec<(&str, u32)>) {
+    let (mut x, y) = at;
+    for (text, color) in pieces {
+        x += draw_line(cache, out, Style { color, ..style }, spec, (x, y), text);
+    }
+}
+
+pub(super) fn draw_wrapped(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec, inks: &[Inked]) {
+    if spec.caret {
+        return draw_field(cache, out, rect, text, spec, inks);
+    }
+    let style = style(spec, spec.color);
+    let line_height = cache.line_height(style);
+    let mut y = rect.y as f32 + GUTTER;
+    for (n, (start, line)) in field_lines(cache, style, rect, text, spec).into_iter().enumerate() {
+        if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
+            break;
+        }
+        let x = line_x(rect, spec.align, cache.width(style, &line));
+        draw_inked(cache, out, style, spec, (x, y), pieces(&line, start, inks, spec.color));
+        y += line_height;
+    }
+}
+
+pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec, inks: &[Inked]) {
     let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
     let lines: Vec<(usize, f32, std::borrow::Cow<str>)> = field_lines(cache, style, rect, text, spec)
@@ -85,11 +133,11 @@ pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, 
     let scroll = cache.field.layout.scroll;
     let first = cache.field.layout.first_visible_line();
     let mut y = rect.y as f32 + GUTTER;
-    for (n, (_, x, line)) in lines.iter().skip(first).enumerate() {
+    for (n, (start, x, line)) in lines.iter().skip(first).enumerate() {
         if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
             break;
         }
-        draw_line(cache, out, style, spec, (x - scroll, y), line);
+        draw_inked(cache, out, style, spec, (x - scroll, y), pieces(line, *start, inks, spec.color));
         y += line_height;
     }
     draw_selection_and_caret(cache, out, selection, spec.color);
@@ -98,6 +146,17 @@ pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, 
 #[cfg(test)]
 mod tests {
     use ui::layout::Node;
+
+    use super::{Inked, pieces};
+
+    #[test]
+    fn each_line_takes_its_part_of_the_colours() {
+        let inks = [Inked { end: 4, color: 1 }, Inked { end: 7, color: 2 }];
+        assert_eq!(pieces("Usa $(ñ) ya", 0, &inks, 1), [("Usa ", 1), ("$(ñ", 2), (") ya", 1)]);
+        assert_eq!(pieces("ñ) ya", 6, &inks, 1), [("ñ", 2), (") ya", 1)]);
+        assert_eq!(pieces("ya", 9, &inks, 3), [("ya", 3)]);
+        assert_eq!(pieces("plain", 0, &[], 3), [("plain", 3)]);
+    }
 
     #[test]
     fn only_visible_text_fields_with_a_caret_follow_the_blink() {

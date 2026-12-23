@@ -9,7 +9,7 @@ use super::hit::Hit;
 use super::layout::{self, Layouter};
 use super::style::WiredStyle;
 use super::surfaces::{Placement, scroll_offset, set_scroll_offset};
-use super::{Wired, fx_preview, glow};
+use super::{NAME, Wired, fx_preview, glow};
 use crate::host::{Ctx, Frame};
 use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
@@ -142,6 +142,9 @@ impl Wired {
             floor_bitmap.refresh(&editor.form, ui, &mut state.assets, state.screen.white);
         }
         let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).chain(floor_bitmap.named()).collect();
+        if let Some(window) = self.window.as_mut() {
+            self.reading.sync(NAME, window, state.focus.as_ref());
+        }
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
         let detached = self.detached.iter_mut().flatten();
         for window in [self.window.as_mut()].into_iter().flatten().chain(detached).chain(

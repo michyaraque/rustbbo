@@ -134,7 +134,7 @@ fn shortened<'t>(text: Cow<'t, str>, mark: &str, limit: f32, mut width: impl FnM
 
 pub(super) fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
     if spec.caret {
-        return draw_field(cache, out, rect, text, spec);
+        return draw_field(cache, out, rect, text, spec, &[]);
     }
     let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
