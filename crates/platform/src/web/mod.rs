@@ -6,6 +6,7 @@ pub mod files;
 pub mod http;
 pub mod local;
 pub mod notice;
+pub mod program;
 pub mod socket;
 mod standing;
 pub mod storage;

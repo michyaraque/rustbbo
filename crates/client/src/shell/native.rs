@@ -97,6 +97,7 @@ pub fn quit(event_loop: &ActiveEventLoop) {
 }
 
 pub fn run(engine: Engine, settings: Settings) {
+    platform::program::read_ahead();
     let mut app = App::new(engine, settings);
     let mut event_loop = EventLoop::builder();
     #[cfg(all(unix, not(target_os = "macos")))]

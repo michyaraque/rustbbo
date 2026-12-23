@@ -40,6 +40,7 @@ const RHYTHM: &str = "rhythm.log";
 const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
 const SOFTWARE_RATE: u32 = 30;
+const LONG_ABSENCE: Duration = Duration::from_secs(60);
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
 
 pub fn relaunch(engine: &mut Engine, settings: &Settings) {
@@ -124,6 +125,7 @@ pub struct App {
     alt_code: AltCode,
     rhythm: Rhythm,
     standing: Option<Standing>,
+    left: Option<Instant>,
     server_silent: bool,
 }
 
@@ -138,6 +140,7 @@ impl App {
             journal,
             alt_code: AltCode::default(),
             standing: None,
+            left: None,
             server_silent: false,
             engine,
             settings,
@@ -440,6 +443,14 @@ impl App {
         }
     }
 
+    fn follow_absence(&mut self, focused: bool) {
+        if !focused {
+            self.left.get_or_insert_with(Instant::now);
+        } else if self.left.take().is_some_and(|left| left.elapsed() >= LONG_ABSENCE) {
+            platform::program::read_ahead();
+        }
+    }
+
     fn posture(&self) -> Posture {
         if self.minimized {
             Posture::Minimized
@@ -548,7 +559,10 @@ impl ApplicationHandler for App {
                     gpu.renderer.invalidate();
                 }
             }
-            WindowEvent::Focused(focused) => self.engine.state.screen.focused = focused,
+            WindowEvent::Focused(focused) => {
+                self.engine.state.screen.focused = focused;
+                self.follow_absence(focused);
+            }
             WindowEvent::Resized(size) => {
                 self.minimized = size.width == 0 || size.height == 0;
                 if let Some(gpu) = self.gpu.as_mut().filter(|_| !self.minimized) {

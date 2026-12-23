@@ -44,6 +44,10 @@ pub mod watchdog {
     pub use crate::imp::watchdog::{Journal, Watchdog};
 }
 
+pub mod program {
+    pub use crate::imp::program::read_ahead;
+}
+
 pub mod vitals {
     pub use crate::exchange::Vitals;
 }
