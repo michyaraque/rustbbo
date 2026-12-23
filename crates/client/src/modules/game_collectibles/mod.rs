@@ -591,7 +591,6 @@ impl Module<Client> for Collectibles {
             self.unseen = Some(ctx.state.unseen.revision());
             let is_reachable = ENABLED.into_iter().all(|key| flag(ctx.state, key));
             let count = if is_reachable { ctx.state.unseen.count(UnseenCategory::Collectibles) } else { 0 };
-            self.news.arrive(Kind::Collectible, count.saturating_sub(ctx.state.pending.collectibles() as usize));
             ctx.state.pending.set_collectibles(count as i32);
         }
         if let Some(outcome) = self.news.finish(ctx.time()) {

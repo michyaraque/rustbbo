@@ -203,7 +203,7 @@ async fn serve(
                     achievements::send_score(&mut out)?;
                     notices::send_topics(&mut out)?;
                     out.send("UnseenItems", |w| {
-                        w.int(2).int(1).int(2).int(5001).int(5006).int(4).int(1).int(103);
+                        w.int(3).int(1).int(2).int(5001).int(5006).int(4).int(1).int(103).int(7).int(2).int(4211).int(4212);
                     })?;
                     DemoClothing::send_owned_sets(&mut out)?;
                     DemoEffects::send_login(&mut out)?;

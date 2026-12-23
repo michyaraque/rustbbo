@@ -31,25 +31,13 @@ pub enum Outcome {
 pub struct News {
     owned: [Owned; KINDS],
     check: Option<Check>,
-    arrived: [usize; KINDS],
 }
 
 impl News {
     pub fn learn(&mut self, kind: Kind, owned: impl IntoIterator<Item = String>) {
-        let owned: AHashSet<String> = owned.into_iter().collect();
-        let before = self.owned[kind as usize].replace(owned);
-        match &mut self.check {
-            Some(check) => check.answered[kind as usize] = true,
-            None => {
-                let after = self.owned[kind as usize].as_ref();
-                self.arrived[kind as usize] += before.zip(after).map_or(0, |(before, after)| after.difference(&before).count());
-            }
-        }
-    }
-
-    pub fn arrive(&mut self, kind: Kind, amount: usize) {
-        if self.check.is_none() {
-            self.arrived[kind as usize] += amount;
+        self.owned[kind as usize] = Some(owned.into_iter().collect());
+        if let Some(check) = &mut self.check {
+            check.answered[kind as usize] = true;
         }
     }
 
@@ -58,9 +46,6 @@ impl News {
     }
 
     pub fn finish(&mut self, now: f64) -> Option<Outcome> {
-        if self.check.is_none() && self.arrived != [0; KINDS] {
-            return Some(Outcome::Arrived(std::mem::take(&mut self.arrived)));
-        }
         let check = self.check.take_if(|check| check.answered.iter().all(|answered| *answered) || now >= check.until)?;
         let mut arrived = [0; KINDS];
         let mut is_complete = true;
@@ -111,15 +96,17 @@ mod tests {
     }
 
     #[test]
-    fn what_comes_without_asking_is_told_too() {
+    fn what_comes_without_reloading_is_not_told() {
         let mut news = knowing(&["a"]);
-        assert_eq!(news.finish(0.0), None);
-        news.learn(Kind::Style, owned(&["a", "b"]));
-        news.arrive(Kind::Collectible, 2);
-        assert_eq!((news.finish(0.0), news.finish(0.0)), (Some(Outcome::Arrived([2, 0, 1, 0])), None));
-        news.start(1.0);
-        news.arrive(Kind::Collectible, 1);
-        assert_eq!((news.finish(1.0), news.finish(1.0 + PATIENCE), news.finish(2.0 + PATIENCE)), (None, Some(Outcome::Unknown), None));
+        for kind in ALL {
+            news.learn(kind, owned(&["a", "b"]));
+        }
+        assert_eq!(news.finish(PATIENCE), None);
+        news.start(10.0);
+        for kind in ALL {
+            news.learn(kind, owned(&["a", "b", "c"]));
+        }
+        assert_eq!(news.finish(11.0), Some(Outcome::Arrived([1, 1, 1, 1])));
     }
 
     #[test]
