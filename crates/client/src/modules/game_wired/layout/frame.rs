@@ -13,9 +13,16 @@ const INNER_BORDER: &str = "inner_border";
 const INNER_BORDER_PADDING: (i32, i32) = (9, 8);
 const CONTENT: &str = "_CONTENT";
 
+fn with_menu(mut frame: Node) -> Node {
+    if let Some(menu) = frame.find_mut(&Hit::Menu.name()) {
+        menu.visible = true;
+    }
+    frame
+}
+
 impl<'a, E: Env> Layouter<'a, E> {
     pub fn frame(&mut self, blocks: &[Block], width_modifier: f32, scroll: Option<Scroll>) -> Node {
-        let frame = self.style.frame();
+        let frame = with_menu(self.style.frame());
         let width = (frame.rect.w as f32 * width_modifier) as i32;
         self.sized_frame(frame, blocks, width, scroll)
     }
@@ -30,9 +37,6 @@ impl<'a, E: Env> Layouter<'a, E> {
     pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {
         let mut frame = self.style.frame();
         frame.set_caption(title);
-        if let Some(menu) = frame.find_mut(&Hit::Menu.name()) {
-            menu.visible = false;
-        }
         self.sized_frame(frame, blocks, width, scroll)
     }
 
@@ -290,5 +294,17 @@ impl<'a, E: Env> Layouter<'a, E> {
         b.resize(width, h);
         self.env.fit(&mut b);
         b
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_of_a_wired_shows_the_menu_that_windows_hide() {
+        let menu = Node { name: Hit::Menu.name().into(), visible: false, ..Node::default() };
+        let frame = with_menu(Node { children: vec![Node { children: vec![menu], ..Node::default() }], ..Node::default() });
+        assert!(frame.find(&Hit::Menu.name()).is_some_and(|menu| menu.visible));
     }
 }
