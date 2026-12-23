@@ -11,6 +11,18 @@ use self::fetch::ModelFetch;
 use crate::modules::game_chat::translate::engine::{Language, Pair};
 
 const RESIDENT_MODELS: usize = 3;
+const OLD_PROCESSOR: &str = "this processor has no AVX2, which the translator needs";
+
+#[cfg(target_arch = "x86_64")]
+fn runs_here() -> bool {
+    // fxtranslate compiles its kernel for AVX2 and calls it without looking at the processor, which would kill the client.
+    std::arch::is_x86_feature_detected!("avx2")
+}
+
+#[cfg(not(target_arch = "x86_64"))]
+fn runs_here() -> bool {
+    true
+}
 
 pub fn cached(root: &Path, pair: Pair) -> bool {
     let cache = Cache::with_root(root.to_path_buf());
@@ -36,6 +48,10 @@ impl Models {
                 self.loaded.insert(0, entry);
             }
             None => {
+                if !runs_here() {
+                    log::warn!("chat translation: {OLD_PROCESSOR}");
+                    return Err(OLD_PROCESSOR.into());
+                }
                 let translation = load_translation(&self.fetch, &self.cache, pair.from.tag(), pair.to.tag())?;
                 self.loaded.truncate(RESIDENT_MODELS - 1);
                 self.loaded.insert(0, (pair, translation));
