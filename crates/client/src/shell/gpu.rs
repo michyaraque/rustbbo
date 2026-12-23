@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
-use render::{DrawList, Hardware, Renderer, device_request, instance_request};
+use render::{DrawList, Hardware, Redraw, Renderer, device_request, instance_request};
 use winit::event_loop::OwnedDisplayHandle;
 use winit::window::Window;
 
@@ -172,9 +172,14 @@ impl Opening<'_> {
             config.format = f;
         }
         config.present_mode = present_mode(self.display.vsync);
-        let renderer = checked(&device, || Renderer::new(device.clone(), queue, config.format)).await?;
+        let mut renderer = checked(&device, || Renderer::new(device.clone(), queue, config.format)).await?;
         let info = adapter.get_info();
         let adapter = Adapter { hardware: Hardware::of(&info), api: api_name(info.backend), name: info.name };
+        let is_slow = adapter.hardware == Hardware::Software || (info.backend == wgpu::Backend::Gl && !platform::RUNS_IN_A_PAGE);
+        if is_slow && caps.usages.contains(wgpu::TextureUsages::COPY_DST) {
+            config.usage |= wgpu::TextureUsages::COPY_DST;
+        }
+        renderer.redraw_only(if is_slow { Redraw::OnlyChanges } else { Redraw::Everything });
         log::info!("graphics {adapter}, {:?}, {:?}", config.present_mode, config.format);
         let mut gpu = Gpu {
             backend: info.backend,

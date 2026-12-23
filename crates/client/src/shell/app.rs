@@ -35,6 +35,7 @@ use crate::modules;
 const EARLY: Duration = Duration::from_millis(1);
 const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
+const SOFTWARE_RATE: u32 = 30;
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone, Copy)]
@@ -309,7 +310,9 @@ impl App {
     fn pace(&self, monitor: Duration) -> Pace {
         let display = &self.engine.state.options.display;
         let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
-        let asked = self.engine.state.screen.frame_rate.map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
+        let is_software = self.gpu.as_ref().is_some_and(|gpu| gpu.adapter.is_software());
+        let slowed = (is_software && display.frame_limit == FrameLimit::Monitor).then_some(SOFTWARE_RATE);
+        let asked = self.engine.state.screen.frame_rate.or(slowed).map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
         Pace::new(monitor, asked.as_ref().unwrap_or(display), background)
     }
 

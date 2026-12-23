@@ -3,11 +3,12 @@ use naga::valid::{Capabilities, ModuleInfo, ValidationFlags, Validator};
 use naga::{AddressSpace, Binding, Module, ShaderStage, TypeInner};
 use render::least_limits;
 
-const SHADERS: [(&str, &str); 4] = [
+const SHADERS: [(&str, &str); 5] = [
     ("quads", include_str!("../src/shader.wgsl")),
     ("compose", include_str!("../src/compose.wgsl")),
     ("scene", include_str!("../src/scene.wgsl")),
     ("zoom proxy", include_str!("../src/zoom_proxy.wgsl")),
+    ("canvas", include_str!("../src/canvas.wgsl")),
 ];
 const OLDEST: [glsl::Version; 3] = [glsl::Version::new_gles(300), glsl::Version::Desktop(330), glsl::Version::Desktop(420)];
 

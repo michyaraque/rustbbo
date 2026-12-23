@@ -147,3 +147,18 @@ fn masks_open_the_image_below_and_the_last_one_wins() {
     let shown: Vec<bool> = img.chunks(4).map(|pixel| pixel[..3] == [90, 160, 30]).collect();
     assert_eq!(shown, [true, false, false, true, false, true]);
 }
+
+#[test]
+fn a_halved_image_averages_each_two_by_two_block() {
+    let Some(mut r) = headless() else { return };
+    let block = [[10u8, 0, 0, 255], [20, 40, 0, 255], [30, 40, 200, 255], [40, 80, 0, 255]];
+    let sprite = r.upload(2, 2, &block.concat()).unwrap();
+    let source = [Quad { repeat: [25.0, 24.0], ..Quad::sprite(sprite.rect, 0.0, 0.0, false).scaled(50.0, 48.0) }];
+    let composed = r.compose(&Composite { width: 25, height: 24, quads: &source, kind: ComposeKind::Half }).unwrap();
+    let mut list = render::DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    let img = r.render_to_rgba((25, 24), 1, &list);
+    for (i, px) in img.as_chunks::<4>().0.iter().enumerate() {
+        assert_eq!(px, &[25, 40, 50, 255], "pixel {},{}", i % 25, i / 25);
+    }
+}

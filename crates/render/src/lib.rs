@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 
 pub mod atlas;
+mod canvas;
 mod capture;
 mod compose;
+mod damage;
 mod device;
 pub mod filter;
 mod gpu_timer;
@@ -23,6 +25,7 @@ use atlas::Atlas;
 pub use atlas::{Region, TexRect};
 
 pub use atlas::premultiply;
+pub use canvas::Redraw;
 pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
@@ -64,6 +67,8 @@ pub struct Renderer {
     composite_at: Option<usize>,
     scene_cut: Option<SceneCut>,
     white: TexRect,
+    redraw: Redraw,
+    canvas: canvas::Canvas,
     timer: Option<gpu_timer::GpuTimer>,
     timing: Timing,
     compositor: Compositor,
@@ -71,7 +76,6 @@ pub struct Renderer {
     proxy: zoom_proxy::ZoomProxyPass,
     scene: ScenePass,
     proxy_batches: Vec<Batch>,
-    pub clear_color: wgpu::Color,
 }
 
 impl Renderer {
@@ -120,8 +124,17 @@ impl Renderer {
         self.shown = None;
     }
 
+    pub fn redraw_only(&mut self, redraw: Redraw) {
+        self.redraw = redraw;
+        self.canvas.release();
+        self.invalidate();
+    }
+
     pub fn last_draw_calls(&self) -> usize {
-        self.batches.len() + self.proxy_batches.len()
+        match self.canvas.holds {
+            Some(_) => self.canvas.runs.len(),
+            None => self.batches.len() + self.proxy_batches.len(),
+        }
     }
 
     pub fn gpu_ms(&self) -> Option<f32> {

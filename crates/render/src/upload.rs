@@ -18,7 +18,7 @@ pub(crate) struct Instances {
 }
 
 fn changed(old: &[Instance], new: &[Instance]) -> Range<usize> {
-    let differs = |(a, b): (&Instance, &Instance)| bytemuck::bytes_of(a) != bytemuck::bytes_of(b);
+    let differs = |(a, b): (&Instance, &Instance)| !a.is_same(b);
     let Some(first) = old.iter().zip(new).position(differs) else { return old.len().min(new.len())..new.len() };
     if old.len() != new.len() {
         return first..new.len();

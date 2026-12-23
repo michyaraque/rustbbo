@@ -32,14 +32,13 @@ impl Renderer {
 
     pub fn emptied(&self) -> Self {
         let fresh = Self::with_loss(self.device.clone(), self.queue.clone(), self.format, self.loss.clone());
-        Self { clear_color: self.clear_color, ..fresh }
+        Self { redraw: self.redraw, ..fresh }
     }
 
     pub fn inherit(&mut self, lost: Self) {
         self.atlas.inherit(&self.device, lost.atlas);
         self.white = lost.white;
         self.atlas.write(&self.queue, self.white, &[u8::MAX; 4]);
-        self.clear_color = lost.clear_color;
         self.invalidate();
     }
 

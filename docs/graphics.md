@@ -46,7 +46,15 @@ wgpu-hal 31.0.1 cannot open OpenGL on Wayland with Mesa (gfx-rs/wgpu#11459), so 
 opens an X11 window through Xwayland. Without Xwayland or `libxkbcommon-x11` it stays on Wayland and the processor draws.
 Remove `windowing.rs` once wgpu is fixed.
 
+## Drawing with the processor
+
+With the processor, or OpenGL on the desktop, the picture is kept between frames and only the areas that changed are
+drawn again (`Redraw::OnlyChanges`: `damage.rs` and `canvas.rs` in `crates/render`); the pixels are the same. With the
+processor the limit "Monitor" also means 30 pictures per second; any other limit is respected. The player is told once, and
+the performance panel says `software` beside the API.
+
 ## Looking at a problem
 
 `RUST_LOG=info` lists every adapter that was found and why one was refused; `RUST_LOG=info,wgpu_hal=debug,wgpu_core=debug`
-adds what the driver says. `--snapshot` with `--backend` gives pictures to compare.
+adds what the driver says. `bench --backend gl|vulkan|dx12 --software --only-changes --wait` measures each way of
+drawing without a window, and `--snapshot` with `--backend` and `--only-changes` gives pictures to compare.

@@ -13,6 +13,13 @@ pub enum Timing {
     On,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Part {
+    Whole,
+    First,
+    Last,
+}
+
 pub struct GpuTimer {
     queries: wgpu::QuerySet,
     resolve: wgpu::Buffer,
@@ -45,11 +52,11 @@ impl GpuTimer {
         Some(Self { queries, resolve, readback, state: Arc::new(AtomicU8::new(IDLE)), period_ns, last_ms: None })
     }
 
-    pub fn writes(&self) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
+    pub(crate) fn writes(&self, part: Part) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
         (self.state.load(Ordering::Acquire) == IDLE).then_some(wgpu::RenderPassTimestampWrites {
             query_set: &self.queries,
-            beginning_of_pass_write_index: Some(0),
-            end_of_pass_write_index: Some(1),
+            beginning_of_pass_write_index: (part != Part::Last).then_some(0),
+            end_of_pass_write_index: (part != Part::First).then_some(1),
         })
     }
 

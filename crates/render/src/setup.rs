@@ -5,7 +5,7 @@ use crate::instance::{Globals, Instance};
 use crate::loss::Loss;
 use crate::scene::ScenePass;
 use crate::upload::Instances;
-use crate::{Renderer, capture, compose, gpu_timer, zoom_proxy};
+use crate::{Redraw, Renderer, canvas, capture, compose, gpu_timer, zoom_proxy};
 
 impl Renderer {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Self {
@@ -164,6 +164,7 @@ impl Renderer {
         let capture = capture::CapturePass::new(&device, capture_pipelines, &globals_layout, &filters);
         let proxy = zoom_proxy::ZoomProxyPass::new(&device, format, &globals_layout, &filters);
         let scene = ScenePass::new(&device, format);
+        let canvas = canvas::Canvas::new(&device, format);
         let instances = Instances::new(&device);
         let mut atlas = Atlas::new(&device, page_layout);
         let white = atlas.insert(&device, &queue, 1, 1, &[255, 255, 255, 255]).unwrap().rect;
@@ -191,6 +192,8 @@ impl Renderer {
             shown: None,
             composite_at: None,
             scene_cut: None,
+            redraw: Redraw::default(),
+            canvas,
             timer,
             timing: Default::default(),
             white,
@@ -199,7 +202,6 @@ impl Renderer {
             proxy,
             scene,
             proxy_batches: Vec::new(),
-            clear_color: wgpu::Color::BLACK,
         }
     }
 }

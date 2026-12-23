@@ -12,6 +12,7 @@ use client::host::{Event, Exit, Settings};
 use client::modules;
 use client::modules::client_login::deeplink;
 use client::shell;
+use render::Redraw;
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 
 #[derive(Clone)]
@@ -72,6 +73,7 @@ fn point(arg: Option<String>) -> Option<(f32, f32)> {
 struct Options {
     settings: Settings,
     snapshot: Option<PathBuf>,
+    redraw: Redraw,
     seconds: f32,
     size: (u32, u32),
     walk: Option<(i32, i32)>,
@@ -100,6 +102,7 @@ fn options() -> Options {
     let mut o = Options {
         settings: Settings::default(),
         snapshot: None,
+        redraw: Redraw::Everything,
         seconds: 6.0,
         size: SNAPSHOT_SIZE,
         walk: None,
@@ -141,6 +144,7 @@ fn options() -> Options {
             "--no-cache" => settings.cache_dir = None,
             "--stats" => settings.stats = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
+            "--only-changes" => o.redraw = Redraw::OnlyChanges,
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--size" => o.size = point(args.next()).map_or(SNAPSHOT_SIZE, |(w, h)| (w as u32, h as u32)),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
@@ -187,6 +191,7 @@ fn snapshot(o: Options) {
         None => render::headless(),
     }
     .expect("no gpu adapter");
+    renderer.redraw_only(o.redraw);
     let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.forget_options();
     engine.start();
