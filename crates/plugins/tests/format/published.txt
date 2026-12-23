@@ -1,0 +1,3565 @@
+1.1.0 1 0
+Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
+Asked Again[0] Once
+Asked Again[1] Always
+Asked Anchor[0] Tile(Tile)
+Asked Anchor[1] User(i32)
+Asked Anchor[2] Furni(FurniId)
+Asked Anchor[3] Corner(Corner)
+Asked Asks[0] User
+Asked Asks[10] Text
+Asked Asks[1] Bot
+Asked Asks[2] Pet
+Asked Asks[3] Furni
+Asked Asks[4] FurniClass
+Asked Asks[5] Friend
+Asked Asks[6] Color
+Asked Asks[7] Tile
+Asked Asks[8] Number { least: i64, most: i64 }
+Asked Asks[9] Decimal
+Asked AvatarCall[0] GiveHandItem { index: i32 }
+Asked AvatarCall[1] HandItems {  }
+Asked AvatarCall[2] Effects {  }
+Asked AvatarCall[3] Spot { index: i32 }
+Asked AvatarCall[4] Click { index: i32 }
+Asked BanTime[0] Hour
+Asked BanTime[1] Day
+Asked BanTime[2] Forever
+Asked Belongings[0] Furni
+Asked Belongings[1] Badges
+Asked Belongings[2] Bots
+Asked Belongings[3] Pets
+Asked Bubble[0] Normal
+Asked Bubble[10] Skeleton
+Asked Bubble[11] SkyBlue
+Asked Bubble[12] Pink
+Asked Bubble[13] Purple
+Asked Bubble[14] DarkYellow
+Asked Bubble[15] DarkTurquoise
+Asked Bubble[16] Hearts
+Asked Bubble[17] GothicRose
+Asked Bubble[18] Piglet
+Asked Bubble[19] SausageDog
+Asked Bubble[1] Generic
+Asked Bubble[20] Laser
+Asked Bubble[21] Dragon
+Asked Bubble[22] Staff
+Asked Bubble[23] Bats
+Asked Bubble[24] Console
+Asked Bubble[25] SteampunkPipe
+Asked Bubble[26] Storm
+Asked Bubble[27] Parrot
+Asked Bubble[28] Pirate
+Asked Bubble[29] GuideBot
+Asked Bubble[2] Bot
+Asked Bubble[30] RentableBot
+Asked Bubble[31] Skelestock
+Asked Bubble[32] LargeFrank
+Asked Bubble[33] Notice
+Asked Bubble[34] Goat
+Asked Bubble[35] Santa
+Asked Bubble[36] Ambassador
+Asked Bubble[37] Radio
+Asked Bubble[38] SnowStormRed
+Asked Bubble[39] SnowStormBlue
+Asked Bubble[3] Red
+Asked Bubble[40] TeamRed
+Asked Bubble[41] TeamBlue
+Asked Bubble[42] TeamYellow
+Asked Bubble[43] TeamGreen
+Asked Bubble[44] NoticeRed
+Asked Bubble[45] NoticeGreen
+Asked Bubble[46] NoticeBlue
+Asked Bubble[47] NoticeAlert
+Asked Bubble[48] NoticeInfo
+Asked Bubble[49] NoticeWarning
+Asked Bubble[4] Blue
+Asked Bubble[50] NoticeWrong
+Asked Bubble[51] NoticeWrongCircle
+Asked Bubble[52] NoticeCorrect
+Asked Bubble[53] NoticeCorrectCircle
+Asked Bubble[54] NoticeQuestion
+Asked Bubble[55] NoticeQuestionCircle
+Asked Bubble[56] NoticeUp
+Asked Bubble[57] NoticeUpCircle
+Asked Bubble[58] NoticeDown
+Asked Bubble[59] NoticeDownCircle
+Asked Bubble[5] Yellow
+Asked Bubble[60] NoticeSkull
+Asked Bubble[61] NoticeSkullTwo
+Asked Bubble[62] NoticeMagnifier
+Asked Bubble[63] WiredSpeaker
+Asked Bubble[64] AvatarBronze
+Asked Bubble[65] AvatarGold
+Asked Bubble[66] AvatarDiamond
+Asked Bubble[67] AvatarRainbow
+Asked Bubble[68] AvatarTrippy
+Asked Bubble[69] AvatarUltraTrippy
+Asked Bubble[6] Green
+Asked Bubble[70] Mvhq
+Asked Bubble[71] MetaKey
+Asked Bubble[72] AvatarCrafted
+Asked Bubble[73] BalloonOrange
+Asked Bubble[74] BalloonBlue
+Asked Bubble[75] OrigamiOrange
+Asked Bubble[76] OrigamiBlue
+Asked Bubble[77] ChocolateDark
+Asked Bubble[78] ChocolateWhite
+Asked Bubble[79] Clay
+Asked Bubble[7] Grey
+Asked Bubble[80] Scroll
+Asked Bubble[81] Pillow
+Asked Bubble[82] Bobba
+Asked Bubble[83] PinkTube
+Asked Bubble[84] Keycaps
+Asked Bubble[85] Christmas
+Asked Bubble[86] Rocky
+Asked Bubble[87] Ice
+Asked Bubble[88] Aurora
+Asked Bubble[89] Money
+Asked Bubble[8] FortuneTeller
+Asked Bubble[90] GoldBar
+Asked Bubble[91] Recycled
+Asked Bubble[92] PaintSplatter
+Asked Bubble[9] ZombieHand
+Asked Call[0] Avatar(AvatarCall)
+Asked Call[10] Hotel(HotelCall)
+Asked Call[11] Inventory(InventoryCall)
+Asked Call[12] Keyboard(KeyboardCall)
+Asked Call[13] Looks(LooksCall)
+Asked Call[14] Market(MarketCall)
+Asked Call[15] Me(MeCall)
+Asked Call[16] MoodLight(MoodLightCall)
+Asked Call[17] MyRoom(MyRoomCall)
+Asked Call[18] Navigator(NavigatorCall)
+Asked Call[19] Notifications(NotificationsCall)
+Asked Call[1] Camera(CameraCall)
+Asked Call[20] Packets(PacketsCall)
+Asked Call[21] Pets(PetsCall)
+Asked Call[22] Pointer(PointerCall)
+Asked Call[23] Progress(ProgressCall)
+Asked Call[24] Purse(PurseCall)
+Asked Call[25] Random(RandomCall)
+Asked Call[26] Room(RoomCall)
+Asked Call[27] Scenery(SceneryCall)
+Asked Call[28] Shop(ShopCall)
+Asked Call[29] SnowWar(SnowWarCall)
+Asked Call[2] Chat(ChatCall)
+Asked Call[30] Sounds(SoundsCall)
+Asked Call[31] Storage(StorageCall)
+Asked Call[32] Theme(ThemeCall)
+Asked Call[33] Trade(TradeCall)
+Asked Call[34] Users(UsersCall)
+Asked Call[35] Web(WebCall)
+Asked Call[36] Windows(WindowsCall)
+Asked Call[37] Wired(WiredCall)
+Asked Call[3] Clipboard(ClipboardCall)
+Asked Call[4] Clock(ClockCall)
+Asked Call[5] Collectibles(CollectiblesCall)
+Asked Call[6] Console(ConsoleCall)
+Asked Call[7] Friends(FriendsCall)
+Asked Call[8] Furniture(FurnitureCall)
+Asked Call[9] Groups(GroupsCall)
+Asked CameraCall[0] Zoom {  }
+Asked CameraCall[10] LimitFps { fps: ?u32 }
+Asked CameraCall[11] Play { show: RoomShow }
+Asked CameraCall[1] SetZoom { zoom: Zoom }
+Asked CameraCall[2] SetZoomPercent { percent: u32 }
+Asked CameraCall[3] MoveBy { right: i32, down: i32 }
+Asked CameraCall[4] LookAt { tile: Tile }
+Asked CameraCall[5] Reset {  }
+Asked CameraCall[6] Follow { index: i32 }
+Asked CameraCall[7] StopFollowing {  }
+Asked CameraCall[8] Mirror {  }
+Asked CameraCall[9] IsMirrored {  }
+Asked ChatCall[0] Say { text: text }
+Asked ChatCall[10] Written {  }
+Asked ChatCall[11] Write { text: text }
+Asked ChatCall[12] ColorWritten { color: ?Color }
+Asked ChatCall[13] Resize { percent: u32 }
+Asked ChatCall[14] HideBubblesOf { speaker: Speaker }
+Asked ChatCall[15] ShowBubblesOf { speaker: Speaker }
+Asked ChatCall[16] HideBubblesOfUser { name: text }
+Asked ChatCall[17] ShowBubblesOfUser { name: text }
+Asked ChatCall[18] BlockedSeconds {  }
+Asked ChatCall[19] History {  }
+Asked ChatCall[1] Shout { text: text }
+Asked ChatCall[20] ClearScreen {  }
+Asked ChatCall[21] ClearHistory {  }
+Asked ChatCall[22] Commands {  }
+Asked ChatCall[23] Run { line: text }
+Asked ChatCall[2] Whisper { name: text, text: text }
+Asked ChatCall[3] SayWith { voice: Voice, text: text, bubble: Bubble }
+Asked ChatCall[4] WhisperWith { name: text, text: text, bubble: Bubble }
+Asked ChatCall[5] Notice { text: text }
+Asked ChatCall[6] NoticeWith { text: text, bubble: Bubble }
+Asked ChatCall[7] Bubble {  }
+Asked ChatCall[8] MyBubbles {  }
+Asked ChatCall[9] ChooseBubble { bubble: Bubble }
+Asked ClipboardCall[0] Write { text: text }
+Asked ClipboardCall[1] Read {  }
+Asked ClockCall[0] Now {  }
+Asked ClockCall[1] Seconds {  }
+Asked ClockCall[2] OpenFor {  }
+Asked ClockCall[3] Wake { number: u32, wait: Duration, again: Again }
+Asked ClockCall[4] Forget { number: u32 }
+Asked CollectiblesCall[0] Ask {  }
+Asked Color(u32)
+Asked ConsoleCall[0] Log { text: text }
+Asked Corner[0] TopLeft
+Asked Corner[1] TopRight
+Asked Corner[2] BottomLeft
+Asked Corner[3] BottomRight
+Asked Currency[0] Credits
+Asked Currency[1] Duckets
+Asked Currency[2] Diamonds
+Asked Currency[3] Silver
+Asked Currency[4] Emeralds
+Asked Currency[5] SeasonalOne
+Asked Currency[6] SeasonalTwo
+Asked Currency[7] SeasonalThree
+Asked Currency[8] SeasonalFour
+Asked Currency[9] SeasonalFive
+Asked Dance[0] Stop
+Asked Dance[1] Normal
+Asked Dance[2] PogoMogo
+Asked Dance[3] DuckFunk
+Asked Dance[4] Rollie
+Asked Description { heard: [EventKind], packets: [PacketName], actions: [Action] }
+Asked Direction[0] North
+Asked Direction[1] NorthEast
+Asked Direction[2] East
+Asked Direction[3] SouthEast
+Asked Direction[4] South
+Asked Direction[5] SouthWest
+Asked Direction[6] West
+Asked Direction[7] NorthWest
+Asked Door[0] Open
+Asked Door[1] Doorbell
+Asked Door[2] Password
+Asked Door[3] Invisible
+Asked Door[4] Limited
+Asked Drawing[0] Text { text: text, color: Color, background: ?Color }
+Asked Drawing[1] Image(Image)
+Asked Drawing[2] Avatar { figure: text, facing: Direction, is_head: bool }
+Asked Drawing[3] Line { to: Anchor, color: Color, width: u32 }
+Asked Drawing[4] Tile { color: Color }
+Asked Duration { secs: u64, nanos: u32 }
+Asked EventKind[0] Started
+Asked EventKind[100] PetOrders
+Asked EventKind[101] QuizAsked
+Asked EventKind[102] QuizVoted
+Asked EventKind[103] QuizFinished
+Asked EventKind[104] PollOffered
+Asked EventKind[105] PhotoTaken
+Asked EventKind[106] FriendOnline
+Asked EventKind[107] FriendOffline
+Asked EventKind[108] FriendRequest
+Asked EventKind[109] PrivateMessage
+Asked EventKind[10] Click
+Asked EventKind[110] SendPrivateMessage
+Asked EventKind[111] Invitation
+Asked EventKind[112] MyGroups
+Asked EventKind[113] Group
+Asked EventKind[114] GroupMembers
+Asked EventKind[115] ForumOpened
+Asked EventKind[116] Notification
+Asked EventKind[117] HotelAlert
+Asked EventKind[118] ModeratorAlert
+Asked EventKind[119] Sound
+Asked EventKind[11] DoubleClick
+Asked EventKind[120] SongStarted
+Asked EventKind[12] RightClick
+Asked EventKind[13] Hover
+Asked EventKind[14] KeyPressed
+Asked EventKind[15] KeyReleased
+Asked EventKind[16] FurniAdded
+Asked EventKind[17] FurniChanged
+Asked EventKind[18] FurniMoved
+Asked EventKind[19] FurniRemoved
+Asked EventKind[1] SettingsChanged
+Asked EventKind[20] UseFurni
+Asked EventKind[21] PlaceFurni
+Asked EventKind[22] MoveFurni
+Asked EventKind[23] PickUpFurni
+Asked EventKind[24] Zoom
+Asked EventKind[25] Mirror
+Asked EventKind[26] RoomShow
+Asked EventKind[27] WiredClick
+Asked EventKind[28] WiredValue
+Asked EventKind[29] WiredValues
+Asked EventKind[2] Walk
+Asked EventKind[30] WiredVariables
+Asked EventKind[31] SnowWar
+Asked EventKind[32] Chat
+Asked EventKind[33] Speak
+Asked EventKind[34] Typing
+Asked EventKind[35] ChatWritten
+Asked EventKind[36] Complete
+Asked EventKind[37] ChatBlocked
+Asked EventKind[38] UserEntered
+Asked EventKind[39] PageOpening
+Asked EventKind[3] Turn
+Asked EventKind[40] PageOpened
+Asked EventKind[41] PageClosed
+Asked EventKind[42] Answered
+Asked EventKind[43] InventoryLoaded
+Asked EventKind[44] FurniArrived
+Asked EventKind[45] FurniGone
+Asked EventKind[46] BadgeArrived
+Asked EventKind[47] PetArrived
+Asked EventKind[48] BotArrived
+Asked EventKind[49] Collections
+Asked EventKind[4] Arrived
+Asked EventKind[50] Payment
+Asked EventKind[51] TradeAsked
+Asked EventKind[52] TradeOpened
+Asked EventKind[53] TradeChanged
+Asked EventKind[54] TradeCompleted
+Asked EventKind[55] TradeClosed
+Asked EventKind[56] ShopPages
+Asked EventKind[57] ShopOffers
+Asked EventKind[58] MarketFound
+Asked EventKind[59] MarketPrices
+Asked EventKind[5] Moved
+Asked EventKind[60] MarketSales
+Asked EventKind[61] FoundRooms
+Asked EventKind[62] RoomSearch
+Asked EventKind[63] NavigatorResults
+Asked EventKind[64] Achievements
+Asked EventKind[65] Quests
+Asked EventKind[66] DailyTasks
+Asked EventKind[67] AchievementUnlocked
+Asked EventKind[68] QuestAdvanced
+Asked EventKind[69] QuestCompleted
+Asked EventKind[6] EnterRoom
+Asked EventKind[70] TaskAdvanced
+Asked EventKind[71] TrackAdvanced
+Asked EventKind[72] PrizeWon
+Asked EventKind[73] WebPage
+Asked EventKind[74] PacketIn
+Asked EventKind[75] PacketOut
+Asked EventKind[76] UserLeft
+Asked EventKind[77] UserChanged
+Asked EventKind[78] UserRenamed
+Asked EventKind[79] UserMoved
+Asked EventKind[7] RoomEntered
+Asked EventKind[80] UserArrived
+Asked EventKind[81] UserPosed
+Asked EventKind[82] UserDanced
+Asked EventKind[83] UserExpressed
+Asked EventKind[84] UserSigned
+Asked EventKind[85] UserEffect
+Asked EventKind[86] Doorbell
+Asked EventKind[87] UserTyping
+Asked EventKind[88] UserAway
+Asked EventKind[89] UserHandItem
+Asked EventKind[8] RoomLeft
+Asked EventKind[90] UserRespected
+Asked EventKind[91] Badges
+Asked EventKind[92] Profile
+Asked EventKind[93] Wear
+Asked EventKind[94] Wardrobe
+Asked EventKind[95] RoomSettings
+Asked EventKind[96] RoomRights
+Asked EventKind[97] RoomBans
+Asked EventKind[98] Moods
+Asked EventKind[99] PetCare
+Asked EventKind[9] RoomChange
+Asked Expression[0] Wave
+Asked Expression[1] Kiss
+Asked Expression[2] Laugh
+Asked Expression[3] Sleep
+Asked Expression[4] Jump
+Asked Expression[5] ThumbUp
+Asked Expression[6] SixSeven
+Asked FriendsCall[0] All {  }
+Asked FriendsCall[10] OpenChat { id: i32 }
+Asked FriendsCall[11] Send { id: i32, text: text }
+Asked FriendsCall[12] Invite { ids: [i32], text: text }
+Asked FriendsCall[1] Online {  }
+Asked FriendsCall[2] Named { name: text }
+Asked FriendsCall[3] WithId { id: i32 }
+Asked FriendsCall[4] Follow { id: i32 }
+Asked FriendsCall[5] SetRelationship { id: i32, relationship: ?Relationship }
+Asked FriendsCall[6] Requests {  }
+Asked FriendsCall[7] Accept { id: i32 }
+Asked FriendsCall[8] Decline { id: i32 }
+Asked FriendsCall[9] Remove { id: i32 }
+Asked FurniId { number: i32, on_wall: bool }
+Asked FurnitureCall[0] All {  }
+Asked FurnitureCall[10] UseIt { id: FurniId }
+Asked FurnitureCall[11] Click { id: FurniId }
+Asked FurnitureCall[12] MoveTo { id: FurniId, tile: Tile, direction: Direction }
+Asked FurnitureCall[13] Turn { id: FurniId }
+Asked FurnitureCall[14] PickUp { id: FurniId }
+Asked FurnitureCall[1] Named { name: text }
+Asked FurnitureCall[2] Near { tile: Tile, distance: i32 }
+Asked FurnitureCall[3] Selected {  }
+Asked FurnitureCall[4] UnderPointer {  }
+Asked FurnitureCall[5] WithId { id: FurniId }
+Asked FurnitureCall[6] OfClass { code: text }
+Asked FurnitureCall[7] ClassNamed { name: text }
+Asked FurnitureCall[8] SearchClasses { words: text }
+Asked FurnitureCall[9] Photo { id: FurniId }
+Asked Gender[0] Male
+Asked Gender[1] Female
+Asked GroupsCall[0] AskMine {  }
+Asked GroupsCall[1] Ask { id: i32 }
+Asked GroupsCall[2] AskMembers { id: i32, page: u32 }
+Asked GroupsCall[3] FindMembers { id: i32, name: text }
+Asked GroupsCall[4] Join { id: i32 }
+Asked GroupsCall[5] Leave { id: i32 }
+Asked GroupsCall[6] ShowOnMe { id: ?i32 }
+Asked GroupsCall[7] Open { id: i32 }
+Asked GroupsCall[8] OpenForum { id: i32 }
+Asked HotelCall[0] Name {  }
+Asked HotelCall[1] Language {  }
+Asked HotelCall[2] Online {  }
+Asked HotelCall[3] Ping {  }
+Asked HotelCall[4] Fps {  }
+Asked HotelCall[5] Version {  }
+Asked HotelCall[6] Translate { text: text }
+Asked HotelCall[7] Text { key: text }
+Asked Image(text)
+Asked Incoming[0] AcceptFriendResult
+Asked Incoming[100] ConcurrentUsersGoalProgress
+Asked Incoming[101] ConfigurationItemStates
+Asked Incoming[102] ConfirmBreedingRequest
+Asked Incoming[103] ConfirmBreedingResult
+Asked Incoming[104] ConsoleMessageHistory
+Asked Incoming[105] ConvertedRoomId
+Asked Incoming[106] CraftableProducts
+Asked Incoming[107] CraftingRecipe
+Asked Incoming[108] CraftingRecipesAvailable
+Asked Incoming[109] CraftingResult
+Asked Incoming[10] ActivityPointNotification
+Asked Incoming[110] CreditBalance
+Asked Incoming[111] CreditVaultStatus
+Asked Incoming[112] CurrentTimingCode
+Asked Incoming[113] CustomUserNotification
+Asked Incoming[114] DailyTasksActiveList
+Asked Incoming[115] DailyTasksTaskUpdate
+Asked Incoming[116] DailyTasksTasksAdded
+Asked Incoming[117] Dance
+Asked Incoming[118] DiceValue
+Asked Incoming[119] DirectSMSClubBuyAvailable
+Asked Incoming[11] ActivityPoints
+Asked Incoming[120] DisconnectReason
+Asked Incoming[121] Doorbell
+Asked Incoming[122] ElementPointer
+Asked Incoming[123] EmeraldBalance
+Asked Incoming[124] EpicPopup
+Asked Incoming[125] ErrorReport
+Asked Incoming[126] Expression
+Asked Incoming[127] ExtendedProfile
+Asked Incoming[128] ExtendedProfileChanged
+Asked Incoming[129] FaqCategories
+Asked Incoming[12] ApproveName
+Asked Incoming[130] FaqCategory
+Asked Incoming[131] FaqClientFaqs
+Asked Incoming[132] FaqSearchResults
+Asked Incoming[133] FaqText
+Asked Incoming[134] FavoriteMembershipUpdate
+Asked Incoming[135] FavouriteChanged
+Asked Incoming[136] Favourites
+Asked Incoming[137] FigureSetIdAdded
+Asked Incoming[138] FigureSetIdRemoved
+Asked Incoming[139] FigureSetIds
+Asked Incoming[13] AreaHide
+Asked Incoming[140] FigureUpdate
+Asked Incoming[141] FindFriendsProcessResult
+Asked Incoming[142] FlatAccessDenied
+Asked Incoming[143] FlatAccessible
+Asked Incoming[144] FlatControllerAdded
+Asked Incoming[145] FlatControllerRemoved
+Asked Incoming[146] FlatControllers
+Asked Incoming[147] FlatCreated
+Asked Incoming[148] FloodControl
+Asked Incoming[149] FloorHeightMap
+Asked Incoming[14] AvailabilityStatus
+Asked Incoming[150] FollowFriendFailed
+Asked Incoming[151] ForumData
+Asked Incoming[152] ForumThreads
+Asked Incoming[153] ForumsList
+Asked Incoming[154] FriendFurniCancelLock
+Asked Incoming[155] FriendFurniOtherLockConfirmed
+Asked Incoming[156] FriendFurniStartConfirmation
+Asked Incoming[157] FriendListFragment
+Asked Incoming[158] FriendListUpdate
+Asked Incoming[159] FriendNotification
+Asked Incoming[15] AvailabilityTime
+Asked Incoming[160] FriendRequests
+Asked Incoming[161] FurniByRoomInventory
+Asked Incoming[162] FurniList
+Asked Incoming[163] FurniListAddOrUpdate
+Asked Incoming[164] FurniListInvalidate
+Asked Incoming[165] FurniListRemove
+Asked Incoming[166] FurniListRemoveMultiple
+Asked Incoming[167] FurniRecolorUpdate
+Asked Incoming[168] FurniRentOrBuyoutOffer
+Asked Incoming[169] FurnitureAliases
+Asked Incoming[16] AvatarEffect
+Asked Incoming[170] FurnitureLabelsAndRegions
+Asked Incoming[171] FurnitureLabelsAndRegionsUpdate
+Asked Incoming[172] Game2AccountGameStatus
+Asked Incoming[173] Game2ArenaEntered
+Asked Incoming[174] Game2EnterArena
+Asked Incoming[175] Game2EnterArenaFailed
+Asked Incoming[176] Game2FriendsLeaderboard
+Asked Incoming[177] Game2FullGameStatus
+Asked Incoming[178] Game2GameCancelled
+Asked Incoming[179] Game2GameChatFromPlayer
+Asked Incoming[17] AvatarEffectActivated
+Asked Incoming[180] Game2GameCreated
+Asked Incoming[181] Game2GameDirectoryStatus
+Asked Incoming[182] Game2GameEnding
+Asked Incoming[183] Game2GameLongData
+Asked Incoming[184] Game2GameNotFound
+Asked Incoming[185] Game2GameRejoin
+Asked Incoming[186] Game2GameStarted
+Asked Incoming[187] Game2GameStatus
+Asked Incoming[188] Game2InArenaQueue
+Asked Incoming[189] Game2JoiningGameFailed
+Asked Incoming[18] AvatarEffectAdded
+Asked Incoming[190] Game2PlayerExitedGameArena
+Asked Incoming[191] Game2PlayerRematches
+Asked Incoming[192] Game2StageEnding
+Asked Incoming[193] Game2StageLoad
+Asked Incoming[194] Game2StageRunning
+Asked Incoming[195] Game2StageStarting
+Asked Incoming[196] Game2StageStillLoading
+Asked Incoming[197] Game2StartCounter
+Asked Incoming[198] Game2StartingGameFailed
+Asked Incoming[199] Game2StopCounter
+Asked Incoming[19] AvatarEffectExpired
+Asked Incoming[1] AccountPreferences
+Asked Incoming[200] Game2TotalGroupLeaderboard
+Asked Incoming[201] Game2TotalLeaderboard
+Asked Incoming[202] Game2UserBlocked
+Asked Incoming[203] Game2UserJoinedGame
+Asked Incoming[204] Game2UserLeftGame
+Asked Incoming[205] Game2WeeklyFriendsLeaderboard
+Asked Incoming[206] Game2WeeklyGroupLeaderboard
+Asked Incoming[207] Game2WeeklyLeaderboard
+Asked Incoming[208] GamePlayerValue
+Asked Incoming[209] GenericError
+Asked Incoming[20] AvatarEffectSelected
+Asked Incoming[210] GetCustomFilterResult
+Asked Incoming[211] GetGuestRoomResult
+Asked Incoming[212] GiftReceiverNotFound
+Asked Incoming[213] GiftWrappingConfiguration
+Asked Incoming[214] GoToBreedingNestFailure
+Asked Incoming[215] GotMysteryBoxPrize
+Asked Incoming[216] GroupBadges
+Asked Incoming[217] GroupDeactivated
+Asked Incoming[218] GroupDetails
+Asked Incoming[219] GroupDetailsChanged
+Asked Incoming[21] AvatarEffects
+Asked Incoming[220] GroupInvitationActionResult
+Asked Incoming[221] GroupInvitationCount
+Asked Incoming[222] GroupInvitationSettings
+Asked Incoming[223] GroupInvitationUpdate
+Asked Incoming[224] GroupInviteFriendResult
+Asked Incoming[225] GroupJoinFailed
+Asked Incoming[226] GroupMembershipRequested
+Asked Incoming[227] GroupSearchResult
+Asked Incoming[228] GuestRoomSearchResult
+Asked Incoming[229] GuideOnDutyStatus
+Asked Incoming[22] BadgeInfo
+Asked Incoming[230] GuideReportingStatus
+Asked Incoming[231] GuideSessionAttached
+Asked Incoming[232] GuideSessionDetached
+Asked Incoming[233] GuideSessionEnded
+Asked Incoming[234] GuideSessionError
+Asked Incoming[235] GuideSessionInvitedToGuideRoom
+Asked Incoming[236] GuideSessionMessage
+Asked Incoming[237] GuideSessionPartnerIsTyping
+Asked Incoming[238] GuideSessionRequesterRoom
+Asked Incoming[239] GuideSessionStarted
+Asked Incoming[23] BadgeLeaderboardResult
+Asked Incoming[240] GuideTicketCreationResult
+Asked Incoming[241] GuideTicketResolution
+Asked Incoming[242] GuildCreated
+Asked Incoming[243] GuildCreationInfo
+Asked Incoming[244] GuildEditFailed
+Asked Incoming[245] GuildEditInfo
+Asked Incoming[246] GuildEditorData
+Asked Incoming[247] GuildFurniContextMenuInfo
+Asked Incoming[248] GuildMemberFurniCountInHQ
+Asked Incoming[249] GuildMemberMgmtFailed
+Asked Incoming[24] BadgePointLimits
+Asked Incoming[250] GuildMembers
+Asked Incoming[251] GuildMembershipRejected
+Asked Incoming[252] GuildMembershipUpdated
+Asked Incoming[253] GuildMemberships
+Asked Incoming[254] HabbiconInfo
+Asked Incoming[255] HabbiconShopData
+Asked Incoming[256] HandItemReceived
+Asked Incoming[257] HasClaimedProductResponse
+Asked Incoming[258] HeightMap
+Asked Incoming[259] HeightMapUpdate
+Asked Incoming[25] BadgeReceived
+Asked Incoming[260] HotLooks
+Asked Incoming[261] HotelMergeNameChange
+Asked Incoming[262] IgnoreResult
+Asked Incoming[263] IgnoredUsers
+Asked Incoming[264] InClientLink
+Asked Incoming[265] IncomeRewardClaimResponse
+Asked Incoming[266] IncomeRewardNotification
+Asked Incoming[267] IncomeRewardStatus
+Asked Incoming[268] InfoFeedEnable
+Asked Incoming[269] InfoHotelClosed
+Asked Incoming[26] Badges
+Asked Incoming[270] InfoHotelClosing
+Asked Incoming[271] InitCamera
+Asked Incoming[272] InstantMessageError
+Asked Incoming[273] Interstitial
+Asked Incoming[274] IsBadgeRequestFulfilled
+Asked Incoming[275] IsFirstLoginOfDay
+Asked Incoming[276] IsOfferGiftable
+Asked Incoming[277] IsUserPartOfCompetition
+Asked Incoming[278] IssueCloseNotification
+Asked Incoming[279] IssueDeleted
+Asked Incoming[27] BanInfo
+Asked Incoming[280] IssueInfo
+Asked Incoming[281] IssuePickFailed
+Asked Incoming[282] ItemAdd
+Asked Incoming[283] ItemDataUpdate
+Asked Incoming[284] ItemRemove
+Asked Incoming[285] ItemRemoveMultiple
+Asked Incoming[286] ItemStateUpdate
+Asked Incoming[287] ItemUpdate
+Asked Incoming[288] Items
+Asked Incoming[289] ItemsChestContentsChunk
+Asked Incoming[28] BannedUsersFromRoom
+Asked Incoming[290] ItemsChestContentsUpdated
+Asked Incoming[291] ItemsStateUpdate
+Asked Incoming[292] JukeboxPlayListFull
+Asked Incoming[293] JukeboxSongDisks
+Asked Incoming[294] LatencyPingResponse
+Asked Incoming[295] LimitedEditionSoldOut
+Asked Incoming[296] LimitedOfferAppearingNext
+Asked Incoming[297] LoginFailedHotelClosed
+Asked Incoming[298] LtdRaffleEntered
+Asked Incoming[299] LtdRaffleResult
+Asked Incoming[29] BlockList
+Asked Incoming[2] AccountSafetyLockStatusChange
+Asked Incoming[300] MOTDNotification
+Asked Incoming[301] MaintenanceStatus
+Asked Incoming[302] MarketPlaceOffers
+Asked Incoming[303] MarketPlaceOwnOffers
+Asked Incoming[304] MarketplaceBuyOfferResult
+Asked Incoming[305] MarketplaceCanMakeOfferResult
+Asked Incoming[306] MarketplaceCancelAllOffersResult
+Asked Incoming[307] MarketplaceCancelOfferResult
+Asked Incoming[308] MarketplaceClearOwnHistoryResult
+Asked Incoming[309] MarketplaceConfiguration
+Asked Incoming[30] BlockUserUpdate
+Asked Incoming[310] MarketplaceItemStats
+Asked Incoming[311] MarketplaceMakeOfferResult
+Asked Incoming[312] MarketplaceMakePrivateOfferResult
+Asked Incoming[313] MessengerError
+Asked Incoming[314] MessengerInit
+Asked Incoming[315] MiniMailNew
+Asked Incoming[316] MiniMailUnreadCount
+Asked Incoming[317] Moderator
+Asked Incoming[318] ModeratorActionResult
+Asked Incoming[319] ModeratorCaution
+Asked Incoming[31] BonusRareInfo
+Asked Incoming[320] ModeratorInit
+Asked Incoming[321] ModeratorRoomInfo
+Asked Incoming[322] ModeratorToolPreferences
+Asked Incoming[323] ModifyCustomFilterResult
+Asked Incoming[324] MuteAllInRoom
+Asked Incoming[325] MyCfhReportStatus
+Asked Incoming[326] MySanctionStatus
+Asked Incoming[327] MysteryBoxKeys
+Asked Incoming[328] NavigatorCollapsedCategories
+Asked Incoming[329] NavigatorLiftedRooms
+Asked Incoming[32] BotAddedToInventory
+Asked Incoming[330] NavigatorMetaData
+Asked Incoming[331] NavigatorSavedSearches
+Asked Incoming[332] NavigatorSearchResultBlocks
+Asked Incoming[333] NavigatorSettings
+Asked Incoming[334] NestBreedingSuccess
+Asked Incoming[335] NewConsole
+Asked Incoming[336] NewFriendRequest
+Asked Incoming[337] NewNavigatorPreferences
+Asked Incoming[338] NewUserExperienceGiftOffer
+Asked Incoming[339] NewUserExperienceNotComplete
+Asked Incoming[33] BotCommandConfiguration
+Asked Incoming[340] NftBonusItemClaimResult
+Asked Incoming[341] NftClaimResult
+Asked Incoming[342] NftClaims
+Asked Incoming[343] NftCollections
+Asked Incoming[344] NftCollectionsScore
+Asked Incoming[345] NftEmeraldConvertResult
+Asked Incoming[346] NftMarketplaceBuyOfferResult
+Asked Incoming[347] NftMarketplaceItemStats
+Asked Incoming[348] NftMarketplaceMakeOfferResult
+Asked Incoming[349] NftRewardItemClaimResult
+Asked Incoming[34] BotError
+Asked Incoming[350] NftStoreOffers
+Asked Incoming[351] NftStorePurchase
+Asked Incoming[352] NftTransferAssetsResult
+Asked Incoming[353] NftTransferFee
+Asked Incoming[354] NoOwnedRoomsAlert
+Asked Incoming[355] NoSuchFlat
+Asked Incoming[356] NoobnessLevel
+Asked Incoming[357] NotEnoughBalance
+Asked Incoming[358] NotificationDialog
+Asked Incoming[359] NowPlaying
+Asked Incoming[35] BotForceOpenContextMenu
+Asked Incoming[360] ObjectAdd
+Asked Incoming[361] ObjectDataUpdate
+Asked Incoming[362] ObjectRemove
+Asked Incoming[363] ObjectRemoveConfirm
+Asked Incoming[364] ObjectRemoveMultiple
+Asked Incoming[365] ObjectUpdate
+Asked Incoming[366] Objects
+Asked Incoming[367] ObjectsDataUpdate
+Asked Incoming[368] OfferRewardDelivered
+Asked Incoming[369] OfficialRooms
+Asked Incoming[36] BotInventory
+Asked Incoming[370] OfficialSongId
+Asked Incoming[371] OneWayDoorStatus
+Asked Incoming[372] Open
+Asked Incoming[373] OpenChest
+Asked Incoming[374] OpenConnection
+Asked Incoming[375] OpenPetPackageRequested
+Asked Incoming[376] OpenPetPackageResult
+Asked Incoming[377] PaidNameChangeOffer
+Asked Incoming[378] PerkAllowances
+Asked Incoming[379] PetAddedToInventory
+Asked Incoming[37] BotReceived
+Asked Incoming[380] PetBreeding
+Asked Incoming[381] PetBreedingResult
+Asked Incoming[382] PetCommands
+Asked Incoming[383] PetExperience
+Asked Incoming[384] PetFigureUpdate
+Asked Incoming[385] PetHolidayCreditValue
+Asked Incoming[386] PetInfo
+Asked Incoming[387] PetInventory
+Asked Incoming[388] PetLevelNotification
+Asked Incoming[389] PetLevelUpdate
+Asked Incoming[38] BotRemovedFromInventory
+Asked Incoming[390] PetPlacingError
+Asked Incoming[391] PetReceived
+Asked Incoming[392] PetRemovedFromInventory
+Asked Incoming[393] PetRespectFailed
+Asked Incoming[394] PetRespectNotification
+Asked Incoming[395] PetStatusUpdate
+Asked Incoming[396] PetSupplementedNotification
+Asked Incoming[397] PickUpAllItemsFromRoomResult
+Asked Incoming[398] Ping
+Asked Incoming[399] PlayList
+Asked Incoming[39] BotSkillListUpdate
+Asked Incoming[3] Achievement
+Asked Incoming[400] PlayListSongAdded
+Asked Incoming[401] PlaySoundSample
+Asked Incoming[402] PollContents
+Asked Incoming[403] PollError
+Asked Incoming[404] PollOffer
+Asked Incoming[405] PopularRoomTagsResult
+Asked Incoming[406] PostItPlaced
+Asked Incoming[407] PostMessage
+Asked Incoming[408] PostThread
+Asked Incoming[409] PresentOpened
+Asked Incoming[40] Broadcast
+Asked Incoming[410] PrivateMarketplaceBuyOfferResult
+Asked Incoming[411] PrivateMarketplaceCancelOffersResult
+Asked Incoming[412] PrivateMarketplaceOffersReceived
+Asked Incoming[413] PrivateMarketplaceOffersSent
+Asked Incoming[414] ProductOffer
+Asked Incoming[415] PromoArticles
+Asked Incoming[416] PurchaseError
+Asked Incoming[417] PurchaseNameChangeResult
+Asked Incoming[418] PurchaseNotAllowed
+Asked Incoming[419] PurchaseOK
+Asked Incoming[41] BuildersClubFurniCount
+Asked Incoming[420] Quest
+Asked Incoming[421] QuestCancelled
+Asked Incoming[422] QuestCompleted
+Asked Incoming[423] QuestDaily
+Asked Incoming[424] Question
+Asked Incoming[425] QuestionAnswered
+Asked Incoming[426] QuestionFinished
+Asked Incoming[427] Quests
+Asked Incoming[428] QuizData
+Asked Incoming[429] QuizResults
+Asked Incoming[42] BuildersClubPlacementWarning
+Asked Incoming[430] RaidProtectionCapability
+Asked Incoming[431] RaidProtectionSettings
+Asked Incoming[432] RaidProtectionSettingsResult
+Asked Incoming[433] RecyclerFinished
+Asked Incoming[434] RecyclerPrizes
+Asked Incoming[435] RecyclerStatus
+Asked Incoming[436] RedeemNftLootBoxResult
+Asked Incoming[437] RedeemNftLootBoxState
+Asked Incoming[438] RelationshipStatusInfo
+Asked Incoming[439] RemainingMutePeriod
+Asked Incoming[43] BuildersClubSubscriptionStatus
+Asked Incoming[440] RenamePetResult
+Asked Incoming[441] RentableSpaceRentFailed
+Asked Incoming[442] RentableSpaceRentOk
+Asked Incoming[443] RentableSpaceStatus
+Asked Incoming[444] RequestSpamWallPostIt
+Asked Incoming[445] RespectNotification
+Asked Incoming[446] RestoreClient
+Asked Incoming[447] RewardTrackClaimResult
+Asked Incoming[448] RewardTrackPremiumPurchaseResult
+Asked Incoming[449] RewardTrackProgress
+Asked Incoming[44] BundleDiscountRuleset
+Asked Incoming[450] RewardTracks
+Asked Incoming[451] RoomAdError
+Asked Incoming[452] RoomAdPurchaseInfo
+Asked Incoming[453] RoomChatSettings
+Asked Incoming[454] RoomDimmerPresets
+Asked Incoming[455] RoomEntryInfo
+Asked Incoming[456] RoomEntryTile
+Asked Incoming[457] RoomEvent
+Asked Incoming[458] RoomEventCancel
+Asked Incoming[459] RoomFilterSettings
+Asked Incoming[45] CallForHelpDisabledNotify
+Asked Incoming[460] RoomForward
+Asked Incoming[461] RoomInfoUpdated
+Asked Incoming[462] RoomInvite
+Asked Incoming[463] RoomInviteError
+Asked Incoming[464] RoomMessageNotification
+Asked Incoming[465] RoomOccupiedTiles
+Asked Incoming[466] RoomProperty
+Asked Incoming[467] RoomQueueStatus
+Asked Incoming[468] RoomRating
+Asked Incoming[469] RoomReady
+Asked Incoming[46] CallForHelpPendingCalls
+Asked Incoming[470] RoomSettingsData
+Asked Incoming[471] RoomSettingsError
+Asked Incoming[472] RoomSettingsSaveError
+Asked Incoming[473] RoomSettingsSaved
+Asked Incoming[474] RoomThumbnailUpdateResult
+Asked Incoming[475] RoomUseHabbicon
+Asked Incoming[476] RoomVisits
+Asked Incoming[477] RoomVisualizationSettings
+Asked Incoming[478] ScrSendKickbackInfo
+Asked Incoming[479] ScrSendUserInfo
+Asked Incoming[47] CallForHelpPendingCallsDeleted
+Asked Incoming[480] SearchResult
+Asked Incoming[481] SeasonalCalendarDailyOffer
+Asked Incoming[482] SeasonalQuests
+Asked Incoming[483] SecondsUntil
+Asked Incoming[484] SelectInitialRoom
+Asked Incoming[485] SelfDonationResult
+Asked Incoming[486] SellablePetPalettes
+Asked Incoming[487] SendPetToHolidayResult
+Asked Incoming[488] Shout
+Asked Incoming[489] ShowEnforceRoomCategoryDialog
+Asked Incoming[48] CallForHelpReply
+Asked Incoming[490] ShowMysteryBoxWait
+Asked Incoming[491] SilverBalance
+Asked Incoming[492] Sleep
+Asked Incoming[493] SlideObjectBundle
+Asked Incoming[494] SnowWarGameTokens
+Asked Incoming[495] SpecialRoomEffect
+Asked Incoming[496] SpecialSystemChat
+Asked Incoming[497] TalentLevelUp
+Asked Incoming[498] TalentTrack
+Asked Incoming[499] TalentTrackLevel
+Asked Incoming[49] CallForHelpResult
+Asked Incoming[4] AchievementNotification
+Asked Incoming[500] TargetedOffer
+Asked Incoming[501] TargetedOfferNotFound
+Asked Incoming[502] TeleportRelinkResult
+Asked Incoming[503] ThreadMessages
+Asked Incoming[504] ThumbnailStatus
+Asked Incoming[505] TradeNftAssetInventory
+Asked Incoming[506] TradeNftAssets
+Asked Incoming[507] TradeOpenFailed
+Asked Incoming[508] TradeSilverFee
+Asked Incoming[509] TradeSilverSet
+Asked Incoming[50] CameraPublishStatus
+Asked Incoming[510] TradingAccept
+Asked Incoming[511] TradingClose
+Asked Incoming[512] TradingCompleted
+Asked Incoming[513] TradingConfirmation
+Asked Incoming[514] TradingItemList
+Asked Incoming[515] TradingNoSuchItem
+Asked Incoming[516] TradingNotOpen
+Asked Incoming[517] TradingOpen
+Asked Incoming[518] TradingOtherNotAllowed
+Asked Incoming[519] TradingYouAreNotAllowed
+Asked Incoming[51] CameraPurchaseOK
+Asked Incoming[520] TraxSongInfo
+Asked Incoming[521] TreasureHuntFail
+Asked Incoming[522] TreasureHuntFirstWinner
+Asked Incoming[523] TreasureHuntUpdate
+Asked Incoming[524] UnreadForumsCount
+Asked Incoming[525] UnseenItems
+Asked Incoming[526] UpdateMessage
+Asked Incoming[527] UpdateThread
+Asked Incoming[528] UpgradeChestResult
+Asked Incoming[529] UseObject
+Asked Incoming[52] CameraSnapshot
+Asked Incoming[530] UserBadges
+Asked Incoming[531] UserBanned
+Asked Incoming[532] UserChange
+Asked Incoming[533] UserClassification
+Asked Incoming[534] UserEventCats
+Asked Incoming[535] UserFlatCats
+Asked Incoming[536] UserGameAchievements
+Asked Incoming[537] UserHabbiconStatusChanged
+Asked Incoming[538] UserHabbicons
+Asked Incoming[539] UserNameChanged
+Asked Incoming[53] CameraStorageUrl
+Asked Incoming[540] UserNameReservations
+Asked Incoming[541] UserNftChatStyles
+Asked Incoming[542] UserNftWardrobe
+Asked Incoming[543] UserNftWardrobeSelection
+Asked Incoming[544] UserObject
+Asked Incoming[545] UserPurchasableChatStyleChanged
+Asked Incoming[546] UserPurchasableChatStyles
+Asked Incoming[547] UserRemove
+Asked Incoming[548] UserRights
+Asked Incoming[549] UserSongDisksInventory
+Asked Incoming[54] CampaignCalendarData
+Asked Incoming[550] UserTyping
+Asked Incoming[551] UserUnbannedFromRoom
+Asked Incoming[552] UserUpdate
+Asked Incoming[553] Users
+Asked Incoming[554] VariableFxConfigs
+Asked Incoming[555] VariableFxConfigsRemoved
+Asked Incoming[556] VariableFxStatus
+Asked Incoming[557] VariableFxStatusRemoved
+Asked Incoming[558] VariableLeaderboardChunkUpdate
+Asked Incoming[559] VariableLeaderboardSnapshot
+Asked Incoming[55] CampaignCalendarDoorOpened
+Asked Incoming[560] VoucherRedeemError
+Asked Incoming[561] VoucherRedeemOk
+Asked Incoming[562] Wardrobe
+Asked Incoming[563] WeeklyCompetitiveFriendsLeaderboard
+Asked Incoming[564] WeeklyCompetitiveLeaderboard
+Asked Incoming[565] WeeklyGameReward
+Asked Incoming[566] WeeklyGameRewardWinners
+Asked Incoming[567] Whisper
+Asked Incoming[568] WiredAllVariableHolders
+Asked Incoming[569] WiredAllVariablesDiffs
+Asked Incoming[56] CanCreateRoom
+Asked Incoming[570] WiredAllVariablesHash
+Asked Incoming[571] WiredCinematicOperations
+Asked Incoming[572] WiredClickSettings
+Asked Incoming[573] WiredClickUserResponse
+Asked Incoming[574] WiredContractContents
+Asked Incoming[575] WiredContractUpdateResult
+Asked Incoming[576] WiredEnvironment
+Asked Incoming[577] WiredErrorLogs
+Asked Incoming[578] WiredFurniAction
+Asked Incoming[579] WiredFurniAddon
+Asked Incoming[57] CanCreateRoomEvent
+Asked Incoming[580] WiredFurniCondition
+Asked Incoming[581] WiredFurniContextMenu
+Asked Incoming[582] WiredFurniHighlight
+Asked Incoming[583] WiredFurniSelector
+Asked Incoming[584] WiredFurniTransparency
+Asked Incoming[585] WiredFurniTrigger
+Asked Incoming[586] WiredFurniVariable
+Asked Incoming[587] WiredFurniVisualizationState
+Asked Incoming[588] WiredLinkConfiguration
+Asked Incoming[589] WiredLinkConfigurationInvalidated
+Asked Incoming[58] CancelMysteryBoxWait
+Asked Incoming[590] WiredLinkConnections
+Asked Incoming[591] WiredLinkOpen
+Asked Incoming[592] WiredLinkOperationResult
+Asked Incoming[593] WiredMenuError
+Asked Incoming[594] WiredMovements
+Asked Incoming[595] WiredOpenContract
+Asked Incoming[596] WiredPermissions
+Asked Incoming[597] WiredRewardResult
+Asked Incoming[598] WiredRoomLogs
+Asked Incoming[599] WiredRoomSettings
+Asked Incoming[59] CantConnect
+Asked Incoming[5] AchievementResolutionCompleted
+Asked Incoming[600] WiredRoomStats
+Asked Incoming[601] WiredSaveSuccess
+Asked Incoming[602] WiredSetUserPermanentVariableResult
+Asked Incoming[603] WiredTradeCancelled
+Asked Incoming[604] WiredTradeCompleted
+Asked Incoming[605] WiredTradeInitiate
+Asked Incoming[606] WiredTradeItemsUpdate
+Asked Incoming[607] WiredTradeTransactionNotification
+Asked Incoming[608] WiredTransactionFail
+Asked Incoming[609] WiredTransactionLogDetails
+Asked Incoming[60] CarryObject
+Asked Incoming[610] WiredTransactionLogList
+Asked Incoming[611] WiredTransactionSuccess
+Asked Incoming[612] WiredUiConfiguration
+Asked Incoming[613] WiredUiHide
+Asked Incoming[614] WiredUiInputResult
+Asked Incoming[615] WiredUiOpenConfiguration
+Asked Incoming[616] WiredUiSaveConfigurationResult
+Asked Incoming[617] WiredUiShow
+Asked Incoming[618] WiredUserHighlight
+Asked Incoming[619] WiredUserPermanentVariables
+Asked Incoming[61] CatalogIndex
+Asked Incoming[620] WiredUserTransparency
+Asked Incoming[621] WiredUserVariablesList
+Asked Incoming[622] WiredUserVisualizationState
+Asked Incoming[623] WiredValidationError
+Asked Incoming[624] WiredVariablesForObject
+Asked Incoming[625] YouAreController
+Asked Incoming[626] YouAreNotController
+Asked Incoming[627] YouAreNotSpectator
+Asked Incoming[628] YouAreOwner
+Asked Incoming[629] YouArePlayingGame
+Asked Incoming[62] CatalogPage
+Asked Incoming[630] YouAreSpectator
+Asked Incoming[631] YoutubeControlVideo
+Asked Incoming[632] YoutubeDisplayPlaylists
+Asked Incoming[633] YoutubeDisplayVideo
+Asked Incoming[63] CatalogPageExpiration
+Asked Incoming[64] CatalogPageWithEarliestExpiry
+Asked Incoming[65] CatalogPublished
+Asked Incoming[66] CategoriesWithVisitorCount
+Asked Incoming[67] CfhSanction
+Asked Incoming[68] CfhTopicsInit
+Asked Incoming[69] ChangeUserNameResult
+Asked Incoming[6] AchievementResolutionProgress
+Asked Incoming[70] Chat
+Asked Incoming[71] ChatReviewSessionDetached
+Asked Incoming[72] ChatReviewSessionOfferedToGuide
+Asked Incoming[73] ChatReviewSessionResults
+Asked Incoming[74] ChatReviewSessionStarted
+Asked Incoming[75] ChatReviewSessionVotingStatus
+Asked Incoming[76] CheckUserNameResult
+Asked Incoming[77] ChestPreferencesUpdateSuccess
+Asked Incoming[78] CitizenshipVipOfferPromoEnabled
+Asked Incoming[79] ClaimProductResult
+Asked Incoming[7] AchievementResolutions
+Asked Incoming[80] CloseConnection
+Asked Incoming[81] ClubExtendOffer
+Asked Incoming[82] ClubGiftInfo
+Asked Incoming[83] ClubGiftNotification
+Asked Incoming[84] ClubGiftSelected
+Asked Incoming[85] ClubOffers
+Asked Incoming[86] CoinsChestContents
+Asked Incoming[87] CollectableMintableItemTypes
+Asked Incoming[88] CollectibleMintTokenCount
+Asked Incoming[89] CollectibleMintTokenOffers
+Asked Incoming[8] Achievements
+Asked Incoming[90] CollectibleMintableItemResult
+Asked Incoming[91] CollectibleMintingEnabled
+Asked Incoming[92] CommunityGoalEarnedPrizes
+Asked Incoming[93] CommunityGoalHallOfFame
+Asked Incoming[94] CommunityGoalProgress
+Asked Incoming[95] CommunityVoteReceived
+Asked Incoming[96] CompetitionEntrySubmitResult
+Asked Incoming[97] CompetitionRoomsData
+Asked Incoming[98] CompetitionStatus
+Asked Incoming[99] CompetitionVotingInfo
+Asked Incoming[9] AchievementsScore
+Asked InventoryCall[0] IsLoaded { part: Belongings }
+Asked InventoryCall[10] PlaceBot { bot: i32, tile: Tile }
+Asked InventoryCall[11] PlacePet { pet: i32, tile: Tile }
+Asked InventoryCall[12] WearBadges { codes: [text] }
+Asked InventoryCall[1] Furni {  }
+Asked InventoryCall[2] Kinds {  }
+Asked InventoryCall[3] Find { name: text }
+Asked InventoryCall[4] Count { name: text }
+Asked InventoryCall[5] Badges {  }
+Asked InventoryCall[6] Bots {  }
+Asked InventoryCall[7] Pets {  }
+Asked InventoryCall[8] Place { furni: i32 }
+Asked InventoryCall[9] PlaceAt { furni: i32, tile: Tile }
+Asked Key[0] F1
+Asked Key[10] F11
+Asked Key[11] F12
+Asked Key[12] A
+Asked Key[13] B
+Asked Key[14] C
+Asked Key[15] D
+Asked Key[16] E
+Asked Key[17] F
+Asked Key[18] G
+Asked Key[19] H
+Asked Key[1] F2
+Asked Key[20] I
+Asked Key[21] J
+Asked Key[22] K
+Asked Key[23] L
+Asked Key[24] M
+Asked Key[25] N
+Asked Key[26] O
+Asked Key[27] P
+Asked Key[28] Q
+Asked Key[29] R
+Asked Key[2] F3
+Asked Key[30] S
+Asked Key[31] T
+Asked Key[32] U
+Asked Key[33] V
+Asked Key[34] W
+Asked Key[35] X
+Asked Key[36] Y
+Asked Key[37] Z
+Asked Key[38] Digit0
+Asked Key[39] Digit1
+Asked Key[3] F4
+Asked Key[40] Digit2
+Asked Key[41] Digit3
+Asked Key[42] Digit4
+Asked Key[43] Digit5
+Asked Key[44] Digit6
+Asked Key[45] Digit7
+Asked Key[46] Digit8
+Asked Key[47] Digit9
+Asked Key[48] Space
+Asked Key[49] Enter
+Asked Key[4] F5
+Asked Key[50] Escape
+Asked Key[51] Tab
+Asked Key[52] Backspace
+Asked Key[53] Delete
+Asked Key[54] Insert
+Asked Key[55] Home
+Asked Key[56] End
+Asked Key[57] PageUp
+Asked Key[58] PageDown
+Asked Key[59] Up
+Asked Key[5] F6
+Asked Key[60] Down
+Asked Key[61] Left
+Asked Key[62] Right
+Asked Key[63] Plus
+Asked Key[64] Minus
+Asked Key[65] Comma
+Asked Key[66] Period
+Asked Key[67] Ctrl
+Asked Key[68] Alt
+Asked Key[69] Shift
+Asked Key[6] F7
+Asked Key[7] F8
+Asked Key[8] F9
+Asked Key[9] F10
+Asked KeyboardCall[0] IsHeld { key: Modifier }
+Asked KeyboardCall[1] IsWriting {  }
+Asked Kind[0] Text { text: text, look: TextLook }
+Asked Kind[10] Radio { label: text, options: [text], chosen: ?u32 }
+Asked Kind[11] Color { label: text, value: Color }
+Asked Kind[12] Progress { label: text, part: f32 }
+Asked Kind[13] Image(Image)
+Asked Kind[14] Avatar { figure: text, facing: Direction, is_head: bool }
+Asked Kind[15] Furni { name: text }
+Asked Kind[16] Badge { code: text }
+Asked Kind[17] Row([Widget])
+Asked Kind[18] Column([Widget])
+Asked Kind[19] Grid { columns: u32, cells: [Widget] }
+Asked Kind[1] Title(text)
+Asked Kind[20] List { height: u32, rows: [Widget] }
+Asked Kind[21] Group { title: text, inside: [Widget] }
+Asked Kind[22] Tabs { heads: [TabHead], chosen: u32, body: [Widget] }
+Asked Kind[23] View { file: text, parts: [Part] }
+Asked Kind[2] Separator
+Asked Kind[3] Space(u32)
+Asked Kind[4] Button { label: text, question: text }
+Asked Kind[5] Link(text)
+Asked Kind[6] Toggle { label: text, is_on: bool }
+Asked Kind[7] Input { label: text, value: text, placeholder: text, longest: u32, lines: u32, is_secret: bool }
+Asked Kind[8] Slider { label: text, value: f64, least: f64, most: f64, step: f64 }
+Asked Kind[9] Choice { label: text, options: [text], chosen: ?u32 }
+Asked Look { figure: text, gender: Gender }
+Asked LookIn[0] Anything
+Asked LookIn[1] Name
+Asked LookIn[2] Owner
+Asked LookIn[3] Tag
+Asked LookIn[4] Group
+Asked LookPart[0] Body
+Asked LookPart[10] Trousers
+Asked LookPart[11] Shoes
+Asked LookPart[12] Belt
+Asked LookPart[1] Hair
+Asked LookPart[2] Hat
+Asked LookPart[3] HeadAccessory
+Asked LookPart[4] Glasses
+Asked LookPart[5] FaceAccessory
+Asked LookPart[6] Shirt
+Asked LookPart[7] Print
+Asked LookPart[8] Jacket
+Asked LookPart[9] ChestAccessory
+Asked LooksCall[0] Garments { part: LookPart, gender: Gender }
+Asked LooksCall[1] Colors { part: LookPart }
+Asked LooksCall[2] AskWardrobe {  }
+Asked LooksCall[3] Save { place: u32, look: Look }
+Asked LooksCall[4] Open {  }
+Asked Mark { at: Anchor, drawing: Drawing, right: i32, down: i32, opacity: u8 }
+Asked MarketCall[0] Ask { search: MarketSearch }
+Asked MarketCall[1] AskPrices { furni: text }
+Asked MarketCall[2] AskSales { state: SaleState }
+Asked MarketOrder[0] Expensive
+Asked MarketOrder[1] Cheap
+Asked MarketOrder[2] MostSold
+Asked MarketOrder[3] LeastSold
+Asked MarketOrder[4] MostOffers
+Asked MarketOrder[5] FewestOffers
+Asked MarketSearch { name: text, least: ?i32, most: ?i32, order: MarketOrder }
+Asked MeCall[0] Walk { tile: Tile }
+Asked MeCall[10] Rest { posture: Posture }
+Asked MeCall[11] ChangeHomeRoom { room: i32 }
+Asked MeCall[12] DropHandItem {  }
+Asked MeCall[13] Effects {  }
+Asked MeCall[14] UseEffect { number: ?u32 }
+Asked MeCall[1] LookAt { tile: Tile }
+Asked MeCall[2] Tile {  }
+Asked MeCall[3] User {  }
+Asked MeCall[4] About {  }
+Asked MeCall[5] Wear { look: Look }
+Asked MeCall[6] ChangeMotto { motto: text }
+Asked MeCall[7] Dance { dance: Dance }
+Asked MeCall[8] Express { expression: Expression }
+Asked MeCall[9] HoldSign { sign: Sign }
+Asked Menu[0] User
+Asked Menu[1] Me
+Asked Menu[2] Bot
+Asked Menu[3] Pet
+Asked Menu[4] Furni
+Asked Menu[5] Friend
+Asked Missing[0] Word
+Asked Missing[1] Other { word: text, wanted: Asks }
+Asked Modifier[0] Ctrl
+Asked Modifier[1] Alt
+Asked Modifier[2] Shift
+Asked Mood { place: u32, color: Color, brightness: u8, only_background: bool, keeps_furni_lights: bool }
+Asked MoodLightCall[0] IsOn {  }
+Asked MoodLightCall[1] Switch {  }
+Asked MoodLightCall[2] Ask {  }
+Asked MoodLightCall[3] Apply { mood: Mood }
+Asked MyRoomCall[0] AskSettings {  }
+Asked MyRoomCall[1] Save { settings: RoomSettings }
+Asked MyRoomCall[2] AskRights {  }
+Asked MyRoomCall[3] TakeAllRights {  }
+Asked MyRoomCall[4] AskBans {  }
+Asked MyRoomCall[5] Unban { id: i32 }
+Asked NavigatorCall[0] Ask { look_in: LookIn, words: text }
+Asked NavigatorCall[1] AskList { list: RoomList }
+Asked NavigatorCall[2] Open { list: RoomList }
+Asked NavigatorCall[3] OpenSearch { look_in: LookIn, words: text }
+Asked NavigatorCall[4] Favourites {  }
+Asked NavigatorCall[5] AddFavourite { room: i32 }
+Asked NavigatorCall[6] RemoveFavourite { room: i32 }
+Asked NotificationPicture[0] Image(Image)
+Asked NotificationPicture[1] Face(Look)
+Asked NotificationPicture[2] Badge(text)
+Asked NotificationsCall[0] Show { text: text }
+Asked NotificationsCall[1] ShowWith { text: text, picture: NotificationPicture }
+Asked NotificationsCall[2] Alert { title: text, text: text }
+Asked Offer { is_shown: bool, is_active: bool, count: u32 }
+Asked Outgoing[0] AcceptFriend
+Asked Outgoing[100] DeselectFavouriteGroup
+Asked Outgoing[101] DiceOff
+Asked Outgoing[102] Disconnect
+Asked Outgoing[103] DragRotateAvatar
+Asked Outgoing[104] DropCarryItem
+Asked Outgoing[105] EditEvent
+Asked Outgoing[106] EnterOneWayDoor
+Asked Outgoing[107] ExtendRentOrBuyoutFurni
+Asked Outgoing[108] ExtendRentOrBuyoutStripItem
+Asked Outgoing[109] FavoriteHabbicon
+Asked Outgoing[10] AddSpamWallPostIt
+Asked Outgoing[110] FindNewFriends
+Asked Outgoing[111] FollowFriend
+Asked Outgoing[112] ForwardToACompetitionRoom
+Asked Outgoing[113] ForwardToARandomPromotedRoom
+Asked Outgoing[114] ForwardToASubmittableRoom
+Asked Outgoing[115] ForwardToRandomCompetitionRoom
+Asked Outgoing[116] ForwardToSomeRoom
+Asked Outgoing[117] FriendFurniConfirmLock
+Asked Outgoing[118] FriendListUpdate
+Asked Outgoing[119] FriendRequestQuestComplete
+Asked Outgoing[11] AddToCustomFilter
+Asked Outgoing[120] Game2CheckGameDirectoryStatus
+Asked Outgoing[121] Game2ExitGame
+Asked Outgoing[122] Game2GameChat
+Asked Outgoing[123] Game2GetAccountGameStatus
+Asked Outgoing[124] Game2GetFriendsLeaderboard
+Asked Outgoing[125] Game2GetTotalGroupLeaderboard
+Asked Outgoing[126] Game2GetTotalLeaderboard
+Asked Outgoing[127] Game2GetWeeklyFriendsLeaderboard
+Asked Outgoing[128] Game2GetWeeklyGroupLeaderboard
+Asked Outgoing[129] Game2GetWeeklyLeaderboard
+Asked Outgoing[12] AmbassadorAlert
+Asked Outgoing[130] Game2LeaveGame
+Asked Outgoing[131] Game2LoadStageReady
+Asked Outgoing[132] Game2MakeSnowball
+Asked Outgoing[133] Game2PlayAgain
+Asked Outgoing[134] Game2QuickJoinGame
+Asked Outgoing[135] Game2RequestFullStatusUpdate
+Asked Outgoing[136] Game2SetUserMoveTarget
+Asked Outgoing[137] Game2StartSnowWar
+Asked Outgoing[138] Game2ThrowSnowballAtHuman
+Asked Outgoing[139] Game2ThrowSnowballAtPosition
+Asked Outgoing[13] AppealCfh
+Asked Outgoing[140] GetAchievements
+Asked Outgoing[141] GetBadgeInfo
+Asked Outgoing[142] GetBadgeLeaderboard
+Asked Outgoing[143] GetBadgePointLimits
+Asked Outgoing[144] GetBadges
+Asked Outgoing[145] GetBannedUsersFromRoom
+Asked Outgoing[146] GetBasicMembershipExtendOffer
+Asked Outgoing[147] GetBonusRareInfo
+Asked Outgoing[148] GetBotCommandConfigurationData
+Asked Outgoing[149] GetBotInventory
+Asked Outgoing[14] ApplySnapshot
+Asked Outgoing[150] GetBundleDiscountRuleset
+Asked Outgoing[151] GetCatalogIndex
+Asked Outgoing[152] GetCatalogPage
+Asked Outgoing[153] GetCatalogPageExpiration
+Asked Outgoing[154] GetCatalogPageWithEarliestExpiry
+Asked Outgoing[155] GetCategoriesWithUserCount
+Asked Outgoing[156] GetCfhMyReportStatus
+Asked Outgoing[157] GetClientFaqs
+Asked Outgoing[158] GetClubExtendOffer
+Asked Outgoing[159] GetClubGift
+Asked Outgoing[15] ApproveAllMembershipRequests
+Asked Outgoing[160] GetClubOffers
+Asked Outgoing[161] GetCollectibleMintTokens
+Asked Outgoing[162] GetCollectibleMintableItemTypes
+Asked Outgoing[163] GetCollectibleMintingEnabled
+Asked Outgoing[164] GetCollectorScore
+Asked Outgoing[165] GetCommunityGoalEarnedPrizes
+Asked Outgoing[166] GetCommunityGoalHallOfFame
+Asked Outgoing[167] GetCommunityGoalProgress
+Asked Outgoing[168] GetConcurrentUsersGoalProgress
+Asked Outgoing[169] GetConcurrentUsersReward
+Asked Outgoing[16] ApproveMembershipRequest
+Asked Outgoing[170] GetCraftableProducts
+Asked Outgoing[171] GetCraftingRecipe
+Asked Outgoing[172] GetCraftingRecipesAvailable
+Asked Outgoing[173] GetCreditsInfo
+Asked Outgoing[174] GetCurrentTimingCode
+Asked Outgoing[175] GetCustomFilter
+Asked Outgoing[176] GetCustomRoomFilter
+Asked Outgoing[177] GetDailyQuest
+Asked Outgoing[178] GetDailyTasks
+Asked Outgoing[179] GetDirectClubBuyAvailable
+Asked Outgoing[17] ApproveName
+Asked Outgoing[180] GetExtendedProfile
+Asked Outgoing[181] GetExtendedProfileByName
+Asked Outgoing[182] GetFaqCategories
+Asked Outgoing[183] GetFaqCategory
+Asked Outgoing[184] GetFaqText
+Asked Outgoing[185] GetFlatControllers
+Asked Outgoing[186] GetForumStats
+Asked Outgoing[187] GetForumsList
+Asked Outgoing[188] GetFriendRequests
+Asked Outgoing[189] GetFriendsWeeklyCompetitiveLeaderboard
+Asked Outgoing[18] AssignRights
+Asked Outgoing[190] GetFurniByRoomInventory
+Asked Outgoing[191] GetFurnitureAliases
+Asked Outgoing[192] GetGift
+Asked Outgoing[193] GetGiftWrappingConfiguration
+Asked Outgoing[194] GetGroupBadges
+Asked Outgoing[195] GetGroupDetails
+Asked Outgoing[196] GetGroupInvitationSettings
+Asked Outgoing[197] GetGuestRoom
+Asked Outgoing[198] GetGuideReportingStatus
+Asked Outgoing[199] GetGuildCreationInfo
+Asked Outgoing[19] AvatarEffectActivated
+Asked Outgoing[1] AcceptQuest
+Asked Outgoing[200] GetGuildEditInfo
+Asked Outgoing[201] GetGuildEditorData
+Asked Outgoing[202] GetGuildFurniContextMenuInfo
+Asked Outgoing[203] GetGuildMembers
+Asked Outgoing[204] GetGuildMemberships
+Asked Outgoing[205] GetHabbiconInfo
+Asked Outgoing[206] GetHabbiconShopData
+Asked Outgoing[207] GetHotLooks
+Asked Outgoing[208] GetIgnoredUsers
+Asked Outgoing[209] GetInterstitial
+Asked Outgoing[20] AvatarEffectSelected
+Asked Outgoing[210] GetIsBadgeRequestFulfilled
+Asked Outgoing[211] GetIsOfferGiftable
+Asked Outgoing[212] GetIsUserPartOfCompetition
+Asked Outgoing[213] GetItemData
+Asked Outgoing[214] GetJukeboxPlayList
+Asked Outgoing[215] GetLimitedOfferAppearingNext
+Asked Outgoing[216] GetMOTD
+Asked Outgoing[217] GetMarketplaceCanMakeOffer
+Asked Outgoing[218] GetMarketplaceConfiguration
+Asked Outgoing[219] GetMarketplaceItemStats
+Asked Outgoing[21] AvatarExpression
+Asked Outgoing[220] GetMarketplaceOffers
+Asked Outgoing[221] GetMarketplaceOwnOffers
+Asked Outgoing[222] GetMemberGuildItemCount
+Asked Outgoing[223] GetMessages
+Asked Outgoing[224] GetMessengerHistory
+Asked Outgoing[225] GetMintTokenOffers
+Asked Outgoing[226] GetModeratorRoomInfo
+Asked Outgoing[227] GetMySanctionStatus
+Asked Outgoing[228] GetNextTargetedOffer
+Asked Outgoing[229] GetNftClaims
+Asked Outgoing[22] BanUserWithDuration
+Asked Outgoing[230] GetNftCollections
+Asked Outgoing[231] GetNftCredits
+Asked Outgoing[232] GetNftMarketplaceItemStats
+Asked Outgoing[233] GetNftStoreOffers
+Asked Outgoing[234] GetNftTradeInventory
+Asked Outgoing[235] GetNftTransferFee
+Asked Outgoing[236] GetNowPlaying
+Asked Outgoing[237] GetOccupiedTiles
+Asked Outgoing[238] GetOfficialRooms
+Asked Outgoing[239] GetOfficialSongId
+Asked Outgoing[23] BlockListInit
+Asked Outgoing[240] GetPendingCallsForHelp
+Asked Outgoing[241] GetPetCommands
+Asked Outgoing[242] GetPetHolidayCreditValue
+Asked Outgoing[243] GetPetInfo
+Asked Outgoing[244] GetPetInventory
+Asked Outgoing[245] GetPopularRoomTags
+Asked Outgoing[246] GetProductOffer
+Asked Outgoing[247] GetPromoArticles
+Asked Outgoing[248] GetQuests
+Asked Outgoing[249] GetQuizQuestions
+Asked Outgoing[24] BlockUser
+Asked Outgoing[250] GetRaidProtectionSettings
+Asked Outgoing[251] GetReceivedPrivateMarketplaceOffers
+Asked Outgoing[252] GetRecyclerPrizes
+Asked Outgoing[253] GetRecyclerStatus
+Asked Outgoing[254] GetRelationshipStatusInfo
+Asked Outgoing[255] GetRentOrBuyoutOffer
+Asked Outgoing[256] GetResolutionAchievements
+Asked Outgoing[257] GetRoomAdPurchaseInfo
+Asked Outgoing[258] GetRoomEntryTile
+Asked Outgoing[259] GetRoomSettings
+Asked Outgoing[25] BreedPets
+Asked Outgoing[260] GetRoomVisits
+Asked Outgoing[261] GetSeasonalCalendarDaily
+Asked Outgoing[262] GetSeasonalQuestsOnly
+Asked Outgoing[263] GetSecondsUntil
+Asked Outgoing[264] GetSelectedBadges
+Asked Outgoing[265] GetSelectedNftWardrobeOutfit
+Asked Outgoing[266] GetSellablePetPalettes
+Asked Outgoing[267] GetSentPrivateMarketplaceOffers
+Asked Outgoing[268] GetSilver
+Asked Outgoing[269] GetSnowWarGameTokensOffer
+Asked Outgoing[26] BuildersClubPlaceRoomItem
+Asked Outgoing[270] GetSongInfo
+Asked Outgoing[271] GetSoundMachinePlayList
+Asked Outgoing[272] GetSoundSettings
+Asked Outgoing[273] GetTalentTrack
+Asked Outgoing[274] GetTalentTrackLevel
+Asked Outgoing[275] GetTargetedOffer
+Asked Outgoing[276] GetThread
+Asked Outgoing[277] GetThreads
+Asked Outgoing[278] GetUnreadForumsCount
+Asked Outgoing[279] GetUserEventCats
+Asked Outgoing[27] BuildersClubPlaceWallItem
+Asked Outgoing[280] GetUserFlatCats
+Asked Outgoing[281] GetUserGameAchievements
+Asked Outgoing[282] GetUserHabbicons
+Asked Outgoing[283] GetUserNftChatStyles
+Asked Outgoing[284] GetUserNftWardrobe
+Asked Outgoing[285] GetUserSongDisks
+Asked Outgoing[286] GetWardrobe
+Asked Outgoing[287] GetWeeklyCompetitiveLeaderboard
+Asked Outgoing[288] GetWeeklyGameReward
+Asked Outgoing[289] GetWeeklyGameRewardWinners
+Asked Outgoing[28] BuildersClubQueryFurniCount
+Asked Outgoing[290] GetYoutubeDisplayStatus
+Asked Outgoing[291] GiveStarGemToUser
+Asked Outgoing[292] GiveSupplementToPet
+Asked Outgoing[293] GuideAdvertisementRead
+Asked Outgoing[294] GuideSessionCreate
+Asked Outgoing[295] GuideSessionFeedback
+Asked Outgoing[296] GuideSessionGetRequesterRoom
+Asked Outgoing[297] GuideSessionGuideDecides
+Asked Outgoing[298] GuideSessionInviteRequester
+Asked Outgoing[299] GuideSessionIsTyping
+Asked Outgoing[29] BuyHabbicon
+Asked Outgoing[2] AcceptTrading
+Asked Outgoing[300] GuideSessionMessage
+Asked Outgoing[301] GuideSessionOnDutyUpdate
+Asked Outgoing[302] GuideSessionReport
+Asked Outgoing[303] GuideSessionRequesterCancels
+Asked Outgoing[304] GuideSessionResolved
+Asked Outgoing[305] GuildBaseSearch
+Asked Outgoing[306] HarvestPet
+Asked Outgoing[307] HasClaimedProduct
+Asked Outgoing[308] IgnoreUser
+Asked Outgoing[309] IncomeRewardClaim
+Asked Outgoing[30] BuyHabbiconCollection
+Asked Outgoing[310] IncomeRewardStatus
+Asked Outgoing[311] InterstitialShown
+Asked Outgoing[312] InviteFriendToGroup
+Asked Outgoing[313] InviteRoomUserToGroup
+Asked Outgoing[314] JoinGroup
+Asked Outgoing[315] KickMember
+Asked Outgoing[316] KickUser
+Asked Outgoing[317] LagWarningReport
+Asked Outgoing[318] LatencyPingReport
+Asked Outgoing[319] LatencyPingRequest
+Asked Outgoing[31] BuyMarketplaceOffer
+Asked Outgoing[320] LetUserIn
+Asked Outgoing[321] LockAllChests
+Asked Outgoing[322] LookTo
+Asked Outgoing[323] MakeNftMarketplaceOffer
+Asked Outgoing[324] MakeOffer
+Asked Outgoing[325] MakePrivateOffer
+Asked Outgoing[326] MarkCatalogNewAdditionsPageOpened
+Asked Outgoing[327] MessengerInit
+Asked Outgoing[328] MintItem
+Asked Outgoing[329] ModAlert
+Asked Outgoing[32] BuyMarketplaceTokens
+Asked Outgoing[330] ModBan
+Asked Outgoing[331] ModKick
+Asked Outgoing[332] ModMessage
+Asked Outgoing[333] ModMute
+Asked Outgoing[334] ModToolPreferences
+Asked Outgoing[335] ModToolSanction
+Asked Outgoing[336] ModTradingLock
+Asked Outgoing[337] ModerateMessage
+Asked Outgoing[338] ModerateRoom
+Asked Outgoing[339] ModerateThread
+Asked Outgoing[33] BuyNftMarketplaceOffer
+Asked Outgoing[340] ModeratorAction
+Asked Outgoing[341] MountPet
+Asked Outgoing[342] MoveAvatar
+Asked Outgoing[343] MoveEntityInFlat
+Asked Outgoing[344] MoveObject
+Asked Outgoing[345] MovePet
+Asked Outgoing[346] MoveWallItem
+Asked Outgoing[347] MuteAllInRoom
+Asked Outgoing[348] MuteUser
+Asked Outgoing[349] MyFavouriteRoomsSearch
+Asked Outgoing[34] BuyPrivateMarketplaceOffer
+Asked Outgoing[350] MyFrequentRoomHistorySearch
+Asked Outgoing[351] MyFriendsRoomsSearch
+Asked Outgoing[352] MyGuildBasesSearch
+Asked Outgoing[353] MyRecommendedRooms
+Asked Outgoing[354] MyRoomHistorySearch
+Asked Outgoing[355] MyRoomRightsSearch
+Asked Outgoing[356] MyRoomsSearch
+Asked Outgoing[357] MysteryBoxWaitingCanceled
+Asked Outgoing[358] NavigatorAddCollapsedCategory
+Asked Outgoing[359] NavigatorAddSavedSearch
+Asked Outgoing[35] CallForHelp
+Asked Outgoing[360] NavigatorDeleteSavedSearch
+Asked Outgoing[361] NavigatorRemoveCollapsedCategory
+Asked Outgoing[362] NavigatorSetSearchCodeViewMode
+Asked Outgoing[363] NewNavigatorInit
+Asked Outgoing[364] NewNavigatorSearch
+Asked Outgoing[365] NewUserExperienceGetGifts
+Asked Outgoing[366] NewUserExperienceScriptProceed
+Asked Outgoing[367] NftCollectiblesClaimBonusItem
+Asked Outgoing[368] NftCollectiblesClaimRewardItem
+Asked Outgoing[369] NftStorePurchase
+Asked Outgoing[36] CallForHelpFromForumMessage
+Asked Outgoing[370] NftTransferAssets
+Asked Outgoing[371] Open
+Asked Outgoing[372] OpenCampaignCalendarDoor
+Asked Outgoing[373] OpenCampaignCalendarDoorAsStaff
+Asked Outgoing[374] OpenChestAndGetContents
+Asked Outgoing[375] OpenFlatConnection
+Asked Outgoing[376] OpenMysteryTrophy
+Asked Outgoing[377] OpenPetPackage
+Asked Outgoing[378] OpenQuestTracker
+Asked Outgoing[379] OpenTrading
+Asked Outgoing[37] CallForHelpFromForumThread
+Asked Outgoing[380] PassCarryItem
+Asked Outgoing[381] PassCarryItemToPet
+Asked Outgoing[382] PeerUsersClassification
+Asked Outgoing[383] PerformanceLog
+Asked Outgoing[384] PetSelected
+Asked Outgoing[385] PhotoCompetition
+Asked Outgoing[386] PickIssues
+Asked Outgoing[387] PickUpAllItemsFromRoom
+Asked Outgoing[388] PickupObject
+Asked Outgoing[389] PlaceBot
+Asked Outgoing[38] CallForHelpFromIM
+Asked Outgoing[390] PlaceObject
+Asked Outgoing[391] PlacePet
+Asked Outgoing[392] PlacePostIt
+Asked Outgoing[393] PollAnswer
+Asked Outgoing[394] PollReject
+Asked Outgoing[395] PollStart
+Asked Outgoing[396] Pong
+Asked Outgoing[397] PopularRoomsSearch
+Asked Outgoing[398] PostMessage
+Asked Outgoing[399] PostQuizAnswers
+Asked Outgoing[39] CallForHelpFromPhoto
+Asked Outgoing[3] ActivateQuest
+Asked Outgoing[400] PresentOpen
+Asked Outgoing[401] ProgressTreasureHunt
+Asked Outgoing[402] PublishPhoto
+Asked Outgoing[403] PurchaseBasicMembershipExtension
+Asked Outgoing[404] PurchaseFromCatalog
+Asked Outgoing[405] PurchaseFromCatalogAsGift
+Asked Outgoing[406] PurchaseMintToken
+Asked Outgoing[407] PurchaseNameChange
+Asked Outgoing[408] PurchasePhoto
+Asked Outgoing[409] PurchaseRewardTrackPremium
+Asked Outgoing[40] CallForHelpFromSelfie
+Asked Outgoing[410] PurchaseRoomAd
+Asked Outgoing[411] PurchaseSnowWarGameTokensOffer
+Asked Outgoing[412] PurchaseTargetedOffer
+Asked Outgoing[413] PurchaseVipMembershipExtension
+Asked Outgoing[414] Quit
+Asked Outgoing[415] RateFlat
+Asked Outgoing[416] RecolorFurniture
+Asked Outgoing[417] RecycleItems
+Asked Outgoing[418] RedeemCommunityGoalPrize
+Asked Outgoing[419] RedeemMarketplaceOfferCredits
+Asked Outgoing[41] CanCreateRoom
+Asked Outgoing[420] RedeemNftLootBox
+Asked Outgoing[421] RedeemVoucher
+Asked Outgoing[422] RejectAllGroupInvitations
+Asked Outgoing[423] RejectMembershipRequest
+Asked Outgoing[424] RejectQuest
+Asked Outgoing[425] ReleaseIssues
+Asked Outgoing[426] ReleaseNameReservation
+Asked Outgoing[427] RelinkTeleport
+Asked Outgoing[428] RemoveAdminRightsFromMember
+Asked Outgoing[429] RemoveAllRights
+Asked Outgoing[42] CancelAllMarketplaceOffers
+Asked Outgoing[430] RemoveBotFromFlat
+Asked Outgoing[431] RemoveFriend
+Asked Outgoing[432] RemoveFromCustomFilter
+Asked Outgoing[433] RemoveItem
+Asked Outgoing[434] RemoveItemFromTrade
+Asked Outgoing[435] RemoveJukeboxDisk
+Asked Outgoing[436] RemoveNftFromTrade
+Asked Outgoing[437] RemoveOwnRoomRightsRoom
+Asked Outgoing[438] RemovePetFromFlat
+Asked Outgoing[439] RemoveRights
+Asked Outgoing[43] CancelAllPrivateMarketplaceOffers
+Asked Outgoing[440] RemoveSaddleFromPet
+Asked Outgoing[441] RenamePet
+Asked Outgoing[442] RenderRoom
+Asked Outgoing[443] RenderRoomThumbnail
+Asked Outgoing[444] RentableSpaceCancelRent
+Asked Outgoing[445] RentableSpaceRent
+Asked Outgoing[446] RentableSpaceStatus
+Asked Outgoing[447] ReplenishRespect
+Asked Outgoing[448] RequestABadge
+Asked Outgoing[449] RequestCameraConfiguration
+Asked Outgoing[44] CancelEvent
+Asked Outgoing[450] RequestFriend
+Asked Outgoing[451] RequestFurniInventory
+Asked Outgoing[452] RequestFurniInventoryWhenNotInRoom
+Asked Outgoing[453] RequestRoomPropertySet
+Asked Outgoing[454] ResetResolutionAchievement
+Asked Outgoing[455] ResetUnseenItemIds
+Asked Outgoing[456] ResetUnseenItems
+Asked Outgoing[457] RespectPet
+Asked Outgoing[458] RespectUser
+Asked Outgoing[459] RespondToGroupInvitation
+Asked Outgoing[45] CancelGroupInvitation
+Asked Outgoing[460] RoomAdEventTabAdClicked
+Asked Outgoing[461] RoomAdEventTabViewed
+Asked Outgoing[462] RoomAdPurchaseInitiated
+Asked Outgoing[463] RoomAdSearch
+Asked Outgoing[464] RoomCompetitionInit
+Asked Outgoing[465] RoomDimmerChangeState
+Asked Outgoing[466] RoomDimmerGetPresets
+Asked Outgoing[467] RoomDimmerSavePreset
+Asked Outgoing[468] RoomNetworkOpenConnection
+Asked Outgoing[469] RoomTextSearch
+Asked Outgoing[46] CancelMarketplaceOffer
+Asked Outgoing[470] RoomUsersClassification
+Asked Outgoing[471] RoomsWhereMyFriendsAreSearch
+Asked Outgoing[472] RoomsWithHighestScoreSearch
+Asked Outgoing[473] SaveRaidProtectionSettings
+Asked Outgoing[474] SaveRoomSettings
+Asked Outgoing[475] SaveUserNftWardrobe
+Asked Outgoing[476] SaveWardrobeOutfit
+Asked Outgoing[477] ScrGetKickbackInfo
+Asked Outgoing[478] ScrGetUserInfo
+Asked Outgoing[479] Search
+Asked Outgoing[47] CancelPetBreeding
+Asked Outgoing[480] SearchFaqs
+Asked Outgoing[481] SearchGroups
+Asked Outgoing[482] SelectClubGift
+Asked Outgoing[483] SelectFavouriteGroup
+Asked Outgoing[484] SelectInitialRoom
+Asked Outgoing[485] SelfDonateItem
+Asked Outgoing[486] SendHabbicon
+Asked Outgoing[487] SendMsg
+Asked Outgoing[488] SendPetToHoliday
+Asked Outgoing[489] SendRoomInvite
+Asked Outgoing[48] CancelPrivateMarketplaceOffer
+Asked Outgoing[490] SetActivatedBadges
+Asked Outgoing[491] SetAdjacentCustomStackingHeight
+Asked Outgoing[492] SetAreaHideData
+Asked Outgoing[493] SetChatPreferences
+Asked Outgoing[494] SetChatStylePreference
+Asked Outgoing[495] SetChestNotificationPreferences
+Asked Outgoing[496] SetChestOptions
+Asked Outgoing[497] SetChestPreferences
+Asked Outgoing[498] SetClothingChangeData
+Asked Outgoing[499] SetCustomStackingHeight
+Asked Outgoing[49] CancelQuest
+Asked Outgoing[4] AddAdminRightsToMember
+Asked Outgoing[500] SetFurnitureLabelData
+Asked Outgoing[501] SetFurnitureLabelSettings
+Asked Outgoing[502] SetFurnitureRegionData
+Asked Outgoing[503] SetGroupInvitationSettings
+Asked Outgoing[504] SetIgnoreRoomInvites
+Asked Outgoing[505] SetItemData
+Asked Outgoing[506] SetKeyboardLayout
+Asked Outgoing[507] SetMannequinFigure
+Asked Outgoing[508] SetMannequinName
+Asked Outgoing[509] SetNewNavigatorWindowPreferences
+Asked Outgoing[50] CancelTyping
+Asked Outgoing[510] SetObjectData
+Asked Outgoing[511] SetOnlineIndicatorPreference
+Asked Outgoing[512] SetRandomState
+Asked Outgoing[513] SetRelationshipStatus
+Asked Outgoing[514] SetRoomBackgroundColorData
+Asked Outgoing[515] SetRoomCameraPreferences
+Asked Outgoing[516] SetRoomSessionTags
+Asked Outgoing[517] SetSoundSettings
+Asked Outgoing[518] SetTargetedOfferState
+Asked Outgoing[519] SetUIFlags
+Asked Outgoing[51] ChangeMotto
+Asked Outgoing[520] SetYoutubeDisplayPlaylist
+Asked Outgoing[521] ShopTargetedOfferViewed
+Asked Outgoing[522] Shout
+Asked Outgoing[523] Sign
+Asked Outgoing[524] SilverFee
+Asked Outgoing[525] SpinWheelOfFortune
+Asked Outgoing[526] StartAddingToChest
+Asked Outgoing[527] StartCampaign
+Asked Outgoing[528] StartTyping
+Asked Outgoing[529] SubmitRoomToCompetition
+Asked Outgoing[52] ChangePosture
+Asked Outgoing[530] SynchronizeSharedAddons
+Asked Outgoing[531] ThrowDice
+Asked Outgoing[532] TogglePetBreedingPermission
+Asked Outgoing[533] TogglePetRidingPermission
+Asked Outgoing[534] ToggleStaffPick
+Asked Outgoing[535] TriggerHabbicon
+Asked Outgoing[536] UnacceptTrading
+Asked Outgoing[537] UnbanUserFromRoom
+Asked Outgoing[538] UnblockGroupMember
+Asked Outgoing[539] UnblockUser
+Asked Outgoing[53] ChangeQueue
+Asked Outgoing[540] UnfavoriteHabbicon
+Asked Outgoing[541] UnignoreUser
+Asked Outgoing[542] UnmuteUser
+Asked Outgoing[543] UpdateAction
+Asked Outgoing[544] UpdateAddon
+Asked Outgoing[545] UpdateCondition
+Asked Outgoing[546] UpdateFigureData
+Asked Outgoing[547] UpdateFloorProperties
+Asked Outgoing[548] UpdateForumReadMarker
+Asked Outgoing[549] UpdateForumSettings
+Asked Outgoing[54] ChangeUserName
+Asked Outgoing[550] UpdateGuildBadge
+Asked Outgoing[551] UpdateGuildColors
+Asked Outgoing[552] UpdateGuildIdentity
+Asked Outgoing[553] UpdateGuildSettings
+Asked Outgoing[554] UpdateHomeRoom
+Asked Outgoing[555] UpdateRoomCategoryAndTradeSettings
+Asked Outgoing[556] UpdateRoomFilter
+Asked Outgoing[557] UpdateRoomThumbnail
+Asked Outgoing[558] UpdateSelector
+Asked Outgoing[559] UpdateThread
+Asked Outgoing[55] ChangeUserNameInRoom
+Asked Outgoing[560] UpdateTrigger
+Asked Outgoing[561] UpdateVariable
+Asked Outgoing[562] UpgradeChest
+Asked Outgoing[563] UseFurniture
+Asked Outgoing[564] UseWallItem
+Asked Outgoing[565] VariableLeaderboardReplaceSubscription
+Asked Outgoing[566] VisitUser
+Asked Outgoing[567] VoteForRoom
+Asked Outgoing[568] Whisper
+Asked Outgoing[569] WiredCinematicSkip
+Asked Outgoing[56] Chat
+Asked Outgoing[570] WiredCinematicSpeechResult
+Asked Outgoing[571] WiredClearErrorLogs
+Asked Outgoing[572] WiredClickUser
+Asked Outgoing[573] WiredContextMenuOptionSelected
+Asked Outgoing[574] WiredDeleteAllVariableHolders
+Asked Outgoing[575] WiredGetAllVariableHolders
+Asked Outgoing[576] WiredGetAllVariablesDiffs
+Asked Outgoing[577] WiredGetAllVariablesHash
+Asked Outgoing[578] WiredGetErrorLogs
+Asked Outgoing[579] WiredGetRoomLogs
+Asked Outgoing[57] ChatReviewGuideDecidesOnOffer
+Asked Outgoing[580] WiredGetRoomSettings
+Asked Outgoing[581] WiredGetRoomStats
+Asked Outgoing[582] WiredGetUserPermanentVariables
+Asked Outgoing[583] WiredGetVariableOwnersPage
+Asked Outgoing[584] WiredGetVariablesForObject
+Asked Outgoing[585] WiredLinkCreateNetwork
+Asked Outgoing[586] WiredLinkDeleteNetwork
+Asked Outgoing[587] WiredLinkGetConfiguration
+Asked Outgoing[588] WiredLinkGetConnections
+Asked Outgoing[589] WiredLinkRenameNetwork
+Asked Outgoing[58] ChatReviewGuideDetached
+Asked Outgoing[590] WiredLinkSaveConfiguration
+Asked Outgoing[591] WiredOpenContract
+Asked Outgoing[592] WiredSetObjectVariableValue
+Asked Outgoing[593] WiredSetPreferences
+Asked Outgoing[594] WiredSetRoomSettings
+Asked Outgoing[595] WiredSetUserPermanentVariable
+Asked Outgoing[596] WiredTradeAddDeleteItems
+Asked Outgoing[597] WiredTradeCancel
+Asked Outgoing[598] WiredTradeConfirm
+Asked Outgoing[599] WiredTransactionGetChestLogs
+Asked Outgoing[59] ChatReviewGuideVote
+Asked Outgoing[5] AddFavouriteRoom
+Asked Outgoing[600] WiredTransactionGetLogDetails
+Asked Outgoing[601] WiredTransactionGetRoomLogs
+Asked Outgoing[602] WiredUiGetConfiguration
+Asked Outgoing[603] WiredUiGetData
+Asked Outgoing[604] WiredUiInput
+Asked Outgoing[605] WiredUiSaveConfiguration
+Asked Outgoing[606] WiredUpdateContract
+Asked Outgoing[607] WiredUpdateRoom
+Asked Outgoing[608] WithdrawAllFromChest
+Asked Outgoing[609] WithdrawCoinsFromChest
+Asked Outgoing[60] ChatReviewSessionCreate
+Asked Outgoing[610] WithdrawCreditVault
+Asked Outgoing[611] WithdrawItemsFromChest
+Asked Outgoing[61] CheckUserName
+Asked Outgoing[62] ClaimDailyTask
+Asked Outgoing[63] ClaimHabbicon
+Asked Outgoing[64] ClaimNftClaims
+Asked Outgoing[65] ClaimProduct
+Asked Outgoing[66] ClaimRewardTrackPrize
+Asked Outgoing[67] ClearMarketplaceOwnHistory
+Asked Outgoing[68] ClickCharacter
+Asked Outgoing[69] ClickFurni
+Asked Outgoing[6] AddItemToTrade
+Asked Outgoing[70] ClientFocusGained
+Asked Outgoing[71] ClientFocusLost
+Asked Outgoing[72] CloseChest
+Asked Outgoing[73] CloseIssueDefaultAction
+Asked Outgoing[74] CloseIssues
+Asked Outgoing[75] CloseTrading
+Asked Outgoing[76] CommandBot
+Asked Outgoing[77] CommunityGoalVote
+Asked Outgoing[78] CompetitionRoomsSearch
+Asked Outgoing[79] CompostPlant
+Asked Outgoing[7] AddItemsToTrade
+Asked Outgoing[80] ConfirmAcceptTrading
+Asked Outgoing[81] ConfirmDeclineTrading
+Asked Outgoing[82] ConfirmPetBreeding
+Asked Outgoing[83] ControlYoutubeDisplayPlayback
+Asked Outgoing[84] ConvertGlobalRoomId
+Asked Outgoing[85] Craft
+Asked Outgoing[86] CraftSecret
+Asked Outgoing[87] CreateFlat
+Asked Outgoing[88] CreateGuild
+Asked Outgoing[89] CreditFurniRedeem
+Asked Outgoing[8] AddJukeboxDisk
+Asked Outgoing[90] CreditVaultStatus
+Asked Outgoing[91] CustomizeAvatarWithFurni
+Asked Outgoing[92] CustomizePetWithFurni
+Asked Outgoing[93] Dance
+Asked Outgoing[94] DeactivateGuild
+Asked Outgoing[95] DeclineFriend
+Asked Outgoing[96] DefaultSanction
+Asked Outgoing[97] DeleteFavouriteRoom
+Asked Outgoing[98] DeletePendingCallsForHelp
+Asked Outgoing[99] DeleteRoom
+Asked Outgoing[9] AddNftToTrade
+Asked Output[0] Description(Description)
+Asked Output[1] Done
+Asked Output[2] Heard(Packed)
+Asked Output[3] Missing(Missing)
+Asked Output[4] Unanswered
+Asked Output[5] Unconfirmed
+Asked Output[6] View([Widget])
+Asked Output[7] Offer(Offer)
+Asked Output[8] Overlay([Mark])
+Asked Output[9] Saved(text)
+Asked Packed { kind: EventKind, message: bytes }
+Asked PacketName[0] In(u16)
+Asked PacketName[1] Out(u16)
+Asked PacketsCall[0] Send { name: u16, body: [u8] }
+Asked PacketsCall[1] Block { name: PacketName }
+Asked PacketsCall[2] Unblock { name: PacketName }
+Asked Page[0] Settings
+Asked Page[10] RewardTrack
+Asked Page[11] Leaderboards
+Asked Page[12] Calendar
+Asked Page[13] Earnings
+Asked Page[14] Club
+Asked Page[15] Collectibles
+Asked Page[16] Groups
+Asked Page[17] Forums
+Asked Page[18] WiredMenu
+Asked Page[19] SafetyBook
+Asked Page[1] Inventory
+Asked Page[20] RuleBook
+Asked Page[21] Help
+Asked Page[22] Camera
+Asked Page[23] ChatHistory
+Asked Page[24] RoomInfo
+Asked Page[25] FloorEditor
+Asked Page[26] FurniList
+Asked Page[27] UserList
+Asked Page[2] Catalog
+Asked Page[3] Navigator
+Asked Page[4] Friends
+Asked Page[5] Messages
+Asked Page[6] LookEditor
+Asked Page[7] Achievements
+Asked Page[8] Quests
+Asked Page[9] DailyTasks
+Asked Paint { hidden: ?bool, opacity: ?u8, tint: ?Color, outline: ?Color, effect: ?u32, hand_item: ?u32, untouchable: ?bool }
+Asked Panel[0] User
+Asked Panel[1] Furni
+Asked Panel[2] Side
+Asked Parameter { name: text, asks: Asks, is_optional: bool }
+Asked Part { id: u32, name: text, is_shown: bool, is_enabled: bool, value: PartValue }
+Asked PartValue[0] AsWritten
+Asked PartValue[1] Text(text)
+Asked PartValue[2] Field(text)
+Asked PartValue[3] IsOn(bool)
+Asked PartValue[4] Picked { options: [text], chosen: ?u32 }
+Asked PartValue[5] Image(Image)
+Asked PetOrder[0] Free
+Asked PetOrder[10] Speak
+Asked PetOrder[11] Play
+Asked PetOrder[12] Silent
+Asked PetOrder[13] Nest
+Asked PetOrder[14] Drink
+Asked PetOrder[15] FollowLeft
+Asked PetOrder[16] FollowRight
+Asked PetOrder[17] PlayFootball
+Asked PetOrder[18] ComeHere
+Asked PetOrder[19] Bounce
+Asked PetOrder[1] Sit
+Asked PetOrder[20] Flat
+Asked PetOrder[21] Dance
+Asked PetOrder[22] Spin
+Asked PetOrder[23] SwitchTv
+Asked PetOrder[24] MoveForward
+Asked PetOrder[25] TurnLeft
+Asked PetOrder[26] TurnRight
+Asked PetOrder[27] Relax
+Asked PetOrder[28] Croak
+Asked PetOrder[29] Dip
+Asked PetOrder[2] Down
+Asked PetOrder[30] Wave
+Asked PetOrder[31] Mambo
+Asked PetOrder[32] HighJump
+Asked PetOrder[33] ChickenDance
+Asked PetOrder[34] TripleJump
+Asked PetOrder[35] SpreadWings
+Asked PetOrder[36] BreatheFire
+Asked PetOrder[37] Hang
+Asked PetOrder[38] Torch
+Asked PetOrder[39] Swing
+Asked PetOrder[3] Here
+Asked PetOrder[40] Roll
+Asked PetOrder[41] RingOfFire
+Asked PetOrder[42] Eat
+Asked PetOrder[43] WagTail
+Asked PetOrder[44] Count
+Asked PetOrder[4] Beg
+Asked PetOrder[5] PlayDead
+Asked PetOrder[6] Stay
+Asked PetOrder[7] Follow
+Asked PetOrder[8] Stand
+Asked PetOrder[9] Jump
+Asked PetsCall[0] AskCare { id: i32 }
+Asked PetsCall[1] Scratch { id: i32 }
+Asked PetsCall[2] AskOrders { id: i32 }
+Asked PetsCall[3] Order { id: i32, order: PetOrder }
+Asked Place[0] Key(Shortcut)
+Asked Place[1] Command(text)
+Asked Place[2] Menu { at: Menu, label: text }
+Asked Place[3] Toolbar { icon: Image, tip: text }
+Asked Place[4] Every(Duration)
+Asked Place[5] Window { title: text, width: u32, height: u32, is_resizable: bool }
+Asked Place[6] Tab { at: Page, label: text }
+Asked Place[7] Settings
+Asked Place[8] Panel { at: Panel, label: text }
+Asked Place[9] Overlay
+Asked PointerCall[0] Target {  }
+Asked PointerCall[1] Tile {  }
+Asked PointerCall[2] Held {  }
+Asked PointerCall[3] ClickTile { tile: Tile }
+Asked Posture[0] Stand
+Asked Posture[1] Sit
+Asked ProgressCall[0] AskAchievements {  }
+Asked ProgressCall[1] AskQuests {  }
+Asked ProgressCall[2] AskDailyTasks {  }
+Asked ProgressCall[3] RewardTracks {  }
+Asked ProgressCall[4] AcceptQuest { quest: i32 }
+Asked ProgressCall[5] CancelQuest {  }
+Asked PurseCall[0] Amount { currency: Currency }
+Asked PurseCall[1] Credits {  }
+Asked PurseCall[2] NameOf { currency: Currency }
+Asked RandomCall[0] Bits {  }
+Asked Relationship[0] Heart
+Asked Relationship[1] Smile
+Asked Relationship[2] Skull
+Asked RoomCall[0] Info {  }
+Asked RoomCall[10] Pets {  }
+Asked RoomCall[11] CanLike {  }
+Asked RoomCall[12] Like {  }
+Asked RoomCall[13] Vote { vote: Vote }
+Asked RoomCall[1] Go { id: i32 }
+Asked RoomCall[2] GoHome {  }
+Asked RoomCall[3] Leave {  }
+Asked RoomCall[4] Reload {  }
+Asked RoomCall[5] LetIn { name: text }
+Asked RoomCall[6] Refuse { name: text }
+Asked RoomCall[7] Height { tile: Tile }
+Asked RoomCall[8] Tiles {  }
+Asked RoomCall[9] Bots {  }
+Asked RoomList[0] Official
+Asked RoomList[1] Everyone
+Asked RoomList[2] Events
+Asked RoomList[3] Mine
+Asked RoomSettings { room: i32, name: text, description: text, tags: [text], door: Door, password: ?text, most_users: i32, trading: Trading, allows_pets: bool, allows_pets_to_eat: bool, mutes_pets: bool, allows_walking_through: bool, hides_walls: bool, who_can_mute: WhoCan, who_can_kick: WhoCan, who_can_ban: WhoCan }
+Asked RoomShow[0] Spin
+Asked RoomShow[1] Shake
+Asked RoomShow[2] Disco
+Asked SaleState[0] Waiting
+Asked SaleState[1] Sold
+Asked SaleState[2] Expired
+Asked SceneryCall[0] Paint { things: Things, paint: Paint }
+Asked SceneryCall[10] ShowFloor {  }
+Asked SceneryCall[11] ShowGhost { code: text, tile: Tile, direction: Direction, state: i32 }
+Asked SceneryCall[12] RemoveGhosts {  }
+Asked SceneryCall[1] Clean { things: Things }
+Asked SceneryCall[2] CleanAll {  }
+Asked SceneryCall[3] Light { color: Color, brightness: u8 }
+Asked SceneryCall[4] UsualLight {  }
+Asked SceneryCall[5] Background { color: Color }
+Asked SceneryCall[6] UsualBackground {  }
+Asked SceneryCall[7] HideWalls {  }
+Asked SceneryCall[8] ShowWalls {  }
+Asked SceneryCall[9] HideFloor {  }
+Asked ScreenPart[0] Information
+Asked ScreenPart[1] RoomTools
+Asked ScreenPart[2] Side
+Asked ScreenPart[3] Friends
+Asked ScreenPart[4] Bar
+Asked ScreenPart[5] IgnoredMark
+Asked ShopCall[0] AskPages {  }
+Asked ShopCall[1] AskOffers { page: i32 }
+Asked ShopCall[2] Open { page: i32 }
+Asked ShopCall[3] OpenOffer { page: i32, offer: i32 }
+Asked ShopCall[4] AskToBuy { page: i32, offer: i32 }
+Asked ShopCall[5] OpenFurni { furni: text }
+Asked Shortcut { modifier: ?Modifier, key: Key }
+Asked Sign[0] Zero
+Asked Sign[10] Ten
+Asked Sign[11] Heart
+Asked Sign[12] Skull
+Asked Sign[13] Exclamation
+Asked Sign[14] Football
+Asked Sign[15] Smile
+Asked Sign[16] RedCard
+Asked Sign[17] YellowCard
+Asked Sign[1] One
+Asked Sign[2] Two
+Asked Sign[3] Three
+Asked Sign[4] Four
+Asked Sign[5] Five
+Asked Sign[6] Six
+Asked Sign[7] Seven
+Asked Sign[8] Eight
+Asked Sign[9] Nine
+Asked SnowWarCall[0] Current {  }
+Asked SnowWarCall[1] Open {  }
+Asked SnowWarCall[2] Leave {  }
+Asked Sound[0] CameraShutter
+Asked Sound[10] SnowballMissed
+Asked Sound[11] SnowballThrown
+Asked Sound[12] StepsOnSnow
+Asked Sound[13] CallForHelp
+Asked Sound[14] Credits
+Asked Sound[15] Duckets
+Asked Sound[16] GuideInvitation
+Asked Sound[17] GuideRequest
+Asked Sound[18] MessageReceived
+Asked Sound[19] MessageSent
+Asked Sound[1] CuckooClock
+Asked Sound[20] Respect
+Asked Sound[2] GameCountdown
+Asked Sound[3] GameLost
+Asked Sound[4] GameWon
+Asked Sound[5] SnowballPickedUp
+Asked Sound[6] SnowballHit
+Asked Sound[7] SnowballHitAgain
+Asked Sound[8] SnowballHitThird
+Asked Sound[9] SnowballMade
+Asked SoundsCall[0] Play { sound: Sound }
+Asked SoundsCall[1] Stop { sound: Sound }
+Asked SoundsCall[2] Volume { volume: Volume }
+Asked SoundsCall[3] SetVolume { volume: Volume, percent: u32 }
+Asked SoundsCall[4] Song {  }
+Asked Speaker[0] User
+Asked Speaker[1] Pet
+Asked Speaker[2] Bot
+Asked StorageCall[0] ReadBytes { name: text }
+Asked StorageCall[1] WriteBytes { name: text, bytes: [u8] }
+Asked StorageCall[2] Delete { name: text }
+Asked StorageCall[3] Names {  }
+Asked TabHead { title: text, icon: ?Image, tip: text }
+Asked TextLook { color: ?Color, is_bold: bool, is_small: bool }
+Asked ThemeCall[0] WindowColor { color: ?Color }
+Asked ThemeCall[1] WindowOpacity { percent: u8 }
+Asked ThemeCall[2] BarColor { color: ?Color }
+Asked ThemeCall[3] BarOpacity { percent: u8 }
+Asked ThemeCall[4] Hide { part: ScreenPart }
+Asked ThemeCall[5] Show { part: ScreenPart }
+Asked Things[0] Me
+Asked Things[10] OwnedBy(text)
+Asked Things[11] Class(text)
+Asked Things[12] OneFurni(FurniId)
+Asked Things[13] One(i32)
+Asked Things[1] Users
+Asked Things[2] Friends
+Asked Things[3] Bots
+Asked Things[4] Pets
+Asked Things[5] Furni
+Asked Things[6] Named(text)
+Asked Things[7] Wearing(Look)
+Asked Things[8] PointsUpTo(i32)
+Asked Things[9] Adverts
+Asked Tile { x: i32, y: i32 }
+Asked TradeCall[0] State {  }
+Asked TradeCall[1] Add { furni: [i32] }
+Asked TradeCall[2] Remove { furni: i32 }
+Asked TradeCall[3] Accept {  }
+Asked TradeCall[4] Unaccept {  }
+Asked TradeCall[5] Confirm {  }
+Asked TradeCall[6] Close {  }
+Asked Trading[0] Nobody
+Asked Trading[1] WithRights
+Asked Trading[2] Everybody
+Asked UsersCall[0] All {  }
+Asked UsersCall[10] Ignore { id: i32 }
+Asked UsersCall[11] StopIgnoring { id: i32 }
+Asked UsersCall[12] Kick { id: i32 }
+Asked UsersCall[13] Mute { id: i32, minutes: u32 }
+Asked UsersCall[14] Ban { id: i32, time: BanTime }
+Asked UsersCall[15] GiveRights { id: i32 }
+Asked UsersCall[16] TakeRights { id: i32 }
+Asked UsersCall[1] Named { name: text }
+Asked UsersCall[2] WithId { id: i32 }
+Asked UsersCall[3] Selected {  }
+Asked UsersCall[4] AskProfile { id: i32 }
+Asked UsersCall[5] AskBadges { id: i32 }
+Asked UsersCall[6] OpenProfile { id: i32 }
+Asked UsersCall[7] Respect { id: i32 }
+Asked UsersCall[8] Trade { index: i32 }
+Asked UsersCall[9] AskAsFriend { id: i32, name: text }
+Asked Voice[0] Say
+Asked Voice[1] Shout
+Asked Voice[2] Whisper
+Asked Volume[0] Client
+Asked Volume[1] Furni
+Asked Volume[2] Music
+Asked Volume[3] Samples
+Asked Vote[0] Dislike
+Asked Vote[1] Like
+Asked WebCall[0] Ask { address: text }
+Asked WebCall[1] SendJson { address: text, json: text }
+Asked WebCall[2] Open { address: text }
+Asked WhoCan[0] Owner
+Asked WhoCan[1] WithRights
+Asked WhoCan[2] Everybody
+Asked WhoCan[3] GroupAdmins
+Asked WhoCan[4] GroupAdminsAndRights
+Asked Widget { id: u32, tip: text, is_enabled: bool, is_centred: bool, is_whole: bool, kind: Kind }
+Asked WindowsCall[0] OpenPage { page: Page }
+Asked WindowsCall[1] ClosePage { page: Page }
+Asked WindowsCall[2] IsPageOpen { page: Page }
+Asked WindowsCall[3] Show { window: text, shown: bool }
+Asked WindowsCall[4] Confirm { question: text }
+Asked WindowsCall[5] Ask { question: text, first: text }
+Asked WiredCall[0] ToggleMenu {  }
+Asked WiredCall[1] WaitsForClicks {  }
+Asked WiredCall[2] Variables {  }
+Asked WiredCall[3] FurniValues { id: FurniId }
+Asked WiredCall[4] Values { owner: WiredOwner }
+Asked WiredCall[5] AskVariables {  }
+Asked WiredCall[6] AskValues { owner: WiredOwner }
+Asked WiredOwner[0] Room
+Asked WiredOwner[1] User(i32)
+Asked WiredOwner[2] Furni(FurniId)
+Asked Zoom[0] Half
+Asked Zoom[1] Normal
+Asked Zoom[2] Double
+Asked Zoom[3] Four
+Asked Zoom[4] Eight
+Asked Zoom[5] Sixteen
+Asked answer -> Output
+Asked call -> Call
+Asked permission chat
+Asked permission click
+Asked permission clipboard
+Asked permission friends
+Asked permission furni
+Asked permission groups
+Asked permission interact
+Asked permission inventory
+Asked permission look
+Asked permission messages
+Asked permission moderate
+Asked permission moderator_alerts
+Asked permission navigator
+Asked permission packets
+Asked permission progress
+Asked permission purse
+Asked permission quests
+Asked permission read_clipboard
+Asked permission room_settings
+Asked permission see_trade
+Asked permission shop
+Asked permission speak
+Asked permission trade
+Asked permission travel
+Asked permission use_inventory
+Asked permission users
+Asked permission walk
+Asked permission web
+Heard Achievement { id: i32, name: text, badge: text, category: text, level: i32, levels: i32, done: i32, needed: i32, is_finished: bool }
+Heard AchievementUnlocked { name: text, badge: text, level: i32, points: i32 }
+Heard Achievements { all: [Achievement] }
+Heard AlertSource[0] Hotel
+Heard AlertSource[1] MessageOfTheDay
+Heard Answer[0] Fine([u8])
+Heard Answer[1] Refused(u16)
+Heard Answer[2] Failed(text)
+Heard Answered { question: text, is_yes: bool, text: text }
+Heard Arrived { tile: Tile }
+Heard BadgeArrived { badge: OwnedBadge }
+Heard Badges { id: i32, badges: [text] }
+Heard BannedUser { id: i32, name: text }
+Heard Belongings[0] Furni
+Heard Belongings[1] Badges
+Heard Belongings[2] Bots
+Heard Belongings[3] Pets
+Heard Blocked { seconds: u32 }
+Heard Bot { index: i32, id: i32, name: text, motto: text }
+Heard BotArrived { bot: OwnedBot }
+Heard Bubble[0] Normal
+Heard Bubble[10] Skeleton
+Heard Bubble[11] SkyBlue
+Heard Bubble[12] Pink
+Heard Bubble[13] Purple
+Heard Bubble[14] DarkYellow
+Heard Bubble[15] DarkTurquoise
+Heard Bubble[16] Hearts
+Heard Bubble[17] GothicRose
+Heard Bubble[18] Piglet
+Heard Bubble[19] SausageDog
+Heard Bubble[1] Generic
+Heard Bubble[20] Laser
+Heard Bubble[21] Dragon
+Heard Bubble[22] Staff
+Heard Bubble[23] Bats
+Heard Bubble[24] Console
+Heard Bubble[25] SteampunkPipe
+Heard Bubble[26] Storm
+Heard Bubble[27] Parrot
+Heard Bubble[28] Pirate
+Heard Bubble[29] GuideBot
+Heard Bubble[2] Bot
+Heard Bubble[30] RentableBot
+Heard Bubble[31] Skelestock
+Heard Bubble[32] LargeFrank
+Heard Bubble[33] Notice
+Heard Bubble[34] Goat
+Heard Bubble[35] Santa
+Heard Bubble[36] Ambassador
+Heard Bubble[37] Radio
+Heard Bubble[38] SnowStormRed
+Heard Bubble[39] SnowStormBlue
+Heard Bubble[3] Red
+Heard Bubble[40] TeamRed
+Heard Bubble[41] TeamBlue
+Heard Bubble[42] TeamYellow
+Heard Bubble[43] TeamGreen
+Heard Bubble[44] NoticeRed
+Heard Bubble[45] NoticeGreen
+Heard Bubble[46] NoticeBlue
+Heard Bubble[47] NoticeAlert
+Heard Bubble[48] NoticeInfo
+Heard Bubble[49] NoticeWarning
+Heard Bubble[4] Blue
+Heard Bubble[50] NoticeWrong
+Heard Bubble[51] NoticeWrongCircle
+Heard Bubble[52] NoticeCorrect
+Heard Bubble[53] NoticeCorrectCircle
+Heard Bubble[54] NoticeQuestion
+Heard Bubble[55] NoticeQuestionCircle
+Heard Bubble[56] NoticeUp
+Heard Bubble[57] NoticeUpCircle
+Heard Bubble[58] NoticeDown
+Heard Bubble[59] NoticeDownCircle
+Heard Bubble[5] Yellow
+Heard Bubble[60] NoticeSkull
+Heard Bubble[61] NoticeSkullTwo
+Heard Bubble[62] NoticeMagnifier
+Heard Bubble[63] WiredSpeaker
+Heard Bubble[64] AvatarBronze
+Heard Bubble[65] AvatarGold
+Heard Bubble[66] AvatarDiamond
+Heard Bubble[67] AvatarRainbow
+Heard Bubble[68] AvatarTrippy
+Heard Bubble[69] AvatarUltraTrippy
+Heard Bubble[6] Green
+Heard Bubble[70] Mvhq
+Heard Bubble[71] MetaKey
+Heard Bubble[72] AvatarCrafted
+Heard Bubble[73] BalloonOrange
+Heard Bubble[74] BalloonBlue
+Heard Bubble[75] OrigamiOrange
+Heard Bubble[76] OrigamiBlue
+Heard Bubble[77] ChocolateDark
+Heard Bubble[78] ChocolateWhite
+Heard Bubble[79] Clay
+Heard Bubble[7] Grey
+Heard Bubble[80] Scroll
+Heard Bubble[81] Pillow
+Heard Bubble[82] Bobba
+Heard Bubble[83] PinkTube
+Heard Bubble[84] Keycaps
+Heard Bubble[85] Christmas
+Heard Bubble[86] Rocky
+Heard Bubble[87] Ice
+Heard Bubble[88] Aurora
+Heard Bubble[89] Money
+Heard Bubble[8] FortuneTeller
+Heard Bubble[90] GoldBar
+Heard Bubble[91] Recycled
+Heard Bubble[92] PaintSplatter
+Heard Bubble[9] ZombieHand
+Heard Click { target: Target, tile: ?Tile, held: Held, cancelled: bool }
+Heard Closed { page: Page }
+Heard Collectible { name: text, score: u32, amount: u32, rarity: text }
+Heard Collection { name: text, items: [Collectible], score: u32, total_score: u32, has_prize: bool }
+Heard Collections { collections: [Collection], score: CollectorScore }
+Heard CollectorScore { score: u32, highest: u32, level: u32 }
+Heard Color(u32)
+Heard Completion { text: text, options: [text], cancelled: bool }
+Heard Currency[0] Credits
+Heard Currency[1] Duckets
+Heard Currency[2] Diamonds
+Heard Currency[3] Silver
+Heard Currency[4] Emeralds
+Heard Currency[5] SeasonalOne
+Heard Currency[6] SeasonalTwo
+Heard Currency[7] SeasonalThree
+Heard Currency[8] SeasonalFour
+Heard Currency[9] SeasonalFive
+Heard DailyTask { id: i64, code: text, done: i32, needed: i32, state: TaskState, time_left: Duration }
+Heard DailyTasks { all: [DailyTask] }
+Heard Dance[0] Stop
+Heard Dance[1] Normal
+Heard Dance[2] PogoMogo
+Heard Dance[3] DuckFunk
+Heard Dance[4] Rollie
+Heard Danced { user: User, dance: Dance }
+Heard Direction[0] North
+Heard Direction[1] NorthEast
+Heard Direction[2] East
+Heard Direction[3] SouthEast
+Heard Direction[4] South
+Heard Direction[5] SouthWest
+Heard Direction[6] West
+Heard Direction[7] NorthWest
+Heard Door[0] Open
+Heard Door[1] Doorbell
+Heard Door[2] Password
+Heard Door[3] Invisible
+Heard Door[4] Limited
+Heard Doorbell { name: text, cancelled: bool }
+Heard DoubleClick { target: Target, tile: ?Tile, held: Held, cancelled: bool }
+Heard Duration { secs: u64, nanos: u32 }
+Heard Effect { number: u32, name: text }
+Heard EffectChange { user: User, effect: ?Effect }
+Heard EnterRoom { id: i32, cancelled: bool }
+Heard Expressed { user: User, expression: Expression }
+Heard Expression[0] Wave
+Heard Expression[1] Kiss
+Heard Expression[2] Laugh
+Heard Expression[3] Sleep
+Heard Expression[4] Jump
+Heard Expression[5] ThumbUp
+Heard Expression[6] SixSeven
+Heard ForumOpened { group: i32 }
+Heard FoundList { code: text, title: text, rooms: [FoundRoom] }
+Heard FoundRoom { id: i32, name: text, description: text, owner: text, users: i32, most_users: i32, score: i32, tags: [text], door: Door, group: ?text }
+Heard FoundRooms { list: RoomList, look_in: LookIn, words: text, lists: [FoundList] }
+Heard Friend { id: i32, name: text, motto: text, look: Look, is_online: bool, can_be_followed: bool, relationship: ?Relationship }
+Heard FriendRequest { id: i32, name: text }
+Heard Furni { id: FurniId, class: FurniClass, owner: text, owner_id: i32, tile: ?Tile, height: f32, direction: Direction, state: i32 }
+Heard FurniAdded { furni: Furni }
+Heard FurniArrived { furni: OwnedFurni }
+Heard FurniChanged { furni: Furni }
+Heard FurniClass { code: text, name: text, on_wall: bool, width: u8, length: u8, can_sit: bool, can_lie: bool, can_walk: bool, colors: [Color] }
+Heard FurniGone { furni: OwnedFurni }
+Heard FurniId { number: i32, on_wall: bool }
+Heard FurniMoved { furni: Furni, from: ?Tile }
+Heard FurniRemoved { furni: Furni }
+Heard Gender[0] Male
+Heard Gender[1] Female
+Heard Group { id: i32, name: text, description: text, badge: text, room: i32, room_name: text, owner: text, created: text, members: u32, door: GroupDoor, my_role: GroupRole, is_favourite: bool, has_forum: bool }
+Heard GroupDoor[0] Open
+Heard GroupDoor[1] OnRequest
+Heard GroupDoor[2] Closed
+Heard GroupEntry { id: i32, name: text, badge: text, is_favourite: bool, owner: i32, has_forum: bool }
+Heard GroupMember { id: i32, name: text, figure: text, role: GroupRole, since: text }
+Heard GroupMembers { group: i32, page: u32, pages: u32, total: u32, members: [GroupMember] }
+Heard GroupRole[0] Outsider
+Heard GroupRole[1] Waiting
+Heard GroupRole[2] Member
+Heard GroupRole[3] Admin
+Heard GroupRole[4] Owner
+Heard GroupRole[5] Blocked
+Heard GroupRole[6] Invited
+Heard HandItem { number: u32, name: text }
+Heard HandItemChange { user: User, item: ?HandItem }
+Heard Held { ctrl: bool, alt: bool, shift: bool }
+Heard Holder[0] Furni
+Heard Holder[1] User
+Heard Holder[2] Room
+Heard Holder[3] Run
+Heard HotelAlert { source: AlertSource, text: text, cancelled: bool }
+Heard Hover { target: Target }
+Heard InventoryLoaded { part: Belongings }
+Heard Invitation { id: i32, name: text, text: text, cancelled: bool }
+Heard KeyPress { key: Key, held: Held, cancelled: bool }
+Heard KeyRelease { key: Key }
+Heard Key[0] F1
+Heard Key[10] F11
+Heard Key[11] F12
+Heard Key[12] A
+Heard Key[13] B
+Heard Key[14] C
+Heard Key[15] D
+Heard Key[16] E
+Heard Key[17] F
+Heard Key[18] G
+Heard Key[19] H
+Heard Key[1] F2
+Heard Key[20] I
+Heard Key[21] J
+Heard Key[22] K
+Heard Key[23] L
+Heard Key[24] M
+Heard Key[25] N
+Heard Key[26] O
+Heard Key[27] P
+Heard Key[28] Q
+Heard Key[29] R
+Heard Key[2] F3
+Heard Key[30] S
+Heard Key[31] T
+Heard Key[32] U
+Heard Key[33] V
+Heard Key[34] W
+Heard Key[35] X
+Heard Key[36] Y
+Heard Key[37] Z
+Heard Key[38] Digit0
+Heard Key[39] Digit1
+Heard Key[3] F4
+Heard Key[40] Digit2
+Heard Key[41] Digit3
+Heard Key[42] Digit4
+Heard Key[43] Digit5
+Heard Key[44] Digit6
+Heard Key[45] Digit7
+Heard Key[46] Digit8
+Heard Key[47] Digit9
+Heard Key[48] Space
+Heard Key[49] Enter
+Heard Key[4] F5
+Heard Key[50] Escape
+Heard Key[51] Tab
+Heard Key[52] Backspace
+Heard Key[53] Delete
+Heard Key[54] Insert
+Heard Key[55] Home
+Heard Key[56] End
+Heard Key[57] PageUp
+Heard Key[58] PageDown
+Heard Key[59] Up
+Heard Key[5] F6
+Heard Key[60] Down
+Heard Key[61] Left
+Heard Key[62] Right
+Heard Key[63] Plus
+Heard Key[64] Minus
+Heard Key[65] Comma
+Heard Key[66] Period
+Heard Key[67] Ctrl
+Heard Key[68] Alt
+Heard Key[69] Shift
+Heard Key[6] F7
+Heard Key[7] F8
+Heard Key[8] F9
+Heard Key[9] F10
+Heard Line { user: ?User, name: text, speaker: Speaker, is_mine: bool, text: text, voice: Voice, bubble: Bubble, text_color: ?Color, bubble_color: ?Color, only_history: bool, cancelled: bool }
+Heard Look { figure: text, gender: Gender }
+Heard LookIn[0] Anything
+Heard LookIn[1] Name
+Heard LookIn[2] Owner
+Heard LookIn[3] Tag
+Heard LookIn[4] Group
+Heard MarketDay { ago: i32, average: i32, sold: i32 }
+Heard MarketFound { search: MarketSearch, offers: [MarketOffer] }
+Heard MarketOffer { id: i32, name: text, class: text, is_wall: bool, price: i32, average: i32, count: i32 }
+Heard MarketOrder[0] Expensive
+Heard MarketOrder[1] Cheap
+Heard MarketOrder[2] MostSold
+Heard MarketOrder[3] LeastSold
+Heard MarketOrder[4] MostOffers
+Heard MarketOrder[5] FewestOffers
+Heard MarketPrices { name: text, class: text, average: i32, lowest: i32, offers: i32, days: [MarketDay] }
+Heard MarketSales { state: SaleState, credits: i32, offers: [Sale] }
+Heard MarketSearch { name: text, least: ?i32, most: ?i32, order: MarketOrder }
+Heard Mirror { mirrored: bool, cancelled: bool }
+Heard ModeratorAlert { is_warning: bool, text: text, cancelled: bool }
+Heard Mood { place: u32, color: Color, brightness: u8, only_background: bool, keeps_furni_lights: bool }
+Heard Moods { is_on: bool, chosen: u32, all: [Mood] }
+Heard MoveFurni { furni: Furni, tile: Tile, direction: Direction, cancelled: bool }
+Heard Moved { from: Tile, to: Tile, is_walking: bool }
+Heard MyGroups { groups: [GroupEntry] }
+Heard NavigatorResults { words: text, lists: [FoundList], cancelled: bool }
+Heard Notification { kind: NotificationKind, text: text, cancelled: bool }
+Heard NotificationKind[0] Info
+Heard NotificationKind[10] Earning
+Heard NotificationKind[11] FriendOnline
+Heard NotificationKind[12] TreasureHunt
+Heard NotificationKind[13] CollectibleOpening
+Heard NotificationKind[14] Limited
+Heard NotificationKind[1] Achievement
+Heard NotificationKind[2] BadgeReceived
+Heard NotificationKind[3] Respect
+Heard NotificationKind[4] RecyclerFinished
+Heard NotificationKind[5] PetLevel
+Heard NotificationKind[6] RoomMessagesPosted
+Heard NotificationKind[7] SoundMachine
+Heard NotificationKind[8] Wired
+Heard NotificationKind[9] ChatIconReceived
+Heard Offer { id: i32, page: i32, name: text, class: ?text, count: i32, price: [Price], is_only_for_the_club: bool, can_be_a_gift: bool, left: ?i32 }
+Heard Opened { page: Page }
+Heard Opening { page: Page, cancelled: bool }
+Heard OwnedBadge { code: text, name: text, description: text, owners: ?i32, is_worn: bool }
+Heard OwnedBot { id: i32, name: text, motto: text, figure: text }
+Heard OwnedFurni { id: i32, class: FurniClass, can_be_traded: bool, can_be_sold: bool, can_be_recycled: bool, expires_in: ?Duration }
+Heard OwnedPet { id: i32, name: text, level: i32, kind: text }
+Heard PacketIn { name: u16, body: [u8], cancelled: bool }
+Heard PacketOut { name: u16, body: [u8], cancelled: bool }
+Heard Page[0] Settings
+Heard Page[10] RewardTrack
+Heard Page[11] Leaderboards
+Heard Page[12] Calendar
+Heard Page[13] Earnings
+Heard Page[14] Club
+Heard Page[15] Collectibles
+Heard Page[16] Groups
+Heard Page[17] Forums
+Heard Page[18] WiredMenu
+Heard Page[19] SafetyBook
+Heard Page[1] Inventory
+Heard Page[20] RuleBook
+Heard Page[21] Help
+Heard Page[22] Camera
+Heard Page[23] ChatHistory
+Heard Page[24] RoomInfo
+Heard Page[25] FloorEditor
+Heard Page[26] FurniList
+Heard Page[27] UserList
+Heard Page[2] Catalog
+Heard Page[3] Navigator
+Heard Page[4] Friends
+Heard Page[5] Messages
+Heard Page[6] LookEditor
+Heard Page[7] Achievements
+Heard Page[8] Quests
+Heard Page[9] DailyTasks
+Heard Payment { currency: Currency, before: i32, now: i32 }
+Heard Pet { index: i32, id: i32, name: text, owner: text, level: i32 }
+Heard PetArrived { pet: OwnedPet }
+Heard PetCare { id: i32, name: text, owner: i32, owner_name: text, level: u32, most_level: u32, experience: u32, next_level: u32, energy: u32, most_energy: u32, nutrition: u32, most_nutrition: u32, scratches: u32, days: u32 }
+Heard PetOrder[0] Free
+Heard PetOrder[10] Speak
+Heard PetOrder[11] Play
+Heard PetOrder[12] Silent
+Heard PetOrder[13] Nest
+Heard PetOrder[14] Drink
+Heard PetOrder[15] FollowLeft
+Heard PetOrder[16] FollowRight
+Heard PetOrder[17] PlayFootball
+Heard PetOrder[18] ComeHere
+Heard PetOrder[19] Bounce
+Heard PetOrder[1] Sit
+Heard PetOrder[20] Flat
+Heard PetOrder[21] Dance
+Heard PetOrder[22] Spin
+Heard PetOrder[23] SwitchTv
+Heard PetOrder[24] MoveForward
+Heard PetOrder[25] TurnLeft
+Heard PetOrder[26] TurnRight
+Heard PetOrder[27] Relax
+Heard PetOrder[28] Croak
+Heard PetOrder[29] Dip
+Heard PetOrder[2] Down
+Heard PetOrder[30] Wave
+Heard PetOrder[31] Mambo
+Heard PetOrder[32] HighJump
+Heard PetOrder[33] ChickenDance
+Heard PetOrder[34] TripleJump
+Heard PetOrder[35] SpreadWings
+Heard PetOrder[36] BreatheFire
+Heard PetOrder[37] Hang
+Heard PetOrder[38] Torch
+Heard PetOrder[39] Swing
+Heard PetOrder[3] Here
+Heard PetOrder[40] Roll
+Heard PetOrder[41] RingOfFire
+Heard PetOrder[42] Eat
+Heard PetOrder[43] WagTail
+Heard PetOrder[44] Count
+Heard PetOrder[4] Beg
+Heard PetOrder[5] PlayDead
+Heard PetOrder[6] Stay
+Heard PetOrder[7] Follow
+Heard PetOrder[8] Stand
+Heard PetOrder[9] Jump
+Heard PetOrders { id: i32, known: [PetOrder], to_learn: [PetOrder] }
+Heard PhotoTaken { photos: u32, is_full: bool }
+Heard PickUpFurni { furni: Furni, cancelled: bool }
+Heard PlaceFurni { class: ?FurniClass, tile: ?Tile, direction: Direction, cancelled: bool }
+Heard PollOffer { title: text, summary: text, cancelled: bool }
+Heard Pose[0] Stand
+Heard Pose[1] Walk
+Heard Pose[2] Sit
+Heard Pose[3] Lie
+Heard Pose[4] Other
+Heard Posed { user: User, pose: Pose, before: Pose }
+Heard Price { amount: i32, currency: Currency }
+Heard PrivateMessage { chat: i32, from: i32, name: text, text: text, cancelled: bool }
+Heard PrizeSource[0] Calendar
+Heard PrizeSource[1] Recycler
+Heard PrizeSource[2] Crafting
+Heard PrizeWon { from: PrizeSource, prize: text }
+Heard Profile { id: i32, name: text, motto: text, figure: text, created: text, achievement_points: u32, friends: u32, is_friend: bool, is_asked: bool, is_online: ?bool, seconds_away: ?u32, groups: [GroupEntry], level: u32, star_gems: u32, badges: u32, is_hidden: bool }
+Heard Quest { id: i32, name: text, campaign: text, done: i32, needed: i32, is_accepted: bool, reward: ?Price, time_left: ?Duration }
+Heard QuestAdvanced { quest: Quest }
+Heard QuestCompleted { quest: Quest }
+Heard Quests { all: [Quest] }
+Heard QuizAsked { question: text, seconds: u32 }
+Heard QuizFinished { likes: u32, dislikes: u32 }
+Heard QuizVoted { user: User, vote: Vote, likes: u32, dislikes: u32 }
+Heard Relationship[0] Heart
+Heard Relationship[1] Smile
+Heard Relationship[2] Skull
+Heard Renamed { user: User, before: text }
+Heard Respected { user: User, total: u32 }
+Heard RightClick { target: Target, tile: ?Tile, held: Held, cancelled: bool }
+Heard RightsHolder { id: i32, name: text }
+Heard RoomBans { room: i32, users: [BannedUser] }
+Heard RoomChange { part: RoomPart, cancelled: bool }
+Heard RoomEntered { room: RoomInfo, was_here: bool }
+Heard RoomInfo { id: i32, name: text, owner: text, description: text, most_users: i32, score: i32, tags: [text], rights: RoomRights, width: i32, length: i32, door: ?Tile }
+Heard RoomLeft { id: i32 }
+Heard RoomList[0] Official
+Heard RoomList[1] Everyone
+Heard RoomList[2] Events
+Heard RoomList[3] Mine
+Heard RoomPart[0] Floor
+Heard RoomPart[1] Walls
+Heard RoomPart[2] Landscape
+Heard RoomPart[3] Thickness
+Heard RoomPart[4] Shape
+Heard RoomPart[5] HiddenArea
+Heard RoomPart[6] Settings
+Heard RoomRightsList { room: i32, users: [RightsHolder] }
+Heard RoomRights[0] Visitor
+Heard RoomRights[1] Rights
+Heard RoomRights[2] Member
+Heard RoomRights[3] Admin
+Heard RoomRights[4] Owner
+Heard RoomRights[5] Moderator
+Heard RoomSearch { words: text, cancelled: bool }
+Heard RoomSettings { room: i32, name: text, description: text, tags: [text], door: Door, password: ?text, most_users: i32, trading: Trading, allows_pets: bool, allows_pets_to_eat: bool, mutes_pets: bool, allows_walking_through: bool, hides_walls: bool, who_can_mute: WhoCan, who_can_kick: WhoCan, who_can_ban: WhoCan }
+Heard RoomShowStart { show: RoomShow, cancelled: bool }
+Heard RoomShow[0] Spin
+Heard RoomShow[1] Shake
+Heard RoomShow[2] Disco
+Heard Sale { id: i32, name: text, class: text, price: i32, state: SaleState, time_left: Duration }
+Heard SaleState[0] Waiting
+Heard SaleState[1] Sold
+Heard SaleState[2] Expired
+Heard SavedLook { place: u32, look: Look }
+Heard SettingsChanged {  }
+Heard ShopOffers { page: i32, offers: [Offer] }
+Heard ShopPage { id: i32, name: text, parent: ?i32, offers: u32 }
+Heard ShopPages { pages: [ShopPage] }
+Heard ShownGroup { id: i32, name: text }
+Heard Sign[0] Zero
+Heard Sign[10] Ten
+Heard Sign[11] Heart
+Heard Sign[12] Skull
+Heard Sign[13] Exclamation
+Heard Sign[14] Football
+Heard Sign[15] Smile
+Heard Sign[16] RedCard
+Heard Sign[17] YellowCard
+Heard Sign[1] One
+Heard Sign[2] Two
+Heard Sign[3] Three
+Heard Sign[4] Four
+Heard Sign[5] Five
+Heard Sign[6] Six
+Heard Sign[7] Seven
+Heard Sign[8] Eight
+Heard Sign[9] Nine
+Heard Signed { user: User, sign: Sign }
+Heard SnowWarChange { now: ?SnowWarMatch }
+Heard SnowWarMatch { stage: SnowWarStage, in_arena: bool }
+Heard SnowWarStage[0] Gathering
+Heard SnowWarStage[1] Loading
+Heard SnowWarStage[2] Countdown
+Heard SnowWarStage[3] Playing
+Heard SnowWarStage[4] Ending
+Heard SnowWarStage[5] Over
+Heard Song { id: i32, name: text, author: text }
+Heard SoundPlay { sound: Sound, cancelled: bool }
+Heard Sound[0] CameraShutter
+Heard Sound[10] SnowballMissed
+Heard Sound[11] SnowballThrown
+Heard Sound[12] StepsOnSnow
+Heard Sound[13] CallForHelp
+Heard Sound[14] Credits
+Heard Sound[15] Duckets
+Heard Sound[16] GuideInvitation
+Heard Sound[17] GuideRequest
+Heard Sound[18] MessageReceived
+Heard Sound[19] MessageSent
+Heard Sound[1] CuckooClock
+Heard Sound[20] Respect
+Heard Sound[2] GameCountdown
+Heard Sound[3] GameLost
+Heard Sound[4] GameWon
+Heard Sound[5] SnowballPickedUp
+Heard Sound[6] SnowballHit
+Heard Sound[7] SnowballHitAgain
+Heard Sound[8] SnowballHitThird
+Heard Sound[9] SnowballMade
+Heard Speaker[0] User
+Heard Speaker[1] Pet
+Heard Speaker[2] Bot
+Heard Speech { text: text, voice: Voice, to: text, bubble: Bubble, cancelled: bool }
+Heard Started { is_first: bool }
+Heard Step { index: i32, from: Tile, to: Tile, is_walking: bool }
+Heard Steps { is_first: bool, users: [User], steps: [Step] }
+Heard Target[0] Nothing
+Heard Target[1] Tile(Tile)
+Heard Target[2] Wall
+Heard Target[3] User(User)
+Heard Target[4] Bot(Bot)
+Heard Target[5] Pet(Pet)
+Heard Target[6] Furni(Furni)
+Heard Target[7] Window
+Heard TaskAdvanced { task: DailyTask }
+Heard TaskState[0] Active
+Heard TaskState[1] Completed
+Heard TaskState[2] Claimed
+Heard Tile { x: i32, y: i32 }
+Heard TrackAdvanced { track: text, points: i32 }
+Heard TradeAsked { name: text, cancelled: bool }
+Heard TradeChanged { trade: TradeState }
+Heard TradeClosed { name: text }
+Heard TradeCompleted { trade: TradeState }
+Heard TradeOpened { name: text, was_asked_by_them: bool, cancelled: bool }
+Heard TradeSide { name: text, furni: [TradedFurni], credits: i32, has_accepted: bool }
+Heard TradeState { mine: TradeSide, theirs: TradeSide, is_confirming: bool }
+Heard TradedFurni { id: i32, class: FurniClass }
+Heard Trading[0] Nobody
+Heard Trading[1] WithRights
+Heard Trading[2] Everybody
+Heard Turn { tile: Tile, cancelled: bool }
+Heard Typing { is_typing: bool, cancelled: bool }
+Heard UseFurni { furni: Furni, cancelled: bool }
+Heard User { index: i32, id: i32, name: text, motto: text, look: Look, group: ?ShownGroup, achievement_points: u32, is_me: bool, is_friend: bool, relationship: ?Relationship, is_ignored: bool, is_staff: bool, dance: Dance, is_typing: bool, is_away: bool, hand_item: ?HandItem, effect: ?Effect }
+Heard UserArrived { user: User, tile: Tile }
+Heard UserAway { user: User, is_away: bool }
+Heard UserChange { user: User, before: User }
+Heard UserTyping { user: User, is_typing: bool }
+Heard Voice[0] Say
+Heard Voice[1] Shout
+Heard Voice[2] Whisper
+Heard Vote[0] Dislike
+Heard Vote[1] Like
+Heard Walk { tile: Tile, cancelled: bool }
+Heard Wardrobe { looks: [SavedLook] }
+Heard Wear { look: Look, cancelled: bool }
+Heard WebPage { address: text, answer: Answer }
+Heard WhoCan[0] Owner
+Heard WhoCan[1] WithRights
+Heard WhoCan[2] Everybody
+Heard WhoCan[3] GroupAdmins
+Heard WhoCan[4] GroupAdminsAndRights
+Heard WiredClick { user: ?User, cancelled: bool }
+Heard WiredOwner[0] Room
+Heard WiredOwner[1] User(i32)
+Heard WiredOwner[2] Furni(FurniId)
+Heard WiredValue { name: text, value: i64, text: ?text }
+Heard WiredValueChange { owner: WiredOwner, now: ?WiredValue, before: ?WiredValue }
+Heard WiredValues { owner: WiredOwner, values: [WiredValue] }
+Heard WiredVariable { name: text, holder: Holder, has_value: bool }
+Heard WiredVariables { variables: [WiredVariable] }
+Heard Written { text: text }
+Heard ZoomChange { from: Zoom, to: Zoom, by_wheel: bool, cancelled: bool }
+Heard Zoom[0] Half
+Heard Zoom[1] Normal
+Heard Zoom[2] Double
+Heard Zoom[3] Four
+Heard Zoom[4] Eight
+Heard Zoom[5] Sixteen
+Heard achievement_unlocked -> AchievementUnlocked
+Heard achievements -> Achievements
+Heard answered -> Answered
+Heard arrived -> Arrived
+Heard badge_arrived -> BadgeArrived
+Heard badges -> Badges
+Heard bot_arrived -> BotArrived
+Heard chat -> Line
+Heard chat_blocked -> Blocked
+Heard chat_written -> Written
+Heard click -> Click
+Heard collections -> Collections
+Heard complete -> Completion
+Heard daily_tasks -> DailyTasks
+Heard doorbell -> Doorbell
+Heard double_click -> DoubleClick
+Heard enter_room -> EnterRoom
+Heard forum_opened -> ForumOpened
+Heard found_rooms -> FoundRooms
+Heard friend_offline -> Friend
+Heard friend_online -> Friend
+Heard friend_request -> FriendRequest
+Heard furni_added -> FurniAdded
+Heard furni_arrived -> FurniArrived
+Heard furni_changed -> FurniChanged
+Heard furni_gone -> FurniGone
+Heard furni_moved -> FurniMoved
+Heard furni_removed -> FurniRemoved
+Heard group -> Group
+Heard group_members -> GroupMembers
+Heard hotel_alert -> HotelAlert
+Heard hover -> Hover
+Heard inventory_loaded -> InventoryLoaded
+Heard invitation -> Invitation
+Heard key_pressed -> KeyPress
+Heard key_released -> KeyRelease
+Heard market_found -> MarketFound
+Heard market_prices -> MarketPrices
+Heard market_sales -> MarketSales
+Heard mirror -> Mirror
+Heard moderator_alert -> ModeratorAlert
+Heard moods -> Moods
+Heard move_furni -> MoveFurni
+Heard moved -> Moved
+Heard my_groups -> MyGroups
+Heard navigator_results -> NavigatorResults
+Heard notification -> Notification
+Heard packet_in -> PacketIn
+Heard packet_out -> PacketOut
+Heard page_closed -> Closed
+Heard page_opened -> Opened
+Heard page_opening -> Opening
+Heard payment -> Payment
+Heard pet_arrived -> PetArrived
+Heard pet_care -> PetCare
+Heard pet_orders -> PetOrders
+Heard photo_taken -> PhotoTaken
+Heard pick_up_furni -> PickUpFurni
+Heard place_furni -> PlaceFurni
+Heard poll_offered -> PollOffer
+Heard private_message -> PrivateMessage
+Heard prize_won -> PrizeWon
+Heard profile -> Profile
+Heard quest_advanced -> QuestAdvanced
+Heard quest_completed -> QuestCompleted
+Heard quests -> Quests
+Heard quiz_asked -> QuizAsked
+Heard quiz_finished -> QuizFinished
+Heard quiz_voted -> QuizVoted
+Heard right_click -> RightClick
+Heard room_bans -> RoomBans
+Heard room_change -> RoomChange
+Heard room_entered -> RoomEntered
+Heard room_left -> RoomLeft
+Heard room_rights -> RoomRightsList
+Heard room_search -> RoomSearch
+Heard room_settings -> RoomSettings
+Heard room_show -> RoomShowStart
+Heard send_private_message -> PrivateMessage
+Heard settings_changed -> SettingsChanged
+Heard shop_offers -> ShopOffers
+Heard shop_pages -> ShopPages
+Heard snow_war -> SnowWarChange
+Heard song_started -> Song
+Heard sound -> SoundPlay
+Heard speak -> Speech
+Heard started -> Started
+Heard task_advanced -> TaskAdvanced
+Heard track_advanced -> TrackAdvanced
+Heard trade_asked -> TradeAsked
+Heard trade_changed -> TradeChanged
+Heard trade_closed -> TradeClosed
+Heard trade_completed -> TradeCompleted
+Heard trade_opened -> TradeOpened
+Heard turn -> Turn
+Heard typing -> Typing
+Heard use_furni -> UseFurni
+Heard user_arrived -> UserArrived
+Heard user_away -> UserAway
+Heard user_changed -> UserChange
+Heard user_danced -> Danced
+Heard user_effect -> EffectChange
+Heard user_entered -> User
+Heard user_expressed -> Expressed
+Heard user_hand_item -> HandItemChange
+Heard user_left -> User
+Heard user_moved -> Steps
+Heard user_posed -> Posed
+Heard user_renamed -> Renamed
+Heard user_respected -> Respected
+Heard user_signed -> Signed
+Heard user_typing -> UserTyping
+Heard walk -> Walk
+Heard wardrobe -> Wardrobe
+Heard wear -> Wear
+Heard web_page -> WebPage
+Heard wired_click -> WiredClick
+Heard wired_value -> WiredValueChange
+Heard wired_values -> WiredValues
+Heard wired_variables -> WiredVariables
+Heard zoom -> ZoomChange
+Told Argument[0] Nothing
+Told Argument[1] Words(text)
+Told Argument[2] User(User)
+Told Argument[3] Bot(Bot)
+Told Argument[4] Pet(Pet)
+Told Argument[5] Furni(Furni)
+Told Argument[6] Friend(Friend)
+Told Avatar.click -> ()
+Told Avatar.effects -> [Effect]
+Told Avatar.give_hand_item -> ()
+Told Avatar.hand_items -> [HandItem]
+Told Avatar.spot -> ?Spot
+Told Bot { index: i32, id: i32, name: text, motto: text }
+Told Bubble[0] Normal
+Told Bubble[10] Skeleton
+Told Bubble[11] SkyBlue
+Told Bubble[12] Pink
+Told Bubble[13] Purple
+Told Bubble[14] DarkYellow
+Told Bubble[15] DarkTurquoise
+Told Bubble[16] Hearts
+Told Bubble[17] GothicRose
+Told Bubble[18] Piglet
+Told Bubble[19] SausageDog
+Told Bubble[1] Generic
+Told Bubble[20] Laser
+Told Bubble[21] Dragon
+Told Bubble[22] Staff
+Told Bubble[23] Bats
+Told Bubble[24] Console
+Told Bubble[25] SteampunkPipe
+Told Bubble[26] Storm
+Told Bubble[27] Parrot
+Told Bubble[28] Pirate
+Told Bubble[29] GuideBot
+Told Bubble[2] Bot
+Told Bubble[30] RentableBot
+Told Bubble[31] Skelestock
+Told Bubble[32] LargeFrank
+Told Bubble[33] Notice
+Told Bubble[34] Goat
+Told Bubble[35] Santa
+Told Bubble[36] Ambassador
+Told Bubble[37] Radio
+Told Bubble[38] SnowStormRed
+Told Bubble[39] SnowStormBlue
+Told Bubble[3] Red
+Told Bubble[40] TeamRed
+Told Bubble[41] TeamBlue
+Told Bubble[42] TeamYellow
+Told Bubble[43] TeamGreen
+Told Bubble[44] NoticeRed
+Told Bubble[45] NoticeGreen
+Told Bubble[46] NoticeBlue
+Told Bubble[47] NoticeAlert
+Told Bubble[48] NoticeInfo
+Told Bubble[49] NoticeWarning
+Told Bubble[4] Blue
+Told Bubble[50] NoticeWrong
+Told Bubble[51] NoticeWrongCircle
+Told Bubble[52] NoticeCorrect
+Told Bubble[53] NoticeCorrectCircle
+Told Bubble[54] NoticeQuestion
+Told Bubble[55] NoticeQuestionCircle
+Told Bubble[56] NoticeUp
+Told Bubble[57] NoticeUpCircle
+Told Bubble[58] NoticeDown
+Told Bubble[59] NoticeDownCircle
+Told Bubble[5] Yellow
+Told Bubble[60] NoticeSkull
+Told Bubble[61] NoticeSkullTwo
+Told Bubble[62] NoticeMagnifier
+Told Bubble[63] WiredSpeaker
+Told Bubble[64] AvatarBronze
+Told Bubble[65] AvatarGold
+Told Bubble[66] AvatarDiamond
+Told Bubble[67] AvatarRainbow
+Told Bubble[68] AvatarTrippy
+Told Bubble[69] AvatarUltraTrippy
+Told Bubble[6] Green
+Told Bubble[70] Mvhq
+Told Bubble[71] MetaKey
+Told Bubble[72] AvatarCrafted
+Told Bubble[73] BalloonOrange
+Told Bubble[74] BalloonBlue
+Told Bubble[75] OrigamiOrange
+Told Bubble[76] OrigamiBlue
+Told Bubble[77] ChocolateDark
+Told Bubble[78] ChocolateWhite
+Told Bubble[79] Clay
+Told Bubble[7] Grey
+Told Bubble[80] Scroll
+Told Bubble[81] Pillow
+Told Bubble[82] Bobba
+Told Bubble[83] PinkTube
+Told Bubble[84] Keycaps
+Told Bubble[85] Christmas
+Told Bubble[86] Rocky
+Told Bubble[87] Ice
+Told Bubble[88] Aurora
+Told Bubble[89] Money
+Told Bubble[8] FortuneTeller
+Told Bubble[90] GoldBar
+Told Bubble[91] Recycled
+Told Bubble[92] PaintSplatter
+Told Bubble[9] ZombieHand
+Told Camera.follow -> ()
+Told Camera.is_mirrored -> bool
+Told Camera.limit_fps -> ()
+Told Camera.look_at -> ()
+Told Camera.mirror -> ()
+Told Camera.move_by -> ()
+Told Camera.play -> ()
+Told Camera.reset -> ()
+Told Camera.set_zoom -> ()
+Told Camera.set_zoom_percent -> ()
+Told Camera.stop_following -> ()
+Told Camera.zoom -> Zoom
+Told Change[0] Clicked
+Told Change[1] Text(text)
+Told Change[2] Number(f64)
+Told Change[3] Picked(u32)
+Told Change[4] Color(Color)
+Told Chat.blocked_seconds -> ?u32
+Told Chat.bubble -> Bubble
+Told Chat.choose_bubble -> ()
+Told Chat.clear_history -> ()
+Told Chat.clear_screen -> ()
+Told Chat.color_written -> ()
+Told Chat.commands -> [CommandInfo]
+Told Chat.hide_bubbles_of -> ()
+Told Chat.hide_bubbles_of_user -> ()
+Told Chat.history -> [PastLine]
+Told Chat.my_bubbles -> [Bubble]
+Told Chat.notice -> ()
+Told Chat.notice_with -> ()
+Told Chat.resize -> ()
+Told Chat.run -> ()
+Told Chat.say -> ()
+Told Chat.say_with -> ()
+Told Chat.shout -> ()
+Told Chat.show_bubbles_of -> ()
+Told Chat.show_bubbles_of_user -> ()
+Told Chat.whisper -> ()
+Told Chat.whisper_with -> ()
+Told Chat.write -> ()
+Told Chat.written -> text
+Told Clipboard.read -> ?text
+Told Clipboard.write -> ()
+Told Clock.forget -> ()
+Told Clock.now -> Date
+Told Clock.open_for -> Duration
+Told Clock.seconds -> i64
+Told Clock.wake -> ()
+Told Club[0] None
+Told Club[1] Club
+Told Club[2] Vip
+Told Collectibles.ask -> ()
+Told Color(u32)
+Told CommandInfo { name: text, description: text, plugin: ?text }
+Told Console.log -> ()
+Told Dance[0] Stop
+Told Dance[1] Normal
+Told Dance[2] PogoMogo
+Told Dance[3] DuckFunk
+Told Dance[4] Rollie
+Told Date { year: i16, month: u8, day: u8, weekday: Weekday, hour: u8, minute: u8, second: u8 }
+Told Direction[0] North
+Told Direction[1] NorthEast
+Told Direction[2] East
+Told Direction[3] SouthEast
+Told Direction[4] South
+Told Direction[5] SouthWest
+Told Direction[6] West
+Told Direction[7] NorthWest
+Told Duration { secs: u64, nanos: u32 }
+Told Effect { number: u32, name: text }
+Told EventKind[0] Started
+Told EventKind[100] PetOrders
+Told EventKind[101] QuizAsked
+Told EventKind[102] QuizVoted
+Told EventKind[103] QuizFinished
+Told EventKind[104] PollOffered
+Told EventKind[105] PhotoTaken
+Told EventKind[106] FriendOnline
+Told EventKind[107] FriendOffline
+Told EventKind[108] FriendRequest
+Told EventKind[109] PrivateMessage
+Told EventKind[10] Click
+Told EventKind[110] SendPrivateMessage
+Told EventKind[111] Invitation
+Told EventKind[112] MyGroups
+Told EventKind[113] Group
+Told EventKind[114] GroupMembers
+Told EventKind[115] ForumOpened
+Told EventKind[116] Notification
+Told EventKind[117] HotelAlert
+Told EventKind[118] ModeratorAlert
+Told EventKind[119] Sound
+Told EventKind[11] DoubleClick
+Told EventKind[120] SongStarted
+Told EventKind[12] RightClick
+Told EventKind[13] Hover
+Told EventKind[14] KeyPressed
+Told EventKind[15] KeyReleased
+Told EventKind[16] FurniAdded
+Told EventKind[17] FurniChanged
+Told EventKind[18] FurniMoved
+Told EventKind[19] FurniRemoved
+Told EventKind[1] SettingsChanged
+Told EventKind[20] UseFurni
+Told EventKind[21] PlaceFurni
+Told EventKind[22] MoveFurni
+Told EventKind[23] PickUpFurni
+Told EventKind[24] Zoom
+Told EventKind[25] Mirror
+Told EventKind[26] RoomShow
+Told EventKind[27] WiredClick
+Told EventKind[28] WiredValue
+Told EventKind[29] WiredValues
+Told EventKind[2] Walk
+Told EventKind[30] WiredVariables
+Told EventKind[31] SnowWar
+Told EventKind[32] Chat
+Told EventKind[33] Speak
+Told EventKind[34] Typing
+Told EventKind[35] ChatWritten
+Told EventKind[36] Complete
+Told EventKind[37] ChatBlocked
+Told EventKind[38] UserEntered
+Told EventKind[39] PageOpening
+Told EventKind[3] Turn
+Told EventKind[40] PageOpened
+Told EventKind[41] PageClosed
+Told EventKind[42] Answered
+Told EventKind[43] InventoryLoaded
+Told EventKind[44] FurniArrived
+Told EventKind[45] FurniGone
+Told EventKind[46] BadgeArrived
+Told EventKind[47] PetArrived
+Told EventKind[48] BotArrived
+Told EventKind[49] Collections
+Told EventKind[4] Arrived
+Told EventKind[50] Payment
+Told EventKind[51] TradeAsked
+Told EventKind[52] TradeOpened
+Told EventKind[53] TradeChanged
+Told EventKind[54] TradeCompleted
+Told EventKind[55] TradeClosed
+Told EventKind[56] ShopPages
+Told EventKind[57] ShopOffers
+Told EventKind[58] MarketFound
+Told EventKind[59] MarketPrices
+Told EventKind[5] Moved
+Told EventKind[60] MarketSales
+Told EventKind[61] FoundRooms
+Told EventKind[62] RoomSearch
+Told EventKind[63] NavigatorResults
+Told EventKind[64] Achievements
+Told EventKind[65] Quests
+Told EventKind[66] DailyTasks
+Told EventKind[67] AchievementUnlocked
+Told EventKind[68] QuestAdvanced
+Told EventKind[69] QuestCompleted
+Told EventKind[6] EnterRoom
+Told EventKind[70] TaskAdvanced
+Told EventKind[71] TrackAdvanced
+Told EventKind[72] PrizeWon
+Told EventKind[73] WebPage
+Told EventKind[74] PacketIn
+Told EventKind[75] PacketOut
+Told EventKind[76] UserLeft
+Told EventKind[77] UserChanged
+Told EventKind[78] UserRenamed
+Told EventKind[79] UserMoved
+Told EventKind[7] RoomEntered
+Told EventKind[80] UserArrived
+Told EventKind[81] UserPosed
+Told EventKind[82] UserDanced
+Told EventKind[83] UserExpressed
+Told EventKind[84] UserSigned
+Told EventKind[85] UserEffect
+Told EventKind[86] Doorbell
+Told EventKind[87] UserTyping
+Told EventKind[88] UserAway
+Told EventKind[89] UserHandItem
+Told EventKind[8] RoomLeft
+Told EventKind[90] UserRespected
+Told EventKind[91] Badges
+Told EventKind[92] Profile
+Told EventKind[93] Wear
+Told EventKind[94] Wardrobe
+Told EventKind[95] RoomSettings
+Told EventKind[96] RoomRights
+Told EventKind[97] RoomBans
+Told EventKind[98] Moods
+Told EventKind[99] PetCare
+Told EventKind[9] RoomChange
+Told Friend { id: i32, name: text, motto: text, look: Look, is_online: bool, can_be_followed: bool, relationship: ?Relationship }
+Told FriendRequest { id: i32, name: text }
+Told Friends.accept -> ()
+Told Friends.all -> [Friend]
+Told Friends.decline -> ()
+Told Friends.follow -> ()
+Told Friends.invite -> ()
+Told Friends.named -> ?Friend
+Told Friends.online -> [Friend]
+Told Friends.open_chat -> ()
+Told Friends.remove -> ()
+Told Friends.requests -> [FriendRequest]
+Told Friends.send -> ()
+Told Friends.set_relationship -> ()
+Told Friends.with_id -> ?Friend
+Told Furni { id: FurniId, class: FurniClass, owner: text, owner_id: i32, tile: ?Tile, height: f32, direction: Direction, state: i32 }
+Told FurniClass { code: text, name: text, on_wall: bool, width: u8, length: u8, can_sit: bool, can_lie: bool, can_walk: bool, colors: [Color] }
+Told FurniId { number: i32, on_wall: bool }
+Told FurniValue { name: text, value: text }
+Told Furniture.all -> [Furni]
+Told Furniture.class_named -> ?FurniClass
+Told Furniture.click -> ()
+Told Furniture.move_to -> ()
+Told Furniture.named -> [Furni]
+Told Furniture.near -> [Furni]
+Told Furniture.of_class -> [Furni]
+Told Furniture.photo -> ?Photo
+Told Furniture.pick_up -> ()
+Told Furniture.search_classes -> [FurniClass]
+Told Furniture.selected -> ?Furni
+Told Furniture.turn -> ()
+Told Furniture.under_pointer -> ?Furni
+Told Furniture.use_it -> ()
+Told Furniture.with_id -> ?Furni
+Told GarmentChoice { number: u32, colors: u32, needs_club: bool, is_sold: bool }
+Told GarmentColor { number: u32, color: Color, needs_club: bool }
+Told Gender[0] Male
+Told Gender[1] Female
+Told Groups.ask -> ()
+Told Groups.ask_members -> ()
+Told Groups.ask_mine -> ()
+Told Groups.find_members -> ()
+Told Groups.join -> ()
+Told Groups.leave -> ()
+Told Groups.open -> ()
+Told Groups.open_forum -> ()
+Told Groups.show_on_me -> ()
+Told HandItem { number: u32, name: text }
+Told Held { ctrl: bool, alt: bool, shift: bool }
+Told Holder[0] Furni
+Told Holder[1] User
+Told Holder[2] Room
+Told Holder[3] Run
+Told Hotel.fps -> u32
+Told Hotel.language -> text
+Told Hotel.name -> ?HotelName
+Told Hotel.online -> ?i32
+Told Hotel.ping -> ?u32
+Told Hotel.text -> ?text
+Told Hotel.translate -> text
+Told Hotel.version -> text
+Told HotelName[0] Com
+Told HotelName[1] Nl
+Told HotelName[2] De
+Told HotelName[3] Fr
+Told HotelName[4] It
+Told HotelName[5] Es
+Told HotelName[6] Fi
+Told HotelName[7] ComBr
+Told HotelName[8] ComTr
+Told Input[0] Describe
+Told Input[1] Start { settings: ?text }
+Told Input[2] Hear(Packed)
+Told Input[3] Wake { number: u32 }
+Told Input[4] Act { action: u32, given: Argument, replies: Replies }
+Told Input[5] View { action: u32, given: Argument, touch: ?Touch }
+Told Input[6] Offer { action: u32, place: u32, given: Argument }
+Told Input[7] Overlay { action: u32 }
+Told Input[8] Save
+Told Inventory.badges -> [OwnedBadge]
+Told Inventory.bots -> [OwnedBot]
+Told Inventory.count -> u32
+Told Inventory.find -> ?OwnedFurni
+Told Inventory.furni -> [OwnedFurni]
+Told Inventory.is_loaded -> bool
+Told Inventory.kinds -> [OwnedKind]
+Told Inventory.pets -> [OwnedPet]
+Told Inventory.place -> ()
+Told Inventory.place_at -> ()
+Told Inventory.place_bot -> ()
+Told Inventory.place_pet -> ()
+Told Inventory.wear_badges -> ()
+Told Keyboard.is_held -> bool
+Told Keyboard.is_writing -> bool
+Told Look { figure: text, gender: Gender }
+Told Looks.ask_wardrobe -> ()
+Told Looks.colors -> [GarmentColor]
+Told Looks.garments -> [GarmentChoice]
+Told Looks.open -> ()
+Told Looks.save -> ()
+Told Market.ask -> ()
+Told Market.ask_prices -> ()
+Told Market.ask_sales -> ()
+Told Me.about -> ?Myself
+Told Me.change_home_room -> ()
+Told Me.change_motto -> ()
+Told Me.dance -> ()
+Told Me.drop_hand_item -> ()
+Told Me.effects -> [OwnEffect]
+Told Me.express -> ()
+Told Me.hold_sign -> ()
+Told Me.look_at -> ()
+Told Me.rest -> ()
+Told Me.tile -> ?Tile
+Told Me.use_effect -> ()
+Told Me.user -> ?User
+Told Me.walk -> ()
+Told Me.wear -> ()
+Told MoodLight.apply -> ()
+Told MoodLight.ask -> ()
+Told MoodLight.is_on -> ?bool
+Told MoodLight.switch -> ()
+Told MyRoom.ask_bans -> ()
+Told MyRoom.ask_rights -> ()
+Told MyRoom.ask_settings -> ()
+Told MyRoom.save -> ()
+Told MyRoom.take_all_rights -> ()
+Told MyRoom.unban -> ()
+Told Myself { id: i32, name: text, motto: text, look: Look, club: Club, respects_left: u32, pet_respects_left: u32, rights: RoomRights, home_room: ?i32, room: ?i32 }
+Told Navigator.add_favourite -> ()
+Told Navigator.ask -> ()
+Told Navigator.ask_list -> ()
+Told Navigator.favourites -> [i32]
+Told Navigator.open -> ()
+Told Navigator.open_search -> ()
+Told Navigator.remove_favourite -> ()
+Told Notifications.alert -> ()
+Told Notifications.show -> ()
+Told Notifications.show_with -> ()
+Told OwnEffect { effect: Effect, amount: u32, seconds_left: ?u32, is_on: bool }
+Told OwnedBadge { code: text, name: text, description: text, owners: ?i32, is_worn: bool }
+Told OwnedBot { id: i32, name: text, motto: text, figure: text }
+Told OwnedFurni { id: i32, class: FurniClass, can_be_traded: bool, can_be_sold: bool, can_be_recycled: bool, expires_in: ?Duration }
+Told OwnedKind { class: FurniClass, count: u32 }
+Told OwnedPet { id: i32, name: text, level: i32, kind: text }
+Told Packed { kind: EventKind, message: bytes }
+Told Packets.block -> ()
+Told Packets.send -> ()
+Told Packets.unblock -> ()
+Told PastLine { name: text, text: text, voice: ?Voice, bubble: Bubble, time: text }
+Told Pet { index: i32, id: i32, name: text, owner: text, level: i32 }
+Told Pets.ask_care -> ()
+Told Pets.ask_orders -> ()
+Told Pets.order -> ()
+Told Pets.scratch -> ()
+Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
+Told Pointer.click_tile -> ()
+Told Pointer.held -> Held
+Told Pointer.target -> Target
+Told Pointer.tile -> ?Tile
+Told Pose[0] Stand
+Told Pose[1] Walk
+Told Pose[2] Sit
+Told Pose[3] Lie
+Told Pose[4] Other
+Told Progress.accept_quest -> ()
+Told Progress.ask_achievements -> ()
+Told Progress.ask_daily_tasks -> ()
+Told Progress.ask_quests -> ()
+Told Progress.cancel_quest -> ()
+Told Progress.reward_tracks -> [RewardTrack]
+Told Purse.amount -> i32
+Told Purse.credits -> i32
+Told Purse.name_of -> text
+Told Random.bits -> u64
+Told Relationship[0] Heart
+Told Relationship[1] Smile
+Told Relationship[2] Skull
+Told Replies { text: ?text, is_sure: bool }
+Told RewardTrack { code: text, points: i32, needed: i32, is_premium: bool, prizes_ready: u32 }
+Told Room.bots -> [Bot]
+Told Room.can_like -> bool
+Told Room.go -> ()
+Told Room.go_home -> ()
+Told Room.height -> ?f32
+Told Room.info -> ?RoomInfo
+Told Room.leave -> ()
+Told Room.let_in -> ()
+Told Room.like -> ()
+Told Room.pets -> [Pet]
+Told Room.refuse -> ()
+Told Room.reload -> ()
+Told Room.tiles -> [Tile]
+Told Room.vote -> ()
+Told RoomInfo { id: i32, name: text, owner: text, description: text, most_users: i32, score: i32, tags: [text], rights: RoomRights, width: i32, length: i32, door: ?Tile }
+Told RoomRights[0] Visitor
+Told RoomRights[1] Rights
+Told RoomRights[2] Member
+Told RoomRights[3] Admin
+Told RoomRights[4] Owner
+Told RoomRights[5] Moderator
+Told Scenery.background -> ()
+Told Scenery.clean -> ()
+Told Scenery.clean_all -> ()
+Told Scenery.hide_floor -> ()
+Told Scenery.hide_walls -> ()
+Told Scenery.light -> ()
+Told Scenery.paint -> ()
+Told Scenery.remove_ghosts -> ()
+Told Scenery.show_floor -> ()
+Told Scenery.show_ghost -> ()
+Told Scenery.show_walls -> ()
+Told Scenery.usual_background -> ()
+Told Scenery.usual_light -> ()
+Told Shop.ask_offers -> ()
+Told Shop.ask_pages -> ()
+Told Shop.ask_to_buy -> ()
+Told Shop.open -> ()
+Told Shop.open_furni -> bool
+Told Shop.open_offer -> ()
+Told ShownGroup { id: i32, name: text }
+Told SnowWar.current -> ?SnowWarMatch
+Told SnowWar.leave -> ()
+Told SnowWar.open -> ()
+Told SnowWarMatch { stage: SnowWarStage, in_arena: bool }
+Told SnowWarStage[0] Gathering
+Told SnowWarStage[1] Loading
+Told SnowWarStage[2] Countdown
+Told SnowWarStage[3] Playing
+Told SnowWarStage[4] Ending
+Told SnowWarStage[5] Over
+Told Song { id: i32, name: text, author: text }
+Told Sounds.play -> ()
+Told Sounds.set_volume -> ()
+Told Sounds.song -> ?Song
+Told Sounds.stop -> ()
+Told Sounds.volume -> u32
+Told Spot { tile: Tile, height: f32, direction: Direction, pose: Pose }
+Told Storage.delete -> ()
+Told Storage.names -> [text]
+Told Storage.read_bytes -> ?[u8]
+Told Storage.write_bytes -> bool
+Told Target[0] Nothing
+Told Target[1] Tile(Tile)
+Told Target[2] Wall
+Told Target[3] User(User)
+Told Target[4] Bot(Bot)
+Told Target[5] Pet(Pet)
+Told Target[6] Furni(Furni)
+Told Target[7] Window
+Told Theme.bar_color -> ()
+Told Theme.bar_opacity -> ()
+Told Theme.hide -> ()
+Told Theme.show -> ()
+Told Theme.window_color -> ()
+Told Theme.window_opacity -> ()
+Told Tile { x: i32, y: i32 }
+Told Touch { id: u32, change: Change }
+Told Trade.accept -> ()
+Told Trade.add -> ()
+Told Trade.close -> ()
+Told Trade.confirm -> ()
+Told Trade.remove -> ()
+Told Trade.state -> ?TradeState
+Told Trade.unaccept -> ()
+Told TradeSide { name: text, furni: [TradedFurni], credits: i32, has_accepted: bool }
+Told TradeState { mine: TradeSide, theirs: TradeSide, is_confirming: bool }
+Told TradedFurni { id: i32, class: FurniClass }
+Told User { index: i32, id: i32, name: text, motto: text, look: Look, group: ?ShownGroup, achievement_points: u32, is_me: bool, is_friend: bool, relationship: ?Relationship, is_ignored: bool, is_staff: bool, dance: Dance, is_typing: bool, is_away: bool, hand_item: ?HandItem, effect: ?Effect }
+Told Users.all -> [User]
+Told Users.ask_as_friend -> ()
+Told Users.ask_badges -> ()
+Told Users.ask_profile -> ()
+Told Users.ban -> ()
+Told Users.give_rights -> ()
+Told Users.ignore -> ()
+Told Users.kick -> ()
+Told Users.mute -> ()
+Told Users.named -> ?User
+Told Users.open_profile -> ()
+Told Users.respect -> ()
+Told Users.selected -> ?User
+Told Users.stop_ignoring -> ()
+Told Users.take_rights -> ()
+Told Users.trade -> ()
+Told Users.with_id -> ?User
+Told Voice[0] Say
+Told Voice[1] Shout
+Told Voice[2] Whisper
+Told Web.ask -> ()
+Told Web.open -> ()
+Told Web.send_json -> ()
+Told Weekday[0] Monday
+Told Weekday[1] Tuesday
+Told Weekday[2] Wednesday
+Told Weekday[3] Thursday
+Told Weekday[4] Friday
+Told Weekday[5] Saturday
+Told Weekday[6] Sunday
+Told Windows.ask -> ()
+Told Windows.close_page -> ()
+Told Windows.confirm -> ()
+Told Windows.is_page_open -> bool
+Told Windows.open_page -> ()
+Told Windows.show -> ()
+Told Wired.ask_values -> ()
+Told Wired.ask_variables -> ()
+Told Wired.furni_values -> [FurniValue]
+Told Wired.toggle_menu -> ()
+Told Wired.values -> [WiredValue]
+Told Wired.variables -> [WiredVariable]
+Told Wired.waits_for_clicks -> bool
+Told WiredValue { name: text, value: i64, text: ?text }
+Told WiredVariable { name: text, holder: Holder, has_value: bool }
+Told Zoom[0] Half
+Told Zoom[1] Normal
+Told Zoom[2] Double
+Told Zoom[3] Four
+Told Zoom[4] Eight
+Told Zoom[5] Sixteen
+Told message -> Input
