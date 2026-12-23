@@ -12,7 +12,6 @@ use crate::{Reference, emit, theme, view};
 
 const SKIN: &str = "views/skin";
 const CLASSES: &str = "views/classes.css";
-
 pub struct Tree {
     root: PathBuf,
     views: BTreeMap<String, PathBuf>,

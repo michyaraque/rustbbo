@@ -1,4 +1,5 @@
 mod club;
+mod plugins;
 mod seasonal;
 mod views;
 
@@ -9,6 +10,7 @@ use ui::window::Window;
 
 use self::club::ClubArea;
 use self::seasonal::{FIRST_SLOT, SeasonalIndicator};
+use crate::additions::PLUGINS_LINK;
 use crate::session::activity_points::{DIAMONDS, diamonds_enabled};
 use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
@@ -32,6 +34,7 @@ const EARNINGS_UNSEEN: &str = "earnings_unseen_indicator";
 enum PurseClick {
     Help,
     Settings,
+    Plugins,
     Logout,
     Duckets,
     Diamonds,
@@ -44,6 +47,7 @@ fn classify(path: &[String]) -> Option<PurseClick> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "help_button" => Some(PurseClick::Help),
         SETTINGS_BUTTON | CINEMATIC_SETTINGS => Some(PurseClick::Settings),
+        plugins::BUTTON => Some(PurseClick::Plugins),
         "logout_button" => Some(PurseClick::Logout),
         "ducket_count_button" => Some(PurseClick::Duckets),
         "diamond_count_button" => Some(PurseClick::Diamonds),
@@ -101,6 +105,9 @@ impl Purse {
             (button.rect.x, button.rect.y) = (window.root.rect.w - button.rect.w, 0);
             button.visible = false;
             window.root.children.push(button);
+        }
+        if let Some(title) = ctx.state.additions.plugins_title {
+            plugins::share_place(&mut window.root, title);
         }
         self.club.changed(&mut window, &boot.gamedata.texts, &ctx.state.club.membership, ctx.time());
         window.arrange();
@@ -225,6 +232,7 @@ impl Module<Client> for Purse {
             Event::Click { x, y } => match window.hit(x as i32, y as i32).as_deref().and_then(classify) {
                 Some(PurseClick::Logout) => ctx.emit(Event::ExitRequested),
                 Some(PurseClick::Settings) => ctx.emit(Event::ToggleSettings),
+                Some(PurseClick::Plugins) => ctx.emit(Event::ClientLink(PLUGINS_LINK.into())),
                 Some(PurseClick::Help) => ctx.emit(Event::Help(HelpRequest::Toggle)),
                 Some(PurseClick::Duckets) => ctx.emit(Event::OpenCatalogPage(DUCKETS_INFO.into())),
                 Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
@@ -294,6 +302,7 @@ mod tests {
         assert_eq!(classify(&path(&["purse", "help_button", "label"])), Some(PurseClick::Help));
         assert_eq!(classify(&path(&["purse", "ducket_count_button", "ducket_count"])), Some(PurseClick::Duckets));
         assert_eq!(classify(&path(&["purse", "hc_join_button", "days"])), Some(PurseClick::Club));
+        assert_eq!(classify(&path(&["purse", "plugins_and_settings", "plugins_button"])), Some(PurseClick::Plugins));
         assert_eq!(classify(&path(&["purse", "grid_purse"])), None);
     }
 }

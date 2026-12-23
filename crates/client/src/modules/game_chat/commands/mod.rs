@@ -1,8 +1,13 @@
+mod completion;
+mod list;
 mod run;
 
 use crate::modules::game_room::chooser::Kind;
+use crate::additions::{CATALOGUE_LINK, PLUGINS_LINK};
 use crate::scene::screenshot::{Extent, Layer, Options};
 
+pub use self::completion::{Added, Completer, Options as Completions, commands_like};
+pub use self::list::KNOWN;
 pub use self::run::{caller, confirmed, run};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,6 +92,7 @@ const RESPECT: Expression = Expression { id: 7, tracked_as: Some("respect") };
 const SIX_SEVEN: Expression = Expression { id: 67, tracked_as: Some("67") };
 pub const SELECTED: &str = "x";
 const HOTEL: &str = "hotel";
+const CATALOGUE: &str = "catalogue";
 const SLOWEST: u32 = 5;
 const FASTEST: u32 = 10_000;
 
@@ -168,6 +174,8 @@ pub fn parse(text: &str, caller: &Caller) -> Option<Command> {
         ":ignore" => moderate(Moderation::Ignore),
         ":unignore" => moderate(Moderation::Unignore),
         ":link" => Command::Link(arg.to_owned()),
+        ":plugins" if arg == CATALOGUE => Command::Link(CATALOGUE_LINK.into()),
+        ":plugins" => Command::Link(PLUGINS_LINK.into()),
         ":donate" => Command::Link("selfdonation/open".into()),
         ":wf" | ":wired" => Command::Link("wiredmenu/open".into()),
         ":var" | ":variables" => Command::Link("wiredmenu/open/variable_overview".into()),

@@ -1,5 +1,6 @@
 use proto::messages::{DoorMode, GuestRoom};
 use proto::wire::Writer;
+use room::planes::PlaneKind;
 
 use crate::engine::Engine;
 use crate::host::{Event, Settings};
@@ -8,7 +9,10 @@ use crate::modules::game_furni::FurniLayer;
 use crate::modules::game_navigator::Navigator;
 use crate::modules::game_furni::wall_items::WallItems;
 
-use super::Room;
+use super::click::Touched;
+use super::{Concealed, Room};
+use crate::engine::pick::Target;
+use crate::scene::dressing::Visibility;
 
 const ROOM: i32 = 41;
 const OTHER_ROOM: i32 = 42;
@@ -203,4 +207,49 @@ fn a_raised_tile_in_front_takes_the_click_over_the_tile_behind_it() {
     view.set_floor(FloorMap::parse("xxxxxx\rx0000x\rx0000x\rx0020x\rx0000x\rxxxxxx\r", false, -1));
     let (sx, sy, _) = view.screen(DVec3::new(1.0, 1.0, 0.0)).unwrap();
     assert_eq!(view.pick_floor(DVec2::new(sx, sy + 4.0)), Some((3, 3, 2.0)));
+}
+
+#[test]
+fn a_touch_does_what_a_click_on_the_same_thing_does() {
+    let mut engine = engine();
+    room_ready(&mut engine, ROOM);
+    load_content(&mut engine);
+    sent(&mut engine);
+    let mut touch = |touched| {
+        engine.modules.emit(&mut engine.state, Event::Touch(touched));
+        (sent(&mut engine), engine.state.selected)
+    };
+    let furni = Target::Furni(501);
+    assert_eq!(touch(Touched::Object(furni)), (vec!["ClickFurni"], Some(furni)));
+    let user = Target::Unit(0);
+    let (names, selected) = touch(Touched::Object(user));
+    assert!(names.contains(&"ClickCharacter") && selected == Some(user), "{names:?}");
+    assert_eq!(touch(Touched::Tile(2, 2)).1, None);
+}
+
+#[test]
+fn walls_are_hidden_without_moving_the_camera_and_come_back() {
+    let mut engine = engine();
+    room_ready(&mut engine, ROOM);
+    load_content(&mut engine);
+    let view = engine.state.room.as_mut().expect("a room");
+    let (whole, middle) = (view.planes().len(), view.center_offset());
+    view.conceal(Concealed { walls: Visibility::Hidden, ..Concealed::default() });
+    assert!(view.planes().len() < whole && view.planes().iter().all(|plane| plane.kind == PlaneKind::Floor));
+    assert_eq!(view.center_offset(), middle);
+    view.conceal(Concealed::default());
+    assert_eq!(view.planes().len(), whole);
+}
+
+#[test]
+fn the_details_of_a_room_wait_for_it() {
+    let mut engine = engine();
+    let name = |engine: &Engine| engine.state.room.as_ref().and_then(|view| Some(view.details.as_ref()?.name.clone()));
+    guest_room_result(&mut engine, true, false);
+    room_ready(&mut engine, ROOM);
+    assert_eq!(name(&engine).as_deref(), Some("Test room"));
+    room_ready(&mut engine, OTHER_ROOM);
+    assert_eq!(name(&engine), None);
+    guest_room_result(&mut engine, false, false);
+    assert_eq!(name(&engine), None);
 }

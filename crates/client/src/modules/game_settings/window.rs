@@ -6,10 +6,12 @@ use ui::window::Window;
 
 use super::controls::{Access, Click, Control, KeyLook, Line, Page, WORD_FIELD};
 use super::texts::Texts;
+use crate::additions::AddedTab;
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::Stats;
 use crate::views::Views;
+use crate::widgets::slider;
 use crate::windows::{disable_section, lists, text_width};
 
 pub const VIEW: &str = "settings_window";
@@ -19,6 +21,8 @@ const RESET: &str = "reset";
 const TIP: &str = "tip";
 const PAGE_TEMPLATE: &str = "page_template";
 const PAGE_SELECTED: &str = "page_selected";
+const ADDED_ICON: &str = "reward_track_tasks_place_item";
+const MOST_ADDED: usize = 8;
 const PAGE_PITCH: i32 = 51;
 const WIDTH: i32 = 720;
 const HEIGHT: i32 = 651;
@@ -45,7 +49,11 @@ const MIB: u64 = 1 << 20;
 pub struct SettingsWindow {
     pub window: Window,
     templates: Node,
+    entry: Node,
+    added: Vec<(u32, String)>,
+    open: Option<u32>,
     page: Page,
+    fitted: i32,
 }
 
 fn caption(root: &mut Node, name: &str, text: impl Into<String>) {
@@ -142,7 +150,7 @@ impl Builder<'_> {
             Control::Slider { slider, position, label } => {
                 let mut node = self.template("slider");
                 caption(&mut node, "slider_value", label.as_str());
-                place_slider(&mut node, *position);
+                slider::place(&mut node, *position);
                 if let Some(area) = node.find_mut("slider_area") {
                     area.name = Click::Slider(*slider).name().into();
                 }
@@ -205,25 +213,6 @@ impl Builder<'_> {
     }
 }
 
-fn place_slider(node: &mut Node, position: f32) {
-    let Some((track, knob)) = node.find("slider_track").zip(node.find("slider_knob")).map(|(track, knob)| (track.rect, knob.rect)) else {
-        return;
-    };
-    let x = ((track.w - knob.w) as f32 * position.clamp(0.0, 1.0)).round() as i32;
-    if let Some(knob) = node.find_mut("slider_knob") {
-        knob.rect.x = x;
-    }
-    if let Some(fill) = node.find_mut("slider_fill") {
-        fill.visible = x > 0;
-        width(fill, x + knob.w / 2);
-    }
-}
-
-fn slider_value(left: i32, width: i32, knob: i32, x: i32) -> f32 {
-    let room = (width - knob).max(1);
-    ((x - left - knob / 2) as f32 / room as f32).clamp(0.0, 1.0)
-}
-
 pub struct Look<'a> {
     pub ui: &'a UiContent,
     pub cache: &'a mut TextCache,
@@ -242,9 +231,11 @@ impl SettingsWindow {
             ("tip_text", texts.tip.detail.to_string()),
         ];
         let mut window = views.window(VIEW, ui, localization, cache, &captions)?;
+        let mut entry_template = Node::default();
         if let Some(navigation) = window.node_mut("navigation") {
             let at = navigation.children.iter().position(|child| &*child.name == PAGE_TEMPLATE)?;
             let template = navigation.children.remove(at);
+            entry_template = template.clone();
             navigation.children.extend(Page::available().iter().map(|&page| {
                 let words = texts.page(page);
                 let mut entry = template.clone();
@@ -255,7 +246,7 @@ impl SettingsWindow {
                 entry
             }));
         }
-        let mut view = Self { window, templates, page: Page::Graphics };
+        let mut view = Self { window, templates, entry: entry_template, added: Vec::new(), open: None, page: Page::Graphics, fitted: 0 };
         view.stack_pages(PAGE_PITCH);
         view.turn(Page::Graphics, texts);
         Some(view)
@@ -265,13 +256,75 @@ impl SettingsWindow {
         self.page
     }
 
-    pub fn turn(&mut self, page: Page, texts: &Texts) {
-        self.page = page;
-        for &other in Page::available() {
-            if let Some(mark) = self.window.node_at_mut(&[&Click::Page(other).name(), PAGE_SELECTED]) {
-                mark.visible = other == page;
+    fn entries(&self) -> Vec<String> {
+        let own = Page::available().iter().map(|&page| Click::Page(page).name());
+        own.chain(self.added.iter().map(|(id, _)| Click::Added(*id).name())).collect()
+    }
+
+    fn mark(&mut self, chosen: &str) {
+        for name in self.entries() {
+            if let Some(mark) = self.window.node_at_mut(&[&name, PAGE_SELECTED]) {
+                mark.visible = name == chosen;
             }
         }
+    }
+
+    /// Puts the pages that do not belong to the client after its own.
+    pub fn set_added(&mut self, tabs: &[AddedTab]) {
+        let tabs = &tabs[..tabs.len().min(MOST_ADDED)];
+        if self.added.iter().map(|(id, title)| (*id, title)).eq(tabs.iter().map(|tab| (tab.id, &tab.title))) {
+            return;
+        }
+        let gone: Vec<String> = self.added.iter().map(|(id, _)| Click::Added(*id).name()).collect();
+        self.added = tabs.iter().map(|tab| (tab.id, tab.title.clone())).collect();
+        if let Some(navigation) = self.window.node_mut("navigation") {
+            navigation.children.retain(|child| !gone.iter().any(|name| *name == *child.name));
+            navigation.children.extend(tabs.iter().map(|tab| {
+                let mut entry = self.entry.clone();
+                entry.name = Click::Added(tab.id).name().into();
+                caption(&mut entry, "page_name", tab.title.as_str());
+                caption(&mut entry, "page_hint", "");
+                picture(&mut entry, "page_image", ADDED_ICON);
+                entry
+            }));
+        }
+        self.fitted = 0;
+        let chosen = self.open.map_or_else(|| Click::Page(self.page).name(), |id| Click::Added(id).name());
+        self.mark(&chosen);
+    }
+
+    /// The added page that is open.
+    pub fn open_added(&self) -> Option<u32> {
+        self.open
+    }
+
+    pub fn turn_added(&mut self, tab: u32) {
+        let Some((_, title)) = self.added.iter().find(|(id, _)| *id == tab).cloned() else { return };
+        self.open = Some(tab);
+        self.mark(&Click::Added(tab).name());
+        self.window.caption("page_title", title);
+        self.window.caption("page_summary", "");
+        picture(&mut self.window.root, "page_icon", ADDED_ICON);
+        for name in ["frame_rate", "graphics_memory", RESET] {
+            self.window.show(name, false);
+        }
+        if let Some(items) = lists::items_mut(&mut self.window.root, ROWS) {
+            items.scroll = 0;
+            items.children.clear();
+        }
+    }
+
+    pub fn show_added(&mut self, body: &Node) {
+        if let Some(items) = lists::items_mut(&mut self.window.root, ROWS) {
+            items.children = vec![body.clone()];
+        }
+        self.window.arrange();
+    }
+
+    pub fn turn(&mut self, page: Page, texts: &Texts) {
+        self.page = page;
+        self.open = None;
+        self.mark(&Click::Page(page).name());
         let words = texts.page(page);
         self.window.caption("page_title", words.name);
         self.window.caption("page_summary", words.summary);
@@ -303,23 +356,25 @@ impl SettingsWindow {
 
     pub fn fit(&mut self, desktop: (i32, i32)) {
         let height = (desktop.1 - DESKTOP_MARGIN).clamp(LEAST_HEIGHT, HEIGHT);
-        if self.window.root.rect.h == height {
+        if self.fitted == height {
             return;
         }
+        self.fitted = height;
         self.window.root.resize(WIDTH, height);
         let room = self.window.root.find("navigation").map_or(0, |navigation| navigation.rect.h);
-        let pages = Page::available().len() as i32 * PAGE_PITCH;
+        let entries = self.entries().len() as i32;
+        let pages = entries * PAGE_PITCH;
         let tip = self.window.root.find(TIP).map_or(0, |tip| tip.rect.h);
         self.window.show(TIP, room >= pages + tip);
-        self.stack_pages((room - 2 * NAVIGATION_PADDING) / Page::available().len() as i32);
+        self.stack_pages((room - 2 * NAVIGATION_PADDING) / entries);
         self.window.arrange();
     }
 
     fn stack_pages(&mut self, room: i32) {
         let pitch = room.min(PAGE_PITCH);
         let height = pitch - PAGE_GAP;
-        for (index, &page) in (0..).zip(Page::available()) {
-            let Some(entry) = self.window.node_mut(&Click::Page(page).name()) else { continue };
+        for (index, name) in (0..).zip(self.entries()) {
+            let Some(entry) = self.window.node_mut(&name) else { continue };
             (entry.rect.y, entry.rect.h) = (NAVIGATION_PADDING + index * pitch, height);
             let hinted = pitch >= LEAST_HINTED_PITCH;
             for part in &mut entry.children {
@@ -345,21 +400,8 @@ impl SettingsWindow {
     }
 
     pub fn slider_value(&self, area: &str, x: i32) -> Option<f32> {
-        let track = self.window.rect_at(&[area, "slider_track"])?;
-        let knob = self.window.rect_at(&[area, "slider_knob"])?;
-        Some(slider_value(track.x, track.w, knob.w, x))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_knob_center_follows_the_pointer_inside_the_track() {
-        assert_eq!(slider_value(100, 140, 14, 107), 0.0);
-        assert_eq!(slider_value(100, 140, 14, 170), 0.5);
-        assert_eq!(slider_value(100, 140, 14, 400), 1.0);
-        assert_eq!(slider_value(100, 140, 14, 0), 0.0);
+        let track = self.window.rect_at(&[area, slider::TRACK])?;
+        let knob = self.window.rect_at(&[area, slider::KNOB])?;
+        Some(slider::position(track.x, track.w, knob.w, x))
     }
 }

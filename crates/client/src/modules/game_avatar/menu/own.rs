@@ -1,7 +1,7 @@
 use crate::host::{Ctx, Event};
 
 const MAX_HAND_ITEM: u32 = 999_999;
-const MAX_SIGN: i32 = 17;
+pub const MAX_SIGN: i32 = 17;
 const ROOM_CONTROLLER: i32 = 1;
 const EFFECT_RIDE: u32 = 77;
 const EFFECT_SHALLOW_WATER: u32 = 30;

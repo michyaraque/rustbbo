@@ -1,0 +1,415 @@
+use std::collections::VecDeque;
+
+use platform::clock::Instant;
+use plugins::actions::Argument;
+use plugins::events::{Closed, EventKind, Opened, Opening};
+use plugins::limits::{MOST_QUESTIONS, REDRAW};
+use plugins::ui::{Change, Kind, Touch, Widget};
+use plugins::windows::Page;
+
+use super::cover::Cover;
+use super::desk::Wish;
+use super::pages::{self, Turned};
+use super::roster::running_named;
+use super::running::Cause;
+use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes};
+use super::{NAME, Plugins};
+use crate::additions::AdditionUse;
+use crate::host::{Ctx, Event, Frame};
+
+const SEATS: [Seat; 2] = [Seat::SettingsTab, Seat::OwnSettings];
+
+/// A place for a view inside a window of the client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Seat {
+    /// A page of the settings.
+    SettingsTab,
+    /// The settings of a plugin in the window of the plugins.
+    OwnSettings,
+}
+
+/// Something a plugin draws: one of its windows, by its place among them, or what it has inside of a window of the client.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum View {
+    Window(usize),
+    Inside(Seat),
+}
+
+/// What the plugins have on the screen.
+#[derive(Default)]
+pub struct Interface {
+    pub windows: Vec<PluginWindow>,
+    askers: Vec<Asker>,
+    asked: i32,
+    closing: VecDeque<Page>,
+    pub tab: Option<Embedded>,
+    pub own_settings: Option<Embedded>,
+    redrawn: f64,
+}
+
+impl Interface {
+    fn is_empty(&self) -> bool {
+        self.windows.is_empty() && self.askers.is_empty()
+    }
+
+    /// Whether there is nothing on the screen nor anything to do with it.
+    pub fn is_idle(&self) -> bool {
+        self.is_empty() && self.closing.is_empty() && SEATS.into_iter().all(|seat| self.embedded(seat).is_none())
+    }
+
+    /// Which method of which plugin draws a view, and what it is about.
+    fn drawn_by(&self, view: View) -> Option<(&str, usize, &Argument)> {
+        match view {
+            View::Window(window) => self.windows.get(window).map(|window| (window.plugin.as_str(), window.action, &window.given)),
+            View::Inside(seat) => self.embedded(seat).map(|view| (view.plugin.as_str(), view.action, &view.given)),
+        }
+    }
+
+    fn show(&mut self, ctx: &mut Ctx, view: View, plugin: &Cover, widgets: Vec<Widget>) {
+        match view {
+            View::Window(window) => self.windows[window].show(ctx, plugin, widgets),
+            View::Inside(seat) => {
+                if let Some(view) = self.embedded_mut(seat) {
+                    view.show(ctx, plugin, widgets);
+                }
+            }
+        }
+    }
+
+    fn position(&self, plugin: &str, action: usize) -> Option<usize> {
+        self.windows.iter().position(|window| window.plugin == plugin && window.action == action && window.panel.is_none())
+    }
+
+    fn embedded(&self, seat: Seat) -> Option<&Embedded> {
+        match seat {
+            Seat::SettingsTab => self.tab.as_ref(),
+            Seat::OwnSettings => self.own_settings.as_ref(),
+        }
+    }
+
+    pub fn embedded_mut(&mut self, seat: Seat) -> &mut Option<Embedded> {
+        match seat {
+            Seat::SettingsTab => &mut self.tab,
+            Seat::OwnSettings => &mut self.own_settings,
+        }
+    }
+
+    /// How many questions of a plugin wait for the player.
+    pub fn questions_of(&self, plugin: &str) -> usize {
+        self.askers.iter().filter(|asker| asker.plugin == plugin).count()
+    }
+
+    /// Makes every view be drawn again in the next frame.
+    pub fn outdate(&mut self) {
+        self.redrawn = f64::NEG_INFINITY;
+    }
+}
+
+impl Plugins {
+    pub fn close_all(&mut self, ctx: &mut Ctx, plugin: &str) {
+        self.themes.forget(ctx.state, plugin);
+        self.interface.windows.retain(|window| window.plugin != plugin);
+        self.interface.askers.retain(|asker| asker.plugin != plugin);
+        for seat in SEATS {
+            self.interface.embedded_mut(seat).take_if(|view| view.plugin == plugin);
+        }
+        self.overlays.forget(plugin);
+        self.overlays.paint_floor(&mut ctx.state.dressing.painted_floor);
+        ctx.state.additions.toolbar.set(Vec::new());
+        if let Some(owner) = ctx.state.additions.menu.clear() {
+            ctx.emit(Event::Addition(AdditionUse::MenuChanged(owner)));
+        }
+        if ctx.state.focus.as_ref().is_some_and(|focus| focus.owner == NAME) {
+            ctx.state.focus = None;
+        }
+    }
+
+    pub fn toggle(&mut self, ctx: &mut Ctx, index: usize, action: usize) {
+        if self.interface.position(&self.running[index].about().id, action).is_some() {
+            self.close(ctx, index, action);
+        } else {
+            self.open(ctx, index, action);
+        }
+    }
+
+    fn open(&mut self, ctx: &mut Ctx, index: usize, action: usize) {
+        if let Some(window) = self.interface.position(&self.running[index].about().id, action) {
+            return self.interface.windows[window].raise(ctx);
+        }
+        let (widgets, wishes) = self.running[index].view(ctx, action, Argument::Nothing, None);
+        let plugin = &self.running[index];
+        let place = plugin.window_place(action);
+        if let Some(window) = widgets.and_then(|widgets| PluginWindow::open(ctx, plugin, action, widgets, place)) {
+            self.interface.windows.push(window);
+        }
+        self.grant(ctx, index, wishes);
+    }
+
+    fn close(&mut self, ctx: &mut Ctx, index: usize, action: usize) {
+        if let Some(window) = self.interface.position(&self.running[index].about().id, action) {
+            self.shut(ctx, window);
+        }
+    }
+
+    fn shut(&mut self, ctx: &mut Ctx, window: usize) {
+        let window = self.interface.windows.remove(window);
+        window.leave(ctx);
+        if window.panel.is_some() {
+            return;
+        }
+        if let Some(index) = self.index_of(&window.plugin) {
+            self.running[index].remember_window(window.action, window.place());
+        }
+    }
+
+    pub fn leave_windows(&mut self, ctx: &mut Ctx) {
+        while let Some(last) = self.interface.windows.len().checked_sub(1) {
+            self.shut(ctx, last);
+        }
+        self.interface.askers.clear();
+    }
+
+    /// Closes one of the windows of the client that plugins asked to close, with its own button. One in each frame: the click of the
+    /// first one would fall on whatever the second one leaves there.
+    pub fn close_next_page(&mut self, ctx: &mut Ctx) {
+        let Some(page) = self.interface.closing.pop_front() else { return };
+        let ui = &mut ctx.state.ui;
+        let Some(id) = pages::window_of(&ui.roll, page) else { return };
+        let Some(button) = ui.close_button_of(id) else {
+            return pages::opening(page).into_iter().for_each(|toggle| ctx.emit(toggle));
+        };
+        let (x, y) = (button.x + button.w / 2, button.y + button.h / 2);
+        ui.activate(id);
+        ui.aim_at(id, x, y);
+        let (x, y) = (x as f32, y as f32);
+        for event in [Event::Press { x, y }, Event::Click { x, y }, Event::Release { x, y }] {
+            ctx.emit(event);
+        }
+    }
+
+    pub fn fulfil(&mut self, ctx: &mut Ctx, index: usize, wish: Wish) {
+        self.answer_wish(ctx, index, wish);
+        if self.manager.is_open() && !self.running[index].is_led() {
+            self.manager.stay_on_top(ctx);
+        }
+    }
+
+    fn answer_wish(&mut self, ctx: &mut Ctx, index: usize, wish: Wish) {
+        match wish {
+            Wish::Close(page) if !self.interface.closing.contains(&page) => self.interface.closing.push_back(page),
+            Wish::Show { window, shown } => match self.running[index].window_named(&window) {
+                Some(action) if shown => self.open(ctx, index, action),
+                Some(action) => self.close(ctx, index, action),
+                None => {}
+            },
+            Wish::Theme(change) => {
+                let plugin = self.running[index].about().id.clone();
+                self.themes.add(ctx.state, &plugin, change);
+            }
+            Wish::Confirm { question } => self.ask_for_plugin(ctx, index, question, None),
+            Wish::Ask { question, first } => self.ask_for_plugin(ctx, index, question, Some(first)),
+            _ => {}
+        }
+    }
+
+    fn ask_for_plugin(&mut self, ctx: &mut Ctx, index: usize, question: String, first: Option<String>) {
+        let id = &self.running[index].about().id;
+        if self.interface.questions_of(id) >= MOST_QUESTIONS {
+            return log::warn!("plugin {id} asks too much: the player has not answered yet");
+        }
+        self.interface.asked += 1;
+        let (number, writes) = (self.interface.asked, if first.is_some() { Writes::Text } else { Writes::Nothing });
+        let purpose = Purpose::Tell { number, question: question.clone(), writes };
+        let before = self.interface.askers.len();
+        self.ask(ctx, index, question, first.unwrap_or_default(), purpose);
+        if self.interface.askers.len() > before {
+            self.answers.wait_for_user(&self.running[index].about().id, EventKind::Answered, number, ctx.time());
+        }
+    }
+
+    pub fn ask(&mut self, ctx: &mut Ctx, index: usize, question: String, first: String, purpose: Purpose) {
+        let plugin = &self.running[index];
+        let title = plugin.cover().name().to_owned();
+        let asker = Asker::open(ctx, plugin.cover(), &title, plugin.cover().phrases().say(&question), first, purpose);
+        self.interface.askers.extend(asker);
+    }
+
+    fn accepted(&mut self, ctx: &mut Ctx, plugin: &str, purpose: Purpose) {
+        let Some(index) = self.index_of(plugin) else { return };
+        match purpose {
+            Purpose::Write { .. } | Purpose::Agree { .. } | Purpose::Tell { .. } => {}
+            Purpose::Run { action, given, replies } => self.run(ctx, index, action, (given, replies), Cause::Player),
+            Purpose::Touch { action, given, touch } => {
+                let (_, wishes) = self.running[index].view(ctx, action, given, Some(touch));
+                self.grant(ctx, index, wishes);
+            }
+        }
+    }
+
+    /// What opens a tab of a window, by its title as it is written in the code or as it is read.
+    ///
+    /// # Errors
+    /// The tabs there are, when none has this title.
+    pub fn tab_of(&mut self, ctx: &mut Ctx, window: usize, wanted: &str) -> Result<Touch, Vec<String>> {
+        let Some((plugin, action, given)) = self.interface.drawn_by(View::Window(window)) else { return Err(Vec::new()) };
+        let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return Err(Vec::new()) };
+        let widgets = self.running[index].view(ctx, action, given, None).0.unwrap_or_default();
+        let read = self.running[index].cover().phrases().say(wanted);
+        let mut known = Vec::new();
+        let mut inside: VecDeque<&Widget> = widgets.iter().collect();
+        while let Some(widget) = inside.pop_front() {
+            if let Kind::Tabs { heads, .. } = &widget.kind {
+                if let Some(at) = heads.iter().position(|head| head.title == read || head.title == wanted) {
+                    return Ok(Touch { id: widget.id, change: Change::Picked(at as u32) });
+                }
+                known.extend(heads.iter().map(|head| head.title.clone()));
+            }
+            inside.extend(widget.kind.inside());
+        }
+        Err(known)
+    }
+
+    /// Draws a view again, after what the player has touched in it, if anything.
+    pub fn touch(&mut self, ctx: &mut Ctx, view: View, touch: Option<Touch>) {
+        let Some((plugin, action, given)) = self.interface.drawn_by(view) else { return };
+        let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return };
+        let is_touched = touch.is_some();
+        let (widgets, wishes) = self.running[index].view(ctx, action, given, touch);
+        if let Some(widgets) = widgets {
+            let start = Instant::now();
+            self.interface.show(ctx, view, self.running[index].cover(), widgets);
+            self.running[index].count(start.elapsed());
+        }
+        if is_touched || !wishes.is_empty() {
+            self.grant(ctx, index, wishes);
+        }
+    }
+
+    pub fn react(&mut self, ctx: &mut Ctx, view: View, outcome: Outcome) {
+        match outcome {
+            Outcome::Touched(touch) => self.touch(ctx, view, Some(touch)),
+            Outcome::Asked { question, touch } => {
+                let Some((plugin, action, given)) = self.interface.drawn_by(view) else { return };
+                let purpose = Purpose::Touch { action, given: given.clone(), touch };
+                if let Some(index) = self.index_of(plugin) {
+                    self.ask(ctx, index, question, String::new(), purpose);
+                }
+            }
+        }
+    }
+
+    /// Gives to the window of the client what the page of the plugin shows now.
+    fn show_tab(&mut self, ctx: &mut Ctx) {
+        let Some(tab) = self.interface.tab.as_mut() else { return };
+        let Some(plugin) = running_named(&self.running, &tab.plugin) else { return };
+        let bitmaps = tab.bitmaps(ctx, plugin.cover());
+        let Some((node, revision)) = tab.node(ctx) else { return };
+        let Some(shown) = ctx.state.additions.settings.shown_mut() else { return };
+        shown.bitmaps = bitmaps;
+        if shown.revision != revision {
+            shown.revision = revision;
+            shown.body = node.clone();
+        }
+    }
+
+    pub fn follow_interface(&mut self, ctx: &mut Ctx, event: &Event) {
+        self.follow_additions(ctx, event);
+        for seat in SEATS {
+            if let Some(outcome) = self.interface.embedded_mut(seat).as_mut().and_then(|view| view.follow(ctx, event)) {
+                self.react(ctx, View::Inside(seat), outcome);
+            }
+        }
+        if self.interface.is_empty() {
+            return;
+        }
+        for index in (0..self.interface.askers.len()).rev() {
+            let answer = self.interface.askers[index].event(ctx, event);
+            if matches!(answer, Answer::Waiting) {
+                continue;
+            }
+            let asker = self.interface.askers.remove(index);
+            asker.leave(ctx);
+            if let Some((number, answer)) = asker.told(&answer) {
+                self.answer(ctx, number, &answer.into());
+            } else if let Answer::Yes(purpose) = answer {
+                self.accepted(ctx, &asker.plugin, *purpose);
+            }
+        }
+        let steps: Vec<Step> = self.interface.windows.iter_mut().map(|window| window.event(ctx, event)).collect();
+        for (window, step) in steps.into_iter().enumerate().rev() {
+            match step {
+                Step::Nothing => {}
+                Step::Close if window < self.interface.windows.len() => self.shut(ctx, window),
+                Step::Did(outcome) => self.react(ctx, View::Window(window), outcome),
+                Step::Close => {}
+            }
+        }
+    }
+
+    /// Moves the interface on, and says whether the views were drawn again.
+    pub fn update_interface(&mut self, ctx: &mut Ctx, now: f64) -> bool {
+        for window in (0..self.interface.windows.len()).rev() {
+            if let Some(outcome) = self.interface.windows.get_mut(window).and_then(|window| window.typed(ctx)) {
+                self.react(ctx, View::Window(window), outcome);
+            }
+        }
+        for seat in SEATS {
+            if let Some(typed) = self.interface.embedded_mut(seat).as_mut().and_then(|view| view.typed(ctx)) {
+                self.react(ctx, View::Inside(seat), typed);
+            }
+        }
+        self.keep_icons(ctx);
+        self.tell_pages(ctx);
+        let is_time = now - self.interface.redrawn >= REDRAW.as_secs_f64();
+        if is_time {
+            self.interface.redrawn = now;
+            self.settle_fixtures(ctx);
+            self.settle_own_settings(ctx);
+            for window in (0..self.interface.windows.len()).rev() {
+                self.touch(ctx, View::Window(window), None);
+            }
+        }
+        is_time
+    }
+
+    fn tell_pages(&mut self, ctx: &mut Ctx) {
+        let Turned { opened, closed } = self.pages.follow(&ctx.state.ui.roll);
+        for page in opened {
+            self.tell(ctx, Opened { page }.into());
+        }
+        for page in closed {
+            self.tell(ctx, Closed { page }.into());
+        }
+    }
+
+    /// Whether the plugins let this event open its window.
+    pub fn lets_open(&mut self, ctx: &mut Ctx, event: &Event) -> bool {
+        let Some(page) = pages::opened_by(event).filter(|_| self.hears(EventKind::PageOpening)) else { return true };
+        if pages::window_of(&ctx.state.ui.roll, page).is_some() {
+            return true;
+        }
+        !self.tell(ctx, Opening::new(page).into()).is_cancelled() || page == Page::Settings
+    }
+
+    pub fn draw_interface(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.place_cards(ctx);
+        self.show_tab(ctx);
+        self.overlays.draw(ctx, frame, &mut self.running);
+        let Self { interface, running, .. } = self;
+        for window in &mut interface.windows {
+            if let Some(plugin) = running.iter_mut().find(|running| running.about().id == window.plugin) {
+                let start = Instant::now();
+                window.draw(ctx, frame, plugin.cover());
+                plugin.count(start.elapsed());
+            }
+        }
+        if let Some(tab) = &mut interface.tab {
+            tab.draw_popup(ctx, frame);
+        }
+        for asker in &mut interface.askers {
+            if let Some(plugin) = running_named(running, &asker.plugin) {
+                asker.draw(ctx, frame, plugin.cover());
+            }
+        }
+    }
+}

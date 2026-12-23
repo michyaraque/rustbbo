@@ -10,6 +10,7 @@ mod events;
 pub mod help_bubble;
 mod incoming;
 pub mod openings;
+mod painted_floor;
 mod planes;
 mod pointing;
 pub mod poll;
@@ -36,7 +37,7 @@ use camera::Camera;
 pub use planes::{PlaneCache, PlanePainter};
 use pointing::pointer_wanted;
 pub use pointing::{hit_at, picked_at};
-pub use state::RoomView;
+pub use state::{Concealed, RoomView};
 use tile_cursor::TileCursor;
 use viewport::Dragging;
 
@@ -52,6 +53,7 @@ pub struct Room {
     cursor_layers: Vec<room::furni::Layer>,
     zoom: zoom::ZoomAnimation,
     openings: openings::Openings,
+    announced: Option<Box<proto::messages::GuestRoom>>,
 }
 
 impl ModuleDef<Client> for Room {
@@ -88,6 +90,7 @@ impl ModuleDef<Client> for Room {
             "ConfigurationItemStates",
             "CloseConnection",
             "YouArePlayingGame",
+            "GetGuestRoomResult",
         ])
         .layer(0);
 }
@@ -107,6 +110,7 @@ impl Module<Client> for Room {
         ctx.state.hover_tile = self.hover;
         if let Some(view) = ctx.state.room.as_mut() {
             view.set_highlight(ctx.state.area_selection.highlight());
+            view.conceal(Concealed { walls: ctx.state.dressing.walls, ground: ctx.state.dressing.ground });
         }
         self.animate_zoom(ctx, dt);
         self.move_camera(ctx, dt);
@@ -143,6 +147,7 @@ impl Module<Client> for Room {
             center: state.screen.center(),
         }
         .paint(&mut self.planes);
+        painted_floor::paint(view, &state.dressing.painted_floor, &mut frame.painter, state.screen.white, state.screen.center());
         self.draw_tile_cursor(state, frame);
     }
 }

@@ -1,4 +1,19 @@
+use std::path::Path;
 use std::process::Command;
+
+const FILE_MANAGER: &str = if cfg!(windows) {
+    "explorer"
+} else if cfg!(target_os = "macos") {
+    "open"
+} else {
+    "xdg-open"
+};
+
+pub(crate) fn show_folder(folder: &Path) {
+    if let Err(e) = Command::new(FILE_MANAGER).arg(folder).spawn() {
+        log::warn!("could not show {}: {e}", folder.display());
+    }
+}
 
 pub(crate) fn open(url: &str) {
     let url = url.to_string();

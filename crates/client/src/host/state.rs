@@ -44,6 +44,7 @@ pub struct State {
     pub furni_filters: FurniFilters,
     pub holder_highlights: crate::scene::holder_highlight::HolderHighlights,
     pub chooser: crate::scene::chooser_highlight::ChooserHighlight,
+    pub dressing: crate::scene::dressing::Dressing,
     pub wired_effects: crate::wired::effects::WiredEffects,
     pub cinematic: crate::wired::cinematic::Cinematic,
     pub spectator: crate::session::spectator::Spectator,
@@ -64,6 +65,7 @@ pub struct State {
     pub social: crate::session::social::Social,
     pub badge_limits: crate::session::badges::PointLimits,
     pub hud: HudLayout,
+    pub hidden_parts: super::HiddenParts,
     pub focus: Option<Focus>,
     pub loading: Loading,
     pub chat_style: ChatStyleState,
@@ -77,6 +79,7 @@ pub struct State {
     pub hotel: crate::session::hotel::HotelStatus,
     pub phone: crate::session::phone::PhoneVerification,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub home_room: i32,
     pub wallet: crate::session::wallet::Wallet,
     pub unseen: crate::session::unseen::UnseenItems,
     pub pending: crate::session::pending::Pending,
@@ -84,13 +87,18 @@ pub struct State {
     pub recycling: crate::session::recycler::Recycling,
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
+    pub room_settings: Option<crate::modules::game_avatar::menu::RoomSettings>,
     pub chat_block: crate::chat::block::ChatBlock,
+    pub chat_dress: crate::chat::dress::ChatDress,
+    pub chat_history: crate::modules::game_chat::history::HistoryBuffer,
+    pub added_commands: Vec<crate::modules::game_chat::commands::Added>,
     pub sent_lines: crate::chat::lag::SentLines,
     pub exit: Option<Exit>,
     pub raise_window: bool,
     pub clipboard: Option<String>,
     pub leaderboard_edit: Option<crate::modules::game_wired::leaderboard_edit::LeaderboardEdit>,
     pub wired_variables: crate::modules::game_wired::variables::Synchronizer,
+    pub wired_values: crate::wired::values::WiredValues,
     pub wired_variable_history: crate::modules::game_wired::varpick::History,
     pub variable_fx_assets: Option<std::rc::Rc<crate::modules::game_wired::variable_fx::assets::FxAssets>>,
     pub avatar_effects: crate::modules::game_avatar::avatar_effects::AvatarEffects,
@@ -99,6 +107,7 @@ pub struct State {
     pub snow_war: crate::modules::game_snowwar::SnowWar,
     pub club: crate::session::club::Club,
     pub translation: crate::modules::game_chat::translate::engine::Translation,
+    pub additions: crate::additions::Additions,
 }
 
 #[derive(Clone)]
@@ -112,6 +121,8 @@ pub struct Boot {
 pub enum Exit {
     Quit,
     Login,
+    /// Something it was asked for could not be done.
+    Failed,
 }
 
 #[derive(Debug, Default)]
@@ -123,6 +134,10 @@ pub struct FurniFilters {
 impl State {
     pub fn shows_chat_input(&self) -> bool {
         self.cinematic.shows_chat_input() && !self.spectator.is_watching()
+    }
+
+    pub fn chat_scale(&self) -> f64 {
+        self.chat_dress.scale.unwrap_or_else(|| crate::modules::game_chat::bubble::font_scale(self.chat_style.font_mode))
     }
 
     pub fn is_decorating(&self) -> bool {

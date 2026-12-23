@@ -12,6 +12,7 @@ pub struct ChatLine {
     pub name: String,
     pub figure: Option<Likeness>,
     pub color: Option<u32>,
+    pub text_color: Option<u32>,
     pub text: String,
     pub style: i32,
     pub kind: ChatKind,
@@ -59,6 +60,14 @@ impl HistoryBuffer {
         if self.entries.len() > MAX_HISTORY_ENTRIES {
             self.entries.pop_front();
         }
+    }
+
+    pub fn entries(&self) -> impl Iterator<Item = &Entry> {
+        self.entries.iter()
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
     }
 
     pub fn entries_mut(&mut self) -> impl Iterator<Item = &mut Entry> {

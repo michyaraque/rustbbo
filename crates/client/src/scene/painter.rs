@@ -11,6 +11,11 @@ pub fn multiply(a: u32, b: u32) -> u32 {
     ch(16) | ch(8) | ch(0)
 }
 
+fn dyed([r, g, b, a]: [u8; 4], dye: u32) -> [u8; 4] {
+    let rgb = multiply((u32::from(r) << 16) | (u32::from(g) << 8) | u32::from(b), dye);
+    [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, a]
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct PlaneFill {
     pub tex: TexRect,
@@ -35,6 +40,7 @@ impl Default for RoomColors {
 }
 
 const WHITE: u32 = 0xFFFFFF;
+pub const UNDYED: u32 = WHITE;
 const EDGE: f32 = 1.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,11 +49,13 @@ pub enum Owner {
     ScreenOnly,
 }
 
-#[derive(Default)]
 pub struct Painter {
     items: Vec<(f64, Quad)>,
     lights: Vec<u8>,
     light: u8,
+    dye: u32,
+    /// The first quad of the dye that is on. They are dyed together when it changes, so the usual ones cost nothing.
+    dyed_from: usize,
     owner: Option<Owner>,
     owners: Option<Vec<Option<Owner>>>,
     scene: SceneFilter,
@@ -57,11 +65,31 @@ pub struct Painter {
     filters: Vec<Filter>,
 }
 
+impl Default for Painter {
+    fn default() -> Self {
+        Self {
+            items: Vec::new(),
+            lights: Vec::new(),
+            light: 0,
+            dye: UNDYED,
+            dyed_from: 0,
+            owner: None,
+            owners: None,
+            scene: SceneFilter::default(),
+            order: Vec::new(),
+            hits: Hits::default(),
+            colors: RoomColors::default(),
+            filters: Vec::new(),
+        }
+    }
+}
+
 impl Painter {
     pub fn clear(&mut self) {
         self.items.clear();
         self.lights.clear();
         self.light = 0;
+        (self.dye, self.dyed_from) = (UNDYED, 0);
         self.owner = None;
         self.owners = None;
         self.scene = SceneFilter::default();
@@ -80,6 +108,16 @@ impl Painter {
 
     pub fn set_light(&mut self, light: u8) {
         self.light = light;
+    }
+
+    /// The colour of what is pushed from now on, until it is another one.
+    pub fn set_dye(&mut self, dye: u32) {
+        if self.dye != UNDYED {
+            for (_, quad) in self.items[self.dyed_from..].iter_mut().filter(|(_, quad)| quad.blend != Blend::Add) {
+                quad.color = dyed(quad.color, self.dye);
+            }
+        }
+        (self.dye, self.dyed_from) = (dye, self.items.len());
     }
 
     pub fn set_owner(&mut self, owner: Option<Owner>) {
@@ -212,6 +250,13 @@ impl Painter {
         self.add(sort, quad);
     }
 
+    pub fn push_undyed(&mut self, sort: f64, quad: Quad) {
+        let dye = self.dye;
+        self.set_dye(UNDYED);
+        self.add(sort, quad);
+        self.set_dye(dye);
+    }
+
     pub fn push_owned(&mut self, sort: f64, quad: Quad, owner: Owner) {
         self.add_owned(sort, quad, Some(owner));
     }
@@ -222,6 +267,7 @@ impl Painter {
     }
 
     pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], scale: f32, shown: Option<[f32; 2]>) {
+        self.set_dye(UNDYED);
         let proxied = scale.abs() < 1.0 && self.items.iter().all(|(_, q)| q.blend == Blend::Normal);
         let z = if proxied { scale.signum() } else { scale };
         let shown = shown.filter(|_| !proxied);
@@ -240,9 +286,7 @@ impl Painter {
         let items = &self.items;
         list.extend_from(&self.filters, self.order.iter().map(|&(_, i)| zoomed(items[i as usize].1, pivot, z)).map(|mut q| {
             if tint != WHITE && q.blend != Blend::Add {
-                let [r, g, b, a] = q.color;
-                let rgb = multiply(((r as u32) << 16) | ((g as u32) << 8) | b as u32, tint);
-                q.color = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, a];
+                q.color = dyed(q.color, tint);
             }
             q
         }));
@@ -372,6 +416,21 @@ mod tests {
         painter.push(1.0, quad(1.0));
         painter.push_owned(1.0, quad(2.0), Owner::ScreenOnly);
         assert_eq!(painter.owners(), Some(&[None, Some(Owner::Object(Target::Unit(3))), Some(Owner::ScreenOnly)][..]));
+    }
+
+    #[test]
+    fn a_dye_colours_what_is_pushed_while_it_is_on() {
+        let mut painter = Painter::default();
+        painter.push(1.0, quad(0.0));
+        painter.set_dye(0xFF0000);
+        painter.push(1.0, quad(1.0));
+        painter.push_undyed(1.0, quad(2.0));
+        painter.push(1.0, quad(3.0).blend(Blend::Add));
+        painter.push(1.0, quad(4.0));
+        let mut list = DrawList::default();
+        painter.finish(&mut list, [0.0, 0.0], 1.0, None);
+        let (white, red) = ([255; 4], [255, 0, 0, 255]);
+        assert_eq!(list.quads.iter().map(|quad| quad.color).collect::<Vec<_>>(), [white, red, white, white, red]);
     }
 
     #[test]

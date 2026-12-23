@@ -1,0 +1,86 @@
+<ui-window theme="classic" id="catalogue_window" class="absolute skin-3" title="Catalogue of the plugins" draggable margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <ui-border id="search_box" class="skin-3" params="use_parent_graphic_context">
+    <input id="catalogue_search" class="skin-3" max_chars="60" params="input_event_processor use_parent_graphic_context"/>
+  </ui-border>
+  <span id="search_label" class="skin-3 weight-bold" params="use_parent_graphic_context">Search</span>
+  <ui-border id="group_box" class="skin-15" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemlist-vertical id="groups" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="1"/>
+  </ui-border>
+  <ui-border id="item_box" class="skin-15" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemlist-vertical id="items" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="0"/>
+  </ui-border>
+  <span id="catalogue_status" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move" overflow_replace="..."/>
+</ui-window>
+
+<style>
+#catalogue_window {
+  width: 720px;
+  height: 600px;
+  --color: #418db0ff;
+}
+
+#search_label {
+  left: 14px;
+  top: 14px;
+  width: 80px;
+  height: 18px;
+  font-size: 13px;
+  color: #397a91;
+}
+
+#search_box {
+  left: 210px;
+  top: 10px;
+  width: 498px;
+  height: 26px;
+  --color: #ffffff00;
+}
+
+#catalogue_search {
+  left: 8px;
+  top: 4px;
+  width: 480px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#group_box {
+  left: 10px;
+  top: 44px;
+  width: 192px;
+  height: 486px;
+  --color: #f0f0f000;
+}
+
+#groups {
+  left: 6px;
+  top: 6px;
+  width: 182px;
+  height: 474px;
+}
+
+#item_box {
+  left: 210px;
+  top: 44px;
+  width: 498px;
+  height: 486px;
+  --color: #f0f0f000;
+}
+
+#items {
+  left: 10px;
+  top: 6px;
+  width: 484px;
+  height: 474px;
+}
+
+#catalogue_status {
+  left: 14px;
+  top: 537px;
+  width: 690px;
+  height: 18px;
+  font-size: 12px;
+  color: #5a5a5a;
+}
+</style>

@@ -297,7 +297,7 @@ mod tests {
             element.pressed(&mut form, add);
         }
         assert_eq!(shown_codes(&form).len(), MAX_REWARDS);
-        let (_, form) = open(&[0, 0, 0, 1], &vec!["1,a,1"; 7].join(";"));
+        let (_, form) = open(&[0, 0, 0, 1], &["1,a,1"; 7].join(";"));
         assert_eq!(shown_codes(&form).len(), 7);
     }
 

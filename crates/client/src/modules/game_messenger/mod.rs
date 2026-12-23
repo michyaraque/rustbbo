@@ -386,8 +386,11 @@ impl Module<Client> for Messenger {
             }
             "NewConsole" => {
                 let Ok(message) = ConsoleMessage::parse(r) else { return };
+                let is_own = message.confirmation_id > 0;
                 self.with(ctx, |c, cx| c.console_message(cx, message));
-                self.announce(ctx);
+                if !is_own {
+                    self.announce(ctx);
+                }
             }
             "ConsoleMessageHistory" => {
                 let Ok(history) = MessageHistory::parse(r) else { return };
@@ -417,6 +420,14 @@ impl Module<Client> for Messenger {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::Messenger(action) => self.action(ctx, *action),
+            Event::PrivateMessage { chat, text } => {
+                self.with(ctx, |c, cx| {
+                    c.start(cx, *chat, false, None);
+                    c.send_to(cx, *chat, text);
+                    c.outgoing.retain(|out| *out != Outgoing::SentSound);
+                });
+                self.flush(ctx, true);
+            }
             Event::ClientLink(link) => {
                 if let Some(id) = link.strip_prefix(LINK).and_then(|id| id.split('/').next()?.parse().ok()) {
                     self.action(ctx, MessengerAction::Start(id));

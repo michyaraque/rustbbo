@@ -7,7 +7,8 @@ use proto::wire::Reader;
 use super::room::Sink;
 
 pub const SPECTATOR: &str = "demo.spectator";
-pub const HANDLED: [&str; 4] = ["PollStart", "PollReject", "PollAnswer", "NewUserExperienceScriptProceed"];
+pub const LIKES: i32 = 12;
+pub const HANDLED: [&str; 5] = ["RateFlat", "PollStart", "PollReject", "PollAnswer", "NewUserExperienceScriptProceed"];
 
 const ROOM: i32 = 1;
 const POLL: i32 = 70;
@@ -88,6 +89,7 @@ fn queue(out: &mut impl Sink) -> Result<(), String> {
 impl DemoRoomWidgets {
     pub fn handle(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {
         match name {
+            "RateFlat" => rate(out, LIKES + 1, false),
             "PollStart" => {
                 let id = r.int().map_err(|e| e.to_string())?;
                 out.send("PollContents", |w| contents(id).write(w))
@@ -159,6 +161,13 @@ impl DemoRoomWidgets {
         }
         Ok(true)
     }
+}
+
+/// The likes of the room and whether the player may still give theirs.
+pub fn rate(out: &mut impl Sink, likes: i32, can_rate: bool) -> Result<(), String> {
+    out.send("RoomRating", |w| {
+        w.int(likes).bool(can_rate);
+    })
 }
 
 pub fn spectate(out: &mut impl Sink) -> Result<(), String> {

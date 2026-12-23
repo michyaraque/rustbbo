@@ -16,11 +16,22 @@ impl Outbox {
         self.messages.push((name, range));
     }
 
+    pub fn send_body(&mut self, name: &'static str, body: &[u8]) {
+        self.send(name, |w| w.raw(body));
+    }
+
     pub fn drain(&mut self, mut each: impl FnMut(&'static str, &mut [u8])) {
         for (name, range) in self.messages.drain(..) {
             each(name, &mut self.buf[range]);
         }
         self.buf.clear();
+    }
+
+    fn truncate(&mut self, count: usize) {
+        if let Some((_, range)) = self.messages.get(count) {
+            self.buf.truncate(range.start);
+            self.messages.truncate(count);
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -40,17 +51,47 @@ pub struct Bus<H: Host> {
     pub(crate) requests: Vec<Request>,
     pub outbox: Outbox,
     pub time: f64,
+    pub guarded: bool,
 }
 
 impl<H: Host> Default for Bus<H> {
     fn default() -> Self {
-        Self { events: Vec::new(), requests: Vec::new(), outbox: Outbox::default(), time: 0.0 }
+        Self { events: Vec::new(), requests: Vec::new(), outbox: Outbox::default(), time: 0.0, guarded: false }
     }
+}
+
+/// How much was waiting in the bus at some point, to look at what came after or take it back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mark {
+    events: usize,
+    messages: usize,
 }
 
 impl<H: Host> Bus<H> {
     pub fn emit(&mut self, event: H::Event) {
         self.events.push(event);
+    }
+
+    pub fn mark(&self) -> Mark {
+        Mark { events: self.events.len(), messages: self.outbox.messages.len() }
+    }
+
+    pub fn messages_since(&self, mark: Mark) -> usize {
+        self.outbox.messages.len().saturating_sub(mark.messages)
+    }
+
+    /// The bytes of the messages that came after some point.
+    pub fn bytes_since(&self, mark: Mark) -> usize {
+        self.outbox.messages.iter().skip(mark.messages).map(|(_, range)| range.len()).sum()
+    }
+
+    pub fn events_since(&self, mark: Mark) -> &[H::Event] {
+        self.events.get(mark.events..).unwrap_or_default()
+    }
+
+    pub fn rewind(&mut self, mark: Mark) {
+        self.events.truncate(mark.events);
+        self.outbox.truncate(mark.messages);
     }
 }
 

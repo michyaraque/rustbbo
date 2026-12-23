@@ -512,7 +512,7 @@ impl UserStand {
             }
             self.shown = Some(content);
         }
-        place(window, &state.screen);
+        state.hud.infostand = Some(place(window, &state.screen));
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
         let size = faces.at_origin(&mut self.composer, &self.figure, PORTRAIT, &mut self.quads);
         if size != (0, 0) && size != self.avatar_size {

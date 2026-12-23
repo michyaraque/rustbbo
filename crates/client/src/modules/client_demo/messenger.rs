@@ -1,6 +1,8 @@
+use std::collections::BTreeSet;
+
 use proto::messages::{
     AvatarSearchHit, AvatarSearchResults, ConsoleMessage, Friend, FriendChange, FriendListFragment, FriendRequest, HistoryEntry,
-    MessageContent, MessageHistory, MessengerInit, parse_decline, parse_id_list, write_friend_requests, write_friend_update,
+    MessageContent, MessageHistory, MessengerInit, RoomInvite, parse_decline, parse_id_list, write_friend_requests, write_friend_update,
 };
 use proto::wire::Reader;
 
@@ -21,6 +23,8 @@ const HISTORY: &[(bool, &str, i32)] = &[(false, "hey, are you around?", 720), (t
 const LIMITS: (i32, i32, i32) = (300, 300, 1100);
 const RETURN_COMMAND: &str = ":friendonline";
 const RETURNING: i32 = 2;
+const GREETING: &str = "hello";
+const REPLY: &str = "hi! all good here, and you?";
 const FOLLOW_HOTEL_VIEW: i32 = 2;
 
 pub const COMPOSERS: [&str; 12] = [
@@ -42,10 +46,18 @@ fn friend(id: i32, name: &str, online: bool, figure: &str) -> Friend {
     Friend { id, name: name.into(), online, following_allowed: online && id > 0, figure: figure.into(), ..Friend::default() }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Presence {
+    Online,
+    Offline,
+}
+
 pub struct DemoMessenger {
     friends: Vec<Friend>,
     requests: Vec<FriendRequest>,
     next_message: u32,
+    /// The friends who have already written: they do not answer to everything.
+    talking: BTreeSet<i32>,
 }
 
 impl Default for DemoMessenger {
@@ -57,6 +69,7 @@ impl Default for DemoMessenger {
                 .map(|&(id, name, figure)| FriendRequest { request_id: id, requester_name: name.into(), figure: figure.into() })
                 .collect(),
             next_message: 0,
+            talking: BTreeSet::new(),
         }
     }
 }
@@ -79,16 +92,72 @@ impl DemoMessenger {
         Ok(true)
     }
 
+    /// The friend the words are about, and what is left of them. When there is only one word that is nobody, it is what a friend
+    /// says.
+    fn named<'w>(&mut self, words: &'w str) -> Result<(&mut Friend, &'w str), String> {
+        let (first, rest) = words.split_once(' ').unwrap_or((words, ""));
+        if let Some(at) = self.friends.iter().position(|friend| friend.name.eq_ignore_ascii_case(first)) {
+            return Ok((&mut self.friends[at], rest.trim_start()));
+        }
+        let names: Vec<&str> = self.friends.iter().filter(|friend| friend.id > 0).map(|friend| friend.name.as_str()).collect();
+        let nobody = format!("{first} is not your friend here. Your friends are {}", names.join(", "));
+        match self.friends.iter_mut().find(|friend| friend.id == RETURNING) {
+            Some(friend) if rest.is_empty() => Ok((friend, words)),
+            _ => Err(nobody),
+        }
+    }
+
+    /// A friend comes to the hotel or leaves it. One who is already there leaves first.
+    pub fn turn(&mut self, out: &mut impl Sink, words: &str, presence: Presence) -> Result<(), String> {
+        let (friend, _) = self.named(words)?;
+        let online = presence == Presence::Online;
+        for now in [!online, online] {
+            if friend.online != now {
+                friend.online = now;
+                let changes = [FriendChange::Updated(friend.clone())];
+                out.send("FriendListUpdate", |w| write_friend_update(w, &changes))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A friend writes to you.
+    pub fn receive(&mut self, out: &mut impl Sink, words: &str) -> Result<(), String> {
+        let message_id = self.message_id();
+        let (friend, text) = self.named(words)?;
+        let id = friend.id;
+        let message = ConsoleMessage {
+            chat_id: friend.id,
+            content: MessageContent::Text(if text.is_empty() { GREETING } else { text }.to_owned()),
+            seconds_since_sent: 0,
+            message_id,
+            confirmation_id: 0,
+            sender_id: friend.id,
+            sender_name: friend.name.clone(),
+            sender_figure: friend.figure.clone(),
+        };
+        self.talking.insert(id);
+        out.send("NewConsole", |w| message.write(w))
+    }
+
+    /// A friend invites you to a room.
+    pub fn invite(&mut self, out: &mut impl Sink, words: &str) -> Result<(), String> {
+        let (friend, text) = self.named(words)?;
+        let invite = RoomInvite { sender_id: friend.id, text: if text.is_empty() { GREETING } else { text }.to_owned() };
+        out.send("RoomInvite", |w| invite.write(w))
+    }
+
     fn message_id(&mut self) -> String {
         self.next_message += 1;
         format!("demo-{}", self.next_message)
     }
 
-    fn echo(&mut self, out: &mut impl Sink, chat: i32, content: MessageContent, confirmation: i32) -> Result<(), String> {
+    /// Delivers what you write. A friend answers the first time and then only when `message` says so.
+    fn deliver(&mut self, out: &mut impl Sink, chat: i32, content: MessageContent, confirmation: i32) -> Result<(), String> {
         let (me, my_name, my_figure) = ME;
         let own = ConsoleMessage {
             chat_id: chat,
-            content: content.clone(),
+            content,
             seconds_since_sent: 0,
             message_id: self.message_id(),
             confirmation_id: confirmation,
@@ -98,9 +167,12 @@ impl DemoMessenger {
         };
         out.send("NewConsole", |w| own.write(w))?;
         let Some(friend) = self.friends.iter().find(|f| f.id == chat && f.online).cloned() else { return Ok(()) };
+        if !self.talking.insert(chat) {
+            return Ok(());
+        }
         let reply = ConsoleMessage {
             chat_id: chat,
-            content,
+            content: MessageContent::Text(REPLY.to_owned()),
             seconds_since_sent: 0,
             message_id: self.message_id(),
             confirmation_id: 0,
@@ -193,11 +265,11 @@ impl DemoMessenger {
             }),
             "SendMsg" => {
                 let (chat, text, confirmation) = (r.int().unwrap_or(0), r.string().unwrap_or_default(), r.int().unwrap_or(0));
-                self.echo(out, chat, MessageContent::Text(text), confirmation)
+                self.deliver(out, chat, MessageContent::Text(text), confirmation)
             }
             "SendHabbicon" => {
                 let (chat, habbicon, confirmation) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
-                self.echo(out, chat, MessageContent::Habbicon(habbicon), confirmation)
+                self.deliver(out, chat, MessageContent::Habbicon(habbicon), confirmation)
             }
             "GetMessengerHistory" => {
                 let (chat, before) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
@@ -268,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn messages_are_confirmed_and_answered_by_online_friends() {
+    fn messages_are_confirmed_and_answered_once_by_online_friends() {
         let mut demo = DemoMessenger::default();
         let mut out = Names::default();
         let online = body(|w| {
@@ -280,5 +352,22 @@ mod tests {
         });
         demo.handle(&mut out, "SendMsg", &mut Reader::new(&offline)).unwrap();
         assert_eq!(out.0.len(), 3);
+        demo.handle(&mut out, "SendMsg", &mut Reader::new(&online)).unwrap();
+        assert_eq!(out.0.len(), 4, "a friend does not answer to everything");
+    }
+
+    #[test]
+    fn a_friend_who_wrote_first_does_not_repeat_your_answer() {
+        let mut demo = DemoMessenger::default();
+        let mut out = Names::default();
+        demo.receive(&mut out, "Nico hello").unwrap();
+        let answer = body(|w| {
+            w.int(3).str("later").int(1);
+        });
+        demo.handle(&mut out, "SendMsg", &mut Reader::new(&answer)).unwrap();
+        assert_eq!(out.0.len(), 2);
+        let nobody = demo.receive(&mut out, "Pip hello there").unwrap_err();
+        assert_eq!(nobody, "Pip is not your friend here. Your friends are Alma, Nico, Vera");
+        assert_eq!((demo.receive(&mut out, "hello"), out.0.len()), (Ok(()), 3));
     }
 }

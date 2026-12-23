@@ -121,21 +121,21 @@ impl DemoProfiles {
         }
     }
 
-    fn send(&self, out: &mut impl Sink, person: Option<&Person>, groups: &DemoGroups) -> Result<(), String> {
+    fn send(&self, out: &mut impl Sink, person: Option<&Person>, groups: &DemoGroups, opens: bool) -> Result<(), String> {
         let Some(person) = person else { return Ok(()) };
-        let profile = self.profile(person, groups);
+        let profile = ExtendedProfile { open_window: opens, ..self.profile(person, groups) };
         out.send("ExtendedProfile", |w| profile.write(w))
     }
 
     pub fn handle(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader, groups: &DemoGroups) -> Result<(), String> {
         match name {
             "GetExtendedProfile" => {
-                let id = r.int().unwrap_or(0);
-                self.send(out, PEOPLE.iter().find(|p| p.id == id), groups)
+                let (id, opens) = (r.int().unwrap_or(0), r.bool().unwrap_or(true));
+                self.send(out, PEOPLE.iter().find(|p| p.id == id), groups, opens)
             }
             "GetExtendedProfileByName" => {
                 let name = r.string().unwrap_or_default();
-                self.send(out, PEOPLE.iter().find(|p| p.name.eq_ignore_ascii_case(&name)), groups)
+                self.send(out, PEOPLE.iter().find(|p| p.name.eq_ignore_ascii_case(&name)), groups, true)
             }
             "SelectFavouriteGroup" | "DeselectFavouriteGroup" => {
                 let id = r.int().unwrap_or(0);

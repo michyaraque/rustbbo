@@ -156,7 +156,7 @@ impl Catalog {
                 self.release_purchase(ctx);
             }
             Answer::Disclaimer if !confirmation.pending => confirm::toggle_disclaimer(&mut confirmation.window),
-            Answer::Buy if !confirm::accepted(&confirmation.window) => {}
+            Answer::Buy if !confirm::accepted(&confirmation.window) || ctx.time() < confirmation.ready_at => {}
             Answer::Buy if confirmation.gift => self.open_gift(ctx),
             Answer::Buy if !confirmation.pending => {
                 confirmation.send();

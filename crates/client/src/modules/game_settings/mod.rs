@@ -28,6 +28,7 @@ use self::updates::UpdateState;
 use self::window::{Look, SettingsWindow};
 use crate::engine::keybinds::Shortcut;
 use crate::engine::options::Options;
+use crate::additions::{AdditionUse, touched};
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, OptOut, State};
 use crate::modules::client_update::UpdateRequest;
 use crate::modules::game_sound::Volumes;
@@ -97,6 +98,7 @@ pub struct Settings {
     account: Account,
     devices: Vec<String>,
     seen: Option<Seen>,
+    added: Option<u32>,
     performance_clock: f32,
 }
 
@@ -138,6 +140,7 @@ impl Settings {
 
     fn close(&mut self, ctx: &mut Ctx) {
         self.view = None;
+        self.turn_added(ctx, None);
         self.popup = None;
         self.sliding = None;
         ctx.state.binding = None;
@@ -148,7 +151,46 @@ impl Settings {
         ctx.emit(Event::WiredWarningOptOut(OptOut::Dismiss));
     }
 
+    fn turn_added(&mut self, ctx: &mut Ctx, tab: Option<u32>) {
+        let added = &mut ctx.state.additions.settings;
+        if added.open == tab {
+            return;
+        }
+        (added.open, added.is_shown) = (tab, tab.is_some());
+        if let Some(shown) = added.shown_mut() {
+            shown.revision = 0;
+        }
+        self.added = None;
+        if let (Some(view), Some(tab)) = (self.view.as_mut(), tab) {
+            view.turn_added(tab);
+        }
+        ctx.emit(Event::Addition(AdditionUse::TabTurned));
+    }
+
+    /// Shows what the added page has now, or the page of the client when it is gone.
+    fn refresh_added(&mut self, state: &mut State) -> bool {
+        let Some(view) = self.view.as_mut() else { return false };
+        view.set_added(&state.additions.settings.tabs);
+        view.fit(state.screen.size());
+        if view.open_added().is_none() {
+            return false;
+        }
+        let Some(tab) = state.additions.settings.shown() else {
+            (state.additions.settings.open, self.seen) = (None, None);
+            view.turn(view.page(), texts(state));
+            return false;
+        };
+        if self.added != Some(tab.revision) {
+            self.added = Some(tab.revision);
+            view.show_added(&tab.body);
+            let (x, y) = state.ui.mouse;
+            view.window.hover(x, y, false);
+        }
+        true
+    }
+
     fn turn(&mut self, ctx: &mut Ctx, page: Page) {
+        self.turn_added(ctx, None);
         let Some(view) = self.view.as_mut() else { return };
         view.turn(page, texts(ctx.state));
         self.seen = None;
@@ -218,13 +260,19 @@ impl Settings {
             return;
         }
         let Some(view) = self.view.as_ref() else { return };
-        let click = panel::clicked(&view.window, &ctx.state.ui, x, y).and_then(|path| Click::of(&path));
+        let path = panel::clicked(&view.window, &ctx.state.ui, x, y);
+        let added = path.as_ref().filter(|_| view.open_added().is_some()).and_then(|path| touched(&view.window, path));
+        if let Some((name, at)) = added {
+            return ctx.emit(Event::Addition(AdditionUse::Clicked { name, at }));
+        }
+        let click = path.and_then(|path| Click::of(&path));
         let binding = ctx.state.binding.take();
         match click {
             None | Some(Click::Slider(_)) => {}
             Some(Click::Close) => self.close(ctx),
             Some(Click::Reset) => changes::reset(ctx, view.page()),
             Some(Click::Page(page)) => self.turn(ctx, page),
+            Some(Click::Added(tab)) => self.turn_added(ctx, Some(tab)),
             Some(Click::Menu(choice)) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &view.window, choice.name(), ctx.state.ui.desktop);
@@ -246,7 +294,12 @@ impl Settings {
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(view) = self.view.as_ref().filter(|_| self.popup.is_none()) else { return };
-        let pressed = panel::clicked(&view.window, &ctx.state.ui, x, y).and_then(|path| Click::of(&path));
+        let path = panel::clicked(&view.window, &ctx.state.ui, x, y);
+        let added = path.as_ref().filter(|_| view.open_added().is_some()).and_then(|path| touched(&view.window, path));
+        if let Some((name, at)) = added {
+            ctx.emit(Event::Addition(AdditionUse::Pressed { name, at, x }));
+        }
+        let pressed = path.and_then(|path| Click::of(&path));
         if let Some(Click::Slider(slider)) = pressed {
             self.sliding = Some(slider);
             self.slide(ctx, x, Stage::Moving);
@@ -266,6 +319,9 @@ impl Settings {
     }
 
     fn refresh(&mut self, state: &mut State) {
+        if self.refresh_added(state) {
+            return;
+        }
         let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.clone()) else { return };
         view.fit(state.screen.size());
         if self.seen.as_ref().is_some_and(|seen| seen.is_current(state, &self.account)) {
@@ -375,7 +431,13 @@ impl Module<Client> for Settings {
         self.refresh(state);
         let Some(view) = self.view.as_mut() else { return };
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        let bitmaps: Vec<(&str, &[render::Quad])> = match state.additions.settings.shown() {
+            Some(tab) => tab.bitmaps.iter().map(|(name, quads)| (name.as_str(), quads.as_slice())).collect(),
+            None => Vec::new(),
+        };
+        painter.bitmaps = &bitmaps;
         painter.window(&mut view.window, &mut state.ui);
+        painter.bitmaps = &[];
         if let Some(popup) = self.popup.as_mut() {
             painter.window(&mut popup.window, &mut state.ui);
         }

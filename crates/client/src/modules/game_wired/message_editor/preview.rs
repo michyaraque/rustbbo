@@ -27,6 +27,7 @@ impl Preview {
             style: self.style,
             figure: None,
             color: None,
+            text_color: None,
             user_x: 0.0,
             kind: self.kind,
             hide_name: self.name.is_none(),

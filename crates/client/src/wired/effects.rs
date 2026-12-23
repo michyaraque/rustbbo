@@ -283,7 +283,7 @@ impl GlowScratch {
         let key = CompositeKey { target: out.target, purpose: Purpose::Highlight };
         let Some(placed) = compose_glow(out.compositions, &mut self.quads, key, kind, &self.sources) else { return };
         let quad = Quad::sprite(placed.tex, out.at[0] + placed.x as f32, out.at[1] + placed.y as f32, false).tint(0xFFFFFF, alpha);
-        out.painter.push(out.depth + placed.depth, quad);
+        out.painter.push_undyed(out.depth + placed.depth, quad);
     }
 
     pub fn draw(&mut self, painter: &mut Painter, compositions: &mut Compositions, target: EffectTarget, look: &Look, set: LayerSet) {

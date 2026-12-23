@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use crate::layout::Node;
 use crate::skin::Rect;
 use crate::tooltip::ToolTips;
 
@@ -84,6 +85,84 @@ struct Grip {
     held: Option<Held>,
 }
 
+/// How the frames of the windows are painted over their own look.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Look {
+    pub color: Option<u32>,
+    pub transparency: u8,
+}
+
+#[derive(Debug, Clone)]
+struct Listed {
+    id: WindowId,
+    names: Vec<Box<str>>,
+    turn: u64,
+}
+
+const LISTED_NAMES: usize = 48;
+
+fn first_names(root: &Node) -> Vec<Box<str>> {
+    let mut level = vec![root];
+    let mut names = Vec::new();
+    while !level.is_empty() && names.len() < LISTED_NAMES {
+        names.extend(level.iter().filter(|node| !node.name.is_empty()).map(|node| node.name.clone()));
+        level = level.iter().flat_map(|node| &node.children).collect();
+    }
+    names.truncate(LISTED_NAMES);
+    names
+}
+
+/// The names of the windows that are on the screen.
+#[derive(Debug, Clone, Default)]
+pub struct Roll {
+    listed: Vec<Listed>,
+    turn: u64,
+    changes: u64,
+}
+
+impl Roll {
+    pub fn turn(&mut self) {
+        let (turn, before) = (self.turn, self.listed.len());
+        self.listed.retain(|window| window.turn == turn);
+        self.changes += u64::from(self.listed.len() != before);
+        self.turn += 1;
+    }
+
+    /// A window is drawn in this frame. Its names are only read the first time.
+    pub fn note(&mut self, id: WindowId, root: &Node) {
+        self.list(id, || first_names(root));
+    }
+
+    /// The same for one that is not made of nodes.
+    pub fn note_named(&mut self, id: WindowId, name: &str) {
+        self.list(id, || vec![name.into()]);
+    }
+
+    fn list(&mut self, id: WindowId, names: impl FnOnce() -> Vec<Box<str>>) {
+        let turn = self.turn;
+        if let Some(window) = self.listed.iter_mut().find(|window| window.id == id) {
+            window.turn = turn;
+        } else {
+            self.listed.push(Listed { id, names: names(), turn });
+            self.changes += 1;
+        }
+    }
+
+    /// Grows each time a window appears or goes away.
+    pub fn changes(&self) -> u64 {
+        self.changes
+    }
+
+    /// The window where one of the outer elements has this name.
+    pub fn find(&self, name: &str) -> Option<WindowId> {
+        self.listed.iter().find(|window| window.names.iter().any(|own| **own == *name)).map(|window| window.id)
+    }
+
+    pub fn names(&self) -> impl Iterator<Item = &[Box<str>]> {
+        self.listed.iter().map(|window| window.names.as_slice())
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Frame {
     pub mouse: (i32, i32),
@@ -108,12 +187,27 @@ pub struct Frame {
     slots: Vec<usize>,
     ranked: Vec<usize>,
     spare: Vec<Claim>,
+    pub look: Look,
+    pub roll: Roll,
 }
 
 impl Frame {
     pub fn aim(&self, x: i32, y: i32) {
         let window = self.claims.iter().rev().filter(|c| c.rect.contains(x, y)).find_map(|c| c.window.as_ref().map(|w| w.id));
         AIM.set(Some(Aim { at: (x, y), window }));
+    }
+
+    pub fn aim_at(&self, id: WindowId, x: i32, y: i32) {
+        AIM.set(Some(Aim { at: (x, y), window: Some(id) }));
+    }
+
+    /// Where a window is on the screen.
+    pub fn rect_of(&self, id: WindowId) -> Option<Rect> {
+        self.claims.iter().chain(&self.last).find(|claim| claim.window.as_ref().is_some_and(|window| window.id == id)).map(|claim| claim.rect)
+    }
+
+    pub fn close_button_of(&self, id: WindowId) -> Option<Rect> {
+        self.last.iter().chain(&self.claims).rev().filter_map(|c| c.window.as_ref()).find(|w| w.id == id && w.close.is_some())?.close
     }
 
     pub fn unaim(&self) {
@@ -127,6 +221,7 @@ impl Frame {
         self.floats.clear();
         self.drawing = true;
         self.pointer = Pointer::Arrow;
+        self.roll.turn();
     }
 
     pub fn end(&mut self) {
@@ -244,6 +339,12 @@ impl Frame {
             self.raised.push((stamp, id));
         }
         self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads, close: None }) });
+    }
+
+    /// Where the windows of a context are in this frame, among those that take the pointer.
+    pub fn claimed_in(&self, context: Context) -> impl Iterator<Item = Rect> + '_ {
+        let claimed = self.claims.iter().filter(move |claim| claim.window.as_ref().is_some_and(|window| window.context == context));
+        claimed.map(|claim| claim.rect).filter(|rect| rect.w > 0)
     }
 
     pub fn closable(&mut self, id: WindowId, button: Rect) {
@@ -367,6 +468,23 @@ impl Frame {
 
 #[cfg(test)]
 mod tests {
+    use crate::layout::Node;
+
+    #[test]
+    fn the_roll_changes_only_when_a_window_appears_or_goes_away() {
+        let (mut roll, id) = (super::Roll::default(), super::WindowId::next());
+        let inside = Node { name: "shop".into(), ..Node::default() };
+        let root = Node { children: vec![inside], ..Node::default() };
+        for _ in 0..3 {
+            roll.turn();
+            roll.note(id, &root);
+        }
+        assert_eq!((roll.changes(), roll.find("shop")), (1, Some(id)));
+        roll.turn();
+        roll.turn();
+        assert_eq!((roll.changes(), roll.find("shop")), (2, None));
+    }
+
     use super::*;
 
     fn paint(frame: &mut Frame, quads: &mut Vec<u32>, id: WindowId, context: Context, rect: Rect, mark: u32) {

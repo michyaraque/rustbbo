@@ -1,6 +1,7 @@
 use glam::DVec3;
 use proto::messages::{
     AreaHide, ConfigurationItemStates, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings,
+    parse_guest_room_result,
 };
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
@@ -19,9 +20,18 @@ impl Room {
             log::info!("entering room {} ({})", m.room_id, m.model);
             let mut view = RoomView::new(m.room_id, m.model);
             view.stacking = ctx.state.boot.as_ref().map_or_else(StackingBits::default, |b| StackingBits::of(&b.gamedata.variables));
+            view.details = self.announced.take_if(|details| details.id == m.room_id);
             ctx.state.room = Some(view);
             self.reset_view(ctx);
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
+            return Ok(());
+        }
+        if name == "GetGuestRoomResult" {
+            let details = Box::new(parse_guest_room_result(r)?.room);
+            match ctx.state.room.as_mut().filter(|view| view.room_id == details.id) {
+                Some(view) => view.details = Some(details),
+                None => self.announced = Some(details),
+            }
             return Ok(());
         }
         if name == "CloseConnection" {

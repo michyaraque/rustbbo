@@ -11,6 +11,11 @@ mod web;
 
 pub const RUNS_IN_A_PAGE: bool = cfg!(target_family = "wasm");
 
+#[cfg(not(target_family = "wasm"))]
+pub mod console {
+    pub use crate::imp::console::join;
+}
+
 pub mod deeplink {
     pub use crate::exchange::LinkHandler;
     pub use crate::imp::deeplink::{Mailbox, claim, deliver, is_claimed, is_supported, release};
@@ -18,7 +23,7 @@ pub mod deeplink {
 
 pub mod http {
     pub use crate::exchange::RequestError;
-    pub use crate::imp::http::Client;
+    pub use crate::imp::http::{Client, Stranger};
 }
 
 pub mod local {

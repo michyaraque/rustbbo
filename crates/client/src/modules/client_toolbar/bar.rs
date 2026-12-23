@@ -1,7 +1,9 @@
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
+use ui::skin::Rect;
 use ui::window::Window;
 
+use crate::additions::ToolbarAddition;
 use crate::widgets::counter;
 
 const ICON_REGION_WIDTH: i32 = 45;
@@ -12,6 +14,21 @@ const BORDER_OVERHANG: i32 = 10;
 const BORDER_SINK: i32 = 3;
 const COUNTER_MARGIN: i32 = 0;
 const ME_MENU: &str = "MEMENU";
+const ADDITION: &str = "ADDITION_";
+const MODEL: &str = "CAMERA";
+const LIGHT: Rect = Rect::new(12, 35, 21, 4);
+const LIGHT_COLOR: u32 = 0x8f_d3_4e;
+const LIGHT_LOOK: [(&str, &str); 4] =
+    [("shape", "round_rectangle"), ("radius", "2"), ("stroke_color", "0xff3b3933"), ("stroke_thickness", "1")];
+const ITEMS: &str = "toolbar_items";
+const LINE: &str = "line";
+const ALWAYS: [&str; 4] = ["TOGGLE", "VISIBLE_ROOM", "VISIBLE_HOTEL", "VISIBLE_COLLAPSED"];
+
+/// The light under an icon whose plugin says that it is on.
+fn light() -> Node {
+    let vars = LIGHT_LOOK.into_iter().map(|(name, value)| (name.into(), value.into())).collect();
+    Node { kind: "shape".into(), rect: LIGHT, color: Some(LIGHT_COLOR), vars, ..Node::default() }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarState {
@@ -92,6 +109,33 @@ impl BottomBar {
         } else {
             counter::set(icon, count, template, COUNTER_MARGIN);
         }
+    }
+
+    pub fn set_additions(&mut self, additions: &[ToolbarAddition], counter_template: &Node) {
+        let Some(model) = self.bar.root.find(MODEL).cloned() else { return };
+        let Some(items) = self.bar.node_mut(ITEMS) else { return };
+        items.children.retain(|item| !item.name.starts_with(ADDITION));
+        let at = items.children.iter().position(|item| &*item.name == LINE).unwrap_or(items.children.len());
+        for (index, addition) in additions.iter().enumerate() {
+            let mut item = model.clone();
+            item.name = format!("{ADDITION}{}", addition.id).into();
+            item.visible = true;
+            item.tags = ALWAYS.map(Into::into).into();
+            item.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), addition.tip.as_str().into());
+            if let Some(picture) = item.children.first_mut() {
+                picture.name = format!("picture_{}", addition.id).into();
+                picture.vars.insert("asset_uri".into(), addition.image.as_str().into());
+            }
+            if addition.is_active {
+                item.children.push(light());
+            }
+            counter::set(&mut item, addition.count.min(i32::MAX as u32) as i32, counter_template, COUNTER_MARGIN);
+            items.children.insert(at + index, item);
+        }
+    }
+
+    pub fn addition(region: &str) -> Option<u32> {
+        region.strip_prefix(ADDITION)?.parse().ok()
     }
 
     pub fn width(&self) -> i32 {
@@ -205,5 +249,16 @@ mod tests {
         assert!(!b.bar.root.find("HOME").unwrap().visible);
         assert_eq!(b.area(), 19 + 106);
         assert_eq!(b.width(), 45 * 4 + 160);
+    }
+
+    #[test]
+    fn an_icon_that_is_on_has_a_light() {
+        let html = HTML.replace("GAMES", "CAMERA");
+        let features = Features { builders_club: true, games: false, stories: false, camera: true };
+        let mut bar = BottomBar::new(crate::views::fixture(&html), crate::views::fixture(&html), features);
+        let addition = |id, is_active| ToolbarAddition { id, image: String::new(), tip: String::new(), count: 0, is_active };
+        bar.set_additions(&[addition(1, true), addition(2, false)], &Node::default());
+        let lights = |name: &str| bar.bar.root.find(name).map(|icon| icon.children.iter().filter(|child| &*child.kind == "shape").count());
+        assert_eq!((lights("ADDITION_1"), lights("ADDITION_2")), (Some(1), Some(0)));
     }
 }

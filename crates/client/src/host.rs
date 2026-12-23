@@ -6,6 +6,7 @@ mod loading;
 mod me;
 mod modifiers;
 mod net;
+mod parts;
 mod permissions;
 mod placement;
 mod screen;
@@ -30,6 +31,7 @@ pub use placement::{Insert, Placement, PlacingUnit};
 pub use screen::{MAX_ROOM_LEVEL, NORMAL_ROOM_LEVEL, ROOM_ZOOM_SCALES, Screen, Span};
 pub use settings::Settings;
 pub use state::{Boot, Exit, FurniFilters, State};
+pub use parts::{HiddenParts, HudPart};
 pub use stats::{Adapter, Phase, Stats, TOP_MODULES};
 pub use toolbar::{HudLayout, ProgressionItem, ToolbarIcon};
 
@@ -41,11 +43,14 @@ impl Host for Client {
     type Output = Frame;
 
     fn shows(state: &State, module: &Manifest) -> bool {
-        !state.snow_war.takes_screen() || crate::modules::game_snowwar::is_shown_in_game(module.name)
+        (!state.snow_war.takes_screen() || crate::modules::game_snowwar::is_shown_in_game(module.name))
+            && !state.hidden_parts.covers(module.name)
     }
 
     fn hears(state: &State, module: &Manifest, event: &Event) -> bool {
-        !state.snow_war.takes_screen() || !event.is_pointer() || crate::modules::game_snowwar::is_touched_in_game(module.name)
+        !event.is_pointer()
+            || (!state.snow_war.takes_screen() || crate::modules::game_snowwar::is_touched_in_game(module.name))
+                && !state.hidden_parts.covers(module.name)
     }
 }
 

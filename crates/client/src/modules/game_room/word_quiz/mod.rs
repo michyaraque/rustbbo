@@ -184,6 +184,7 @@ impl Module<Client> for WordQuiz {
                     self.answer(ctx, vote);
                 }
             }
+            Event::AnswerQuiz(vote) => self.answer(ctx, vote),
             _ => {}
         }
     }

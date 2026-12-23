@@ -83,5 +83,7 @@ mod tests {
         assert_eq!(pace(false, FrameLimit::Unlimited, unchanged), Pace { presented: Duration::ZERO, idle: monitor });
         assert_eq!(pace(true, FrameLimit::Fps(50), unchanged), Pace { presented: millis(20), idle: millis(20) });
         assert_eq!(pace(true, FrameLimit::Monitor, BackgroundRate::Fps(5)), Pace { presented: millis(200), idle: millis(200) });
+        assert_eq!(pace(true, FrameLimit::Fps(50), unchanged.at_most(100)).presented, millis(20));
+        assert_eq!(pace(true, FrameLimit::Fps(50), BackgroundRate::Fps(25).at_most(20)).presented, millis(50));
     }
 }

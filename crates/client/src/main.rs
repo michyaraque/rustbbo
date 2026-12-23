@@ -2,7 +2,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use client::engine::Engine;
@@ -11,9 +12,11 @@ use client::engine::options::GraphicsApi;
 use client::host::{Event, Exit, Settings};
 use client::modules;
 use client::modules::client_login::deeplink;
+use client::modules::client_plugins::{self, manager::handed};
 use client::shell;
 use render::Redraw;
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
+use ui::skin::Rect;
 
 #[derive(Clone)]
 enum Step {
@@ -26,6 +29,7 @@ enum Step {
     Type(String),
     Key(EditKey, EditModifiers),
     Tab { backward: bool },
+    Function(u8),
     Enter,
     Escape,
 }
@@ -60,6 +64,9 @@ fn script_key(arg: &str) -> Option<Step> {
     if name == "tab" {
         return Some(Step::Tab { backward: parts.contains(&"shift") });
     }
+    if let Some(number) = name.strip_prefix('f').and_then(|number| number.parse().ok()) {
+        return Some(Step::Function(number));
+    }
     let mods = EditModifiers { shift: parts.contains(&"shift"), ctrl: parts.contains(&"ctrl") };
     named_edit_key(name).map(|key| Step::Key(key, mods))
 }
@@ -73,8 +80,11 @@ fn point(arg: Option<String>) -> Option<(f32, f32)> {
 struct Options {
     settings: Settings,
     snapshot: Option<PathBuf>,
+    is_cropped: bool,
     redraw: Redraw,
     seconds: f32,
+    /// How long after the last thing the picture is taken, instead of at the end of the seconds.
+    after: Option<f32>,
     size: (u32, u32),
     walk: Option<(i32, i32)>,
     hover: Option<(i32, i32)>,
@@ -89,12 +99,15 @@ struct Options {
 
 const SNAPSHOT_SIZE: (u32, u32) = (1100, 720);
 const CLICK_INTERVAL: f32 = 0.6;
+/// How macOS numbers a program it opens.
+const OF_THE_SYSTEM: &str = "-psn_";
 
-fn options() -> Options {
+fn options() -> Result<Options, String> {
     let mut settings = Settings {
         gamedata: String::new(),
         client_assets: client::content::DEFAULT_CLIENT_ASSETS.into(),
         cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(PathBuf::from("cache"))),
+        plugins_dir: Some(client::shell::folders::plugins()),
         ticket: std::env::var("OC_TICKET").ok(),
         fingerprint: std::env::var("OC_FINGERPRINT").ok(),
         ..Default::default()
@@ -102,8 +115,10 @@ fn options() -> Options {
     let mut o = Options {
         settings: Settings::default(),
         snapshot: None,
+        is_cropped: false,
         redraw: Redraw::Everything,
         seconds: 6.0,
+        after: None,
         size: SNAPSHOT_SIZE,
         walk: None,
         hover: None,
@@ -142,11 +157,20 @@ fn options() -> Options {
             "--demo" => settings.demo = true,
             "--login" => settings.ask_ticket = true,
             "--no-cache" => settings.cache_dir = None,
+            "--plugins" => {
+                settings.plugins_dir = args.next().map(PathBuf::from);
+                settings.writes_plugins = true;
+            }
+            "--show-window" => settings.shown_view = args.next(),
+            "--show-tab" => settings.shown_tabs.extend(args.next()),
+            "--crop-window" => o.is_cropped = true,
+            "--follow-terminal" => settings.follows_terminal = true,
             "--stats" => settings.stats = true,
             "--rhythm" => settings.rhythm = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
             "--only-changes" => o.redraw = Redraw::OnlyChanges,
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
+            "--after" => o.after = args.next().and_then(|s| s.parse().ok()),
             "--size" => o.size = point(args.next()).map_or(SNAPSHOT_SIZE, |(w, h)| (w as u32, h as u32)),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--hover" => o.hover = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
@@ -178,14 +202,26 @@ fn options() -> Options {
             "--say" => o.say = args.next(),
             "--link" => o.link = args.next(),
             "--room-level" => o.room_level = args.next().and_then(|s| s.parse().ok()),
-            other => log::warn!("unknown argument {other}"),
+            "--stop-at-trouble" => settings.stops_at_trouble = true,
+            other if handed::is_plugin(Path::new(other)) => settings.handed_plugin = Some(other.into()),
+            other if other.starts_with(OF_THE_SYSTEM) => {}
+            other => return Err(format!("{other} is not known: --help says what there is")),
         }
     }
     o.settings = settings;
-    o
+    Ok(o)
 }
 
-fn snapshot(o: Options) {
+/// The part of a picture where a window is.
+fn cropped(rgba: &[u8], (width, height): (u32, u32), window: Rect) -> (Vec<u8>, (u32, u32)) {
+    let clamp = |at: i32, most: u32| at.clamp(0, most as i32) as usize;
+    let (left, right) = (clamp(window.x, width), clamp(window.x + window.w, width));
+    let (top, bottom) = (clamp(window.y, height), clamp(window.y + window.h, height));
+    let rows = rgba.chunks_exact(width as usize * 4).take(bottom).skip(top);
+    (rows.flat_map(|row| &row[left * 4..right * 4]).copied().collect(), ((right - left) as u32, (bottom - top) as u32))
+}
+
+fn snapshot(o: Options) -> ExitCode {
     let path = o.snapshot.clone().expect("snapshot path");
     let mut renderer = match o.settings.backend {
         Some(api) => render::headless_on(api.backends(), None),
@@ -203,11 +239,16 @@ fn snapshot(o: Options) {
     let mut simulated = 0.0;
     let mut steps = o.steps.clone().into_iter();
     let mut next_click = f32::MAX;
-    while simulated < o.seconds {
+    let mut end = o.seconds;
+    while simulated < end {
         engine.frame(&mut renderer, size, step);
         simulated += step;
         match engine.state.exit.take() {
             Some(Exit::Quit) => break,
+            Some(Exit::Failed) => {
+                engine.shutdown();
+                return ExitCode::FAILURE;
+            }
             Some(Exit::Login) => {
                 shell::relaunch(&mut engine, &o.settings);
                 renderer = renderer.emptied();
@@ -263,10 +304,13 @@ fn snapshot(o: Options) {
                 }
                 Some(Step::Enter) => engine.perform(keybinds::Action::Submit),
                 Some(Step::Escape) => engine.perform(keybinds::Action::Cancel),
-                Some(Step::Tab { backward }) => {
-                    if let Some(focus) = engine.state.focus.as_ref() {
-                        let (owner, field) = (focus.owner, focus.field);
-                        engine.emit(Event::FocusNext { owner, field, backward });
+                Some(Step::Tab { backward }) => engine.tab(backward),
+                Some(Step::Function(number)) => {
+                    let (key, mods) = (keybinds::Key::Function(number), keybinds::Mods::default());
+                    if !engine.offers_key(key, mods, keybinds::Press::First)
+                        && let Some(action) = engine.key(key, mods)
+                    {
+                        engine.perform(action);
                     }
                 }
                 Some(Step::Key(key, mods)) => {
@@ -274,7 +318,10 @@ fn snapshot(o: Options) {
                         log::info!("copied {} chars", copied.chars().count());
                     }
                 }
-                None => {}
+                None => {
+                    next_click = f32::MAX;
+                    end = o.after.map_or(end, |after| simulated + after);
+                }
             }
         }
         let sessionless = (!engine.state.settings.demo || engine.state.settings.ask_ticket) && engine.state.settings.ticket.is_none();
@@ -314,7 +361,17 @@ fn snapshot(o: Options) {
         }
         std::thread::sleep(Duration::from_secs_f32(step));
     }
+    if let Some(tab) = engine.state.settings.shown_tabs.front().filter(|_| engine.state.settings.stops_at_trouble) {
+        log::error!("the tab \"{tab}\" is not open: no window of a plugin was there");
+        engine.shutdown();
+        return ExitCode::FAILURE;
+    }
     let rgba = renderer.render_to_rgba(size, engine.state.screen.zoom, &engine.list);
+    let window = engine.state.ui.roll.find(client_plugins::WINDOW).and_then(|window| engine.state.ui.rect_of(window));
+    let (rgba, size) = match window.filter(|_| o.is_cropped) {
+        Some(window) => cropped(&rgba, size, window),
+        None => (rgba, size),
+    };
     let file = std::fs::File::create(&path).expect("create png");
     let mut enc = png::Encoder::new(std::io::BufWriter::new(file), size.0, size.1);
     enc.set_color(png::ColorType::Rgba);
@@ -331,18 +388,39 @@ fn snapshot(o: Options) {
         renderer.atlas.page_count()
     );
     engine.shutdown();
+    ExitCode::SUCCESS
 }
 
-fn main() {
-    if std::env::args().nth(1).as_deref() == Some("--version") {
-        let _ = writeln!(std::io::stdout(), "{} {}", client::shell::PRODUCT, env!("CARGO_PKG_VERSION"));
-        return;
+/// Writes something in the terminal that opened the program, and not in the log.
+fn print(text: &str) {
+    platform::console::join();
+    let _ = writeln!(std::io::stdout(), "{text}");
+}
+
+fn main() -> ExitCode {
+    let named = format!("{} {}", shell::PRODUCT, env!("CARGO_PKG_VERSION"));
+    match std::env::args().nth(1).as_deref() {
+        Some("--version") => {
+            print(&named);
+            return ExitCode::SUCCESS;
+        }
+        Some("--help" | "-h" | "/?") => {
+            print(&format!("{named}\n\n{}", shell::help::HELP));
+            return ExitCode::SUCCESS;
+        }
+        _ => {}
     }
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,wgpu_core=warn,wgpu_hal=warn,naga=warn")).init();
-    let mut o = options();
+    let mut o = match options() {
+        Ok(options) => options,
+        Err(why) => {
+            print(&why);
+            return ExitCode::FAILURE;
+        }
+    };
     if let Some(link) = o.deeplink.take() {
         if deeplink::hand_over(&link) {
-            return;
+            return ExitCode::SUCCESS;
         }
         o.settings.ticket = deeplink::ticket(&link);
     }
@@ -350,10 +428,10 @@ fn main() {
         let _ = std::fs::create_dir_all(dir);
     }
     if o.snapshot.is_some() {
-        snapshot(o);
-        return;
+        return snapshot(o);
     }
     let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.start();
     shell::run(engine, o.settings);
+    ExitCode::SUCCESS
 }

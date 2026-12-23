@@ -13,6 +13,7 @@ use ui::layout::Node;
 
 use self::activity::{Activities, News, is_on_game};
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
+use crate::additions::{AdditionUse, FriendMenu};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::imaging::still::{Outcome, Settled};
@@ -51,6 +52,7 @@ pub struct FriendBarModule {
     blink_clock: f32,
     message: Option<Node>,
     viewed: Option<i32>,
+    has_opened: bool,
     last_event: i32,
 }
 
@@ -169,6 +171,7 @@ impl FriendBarModule {
             return;
         }
         let left = std::mem::replace(&mut self.viewed, selected);
+        self.has_opened = selected.is_some();
         for friend in &mut self.friends {
             if Some(friend.id) == left {
                 friend.activities.viewed();
@@ -176,6 +179,20 @@ impl FriendBarModule {
             if Some(friend.id) == selected {
                 log_event(ctx, "", "clicked", friend.activities.event_id.take().unwrap_or_default());
             }
+        }
+    }
+
+    fn ask_menu(ctx: &mut Ctx, bar: &FriendBar, tab: Tab) {
+        if let (Tab::Friend(friend), Some(beside)) = (tab, bar.window.rect_of(&tab.node_name())) {
+            ctx.emit(Event::Addition(AdditionUse::FriendMenuAsked(FriendMenu { friend, beside })));
+        }
+    }
+
+    fn right_click(&self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(bar) = &self.bar
+            && let Some(tab) = bar.tab_at(x, y)
+        {
+            Self::ask_menu(ctx, bar, tab);
         }
     }
 
@@ -354,6 +371,7 @@ impl Module<Client> for FriendBarModule {
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::RightClick { x, y } => self.right_click(ctx, x as i32, y as i32),
             Event::Press { x, y } => self.press(x as i32, y as i32),
             _ => {}
         }
@@ -381,7 +399,7 @@ impl Module<Client> for FriendBarModule {
             self.faces_ready = None;
             self.requests = None;
         }
-        let requests = if boot.gamedata.variables.boolean(REQUESTS_ENABLED) { ctx.state.social.friend_requests } else { 0 };
+        let requests = if boot.gamedata.variables.boolean(REQUESTS_ENABLED) { ctx.state.social.friend_requests.len() } else { 0 };
         if self.requests != Some(requests) {
             self.requests = Some(requests);
             if let Some(icon) = bar.window.node_mut(ALL_FRIENDS) {
@@ -396,6 +414,11 @@ impl Module<Client> for FriendBarModule {
         }
         bar.place(screen_w, screen_h);
         ctx.state.hud.friend_bar = bar.reserved();
+        if std::mem::take(&mut self.has_opened)
+            && let Some(tab) = bar.selected
+        {
+            Self::ask_menu(ctx, bar, tab);
+        }
         if !self.faces_ready.is_some_and(|settled| settled.holds(&ctx.state.assets)) {
             let outcome = Outcome::when_loaded(self.refresh_faces(ctx));
             self.faces_ready = Settled::after(outcome, &ctx.state.assets);

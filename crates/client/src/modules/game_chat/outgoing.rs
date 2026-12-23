@@ -1,11 +1,12 @@
 use proto::messages::UnitKind;
 
+use super::commands::{Completions, commands_like};
 use super::incoming::strip_entities;
 use super::mode;
 use super::typing::Draft;
 use super::{Chat, own_unit};
 use crate::engine::pick::Target;
-use crate::host::{Ctx, State};
+use crate::host::{Ctx, Event, State};
 use crate::modules::game_chat::translate::engine::{Request, Ticket};
 
 const OUTGOING_WAIT_MS: f64 = 3000.0;
@@ -21,6 +22,14 @@ pub(super) struct Pending {
     deadline: f64,
 }
 
+/// A line that is said without going through the chat box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Speech {
+    pub kind: mode::Kind,
+    pub text: String,
+    pub style: Option<i32>,
+}
+
 const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
 const NORMAL_STYLE: i32 = 0;
 
@@ -30,6 +39,9 @@ fn chat_style(ctx: &mut Ctx) -> i32 {
         return NORMAL_STYLE;
     }
     let chat = &mut ctx.state.chat_style;
+    if let Some(lent) = chat.lent {
+        return lent;
+    }
     if let Some(chosen) = chat.chosen.take()
         && chosen != chat.preferred
     {
@@ -70,7 +82,7 @@ pub(super) fn draft(ctx: &Ctx, line: &str) -> Draft {
     with_modes(ctx, |m| m.draft(line))
 }
 
-fn write(ctx: &mut Ctx, line: String) {
+pub(super) fn write(ctx: &mut Ctx, line: String) {
     ctx.state.input_selection = ui::edit::Selection::at(line.chars().count());
     ctx.state.input = line;
 }
@@ -82,9 +94,31 @@ fn selected_peer(state: &State) -> Option<&str> {
 }
 
 impl Chat {
+    pub(super) fn speak_now(&mut self, ctx: &mut Ctx, speech: &Speech) {
+        if ctx.state.chat_block.blocked() || speech.text.is_empty() {
+            return;
+        }
+        let style = speech.style.unwrap_or_else(|| chat_style(ctx));
+        self.speak(ctx, speech.kind.clone(), &speech.text, &speech.text, style);
+    }
+
+    pub(super) fn complete(&mut self, ctx: &mut Ctx, backward: bool) {
+        if self.completer.is_showing(&ctx.state.input) {
+            if let Some(text) = self.completer.step(backward) {
+                write(ctx, text.to_owned());
+            }
+            return;
+        }
+        let text = ctx.state.input.clone();
+        let choices = commands_like(&text, &ctx.state.added_commands);
+        ctx.emit(Event::Completing(Completions { text, choices }));
+    }
+
     pub(super) fn say(&mut self, ctx: &mut Ctx, text: &str, shift: bool, selected: Option<&str>) {
         let out = with_modes(ctx, |m| m.split(text, shift, selected));
-        write(ctx, out.keep);
+        if !out.keep.is_empty() {
+            write(ctx, out.keep);
+        }
         if out.text.is_empty() {
             return;
         }

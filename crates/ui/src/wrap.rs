@@ -23,6 +23,16 @@ pub fn single_line(text: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
+/// What happens with the spaces between two words when the second one goes to the next line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Spaces {
+    /// They are part of the text: the ones that do not fit begin the next line, like in the reference.
+    #[default]
+    Kept,
+    /// They stay at the end of the line, even when they do not fit.
+    Hanging,
+}
+
 fn is_space(c: char) -> bool {
     c.is_whitespace() || c == '\u{FEFF}'
 }
@@ -59,7 +69,7 @@ fn count_fitting(head: &str, tail: &str, width: f32, measure: &mut impl FnMut(&s
     low
 }
 
-pub fn wrap_paragraph<'a>(text: &'a str, width: f32, mut measure: impl FnMut(&str) -> f32, out: &mut Vec<&'a str>) {
+pub fn wrap_paragraph<'a>(text: &'a str, width: f32, spaces: Spaces, mut measure: impl FnMut(&str) -> f32, out: &mut Vec<&'a str>) {
     if text.is_empty() {
         out.push(text);
         return;
@@ -75,6 +85,11 @@ pub fn wrap_paragraph<'a>(text: &'a str, width: f32, mut measure: impl FnMut(&st
                 break;
             }
             if end > start {
+                if space && spaces == Spaces::Hanging {
+                    out.push(&text[start..end]);
+                    (start, end) = (token_end, token_end);
+                    break;
+                }
                 if space {
                     let fit = count_fitting(&text[start..end], &text[p..token_end], width, &mut measure, &mut buf);
                     if fit > 0 {
@@ -109,7 +124,7 @@ mod tests {
     fn wrap(text: &str, width: f32) -> Vec<&str> {
         let mut out = Vec::new();
         for p in paragraphs(text) {
-            wrap_paragraph(p, width, mono, &mut out);
+            wrap_paragraph(p, width, Spaces::Kept, mono, &mut out);
         }
         out
     }
@@ -126,6 +141,19 @@ mod tests {
         assert_eq!(wrap("aa bb cc", 24.0), ["aa ", "bb ", "cc"]);
         assert_eq!(wrap("aa bb cc", 36.0), ["aa bb ", "cc"]);
         assert_eq!(wrap("aa bb cc", 30.0), ["aa bb", " cc"]);
+    }
+
+    #[test]
+    fn a_line_never_begins_with_a_space_that_hangs() {
+        let wrap = |text| {
+            let mut out = Vec::new();
+            wrap_paragraph(text, 30.0, Spaces::Hanging, mono, &mut out);
+            out
+        };
+        assert_eq!(wrap("aa bb cc"), ["aa bb", "cc"]);
+        assert_eq!(wrap("aaaaa bbbbb  c"), ["aaaaa", "bbbbb", "c"]);
+        assert_eq!(wrap("aaaaa "), ["aaaaa"]);
+        assert_eq!(wrap("  a"), ["  a"]);
     }
 
     #[test]

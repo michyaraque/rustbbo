@@ -6,7 +6,7 @@ use ui::layout::Node;
 use ui::paint::{Command, Painter, Skins};
 use ui::skin::{Rect, Skin};
 use ui::style::Effect;
-use ui::window::{Print, Tree};
+use ui::window::{Look, Print, Tree};
 
 use super::draw_html;
 use super::lines::{autosize, draw_text, fitted, push, push_with_alpha};
@@ -34,6 +34,7 @@ pub struct WindowPainter<'a> {
     pub content: &'a [Quad],
     holes: crate::windows::placeholders::Holes,
     placeholders: bool,
+    color: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, Hash)]
@@ -50,13 +51,39 @@ impl Slot {
     }
 }
 
+const FRAME: &str = "frame";
+const OPAQUE: u32 = 100;
+
+fn frame_of(root: &Node) -> Option<&Node> {
+    let framed = |node: &&Node| &*node.kind == FRAME;
+    Some(root).filter(framed).or_else(|| root.children.first().filter(framed))
+}
+
+fn painted(root: &Node, color: u32) -> Option<Node> {
+    let mut root = root.clone();
+    let is_frame = &*root.kind == FRAME;
+    let frame = if is_frame { Some(&mut root) } else { root.children.first_mut().filter(|child| &*child.kind == FRAME) };
+    frame?.colorize(color);
+    Some(root)
+}
+
+pub fn fade(quads: &mut [Quad], transparency: u8) {
+    if transparency == 0 {
+        return;
+    }
+    let left = OPAQUE.saturating_sub(u32::from(transparency));
+    for quad in quads {
+        quad.color[3] = (u32::from(quad.color[3]) * left / OPAQUE) as u8;
+    }
+}
+
 fn settled(q: &Quad) -> bool {
     q.filter.is_none() && q.tex.page != text::PENDING_PAGE && q.tex.page != crate::engine::compose::PENDING_PAGE
 }
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true }
+        Self { ui, assets, text, out, bitmaps: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true, color: None }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
@@ -85,12 +112,17 @@ impl<'a> WindowPainter<'a> {
         if window.visible {
             let start = self.out.quads.len();
             self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
+            frame.roll.note(window.id(), &window.root);
+            let look = if frame_of(&window.root).is_some() { frame.look } else { Look::default() };
+            self.color = look.color;
             self.retained(Slot::Window(window.id()), &window.root, window.root.print(), window.origin);
+            self.color = None;
             let now = frame.time;
             if self.holes.reveal(self.out, &mut frame.placeholder, now) {
                 self.out.retained.forget(Slot::Window(window.id()).id());
             }
             self.out.quads.extend_from_slice(self.content);
+            fade(&mut self.out.quads[start..], look.transparency);
             window.claim(frame, start..self.out.quads.len());
             if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
                 self.tool_tip(&hint, window.context, frame);
@@ -145,7 +177,7 @@ impl<'a> WindowPainter<'a> {
 
     fn key(&self, slot: u64, print: Print, origin: (i32, i32)) -> u64 {
         let mut h = AHasher::default();
-        (slot, origin, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
+        (slot, origin, self.color, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
         print.content.hash(&mut h);
         for (name, quads) in self.bitmaps {
             (name, quads.len()).hash(&mut h);
@@ -167,7 +199,10 @@ impl<'a> WindowPainter<'a> {
             return;
         }
         let start = self.out.quads.len();
-        let complete = self.draw(root, origin);
+        let complete = match self.color.and_then(|color| painted(root, color)) {
+            Some(root) => self.draw(&root, origin),
+            None => self.draw(root, origin),
+        };
         let painted = &self.out.quads[start..];
         if complete && self.holes.is_empty() && painted.iter().all(settled) {
             self.out.retained.store(slot, key, painted);

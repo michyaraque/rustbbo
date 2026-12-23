@@ -1,0 +1,106 @@
+<div theme="classic" id="catalogue_parts" class="absolute">
+  <ui-region id="group" params="input_event_processor use_parent_graphic_context">
+    <ui-border name="group_chosen" class="skin-15" params="use_parent_graphic_context"/>
+    <span name="group_name" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+    <span name="group_count" class="skin-3" params="use_parent_graphic_context" auto_size="right"/>
+  </ui-region>
+  <div id="item" params="use_parent_graphic_context">
+    <ui-border name="item_card" class="skin-15" params="input_event_processor use_parent_graphic_context">
+      <span name="item_code" class="skin-3 weight-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+      <span name="item_detail" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+      <span name="item_needs" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+      <img name="item_picture" src="" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <button name="item_play" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">Listen</button>
+    </ui-border>
+  </div>
+</div>
+
+<style>
+#catalogue_parts {
+  width: 474px;
+  height: 200px;
+}
+
+#group {
+  width: 164px;
+  height: 22px;
+}
+
+[name=group_chosen] {
+  width: 164px;
+  height: 22px;
+  --color: #c3d8df00;
+}
+
+[name=group_name] {
+  left: 8px;
+  top: 3px;
+  width: 116px;
+  height: 17px;
+  font-size: 12px;
+  color: #000000;
+}
+
+[name=group_count] {
+  left: 124px;
+  top: 4px;
+  width: 34px;
+  height: 16px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#item {
+  width: 462px;
+  height: 58px;
+}
+
+[name=item_card] {
+  width: 462px;
+  height: 55px;
+  --color: #e3e3e300;
+}
+
+[name=item_code] {
+  left: 12px;
+  top: 3px;
+  width: 340px;
+  height: 18px;
+  font-size: 13px;
+  color: #000000;
+}
+
+[name=item_detail] {
+  left: 12px;
+  top: 20px;
+  width: 340px;
+  height: 16px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+[name=item_needs] {
+  left: 12px;
+  top: 35px;
+  width: 340px;
+  height: 16px;
+  font-size: 11px;
+  color: #397a91;
+}
+
+[name=item_picture] {
+  left: 362px;
+  top: 3px;
+  width: 90px;
+  height: 49px;
+}
+
+[name=item_play] {
+  left: 362px;
+  top: 13px;
+  width: 90px;
+  height: 28px;
+  min-width: 90px;
+  max-width: 90px;
+}
+</style>

@@ -22,7 +22,7 @@ mod packets;
 mod page_images;
 mod pictures;
 pub(crate) mod price;
-mod product;
+pub mod product;
 mod product_images;
 mod publication;
 mod purchase_replies;
@@ -120,6 +120,7 @@ pub struct Catalog {
     drag: Option<(i32, i32)>,
     dirty: bool,
     requested_page: Option<Requested>,
+    asked_purchase: Option<i32>,
     quantity: Quantity,
     quantity_text: String,
     bundle: bool,

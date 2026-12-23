@@ -72,6 +72,8 @@ impl DemoRoom {
                 w.int(1).int(4);
             })?;
         }
+        let is_mine = self.guest == super::super::furni_dialogs::Guest::Owner;
+        super::super::room_widgets::rate(out, super::super::room_widgets::LIKES, !is_mine)?;
         out.send("Objects", |w| {
             w.int(1).int(1).str("Demo");
             w.int(self.furni.len() as i32);

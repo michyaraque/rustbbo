@@ -13,6 +13,7 @@ use super::replenish;
 use super::subject::flag;
 use super::view;
 use super::{AvatarMenu, Kind};
+use crate::additions::{AdditionUse, MenuAdditions};
 use crate::host::{Ctx, Event};
 use crate::session::notification::HelpRequest;
 use crate::widgets::context_menu::buttons;
@@ -172,6 +173,10 @@ impl AvatarMenu {
             return;
         }
         let Some(button) = crate::widgets::context_menu::buttons::clicked_button(&path).map(str::to_string) else { return };
+        if let Some(entry) = MenuAdditions::entry(&button) {
+            ctx.emit(Event::Addition(AdditionUse::MenuEntry(entry)));
+            return self.close(ctx);
+        }
         match self.kind {
             Kind::Own => self.act_own(ctx, &button),
             Kind::User => {

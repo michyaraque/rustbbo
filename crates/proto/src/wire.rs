@@ -157,6 +157,10 @@ impl<'a> Writer<'a> {
         self
     }
 
+    pub fn raw(&mut self, v: &[u8]) {
+        self.out.extend_from_slice(v);
+    }
+
     pub fn finish(self) -> std::ops::Range<usize> {
         let len = (self.out.len() - self.start - 4) as i32;
         self.out[self.start..self.start + 4].copy_from_slice(&len.to_be_bytes());

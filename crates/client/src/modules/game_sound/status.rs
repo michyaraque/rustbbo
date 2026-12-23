@@ -73,6 +73,38 @@ impl Default for Volumes {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VolumeKind {
+    Interface,
+    Furni,
+    Music,
+    Samples,
+}
+
+impl VolumeKind {
+    pub const ALL: [Self; 4] = [Self::Interface, Self::Furni, Self::Music, Self::Samples];
+}
+
+impl Volumes {
+    pub fn of(&self, kind: VolumeKind) -> f32 {
+        match kind {
+            VolumeKind::Interface => self.generic,
+            VolumeKind::Furni => self.furni,
+            VolumeKind::Music => self.trax,
+            VolumeKind::Samples => self.samples,
+        }
+    }
+
+    pub fn of_mut(&mut self, kind: VolumeKind) -> &mut f32 {
+        match kind {
+            VolumeKind::Interface => &mut self.generic,
+            VolumeKind::Furni => &mut self.furni,
+            VolumeKind::Music => &mut self.trax,
+            VolumeKind::Samples => &mut self.samples,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SongPriority {
     RoomPlaylist,
     UserPlaylist,
@@ -108,6 +140,9 @@ pub enum SoundRequest {
     Stop(Cue),
     SetVolumes(Volumes),
     PreviewVolumes(Volumes),
+    /// A volume that is only heard until it is given back: the one of the player stays as it was.
+    Lend(VolumeKind, f32),
+    GiveBack(VolumeKind, Option<f32>),
     Mute(bool),
     PlaySong(SongRequest),
     RequestSongInfo(i32),

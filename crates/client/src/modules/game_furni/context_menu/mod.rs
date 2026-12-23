@@ -16,7 +16,8 @@ use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
 use self::menu::{Click, Guild, Kind, MENU_OFFSET, UsableMenu};
 use self::wired::WiredFurniMenu;
 use crate::widgets::context_menu::anchor::ObjectRect;
-use crate::widgets::context_menu::locate;
+use crate::widgets::context_menu::{buttons, locate};
+use crate::additions::{AdditionUse, MenuAdditions, MenuOwner, menu_label};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
@@ -105,6 +106,24 @@ impl FurniContextMenu {
         self.menu = Some(built);
     }
 
+    fn show_additions(&mut self, ctx: &mut Ctx, id: i32) {
+        let now = ctx.time() * 1000.0;
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        let owner = MenuOwner::Furni(id);
+        if self.menu.is_none() && !ctx.state.additions.menu.labels(owner).is_empty() && ctx.state.furni.floor.contains_key(&id) {
+            let name = wired::title(ctx.state, &boot.gamedata, id).map(|name| menu_label(ui, &mut ctx.state.text, name));
+            self.menu = Some(UsableMenu::only_additions(&ui.usable_menu.root, &ui.minimized_menu.root, id, name, now));
+        }
+        let Some(menu) = self.menu.as_mut().filter(|menu| menu.furni_id == id) else { return };
+        if let Some(list) = menu.window.node_mut(menu::BUTTONS) {
+            ctx.state.additions.menu.write(owner, list);
+        }
+        menu.window.arrange();
+        crate::windows::autosize(&mut menu.window, ui, &mut ctx.state.text);
+        menu::paint_states(&mut menu.window);
+    }
+
     fn open_random_teleport_menu(&mut self, ctx: &mut Ctx, id: i32) {
         let now = ctx.time() * 1000.0;
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -156,6 +175,7 @@ impl FurniContextMenu {
         let mut built = UsableMenu::guild(&ui.guild_furni_menu.root, &ui.minimized_menu.root, info.object_id, info.guild_name, tool_tip, guild, now);
         crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
+        self.show_additions(ctx, info.object_id);
     }
 
     fn open_dialog(&mut self, ctx: &mut Ctx, id: i32) {
@@ -232,6 +252,10 @@ impl FurniContextMenu {
         let Some(menu) = self.menu.as_mut() else { return };
         let window = menu.active(minimized);
         let Some(path) = window.hit(x, y).filter(|_| window.accepts(&ctx.state.ui, x, y)) else { return };
+        if let Some(entry) = buttons::clicked_button(&path).and_then(MenuAdditions::entry) {
+            self.menu = None;
+            return ctx.emit(Event::Addition(AdditionUse::MenuEntry(entry)));
+        }
         let click = menu::classify(&path, minimized);
         match click {
             Click::Use => {
@@ -241,7 +265,9 @@ impl FurniContextMenu {
                     Kind::FriendFurni => ctx.send("UseFurniture", |w| {
                         w.int(id).int(0);
                     }),
-                    Kind::Usable | Kind::Guild(_) => actions::use_object(ctx, Target::Furni(id)),
+                    Kind::Usable | Kind::Guild(_) => {
+                        ctx.emit(Event::UseObject { target: Target::Furni(id), from: actions::UseFrom::Menu });
+                    }
                 }
             }
             Click::Join | Click::HomeRoom | Click::OpenForum | Click::Profile => {
@@ -376,6 +402,7 @@ impl Module<Client> for FurniContextMenu {
                 self.menu = None;
                 self.dialog = None;
             }
+            Event::Addition(AdditionUse::MenuChanged(MenuOwner::Furni(id))) => self.show_additions(ctx, id),
             Event::FurniWidget { widget: FurniWidget::MysteryBox, .. } => self.menu = None,
             Event::ClothingFurniUsed { furni_id } => self.open_dialog(ctx, furni_id),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),

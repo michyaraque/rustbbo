@@ -61,6 +61,14 @@ impl BackgroundRate {
         }
     }
 
+    /// The slowest of this and so many.
+    pub fn at_most(self, fps: u32) -> Self {
+        match self {
+            Self::Unchanged => Self::Fps(fps),
+            Self::Fps(chosen) => Self::Fps(chosen.min(fps)),
+        }
+    }
+
     pub fn interval(self, front: Duration) -> Duration {
         match self {
             Self::Unchanged => front,

@@ -16,6 +16,11 @@ pub fn unit(state: &State, index: i32) -> Option<Place> {
     Some(on_screen(state, (x, y), (f64::from(bounds.top), f64::from(bounds.bottom))))
 }
 
+pub fn wall_furni(state: &State, id: i32) -> Option<Place> {
+    let anchor = state.furni.wall.get(&id)?.anchor?;
+    Some(on_screen(state, (anchor.x, anchor.y), (f64::from(anchor.top), f64::from(anchor.bottom))))
+}
+
 pub fn floor_furni(state: &State, id: i32) -> Option<Place> {
     let furni = state.furni.floor.get(&id)?;
     let (x, y, _) = state.room.as_ref()?.screen(furni.motion.position())?;

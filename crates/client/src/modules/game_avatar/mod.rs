@@ -3,7 +3,7 @@ mod additions;
 pub mod avatar_effects;
 mod blocking;
 pub mod bot_skills;
-mod carry;
+pub mod carry;
 pub mod decorating;
 mod drawing;
 pub mod editor;
@@ -27,19 +27,20 @@ mod stage;
 #[cfg(test)]
 mod tests;
 mod unit;
-mod unit_effect;
+pub mod unit_effect;
 
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
 
+pub use self::carry::CarriedItem;
 pub use self::render::SpriteBounds;
 use self::rotation::DragRotation;
 use self::unit::tile_of;
 pub use self::unit::{Unit, Units, own_unit};
 pub use self::unit_effect::UnitEffect;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, HudPart};
 use crate::imaging::effect_library::EffectLibrary;
 use crate::wired::effects::GlowScratch;
 
@@ -129,11 +130,8 @@ impl Module<Client> for Avatars {
         let context = overhead::Context {
             scale: state.room.as_ref().map_or(64, |v| v.geometry.scale() as i32),
             me: state.me.as_ref().map_or(-1, |m| m.id),
-            muted_bubbles: state
-                .boot
-                .as_ref()
-                .and_then(|b| b.gamedata.variables.raw(MUTED_BUBBLES))
-                .is_some_and(|v| matches!(v, "true" | "1")),
+            muted_bubbles: !state.hidden_parts.contains(HudPart::IgnoredMark)
+                && state.boot.as_ref().and_then(|b| b.gamedata.variables.raw(MUTED_BUBBLES)).is_some_and(|v| matches!(v, "true" | "1")),
             guides: self.guides,
         };
         let social = &state.social;

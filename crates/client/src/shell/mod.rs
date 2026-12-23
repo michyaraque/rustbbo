@@ -1,7 +1,10 @@
 mod alt_code;
 mod app;
 mod attempts;
+#[cfg(not(target_family = "wasm"))]
+pub mod folders;
 mod gpu;
+pub mod help;
 mod keys;
 #[cfg(not(target_family = "wasm"))]
 mod native;

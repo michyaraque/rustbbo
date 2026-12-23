@@ -1,3 +1,5 @@
+use std::path::Path;
+
 const NEW_TAB: &str = "_blank";
 const ISOLATED: &str = "noopener,noreferrer";
 
@@ -7,3 +9,5 @@ pub(crate) fn open(url: &str) {
         log::warn!("could not open {url}: {}", super::reason(&e));
     }
 }
+
+pub(crate) fn show_folder(_: &Path) {}

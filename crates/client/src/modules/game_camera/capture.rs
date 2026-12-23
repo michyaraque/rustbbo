@@ -114,6 +114,7 @@ impl Camera {
         finder.show_slots();
         finder.start_flash(ctx.time() * 1000.0);
         tracking::log(ctx, Tracked::PhotoTaken);
+        ctx.emit(Event::PhotoTaken { photos: self.slots.count(), is_full: stored == Stored::Full });
         if stored == Stored::Full && !std::mem::replace(&mut self.full_alert_shown, true) {
             alert(ctx, "${camera.full.header}", "${camera.full.body}");
         }

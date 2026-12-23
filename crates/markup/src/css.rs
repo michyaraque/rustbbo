@@ -29,6 +29,9 @@ pub struct Sheet {
     pub rules: Vec<Rule>,
 }
 
+const MOST_RULES: usize = 5_000;
+const MOST_DECLARATIONS: usize = 100_000;
+const LONGEST_VALUE: usize = 10_000;
 const STATES: [&str; 4] = ["hover", "active", "disabled", "selected"];
 
 fn strip_comments(source: &str) -> String {
@@ -92,10 +95,15 @@ pub fn parse(source: &str) -> Result<Sheet, Error> {
     let source = strip_comments(source);
     let mut sheet = Sheet::default();
     let mut rest = source.as_str();
+    let mut declared = 0;
     while let Some(open) = rest.find('{') {
         let close = rest[open..].find('}').map(|i| open + i).ok_or_else(|| Error::Css("unclosed block".into()))?;
         let decls = declarations(&rest[open + 1..close])?;
         for selector in rest[..open].split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            declared += decls.len();
+            if sheet.rules.len() >= MOST_RULES || declared > MOST_DECLARATIONS {
+                return Err(Error::Css("the style is too large".into()));
+            }
             let parts = selector.split_whitespace().map(compound).collect::<Result<Vec<_>, _>>()?;
             let ids = parts.iter().map(|c| c.ids.len()).sum::<usize>();
             let classes = parts.iter().map(|c| c.classes.len() + c.attributes.len() + usize::from(c.state.is_some())).sum::<usize>();
@@ -145,6 +153,9 @@ pub fn substitute(value: &str, variables: &[(&str, &str)]) -> Result<String, Err
         out.push_str(&rest[..start]);
         out.push_str(found.ok_or_else(|| Error::Css(format!("undefined variable `{name}`")))?);
         rest = &rest[end + 1..];
+        if out.len() > LONGEST_VALUE {
+            return Err(Error::Css("a value is too long".into()));
+        }
     }
     out.push_str(rest);
     Ok(out)

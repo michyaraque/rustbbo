@@ -1,10 +1,6 @@
 use ui::layout::Node;
 use ui::window::Window;
 
-use crate::content::StyleFlags;
-
-const NFT_RANGE: std::ops::RangeInclusive<i32> = 1000..=9999;
-const STATIC_LIMIT: i32 = 1000;
 const MIN_COLUMNS: usize = 4;
 const MAX_COLUMNS: usize = 6;
 const CELL_SPACING: i32 = 1;
@@ -17,52 +13,6 @@ const FONT_ACTIVE: &str = "0x333333";
 const FONT_IDLE: &str = "0x999999";
 const STYLE_PREFIX: &str = "chatstyle_";
 const FONT_PREFIX: &str = "fontsize_";
-
-pub struct Viewer<'a> {
-    pub employee: bool,
-    pub ambassador: bool,
-    pub club: bool,
-    pub nft: &'a [i32],
-    pub purchasable: &'a [i32],
-    pub disabled: &'a [i32],
-}
-
-pub fn selectable(styles: impl Iterator<Item = (i32, StyleFlags)>, viewer: &Viewer) -> Vec<i32> {
-    let mut out = Vec::new();
-    for (id, flags) in styles.filter(|(_, f)| !f.system) {
-        if NFT_RANGE.contains(&id) {
-            if viewer.nft.contains(&id) {
-                out.push(id);
-            }
-            continue;
-        }
-        if id < STATIC_LIMIT && !flags.purchasable {
-            if flags.staff_overrideable && viewer.employee {
-                out.push(id);
-                continue;
-            }
-            if flags.ambassador_only && (viewer.employee || viewer.ambassador) {
-                out.push(id);
-                continue;
-            }
-            if viewer.disabled.contains(&id) {
-                continue;
-            }
-            if flags.hc_only && viewer.club {
-                out.push(id);
-                continue;
-            }
-            if !flags.hc_only && !flags.ambassador_only {
-                out.push(id);
-                continue;
-            }
-        }
-        if viewer.purchasable.contains(&id) {
-            out.push(id);
-        }
-    }
-    out
-}
 
 pub fn columns(count: usize) -> usize {
     (count / MAX_COLUMNS + 1).clamp(MIN_COLUMNS, MAX_COLUMNS)
@@ -205,27 +155,6 @@ impl StyleSelector {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn flags(system: bool, hc_only: bool, staff: bool, ambassador: bool, purchasable: bool) -> StyleFlags {
-        StyleFlags { system, purchasable, hc_only, staff_overrideable: staff, ambassador_only: ambassador }
-    }
-
-    #[test]
-    fn offered_styles_follow_the_reference_rules() {
-        let styles = vec![
-            (0, flags(false, false, true, false, false)),
-            (1, flags(true, false, false, false, false)),
-            (9, flags(false, true, true, false, false)),
-            (10, flags(false, false, false, true, false)),
-            (11, flags(false, false, false, false, false)),
-            (1500, flags(false, false, false, false, false)),
-            (20000, flags(false, false, false, false, false)),
-        ];
-        let viewer = Viewer { employee: false, ambassador: false, club: false, nft: &[1500], purchasable: &[20000], disabled: &[11] };
-        assert_eq!(selectable(styles.clone().into_iter(), &viewer), vec![0, 1500, 20000]);
-        let club = Viewer { club: true, disabled: &[], ..viewer };
-        assert_eq!(selectable(styles.into_iter(), &club), vec![0, 9, 11, 1500, 20000]);
-    }
 
     #[test]
     fn grid_columns_grow_with_the_style_count() {

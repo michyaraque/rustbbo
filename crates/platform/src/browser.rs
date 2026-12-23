@@ -1,3 +1,5 @@
+use std::path::Path;
+
 const WEB: [&str; 2] = ["http://", "https://"];
 
 fn is_web(url: &str) -> bool {
@@ -9,6 +11,15 @@ pub fn open(url: &str) {
         crate::imp::browser::open(url);
     } else {
         log::warn!("not a web link: {url}");
+    }
+}
+
+/// Shows a folder in the file manager of the system. A file is never opened: it could be a program.
+pub fn show_folder(folder: &Path) {
+    if folder.is_dir() {
+        crate::imp::browser::show_folder(folder);
+    } else {
+        log::warn!("not a folder: {}", folder.display());
     }
 }
 

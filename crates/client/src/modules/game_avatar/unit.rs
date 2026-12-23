@@ -84,6 +84,10 @@ fn is_user(unit: &Unit, user_id: i32) -> bool {
 }
 
 impl Units {
+    pub fn arrivals(&self) -> u64 {
+        self.arrivals
+    }
+
     pub fn insert(&mut self, index: i32, unit: Unit) {
         self.arrivals += 1;
         self.map.insert(index, unit);

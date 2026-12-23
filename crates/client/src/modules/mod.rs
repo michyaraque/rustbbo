@@ -10,6 +10,8 @@ pub mod client_login;
 pub mod client_login_flow;
 pub mod client_motion;
 pub mod client_pages;
+#[cfg(not(target_family = "wasm"))]
+pub mod client_plugins;
 pub mod client_presence;
 pub mod client_stats;
 pub mod client_toolbar;
@@ -80,6 +82,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_pages::Pages>()
         .register::<game_friend::bar::FriendBarModule>()
         .register::<game_friend::list::FriendList>()
+        .register::<game_friend::menu::FriendMenus>()
         .register::<game_friend::room_request::RoomRequests>()
         .register::<game_messenger::Messenger>()
         .register::<game_navigator::Navigator>()
@@ -245,4 +248,6 @@ pub fn register(modules: &mut Modules) {
         .register::<game_furni::external_image::WallPhotos>()
         .register::<game_camera::Camera>()
         .register::<game_camera::thumbnail::RoomThumbnailCamera>();
+    #[cfg(not(target_family = "wasm"))]
+    modules.register::<client_plugins::Plugins>().register::<client_plugins::catalogue::Catalogue>();
 }

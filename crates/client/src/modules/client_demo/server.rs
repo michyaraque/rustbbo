@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use assets::gamedata::Gamedata;
 use platform::clock::{Duration, Instant};
 use platform::local::{Listener, Peer, Received, Visitor};
 use platform::task;
@@ -34,6 +35,8 @@ use super::pets::DemoPets;
 use super::profiles::{self, DemoProfiles};
 use super::progression::{self, DemoProgression};
 use super::quests::DemoQuests;
+use super::rehearsal::{self, Cues, Refusal, Rehearsal, Stage};
+use super::room::Understood;
 use super::room::{DemoRoom, Sink};
 use super::room_ads;
 use super::room_owner::{self, DemoRoomOwner};
@@ -57,6 +60,7 @@ pub fn spawn(
     trading: DemoTrading,
     marketplace: DemoMarketplace,
     landing: DemoLanding,
+    (cues, gamedata): (Cues, Arc<Gamedata>),
 ) -> std::io::Result<String> {
     let mut listener = Listener::bind(&protocol.subprotocol)?;
     let url = listener.url().to_string();
@@ -64,14 +68,22 @@ pub fn spawn(
         while let Some(visitor) = listener.accept().await {
             let (protocol, room, catalog, trading, marketplace, landing) =
                 (protocol.clone(), room.clone(), catalog.clone(), trading.clone(), marketplace.clone(), landing.clone());
+            let reception = Reception { landing, cues: cues.clone(), rehearsal: Rehearsal::new(gamedata.clone()) };
             task::spawn("demo-guest", async move || {
-                if let Err(e) = serve(visitor, &protocol, room, catalog, trading, marketplace, landing).await {
+                if let Err(e) = serve(visitor, &protocol, room, catalog, trading, marketplace, reception).await {
                     log::info!("demo hotel: {e}");
                 }
             });
         }
     });
     Ok(url)
+}
+
+/// What waits for each guest: where they arrive and what the hotel is asked to do for them.
+struct Reception {
+    landing: DemoLanding,
+    cues: Cues,
+    rehearsal: Rehearsal,
 }
 
 struct Out<'a> {
@@ -100,7 +112,7 @@ async fn serve(
     mut catalog: DemoCatalog,
     mut trading: DemoTrading,
     mut marketplace: DemoMarketplace,
-    landing: DemoLanding,
+    Reception { landing, cues, mut rehearsal }: Reception,
 ) -> Result<(), String> {
     let mut peer = visitor.greet(PATIENCE)?;
     let mut deframer = Deframer::default();
@@ -377,6 +389,7 @@ async fn serve(
                         room_widgets::spectate(&mut out)?;
                     }
                     room.enter(&mut out)?;
+                    rehearsal.enter_room();
                     if !room.quiet {
                         avatar_actions.enter(&mut out)?;
                         variable_fx.enter(&mut out)?;
@@ -487,14 +500,28 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !collectibles.command(&mut out, &text)? && !recycler.command(&text) && !messenger.command(&mut out, &text)? && !profiles.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !trading.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room.signal(&mut out, &text)? && !room_widgets.command(&mut out, &text)? && !invitations.command(&mut out, &text)? && !room_owner.command(&mut out, &text)? {
-                        room.reply(&text, &mut out)?;
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !collectibles.command(&mut out, &text)? && !recycler.command(&text) && !messenger.command(&mut out, &text)? && !profiles.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !trading.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room.signal(&mut out, &text)? && !room_widgets.command(&mut out, &text)? && !invitations.command(&mut out, &text)? && !room_owner.command(&mut out, &text)? && room.reply(&text, &mut out)? == Understood::No {
+                        cues.refuse(Refusal::Command(text));
                     }
                 }
                 n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
                 n if super::wired_contracts::DemoContracts::handles(n) => room.wired.contracts.reply(&mut out, n, &mut r)?,
                 n if DemoWiredMenu::handles(n) => wired_menu.reply(&mut out, n, &mut r)?,
                 _ => {}
+            }
+        }
+        while let Some(line) = cues.next() {
+            let Some((cue, words)) = rehearsal::find(&line) else { continue };
+            let mut stage = Stage {
+                room: &mut room,
+                messenger: &mut messenger,
+                trading: &mut trading,
+                progression: &mut progression,
+                catalog: &mut catalog,
+                widgets: &mut room_widgets,
+            };
+            if let Err(e) = rehearsal.play(&mut out, &mut stage, cue, words) {
+                cues.refuse(Refusal::Cue(format!("{}: {e}", cue.name())));
             }
         }
         snowstorm.tick(&mut out, Instant::now())?;

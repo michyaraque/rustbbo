@@ -177,6 +177,7 @@ impl Module<Client> for FriendList {
                 self.ask_for_a_friend(ctx, *id, name);
             }
             Event::Click { x, y } => self.click(ctx, *x as i32, *y as i32),
+            Event::RightClick { x, y } => self.right_click(ctx, *x as i32, *y as i32),
             Event::DoubleClick { x, y } => self.double_click(ctx, *x as i32, *y as i32),
             Event::Press { x, y } => self.press(ctx, *x as i32, *y as i32),
             Event::Release { .. } => {
@@ -197,7 +198,7 @@ impl Module<Client> for FriendList {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.social.friend_list_ready = self.initialized;
-        ctx.state.social.friend_requests = self.requests.open_count();
+        self.requests.publish(&mut ctx.state.social.friend_requests);
         ctx.state.social.friend_list_full = (self.friends.count(false) as i32) >= self.limit(ctx);
         self.clock += dt;
         self.web_popup.update(dt);

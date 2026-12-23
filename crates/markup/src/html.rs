@@ -16,7 +16,27 @@ pub struct Element {
     pub children: Vec<Content>,
 }
 
+/// Written by hand, an element is made step by step: `Element::new("p").with("class", "note").saying("Hello")`.
 impl Element {
+    pub fn new(tag: &str) -> Self {
+        Self { tag: tag.into(), ..Self::default() }
+    }
+
+    pub fn with(mut self, attribute: &str, value: impl Into<Box<str>>) -> Self {
+        self.attrs.push((attribute.into(), value.into()));
+        self
+    }
+
+    pub fn holding(mut self, children: impl IntoIterator<Item = Self>) -> Self {
+        self.children.extend(children.into_iter().map(Content::Element));
+        self
+    }
+
+    pub fn saying(mut self, text: impl Into<String>) -> Self {
+        self.children.push(Content::Text(text.into()));
+        self
+    }
+
     pub fn attr(&self, key: &str) -> Option<&str> {
         self.attrs.iter().find(|(k, _)| &**k == key).map(|(_, v)| &**v)
     }

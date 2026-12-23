@@ -61,7 +61,6 @@ const CLUB_BUY_DISABLED: &str = "habbo_club_buy_disabled";
 #[derive(Default)]
 pub struct Navigator {
     entered: bool,
-    home_room: i32,
     view: Option<NavigatorView>,
     visible: bool,
     placed: bool,
@@ -167,7 +166,7 @@ fn text(ctx: &Ctx, key: &str, fallback: &str) -> String {
 
 impl Navigator {
     fn go_home(&mut self, ctx: &mut Ctx) {
-        let home = self.home_room;
+        let home = ctx.state.home_room;
         if home < 1 {
             return;
         }
@@ -184,7 +183,7 @@ impl Navigator {
 
     fn follow(&mut self, ctx: &mut Ctx, link: NavigatorLink) {
         match link {
-            NavigatorLink::Home => self.go_to(ctx, self.home_room, "external"),
+            NavigatorLink::Home => self.go_to(ctx, ctx.state.home_room, "external"),
             NavigatorLink::Room(id) => self.go_to(ctx, id, "mainview"),
             NavigatorLink::SomeRoom(kind) => ctx.send("ForwardToSomeRoom", |w| {
                 w.str(&kind);
@@ -304,7 +303,7 @@ impl Module<Client> for Navigator {
         match name {
             "NavigatorSettings" => {
                 let Ok(s) = NavigatorSettings::parse(r) else { return };
-                self.home_room = s.home_room;
+                ctx.state.home_room = s.home_room;
                 if let Some(popup) = self.room_popup.as_mut() {
                     popup.reset_home(s.home_room);
                 }

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use platform::update::Version;
 
 use super::source;
+use crate::releases;
 
 const FOLDER: &str = "update";
 
@@ -32,23 +33,20 @@ impl Downloads {
     }
 
     fn write(&self, name: &str, bytes: &[u8]) -> io::Result<()> {
-        let part = self.folder.join(format!("{name}.{}.part", std::process::id()));
-        fs::write(&part, bytes).and_then(|()| fs::rename(&part, self.folder.join(name))).inspect_err(|_| {
-            let _ = fs::remove_file(&part);
-        })
+        platform::files::replace(&self.folder.join(name), bytes)
     }
 
     pub fn store(&self, download: &Download) -> io::Result<()> {
         self.clear()?;
         fs::create_dir_all(&self.folder)?;
-        self.write(&source::signature_name(&download.name), &download.signature)?;
+        self.write(&releases::signature_name(&download.name), &download.signature)?;
         self.write(&download.name, &download.archive)
     }
 
     pub fn load(&self, version: Version) -> io::Result<Download> {
         let name = source::archive_name(version).ok_or(io::ErrorKind::NotFound)?;
         let archive = read_bounded(&self.folder.join(&name), source::LARGEST_ARCHIVE)?;
-        let signature = read_bounded(&self.folder.join(source::signature_name(&name)), source::LARGEST_SIGNATURE)?;
+        let signature = read_bounded(&self.folder.join(releases::signature_name(&name)), releases::LARGEST_SIGNATURE)?;
         Ok(Download { name, archive, signature })
     }
 

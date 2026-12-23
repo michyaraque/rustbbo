@@ -4,14 +4,19 @@ use sha2::{Digest, Sha256};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SignatureMismatchError;
 
-pub fn verify(key: &str, name: &str, archive: &[u8], signature: &[u8]) -> Result<(), SignatureMismatchError> {
+/// What the signature says about the bytes, which is signed with them.
+pub fn comment(key: &str, bytes: &[u8], signature: &[u8]) -> Result<String, SignatureMismatchError> {
     let check = || {
         let key = PublicKey::from_base64(key).ok()?;
         let signature = Signature::decode(std::str::from_utf8(signature).ok()?).ok()?;
-        key.verify(archive, &signature, false).ok()?;
-        (signature.trusted_comment() == name).then_some(())
+        key.verify(bytes, &signature, false).ok()?;
+        Some(signature.trusted_comment().to_owned())
     };
     check().ok_or(SignatureMismatchError)
+}
+
+pub fn verify(key: &str, name: &str, archive: &[u8], signature: &[u8]) -> Result<(), SignatureMismatchError> {
+    if comment(key, archive, signature)? == name { Ok(()) } else { Err(SignatureMismatchError) }
 }
 
 pub fn has_hash(bytes: &[u8], sha256: &str) -> bool {
@@ -20,20 +25,9 @@ pub fn has_hash(bytes: &[u8], sha256: &str) -> bool {
 }
 
 #[cfg(test)]
-pub mod tests {
-    use std::io::Cursor;
-
-    use minisign::{KeyAlgorithm, KeyPair};
-
+mod tests {
+    use super::super::testing::{keys, sign};
     use super::*;
-
-    pub fn keys() -> KeyPair {
-        KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).expect("a key pair for this test")
-    }
-
-    pub fn sign(keys: &KeyPair, name: &str, archive: &[u8]) -> Vec<u8> {
-        minisign::sign(Some(&keys.pk), &keys.sk, Cursor::new(archive), Some(name), None).expect("a signature").into_string().into_bytes()
-    }
 
     #[test]
     fn a_signature_covers_the_bytes_and_the_name() {

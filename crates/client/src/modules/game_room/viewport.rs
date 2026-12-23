@@ -1,6 +1,9 @@
+use glam::DVec2;
+
 use super::camera::{Camera, Following};
 use super::planes::PlaneCache;
 use super::{Room, RoomView, zoom};
+use crate::scene::camera_move::CameraMove;
 use crate::host::{Ctx, NORMAL_ROOM_LEVEL};
 use crate::modules::game_avatar::own_unit;
 
@@ -14,6 +17,10 @@ pub(super) enum Dragging {
     Moved,
 }
 
+fn middle_of(at: DVec2, factor: f32) -> [f32; 2] {
+    [-(at.x as f32 * factor).round(), -(at.y as f32 * factor).round()]
+}
+
 impl Room {
     pub(super) fn move_camera(&mut self, ctx: &mut Ctx, dt: f32) {
         let state = &mut *ctx.state;
@@ -23,6 +30,12 @@ impl Room {
         }
         if let Some(middle) = view.fixed_camera() {
             state.screen.pan = [-middle.x.round() as f32, -middle.y.round() as f32];
+            return;
+        }
+        if let Some(unit) = state.dressing.followed.and_then(|index| state.units.get(index)) {
+            let at = view.geometry.screen_point(unit.motion.position());
+            state.screen.pan = middle_of(at, state.screen.room_factor());
+            self.manual = true;
             return;
         }
         if state.screen.mirrored {
@@ -43,6 +56,20 @@ impl Room {
         }
         let following = if state.preferences.camera_follow_disabled { Following::Off } else { Following::On };
         state.screen.pan = self.camera.follow(&scene, state.screen.pan, following, f64::from(dt) * 1000.0);
+    }
+
+    pub(super) fn camera_moved(&mut self, ctx: &mut Ctx, change: CameraMove) {
+        let state = &mut *ctx.state;
+        let Some(view) = state.room.as_ref().filter(|view| view.is_ready()) else { return };
+        let pan = state.screen.pan;
+        match change {
+            CameraMove::By { dx, dy } => state.screen.pan = [pan[0] + dx, pan[1] + dy],
+            CameraMove::To(at) => state.screen.pan = middle_of(view.geometry.screen_point(at), state.screen.room_factor()),
+            CameraMove::Scale(scale) => return self.zoom.animate(scale, None),
+            CameraMove::Reset => return self.reset_view(ctx),
+        }
+        self.manual = true;
+        self.camera.released(state.screen.pan, state.screen.room_factor());
     }
 
     pub(super) fn release(&mut self, ctx: &Ctx) {

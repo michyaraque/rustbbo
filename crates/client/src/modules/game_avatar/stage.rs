@@ -3,6 +3,7 @@ use glam::DVec3;
 use super::Unit;
 use crate::engine::pick::Target;
 use crate::modules::game_room::RoomView;
+use crate::scene::dressing::Dressing;
 use crate::wired::cinematic::Cinematic;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -15,12 +16,16 @@ pub struct Spot {
 pub struct Stage<'a> {
     pub view: &'a RoomView,
     pub cinematic: &'a Cinematic,
+    pub dressing: &'a Dressing,
     pub center: [f32; 2],
     pub time_ms: f64,
 }
 
 impl Stage<'_> {
     pub fn unit(&self, unit: &Unit) -> Option<Spot> {
+        if self.dressing.hides(Target::Unit(unit.info.index)) {
+            return None;
+        }
         let (x, y, depth) = self.view.screen(unit.motion.position())?;
         Some(Spot { light: self.cinematic.light(Target::Unit(unit.info.index), [x, y]), ..self.spot(x, y, depth) })
     }

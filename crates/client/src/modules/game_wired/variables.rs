@@ -207,6 +207,8 @@ pub enum Listener {
     Holder,
     HolderBubble,
     Editor,
+    /// Whoever only wants the list to be up to date.
+    Reader,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -253,6 +255,15 @@ impl Synchronizer {
             Ok(_) => Answer::Now(&self.sorted),
             Err(request) => Answer::Later(Some(request)),
         }
+    }
+
+    /// Whether nothing is on its way.
+    pub fn is_settled(&self) -> bool {
+        self.status == Status::Idle
+    }
+
+    pub fn variable(&self, id: &str) -> Option<&WiredVariable> {
+        self.variables.as_ref()?.get(id).map(|(variable, _)| variable)
     }
 
     pub fn sorted(&self) -> &[WiredVariable] {

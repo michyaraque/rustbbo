@@ -22,10 +22,10 @@ use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
-use self::keybinds::{Action, Binding, Key, Mods, Shortcut};
+use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
 use self::options::{InterfaceScale, LARGEST_SCALE, Options, OptionsFile};
+use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
 use crate::windows::editing::{FieldId, FieldMemory};
-use crate::host::{ToolbarIcon, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
 use ui::edit::Selection;
 
 const GPU_MEMORY_PERIOD: f32 = 0.5;
@@ -50,6 +50,7 @@ pub struct Engine {
     blurred: bool,
     fields: FieldMemory,
     options_file: OptionsFile,
+    offered: Option<(Key, bool)>,
     refilling: bool,
 }
 
@@ -91,6 +92,7 @@ impl Engine {
             furni_filters: Default::default(),
             holder_highlights: Default::default(),
             chooser: Default::default(),
+            dressing: Default::default(),
             spectator: Default::default(),
             spotlight: Default::default(),
             cinematic: Default::default(),
@@ -110,6 +112,7 @@ impl Engine {
             menus_minimized: false,
             social: Default::default(),
             hud: Default::default(),
+            hidden_parts: Default::default(),
             focus: None,
             loading: Default::default(),
             chat_style: Default::default(),
@@ -125,10 +128,16 @@ impl Engine {
             pending: Default::default(),
             owned_furni: Default::default(),
             recycling: Default::default(),
+            additions: Default::default(),
             habbicons: Default::default(),
             stacked_additions: Default::default(),
             sent_lines: Default::default(),
+            room_settings: None,
+            home_room: 0,
             chat_block: Default::default(),
+            chat_dress: Default::default(),
+            chat_history: Default::default(),
+            added_commands: Vec::new(),
             preferences: Default::default(),
             hotel: Default::default(),
             phone: Default::default(),
@@ -137,6 +146,7 @@ impl Engine {
             clipboard: None,
             leaderboard_edit: None,
             wired_variables: Default::default(),
+            wired_values: Default::default(),
             wired_variable_history: Default::default(),
             variable_fx_assets: None,
             avatar_effects: Default::default(),
@@ -161,6 +171,7 @@ impl Engine {
             caret_key: (FieldId::Chat, 0, Selection::default()),
             blurred: false,
             fields: FieldMemory::default(),
+            offered: None,
             options_file,
             refilling: false,
         }
@@ -214,6 +225,19 @@ impl Engine {
         self.state.options = Options::default();
     }
 
+    /// Whether a module took the key. One that stays down goes on being taken, or not, as when it went down.
+    pub fn offers_key(&mut self, key: Key, mods: Mods, press: Press) -> bool {
+        if press == Press::Repeated
+            && let Some((_, is_taken)) = self.offered.filter(|(last, _)| *last == key)
+        {
+            return is_taken;
+        }
+        let shift = self.state.modifiers.shift;
+        let is_taken = self.state.binding.is_none() && !self.modules.admits(&mut self.state, &mut Event::KeyChord { key, mods, shift });
+        self.offered = Some((key, is_taken));
+        is_taken
+    }
+
     pub fn key(&mut self, key: Key, mods: Mods) -> Option<Action> {
         self.state.options.shortcuts.action(key, mods)
     }
@@ -263,13 +287,20 @@ impl Engine {
                 }
             },
             Action::FocusNext => {
-                if let Some(focus) = self.state.focus.as_ref() {
-                    let (owner, field, backward) = (focus.owner, focus.field, self.state.modifiers.shift);
-                    self.emit(Event::FocusNext { owner, field, backward });
-                }
+                let backward = self.state.modifiers.shift;
+                self.tab(backward);
             }
             Action::Shortcut(shortcut) => self.shortcut(shortcut),
             Action::Paste => {}
+        }
+    }
+
+    pub fn tab(&mut self, backward: bool) {
+        if let Some(focus) = self.state.focus.as_ref() {
+            let (owner, field) = (focus.owner, focus.field);
+            self.emit(Event::FocusNext { owner, field, backward });
+        } else if self.state.room.is_some() && self.state.shows_chat_input() {
+            self.emit(Event::Complete { backward });
         }
     }
 
@@ -339,8 +370,11 @@ impl Engine {
             match command {
                 NetCommand::Connect { endpoint, protocol, credentials } => {
                     log::info!("connecting to {}", endpoint.url);
-                    self.connection =
-                        Some(Connection { heard: Instant::now(), session: Session::new(protocol, credentials), transport: Transport::connect(endpoint) });
+                    self.connection = Some(Connection {
+                        heard: Instant::now(),
+                        session: Session::new(protocol, credentials),
+                        transport: Transport::connect(endpoint),
+                    });
                     self.state.net.link = Link::Connecting;
                 }
                 NetCommand::Disconnect => {
@@ -432,13 +466,12 @@ impl Engine {
     }
 
     fn flush_outbox(&mut self) {
-        let outbox = &mut self.modules.bus.outbox;
         let Some(conn) = self.connection.as_mut() else {
-            outbox.drain(|_, _| {});
+            self.modules.bus.outbox.drain(|_, _| {});
             return;
         };
         let session = &mut conn.session;
-        outbox.drain(|name, frame| {
+        self.modules.flush(&mut self.state, |name, frame| {
             if let Err(e) = session.send_frame(name, frame) {
                 log::debug!("not sent: {e}");
             }

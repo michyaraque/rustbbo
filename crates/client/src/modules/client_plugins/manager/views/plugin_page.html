@@ -1,0 +1,284 @@
+<template id="plugin-section">
+  <div class="section" params="use_parent_graphic_context">
+    <div class="line short" params="use_parent_graphic_context"/>
+    <p class="section_title skin-3 weight-bold" params="use_parent_graphic_context">${title}</p>
+    <div class="line" params="use_parent_graphic_context"/>
+  </div>
+</template>
+
+<template id="plugin-card">
+  <ui-border id="${id}" class="card skin-15" params="input_event_processor use_parent_graphic_context">
+    <div class="icon" params="use_parent_graphic_context"><img class="picture" src="${icon}" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/></div>
+    <slot/>
+  </ui-border>
+</template>
+
+<template id="plugin-button">
+  <button id="${id}" class="push ${look} button-shiny-regular" params="input_event_processor use_parent_graphic_context">${label}</button>
+</template>
+
+<template id="plugin-turn">
+  <button id="${id}" class="turn skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context">${label}</button>
+</template>
+
+<template id="plugin-switch">
+  <input type="checkbox" id="${id}" class="switch skin-100" params="input_event_processor use_parent_graphic_context"/>
+</template>
+
+<template id="plugin-key">
+  <ui-region id="${id}" class="key" params="input_event_processor use_parent_graphic_context">
+    <ui-shape class="key_box skin-3 ${look}" radius="4" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2" params="use_parent_graphic_context">
+      <p class="key_label skin-3 weight-bold" params="use_parent_graphic_context">${label}</p>
+    </ui-shape>
+  </ui-region>
+</template>
+
+<template id="plugin-search">
+  <div class="finder" params="use_parent_graphic_context">
+    <p class="about skin-3" params="use_parent_graphic_context">${label}</p>
+    <ui-border class="field skin-3" params="use_parent_graphic_context">
+      <input id="search" class="skin-3" max_chars="60" params="input_event_processor use_parent_graphic_context"/>
+    </ui-border>
+    <slot/>
+  </div>
+</template>
+
+<template id="plugin-settings">
+  <ui-region id="${id}" class="own" params="input_event_processor use_parent_graphic_context"/>
+</template>
+
+<div id="plugin_page" theme="classic" params="use_parent_graphic_context"/>
+
+<style>
+#plugin_page {
+  width: 474px;
+  gap: 3px;
+}
+
+.section {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  height: 21px;
+}
+
+.section_title {
+  height: 19px;
+  font-size: 13px;
+  color: #397a91;
+}
+
+.line {
+  height: 2px;
+  flex-grow: 1;
+  background-color: #d6d5d3ff;
+}
+
+.short {
+  width: 10px;
+  flex-grow: 0;
+}
+
+.card, .row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  --color: #e3e3e300;
+}
+
+.card {
+  min-height: 56px;
+  padding: 6px 10px 6px 8px;
+}
+
+.row {
+  min-height: 39px;
+  padding: 4px 10px 4px 12px;
+}
+
+.icon, .picture {
+  width: 40px;
+  height: 40px;
+}
+
+.words {
+  flex-grow: 1;
+  flex-shrink: 1;
+  width: 0;
+}
+
+.name {
+  font-size: 13px;
+  color: #000000;
+}
+
+.detail, .calm, .worry, .news {
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+.worry {
+  color: #a8301c;
+}
+
+.news {
+  color: #397a91;
+}
+
+.about {
+  font-size: 12px;
+  color: #333333;
+}
+
+.push {
+  width: 120px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.switch {
+  width: 38px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.key {
+  width: 110px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.key_box {
+  width: 110px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  --color: #ffffff00;
+}
+
+.waiting {
+  --color: #c3d8df00;
+}
+
+.key_label {
+  font-size: 12px;
+  color: #444444;
+}
+
+.own {
+  height: 1px;
+}
+
+.finder {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 0 10px;
+}
+
+.field {
+  flex-grow: 1;
+  height: 28px;
+  padding: 5px 8px;
+  --color: #ffffff00;
+}
+
+#search {
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+.categories {
+  width: 160px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.controls {
+  gap: 4px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.mark {
+  width: 120px;
+  font-size: 12px;
+  color: #397a91;
+  text-align: center;
+}
+
+.box {
+  gap: 5px;
+  padding: 7px 12px 8px 12px;
+  --color: #e3e3e300;
+}
+
+.item {
+  font-size: 12px;
+  color: #000000;
+}
+
+.ask {
+  gap: 1px;
+}
+
+.apart {
+  padding: 0 0 0 10px;
+}
+
+.why {
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+.text {
+  gap: 6px;
+  padding: 2px 12px 6px 12px;
+}
+
+.gallery {
+  gap: 4px;
+}
+
+.stage {
+  align-items: center;
+  justify-content: center;
+  --color: #e3e3e300;
+}
+
+.turner {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.turn {
+  width: 36px;
+  height: 24px;
+}
+
+.count {
+  width: 44px;
+  font-size: 12px;
+  color: #5a5a5a;
+  text-align: center;
+}
+
+.empty {
+  align-items: center;
+  padding: 30px 40px 20px 40px;
+  gap: 6px;
+}
+
+.buttons {
+  flex-direction: row;
+  gap: 8px;
+  padding: 6px 0 0 0;
+}
+
+.buttons .push {
+  width: 150px;
+}
+</style>

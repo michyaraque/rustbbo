@@ -22,14 +22,17 @@ use proto::messages::{BotSkill, BotSkillListUpdate, UnitKind, parse_guest_room_r
 use proto::wire::Reader;
 use ui::window::{Context, Window};
 
+pub use self::own::MAX_SIGN;
 use self::anchor::{AVATAR_OFFSET, Anchor};
 use self::blocked::DisplayName;
-use self::info::AvatarInfo;
-use self::subject::RoomSettings;
 use crate::content::localization::Params;
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
+use crate::additions::{AdditionUse, MenuAdditions, MenuOwner};
+pub use self::info::AvatarInfo;
+pub use self::subject::{RoomSettings, peer_info};
 use crate::widgets::context_menu::anchor;
+use crate::widgets::context_menu::buttons;
 use crate::widgets::context_menu::locate;
 use crate::windows::WindowPainter;
 
@@ -61,7 +64,6 @@ pub struct AvatarMenu {
     info: AvatarInfo,
     anchors: [Anchor; 2],
     mouse_over: bool,
-    settings: Option<RoomSettings>,
     wait: wired::Wait,
     bot_commands: AHashMap<i32, Vec<BotSkill>>,
     minimized_own_menu: bool,
@@ -154,7 +156,7 @@ impl AvatarMenu {
             self.own_mode = own::initial_mode(&self.own_viewer(ctx), self.minimized_own_menu);
         }
         if self.kind == Kind::User {
-            self.info = self.peer_info(ctx, index).unwrap_or_default();
+            self.info = subject::peer_info(ctx.state, index).unwrap_or_default();
             if let Some(unit) = ctx.state.units.get(index) {
                 self.friend_names.menu_opened(unit.info.web_id);
             }
@@ -211,6 +213,16 @@ impl AvatarMenu {
         if let Some(label) = window.node_mut("respect").and_then(|n| n.find_mut("label")) {
             label.caption = self.respect_caption.fill_param("count", &respect.to_string());
         }
+        let is_first = match self.kind {
+            Kind::Own => self.own_mode == own::Mode::Normal,
+            Kind::User => self.peer_mode == peer::Mode::Actions,
+            _ => true,
+        };
+        if let Some((index, list)) = self.unit.filter(|_| is_first).zip(window.node_mut(buttons::BUTTONS)) {
+            ctx.state.additions.menu.write(MenuOwner::Unit(index), list);
+        } else if let Some(list) = window.node_mut(buttons::BUTTONS) {
+            MenuAdditions::remove(list);
+        }
         window.arrange();
         view::fit(window, self.gap);
         view::paint_states(window);
@@ -234,13 +246,13 @@ impl AvatarMenu {
         }
     }
 
-    fn remember(&mut self, ctx: &Ctx, r: &mut Reader) {
+    fn remember(ctx: &mut Ctx, r: &mut Reader) {
         let Ok(result) = parse_guest_room_result(r) else { return };
         let current = ctx.state.room.as_ref().map(|v| v.room_id);
         if result.forward || !(result.enter_room || current == Some(result.room.id)) {
             return;
         }
-        self.settings = Some(RoomSettings {
+        ctx.state.room_settings = Some(RoomSettings {
             room_id: result.room.id,
             trade_mode: result.room.trade_mode,
             guild_room: result.room.group.as_ref().is_some_and(|g| g.id != 0),
@@ -252,7 +264,7 @@ impl AvatarMenu {
 impl Module<Client> for AvatarMenu {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
-            "GetGuestRoomResult" => self.remember(ctx, r),
+            "GetGuestRoomResult" => Self::remember(ctx, r),
             "Users" if ctx.state.spectator.is_watching() => {}
             "Users" => {
                 if let Ok(units) = parse_units(r) {
@@ -290,6 +302,7 @@ impl Module<Client> for AvatarMenu {
                 self.name_tag = None;
                 self.select(ctx, index);
             }
+            Event::Addition(AdditionUse::MenuChanged(MenuOwner::Unit(index))) if self.unit == Some(index) => self.configure(ctx),
             Event::WiredUserClickHandled(ref response) => self.wired_click(ctx, response),
             Event::Selected(_) | Event::RoomEntered { .. } => {
                 self.wait = wired::Wait::default();

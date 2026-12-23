@@ -145,26 +145,44 @@ impl DemoRoom {
         })
     }
 
-    pub fn reply(&mut self, text: &str, out: &mut impl Sink) -> Result<(), String> {
+    /// Alma answers when she is spoken to. It says whether the hotel understood a line that is a command.
+    pub fn reply(&mut self, text: &str, out: &mut impl Sink) -> Result<Understood, String> {
         if text.trim() == MARKUP_COMMAND {
-            return out.send("Chat", |w| {
+            out.send("Chat", |w| {
                 w.int(1).str(MARKUP_SAMPLE).int(0).int(NOTIFICATION_STYLE).int(0).int(0);
-            });
+            })?;
+            return Ok(Understood::Yes);
         }
         if let Some((style, text)) = text.strip_prefix(BUBBLE_COMMAND).and_then(|rest| rest.split_once(' '))
             && let Ok(style) = style.parse::<i32>()
         {
-            return out.send("Chat", |w| {
+            out.send("Chat", |w| {
                 w.int(1).str(text).int(0).int(style).int(0).int(0);
-            });
+            })?;
+            return Ok(Understood::Yes);
         }
-        let answer = format!("You said: {text}");
-        out.send("Chat", |w| {
-            w.int(1).str(&answer).int(0).int(2).int(0).int(0);
-        })
+        if text.trim_start().starts_with(':') {
+            return Ok(Understood::No);
+        }
+        if text.to_lowercase().contains(ALMA) {
+            out.send("Chat", |w| {
+                w.int(ALMA_INDEX).str(ANSWER).int(0).int(2).int(0).int(0);
+            })?;
+        }
+        Ok(Understood::Yes)
     }
 }
 
+/// Whether the demo hotel knows what a line asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Understood {
+    Yes,
+    No,
+}
+
+const ALMA: &str = "alma";
+const ALMA_INDEX: i32 = 2;
+const ANSWER: &str = "hi! nice to see you";
 const BUBBLE_COMMAND: &str = ":bubble ";
 const MARKUP_COMMAND: &str = ":markup";
 const NOTIFICATION_STYLE: i32 = 34;

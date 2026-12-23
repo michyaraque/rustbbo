@@ -23,11 +23,12 @@ const STEP: f32 = 1.0 / 60.0;
 const PATIENCE: Duration = Duration::from_secs(120);
 const SETTLING_FRAMES: usize = 420;
 const USAGE: &str =
-    "usage: bench [--frames <count>] [--var <name=value>] [--backend <api>] [--software] [--only-changes] [--copy] [--wait] [<scene>…]";
+    "usage: bench [--frames <count>] [--var <name=value>] [--plugins <folder>] [--backend <api>] [--software] [--only-changes] [--copy] [--wait] [<scene>…]";
 
 struct Options {
     frames: usize,
     variables: Vec<String>,
+    plugins: Option<PathBuf>,
     scenes: Vec<&'static Scene>,
     backend: GraphicsApi,
     hardware: Option<Hardware>,
@@ -46,6 +47,7 @@ fn options() -> Result<Options, String> {
     let mut options = Options {
         frames: FRAMES,
         variables: Vec::new(),
+        plugins: None,
         scenes: Vec::new(),
         backend: GraphicsApi::Automatic,
         hardware: None,
@@ -58,6 +60,7 @@ fn options() -> Result<Options, String> {
         match arg.as_str() {
             "--frames" => options.frames = args.next().and_then(|n| n.parse().ok()).ok_or(USAGE)?,
             "--var" => options.variables.push(args.next().ok_or(USAGE)?),
+            "--plugins" => options.plugins = Some(args.next().ok_or(USAGE)?.into()),
             "--backend" => options.backend = args.next().and_then(|name| GraphicsApi::named(&name)).ok_or(USAGE)?,
             "--software" => options.hardware = Some(Hardware::Software),
             "--only-changes" => options.redraw = Redraw::OnlyChanges,
@@ -95,6 +98,8 @@ impl Stage {
             cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some("cache".into())),
             demo: true,
             variables: scene.variables.iter().map(|v| v.to_string()).chain(options.variables.iter().cloned()).collect(),
+            plugins_dir: options.plugins.clone(),
+            writes_plugins: options.plugins.is_some(),
             ..Default::default()
         };
         let mut renderer = render::headless_on(options.backend.backends(), options.hardware).ok_or("no gpu adapter")?;

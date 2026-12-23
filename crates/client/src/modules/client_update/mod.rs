@@ -3,7 +3,6 @@ mod downloads;
 mod jobs;
 mod machine;
 mod release;
-mod signature;
 mod source;
 mod texts;
 mod updater;

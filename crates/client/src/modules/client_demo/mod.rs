@@ -48,6 +48,7 @@ mod quests;
 mod rollers;
 mod raffle;
 mod recycler;
+pub mod rehearsal;
 mod room;
 mod room_ads;
 mod room_owner;
@@ -89,6 +90,7 @@ const STACK_LAYERS: &str = "demo.stack.layers";
 #[derive(Default)]
 pub struct Demo {
     started: bool,
+    cues: rehearsal::Cues,
 }
 
 impl ModuleDef<Client> for Demo {
@@ -115,10 +117,13 @@ impl Module<Client> for Demo {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        let Event::ClientLink(link) = event else { return };
         if !ctx.state.settings.demo {
             return;
         }
+        if let Event::Rehearse(line) = event {
+            return self.cues.push(line);
+        }
+        let Event::ClientLink(link) = event else { return };
         if let Some(request) = help::linked(link) {
             ctx.emit(Event::Help(request));
         } else if let Some(join) = snowstorm::linked(link) {
@@ -127,6 +132,9 @@ impl Module<Client> for Demo {
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        while let Some(refusal) = self.cues.refused() {
+            ctx.emit(Event::NotRehearsed(refusal));
+        }
         if self.started || !ctx.state.settings.demo {
             return;
         }
@@ -180,7 +188,7 @@ impl Module<Client> for Demo {
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
         let mut catalog = catalog::DemoCatalog::new(furnidata, &try_page);
         catalog.club = club::DemoClub::new(furnidata, &boot.gamedata.variables.get(club::STATUS).unwrap_or_default());
-        match server::spawn(boot.protocol.clone(), room, catalog, trading, marketplace, landing) {
+        match server::spawn(boot.protocol.clone(), room, catalog, trading, marketplace, landing, (self.cues.clone(), boot.gamedata.clone())) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });

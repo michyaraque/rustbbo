@@ -1,0 +1,52 @@
+<ui-window id="question_frame" class="skin-3" theme="classic" title="" draggable>
+  <main params="use_parent_graphic_context relative_vertical_scale_strech">
+    <p id="headline" class="skin-3 weight-bold wrap">headline</p>
+    <p id="author" class="skin-3 wrap">author</p>
+    <ui-scrollable-itemlist-vertical id="asks" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="6"/>
+  </main>
+  <footer params="use_parent_graphic_context relative_vertical_scale_move">
+    <button id="no" class="skin-3 button-shiny-regular">no</button>
+    <button id="yes" class="skin-6 button-shiny-regular">yes</button>
+  </footer>
+</ui-window>
+
+<style>
+#question_frame {
+  width: 400px;
+  --color: #418db0ff;
+}
+
+main {
+  padding: 14px 0 14px 16px;
+  gap: 6px;
+}
+
+#headline {
+  font-size: 15px;
+  color: #000000;
+}
+
+#author {
+  font-size: 12px;
+  color: #397a91;
+}
+
+#asks {
+  width: 380px;
+  height: 80px;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px 14px 16px;
+}
+
+footer button {
+  width: 179px;
+  min-width: 179px;
+  max-width: 179px;
+  height: 30px;
+}
+</style>

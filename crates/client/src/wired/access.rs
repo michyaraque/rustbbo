@@ -13,12 +13,17 @@ impl State {
             .is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"))
     }
 
+    /// Whether the hotel answers what is asked about the wired of the room.
+    pub fn may_inspect_wired(&self) -> bool {
+        self.wired_menu_enabled() && self.wired_read()
+    }
+
     pub fn wired_menu_button(&self) -> bool {
-        self.wired_menu_enabled() && self.wired_read() && self.preferences.wired.menu_button
+        self.may_inspect_wired() && self.preferences.wired.menu_button
     }
 
     pub fn wired_inspect_button(&self) -> bool {
-        self.wired_menu_enabled() && self.wired_read() && self.preferences.wired.inspect_button
+        self.may_inspect_wired() && self.preferences.wired.inspect_button
     }
 }
 

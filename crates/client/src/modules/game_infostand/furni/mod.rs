@@ -75,7 +75,7 @@ impl FurniStand {
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
         let Some(target) = self.target else { return };
         match (button, target) {
-            ("use", t) => actions::use_object(ctx, t),
+            ("use", target) => ctx.emit(Event::UseObject { target, from: actions::UseFrom::Menu }),
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
             ("move", t) => actions::start_move(ctx, t),
             ("save_branding_configuration", _) => self.save_branding(ctx),
@@ -271,7 +271,7 @@ impl FurniStand {
                 window.arrange();
             }
         }
-        place(window, &state.screen);
+        state.hud.infostand = Some(place(window, &state.screen));
         if let Some(image) = window.rect_of(IMAGE).filter(|_| !self.quads.is_empty()) {
             let (dx, dy) = ((image.x + image.w / 2) as f32, (image.y + image.h / 2) as f32);
             let clip = render::Clip::Rect { x: image.x as f32, y: image.y as f32, w: image.w as f32, h: image.h as f32 };

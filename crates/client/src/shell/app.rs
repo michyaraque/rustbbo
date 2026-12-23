@@ -269,7 +269,7 @@ impl App {
         }
         match self.engine.state.exit.take() {
             None => false,
-            Some(Exit::Quit) => {
+            Some(Exit::Quit | Exit::Failed) => {
                 self.engine.leave();
                 self.attempts.end();
                 host::quit(event_loop);
@@ -305,6 +305,7 @@ impl App {
     fn pace(&self, monitor: Duration) -> (Pace, BackgroundRate) {
         let display = &self.engine.state.options.display;
         let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
+        let background = self.engine.state.screen.most_fps.map_or(background, |most| background.at_most(most));
         let is_software = self.gpu.as_ref().is_some_and(|gpu| gpu.adapter.is_software());
         let slowed = (is_software && display.frame_limit == FrameLimit::Monitor).then_some(SOFTWARE_RATE);
         let asked = self.engine.state.screen.frame_rate.or(slowed).map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
@@ -559,6 +560,7 @@ impl ApplicationHandler for App {
                     gpu.renderer.invalidate();
                 }
             }
+            WindowEvent::DroppedFile(path) => self.engine.emit(Event::FileDropped(path)),
             WindowEvent::Focused(focused) => {
                 self.engine.state.screen.focused = focused;
                 self.follow_absence(focused);
@@ -657,15 +659,22 @@ impl ApplicationHandler for App {
                 if let Some(code) = key_code(&logical_key) {
                     self.engine.emit(Event::KeyUp { code });
                 }
+                if let Some(key) = bound_key(&logical_key) {
+                    self.engine.emit(Event::KeyLifted { key });
+                }
             }
             WindowEvent::KeyboardInput { event: KeyEvent { physical_key, state: ElementState::Pressed, .. }, .. }
                 if self.takes_alt_code() && self.alt_code.press(physical_key) => {}
-            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => {
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, repeat, .. }, .. } => {
                 if let Some(code) = key_code(&logical_key) {
                     self.engine.emit(Event::KeyDown { code });
                 }
                 let mods = keybinds::Mods { ctrl: self.ctrl, alt: self.engine.state.modifiers.alt, shortcut: self.shortcut };
                 let key = bound_key(&logical_key);
+                let press = if repeat { keybinds::Press::Repeated } else { keybinds::Press::First };
+                if key.is_some_and(|key| self.engine.offers_key(key, mods, press)) {
+                    return;
+                }
                 if key.is_some_and(|key| self.engine.bind(key, mods)) {
                     return;
                 }

@@ -84,4 +84,5 @@ pub enum ConfirmAction {
     MintCollectible,
     TransferCollectibles,
     OpenLootBox(i32),
+    VisitPage,
 }

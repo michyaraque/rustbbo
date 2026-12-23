@@ -1,6 +1,7 @@
 pub mod browser;
 pub mod cache;
 pub mod clipboard;
+pub mod console;
 pub mod deeplink;
 mod disk;
 pub mod files;

@@ -1,5 +1,5 @@
 use super::Room;
-use super::click_outcome::click;
+use super::click_outcome::{click, touch};
 use super::pointing::{hit_at, picked_at};
 use super::viewport::Dragging;
 use super::zoom;
@@ -35,6 +35,7 @@ impl Room {
                 self.zoom.animate(zoom::scale_of_level(level), None);
             }
             Event::MirrorRoom => self.mirror(ctx),
+            Event::MoveCamera(change) => self.camera_moved(ctx, change),
             Event::Hover { x, y } if ctx.state.over_ui(x, y) => {
                 self.hover = None;
                 self.tile_cursor = None;
@@ -67,7 +68,7 @@ impl Room {
             }
             Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {
                 if let Some(&Hit { target: target @ (Target::Furni(_) | Target::WallItem(_)), tag, .. }) = hit_at(ctx.state, x, y) {
-                    actions::double_click(ctx, target, tag);
+                    ctx.emit(Event::UseObject { target, from: actions::UseFrom::Room(tag) });
                 }
             }
             Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.look_through() => {
@@ -81,6 +82,7 @@ impl Room {
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.finish() => {}
             Event::Click { x, y } => click(ctx, x, y),
+            Event::Touch(touched) => touch(ctx, touched),
             _ => {}
         }
     }

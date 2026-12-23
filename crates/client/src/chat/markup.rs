@@ -265,6 +265,11 @@ mod tests {
     }
 
     #[test]
+    fn the_plugins_know_every_colour() {
+        assert!(palette(0).iter().map(|(name, _)| *name).eq(plugins::events::INKS));
+    }
+
+    #[test]
     fn html_tags_become_runs_and_never_show() {
         assert_eq!(parse("<b>6...  7...</b>", Markup::Html, 0), vec![text("6...  7...", true, None)]);
         assert_eq!(

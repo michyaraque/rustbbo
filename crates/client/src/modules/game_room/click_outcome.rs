@@ -1,9 +1,9 @@
 use glam::DVec2;
 
-use super::click::{self, ClickInput, ClickPlan, ObjectHit, RoomAction};
+use super::click::{self, ClickInput, ClickPlan, ObjectHit, RoomAction, Touched};
 use super::pointing::{Gesture, active_surface, object_at, operation};
 use crate::engine::pick::Target;
-use crate::host::{Ctx, Event, Placement, State};
+use crate::host::{Ctx, Event, Modifiers, Placement, State};
 use crate::modules::game_avatar::moving;
 use crate::modules::game_furni::actions;
 use crate::scene::placement::{floor_ghost, purchase_spot};
@@ -16,11 +16,42 @@ struct Spot {
 
 pub(super) fn click(ctx: &mut Ctx, x: f32, y: f32) {
     let (plan, spot) = planned(ctx.state, x, y);
+    follow(ctx, &plan, spot);
+}
+
+pub(super) fn touch(ctx: &mut Ctx, touched: Touched) {
+    let state = &*ctx.state;
+    let walkable = |id: i32| {
+        let object = &state.furni.floor.get(&id)?.object;
+        let kind = state.boot.as_ref()?.gamedata.furnidata.floor(object.type_id)?;
+        (kind.canstandon || kind.cansiton || kind.canlayon).then_some((object.x, object.y))
+    };
+    let (object, floor) = match touched {
+        Touched::Object(target) => {
+            let surface = if let Target::Furni(id) = target { walkable(id) } else { None };
+            (Some(ObjectHit { target, surface }), None)
+        }
+        Touched::Tile(x, y) => (None, Some((x, y))),
+    };
+    let plan = click::plan(ClickInput {
+        operation: operation(state.placing),
+        modifiers: Modifiers::default(),
+        object,
+        movable_unit: false,
+        room_hit: floor.is_some(),
+        floor,
+        area_selection: state.area_selection.look_through(),
+        playing_game: state.is_playing_game(),
+    });
+    follow(ctx, &plan, Spot { floor, wall: false });
+}
+
+fn follow(ctx: &mut Ctx, plan: &ClickPlan, spot: Spot) {
     notify(ctx, plan.notify);
     if let Some(tile) = plan.walk {
         walk_to(ctx, tile);
     }
-    select(ctx, &plan);
+    select(ctx, plan);
     match plan.rotate {
         Some(target @ Target::Furni(id)) if actions::can_manipulate(ctx.state, target) => actions::rotate(ctx, id),
         Some(Target::Unit(index)) => moving::rotate(ctx, index),

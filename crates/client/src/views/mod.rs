@@ -4,7 +4,7 @@ use ahash::AHashMap;
 use assets::gamedata::Variables;
 use framework::View;
 use markup::css::Sheet;
-use markup::html::Element;
+use markup::html::{Content, Element};
 use markup::{Document, Templates, Theme};
 use ui::layout::{Layout, Node};
 use ui::skin::Descriptions;
@@ -35,7 +35,7 @@ pub fn measure(ui: &UiContent, cache: &mut TextCache, node: &Node, width: Option
     let pad = 2.0 * windows::GUTTER;
     let (widest, lines) = match (spec.wrap, width) {
         (true, Some(w)) => {
-            let lines = windows::wrap_lines(cache, style, &node.caption, w - pad);
+            let lines = windows::wrap_lines(cache, style, &node.caption, w - pad, spec.spaces);
             (lines.iter().map(|l| cache.width(style, l)).fold(0.0, f32::max), lines.len())
         }
         _ => ui::wrap::paragraphs(&node.caption).fold((0.0f32, 0), |(w, n), p| (w.max(cache.width(style, p)), n + 1)),
@@ -95,7 +95,16 @@ fn parse(
     descriptions: &Descriptions,
     texts: impl Fn(&str) -> Option<String>,
 ) -> Result<Document, String> {
-    let roots = markup::html::parse(html).map_err(|e| e.to_string())?;
+    built(classes, markup::html::parse(html).map_err(|e| e.to_string())?, shared, descriptions, texts)
+}
+
+fn built(
+    classes: &Sheet,
+    roots: Vec<Element>,
+    shared: &Templates,
+    descriptions: &Descriptions,
+    texts: impl Fn(&str) -> Option<String>,
+) -> Result<Document, String> {
     let theme = theme_of(&roots).ok_or("unknown theme")?;
     Document::build(roots, theme, classes, shared, descriptions, texts).map_err(|e| e.to_string())
 }
@@ -238,6 +247,22 @@ impl Views {
             }
         }
         self.documents.get(view.name).cloned()
+    }
+
+    pub fn compose(&mut self, roots: Vec<Element>, ui: &UiContent, cache: &mut TextCache) -> Result<Node, String> {
+        let shared = self.shared.get_or_insert_with(components);
+        let document = built(&SHEETS.classes, roots, shared, &ui.theme.descriptions, |_| None)?;
+        let theme = Theme { descriptions: &ui.theme.descriptions, templates: &ui.templates };
+        document.instantiate(theme, |node, width| measure(ui, cache, node, width)).map_err(|e| e.to_string())
+    }
+
+    /// Instantiates a view with these elements inside its root: they can use its components and its style.
+    pub fn filled(&mut self, name: &str, elements: Vec<Element>, ui: &UiContent, cache: &mut TextCache) -> Result<Node, String> {
+        let view = self.library.get(name).ok_or_else(|| format!("no view named {name}"))?;
+        let mut roots = markup::html::parse(view.html).map_err(|e| format!("view {name}: {e}"))?;
+        let root = roots.iter_mut().find(|root| !matches!(&*root.tag, "template" | "style")).ok_or_else(|| format!("view {name} is empty"))?;
+        root.children.extend(elements.into_iter().map(Content::Element));
+        self.compose(roots, ui, cache)
     }
 
     pub fn window(

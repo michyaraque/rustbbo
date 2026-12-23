@@ -58,6 +58,7 @@ impl HistoryPainter<'_> {
             style: line.style,
             figure: line.figure.as_ref().map(Likeness::portrayed),
             color: line.color,
+            text_color: line.text_color,
             user_x: x,
             kind: line.kind,
             hide_name: false,

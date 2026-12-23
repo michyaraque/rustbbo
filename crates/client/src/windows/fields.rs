@@ -20,7 +20,7 @@ fn field_lines<'t>(
     }
     let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
     let base = text.as_ptr() as usize;
-    wrap_lines(cache, style, text, width)
+    wrap_lines(cache, style, text, width, spec.spaces)
         .into_iter()
         .map(|line| {
             let byte = (line.as_ptr() as usize).saturating_sub(base).min(text.len());

@@ -9,7 +9,8 @@ use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
-use crate::modules::game_chat::bubble::{ChatKind, Likeness, font_scale};
+use crate::modules::game_chat::Cleared;
+use crate::modules::game_chat::bubble::{ChatKind, Likeness};
 use crate::modules::game_chat::arena::{PLAYER_INDEX, arena_style};
 use crate::modules::game_chat::system;
 use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
@@ -18,13 +19,15 @@ use render::DrawList;
 use ui::skin::Rect;
 use ui::window::{Context, Pointer, WindowId};
 
-use self::buffer::{ChatLine, EntryKind, HistoryBuffer, time_stamp};
+pub use self::buffer::{ChatLine, EntryKind, HistoryBuffer};
+use self::buffer::time_stamp;
 use self::paint::{HistoryPainter, SCROLLBAR_BACK, TRAY_BAR, TRAY_HANDLE_CLOSE, clip_from};
 use self::scroll::ScrollView;
 use self::tray::{Tray, TrayChange};
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
 
+pub const WINDOW: &str = "chat_history";
 const TRAY_TOOLBAR_BOTTOM_MARGIN: i32 = 50;
 const TRAY_HANDLE_OFFSET_FROM_BOTTOM: i32 = 215;
 const LEGACY_WHEEL_DELTA: f64 = 120.0;
@@ -36,7 +39,6 @@ const IGNORE_INFO: &str = "chat.ignore_user.confirm.info";
 
 #[derive(Default)]
 pub struct ChatHistory {
-    buffer: HistoryBuffer,
     view: ScrollView,
     tray: Tray,
     room_id: Option<i32>,
@@ -86,8 +88,8 @@ impl ChatHistory {
         (self.tray.width > 0).then_some(self.handle)
     }
 
-    fn toggle(&mut self) {
-        let bh = self.buffer.total_height();
+    fn toggle(&mut self, ctx: &Ctx) {
+        let bh = ctx.state.chat_history.total_height();
         let most_recent = self.view.is_most_recent_mode(bh);
         match self.tray.toggle(most_recent, self.view.active) {
             Some(TrayChange::Opened { scroll_to_bottom }) => {
@@ -110,7 +112,7 @@ impl ChatHistory {
     }
 
     fn select(&mut self, ctx: &mut Ctx, y: i32) {
-        let hit = self.buffer.layout(self.view.top_y).find(|(e, top)| {
+        let hit = ctx.state.chat_history.layout(self.view.top_y).find(|(e, top)| {
             let h = e.size.map_or(0, |s| s.height);
             y >= *top && y <= top + h
         });
@@ -126,7 +128,7 @@ impl ChatHistory {
         ctx.emit(Event::Selected(target));
     }
 
-    fn insert_chat(&mut self, ctx: &Ctx, message: ChatMessage, kind: ChatKind) {
+    fn insert_chat(&mut self, ctx: &mut Ctx, message: ChatMessage, kind: ChatKind) {
         let Some(room_id) = self.room_id.filter(|_| ctx.state.room.is_some()) else { return };
         let unit = ctx.state.units.get(message.index);
         let me = ctx.state.me.as_ref().map_or(0, |m| m.id);
@@ -139,33 +141,35 @@ impl ChatHistory {
             user_index: message.index,
             name: unit.map(|u| u.info.name.clone()).unwrap_or_default(),
             figure: unit.map(Likeness::of),
-            color: None,
+            color: ctx.state.chat_dress.line.bubble_color,
+            text_color: ctx.state.chat_dress.line.text_color,
             text: message.text,
             style: message.style,
             kind,
-            font_scale: font_scale(ctx.state.chat_style.font_mode),
+            font_scale: ctx.state.chat_scale(),
             ignore,
         };
-        self.buffer.push(EntryKind::Chat(line), now_stamp());
+        ctx.state.chat_history.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
     }
 }
 
 impl ChatHistory {
-    fn insert_arena_chat(&mut self, ctx: &Ctx, chat: &ArenaChat) {
+    fn insert_arena_chat(&mut self, ctx: &mut Ctx, chat: &ArenaChat) {
         let line = ChatLine {
             room_id: NOT_A_ROOM,
             user_index: PLAYER_INDEX,
             name: chat.name.clone(),
             figure: Some(Likeness::Person(parse_figure(&chat.figure))),
             color: Some(chat.color),
+            text_color: None,
             text: chat.message.clone(),
             style: arena_style(chat),
             kind: ChatKind::Speak,
-            font_scale: font_scale(ctx.state.chat_style.font_mode),
+            font_scale: ctx.state.chat_scale(),
             ignore: None,
         };
-        self.buffer.push(EntryKind::Chat(line), now_stamp());
+        ctx.state.chat_history.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
     }
 }
@@ -176,7 +180,7 @@ impl Module<Client> for ChatHistory {
             if let Ok(result) = parse_guest_room_result(r)
                 && !self.room_change_inserted
             {
-                self.buffer.push(EntryKind::RoomChange { name: result.room.name }, now_stamp());
+                ctx.state.chat_history.push(EntryKind::RoomChange { name: result.room.name }, now_stamp());
                 self.room_change_inserted = true;
             }
             return;
@@ -190,10 +194,10 @@ impl Module<Client> for ChatHistory {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         let dt_ms = dt as f64 * 1000.0;
         if ctx.state.cinematic.is_running() && self.tray.open {
-            self.toggle();
+            self.toggle(ctx);
         }
         if self.tray.open || self.tray.is_animating() {
-            self.view.update(dt_ms, Self::now_ms(ctx), self.buffer.total_height());
+            self.view.update(dt_ms, Self::now_ms(ctx), ctx.state.chat_history.total_height());
         }
         if let Some(TrayChange::Closed) = self.tray.update(dt_ms) {
             self.view.active = false;
@@ -215,7 +219,12 @@ impl Module<Client> for ChatHistory {
                 self.view.active = false;
                 self.view.deactivate_scrolling();
             }
-            Event::ToggleChatHistory if ctx.state.room.is_some() && !ctx.state.cinematic.is_running() => self.toggle(),
+            Event::ClearChat(Cleared::History) => {
+                ctx.state.chat_history.clear();
+                self.ignore = None;
+                self.view.scroll_to_bottom(0);
+            }
+            Event::ToggleChatHistory if ctx.state.room.is_some() && !ctx.state.cinematic.is_running() => self.toggle(ctx),
             Event::SnowWar(SnowWarEvent::Chat(ref chat)) => self.insert_arena_chat(ctx, chat),
             Event::LocalChat(ref line) => self.insert_chat(ctx, line.clone(), ChatKind::Speak),
             Event::Confirmed(ConfirmAction::IgnoreUser(id)) => ctx.post(&IgnoreUser(id)),
@@ -230,11 +239,11 @@ impl Module<Client> for ChatHistory {
                 }
             }
             Event::Hover { y, .. } if self.view.dragging() => {
-                let bh = self.buffer.total_height();
+                let bh = ctx.state.chat_history.total_height();
                 self.view.moved(y as i32, bh, self.view.viewport_h);
             }
             Event::Release { x, y } => {
-                let bh = self.buffer.total_height();
+                let bh = ctx.state.chat_history.total_height();
                 if self.view.release(y as i32, bh) {
                     if self.ignore_rect.is_some_and(|r| r.contains(x as i32, y as i32)) {
                         self.ask_ignore(ctx);
@@ -243,10 +252,10 @@ impl Module<Client> for ChatHistory {
                     }
                 }
             }
-            Event::Click { x, y } if self.handle_rect().is_some_and(|r| r.contains(x as i32, y as i32)) => self.toggle(),
+            Event::Click { x, y } if self.handle_rect().is_some_and(|r| r.contains(x as i32, y as i32)) => self.toggle(ctx),
             Event::Wheel { steps, x, y } if (x as i32) < self.tray.width + self.bar_w && (y as i32) < self.view.viewport_h => {
                 let delta = steps as f64 * LEGACY_WHEEL_DELTA / LEGACY_WHEEL_DELTA_DIVISOR;
-                let (now, bh) = (Self::now_ms(ctx), self.buffer.total_height());
+                let (now, bh) = (Self::now_ms(ctx), ctx.state.chat_history.total_height());
                 self.view.wheel(delta, now, bh);
             }
             _ => {}
@@ -270,15 +279,15 @@ impl Module<Client> for ChatHistory {
             gamedata: &boot.gamedata,
             compositions: &mut state.compositions,
         };
-        painter.measure(&mut self.buffer, &mut self.scratch);
-        let bh = self.buffer.total_height();
+        painter.measure(&mut state.chat_history, &mut self.scratch);
+        let bh = state.chat_history.total_height();
         if self.view.viewport_h != vh {
             self.view.set_viewport(vh, bh);
         }
         if std::mem::take(&mut self.scroll_pending) {
             self.view.scroll_to_bottom(bh);
         }
-        if self.added && self.buffer.last_measured() {
+        if self.added && state.chat_history.last_measured() {
             self.added = false;
             self.view.entry_added(bh);
         }
@@ -294,7 +303,7 @@ impl Module<Client> for ChatHistory {
         if self.view.active {
             let start = out.quads.len();
             self.ignore_rect = None;
-            for (entry, y) in self.buffer.layout(self.view.top_y) {
+            for (entry, y) in state.chat_history.layout(self.view.top_y) {
                 let h = entry.size.map_or(0, |s| s.height);
                 if y + h >= 0 && y <= vh {
                     painter.entry(out, entry, y);
@@ -315,6 +324,7 @@ impl Module<Client> for ChatHistory {
         }
         painter.chrome(out, width, vh, self.handle.y);
         let id = *self.window.get_or_insert_with(WindowId::next);
+        state.ui.roll.note_named(id, WINDOW);
         state.ui.claim_window(id, Context::Tray, Rect::new(0, 0, width + self.bar_w, vh), Some(Pointer::Arrow), quads..out.quads.len());
         state.ui.claim_rect(self.handle, Pointer::Hand);
     }

@@ -54,6 +54,25 @@ pub fn half_nearest(src: &Rgba) -> Rgba {
     Rgba { width, height, pixels }
 }
 
+/// Makes a picture several whole times smaller: each pixel is the mean of a square of the picture.
+pub fn averaged(src: &Rgba, times: u32) -> Rgba {
+    let times = times.max(1);
+    let (width, height) = (src.width / times, src.height / times);
+    let area = times * times;
+    let line = src.width as usize * 4;
+    let mut pixels = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        let rows = src.pixels.chunks_exact(line).skip((y * times) as usize).take(times as usize);
+        for x in 0..width {
+            let start = (x * times) as usize * 4;
+            let square = rows.clone().flat_map(|row| row[start..start + times as usize * 4].as_chunks::<4>().0);
+            let sums = square.fold([0u32; 4], |sums, pixel| std::array::from_fn(|at| sums[at] + u32::from(pixel[at])));
+            pixels.extend(sums.map(|sum| ((sum + area / 2) / area) as u8));
+        }
+    }
+    Rgba { width, height, pixels }
+}
+
 pub fn decode_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
     match bytes {
         _ if bytes.starts_with(GIF_SIGNATURE) => decode_gif_premultiplied(bytes),
@@ -127,6 +146,15 @@ mod tests {
         let image = Rgba { width: 3, height: 1, pixels: vec![200, 0, 100, 255, 50, 0, 25, 128, 9, 9, 9, 0] };
         assert_eq!(average_color(&image), 0x95_00_4A);
         assert_eq!(average_color(&Rgba { width: 1, height: 1, pixels: vec![0; 4] }), NO_AVERAGE);
+    }
+
+    #[test]
+    fn a_smaller_picture_is_the_mean_of_each_square() {
+        let pixels = [0u8, 10, 99, 20, 30, 99].iter().flat_map(|&red| [red, 0, 0, 255]).collect();
+        let image = Rgba { width: 3, height: 2, pixels };
+        assert_eq!(averaged(&image, 2), Rgba { width: 1, height: 1, pixels: vec![15, 0, 0, 255] });
+        assert_eq!(averaged(&image, 1), image);
+        assert!(averaged(&image, 3).pixels.is_empty());
     }
 
     #[test]

@@ -1,0 +1,370 @@
+use std::path::{Path, PathBuf};
+
+use plugins::actions::Argument;
+use plugins::keys::Shortcut;
+
+use super::disk;
+use super::manager::handed::Handed;
+use super::manager::shelf::{Condition, Installed, Trouble, Trust};
+use super::manager::shop::{Fetched, News, Problem};
+use super::manager::{self, Answer, Order, Shown, Summary};
+use super::opened::{Opened, Unopened};
+use super::renewal::name_of;
+use super::running::Running;
+use super::store::{self, Saved};
+use super::{LOOK_AGAIN, Plugins};
+use crate::additions::{CATALOGUE_LINK, PLUGINS_LINK};
+use crate::engine::keybinds;
+use crate::host::{Ctx, Event};
+
+const MEASURE: f64 = 2.0;
+
+impl Plugins {
+    /// Puts a plugin of the folder in the list, and runs it when the player wants it.
+    pub(super) fn arrive(&mut self, ctx: &mut Ctx, path: &Path, plugin: Result<Opened, Unopened>, saved: Saved) {
+        let Opened { package, machine, lie } = match plugin {
+            Ok(opened) => opened,
+            Err(why) => {
+                self.workbench.fail(&name_of(path), &why.to_string(), ctx.time());
+                self.shelf.arrive(path.into(), Err(Trouble::from(&why)));
+                return;
+            }
+        };
+        let id = package.about.id.clone();
+        let condition = self.shelf.arrive(path.into(), Ok(Summary::of(&package, &machine, manager::language(ctx.state).tag())));
+        if condition == Condition::Unusable(Trouble::Repeated) {
+            return log::warn!("plugin {}: another file is the plugin {id} too", path.display());
+        }
+        self.workbench.show_lie(&name_of(path), lie.as_ref());
+        let icon = package.about.icon.as_deref().and_then(|icon| package.image(icon));
+        self.manager.show_icon(ctx.state, &id, icon);
+        if condition != Condition::On {
+            return;
+        }
+        match Running::start(
+            machine,
+            path.into(),
+            package,
+            manager::language(ctx.state).tag(),
+            self.shared(),
+            (saved, self.files.disk().clone()),
+        ) {
+            Ok(plugin) => {
+                self.join(ctx, self.running.len(), plugin);
+            }
+            Err(why) => {
+                self.workbench.fail(&name_of(path), &why.to_string(), ctx.time());
+                self.shelf.pause(&id, Some(Trouble::from(&why)));
+            }
+        }
+    }
+
+    /// Takes a file out of the client. Another file of the same plugin takes its place.
+    pub(super) fn leave(&mut self, ctx: &mut Ctx, path: &Path) -> Option<Saved> {
+        let saved = self.forget(ctx, path);
+        for twin in self.shelf.leave(path) {
+            self.files.read_again(twin);
+        }
+        saved
+    }
+
+    /// Reads a plugin again, to start it with what the player has just decided.
+    fn reload(&mut self, id: &str) {
+        if let Some(installed) = self.shelf.find(id) {
+            self.files.read_again(installed.path.clone());
+        }
+    }
+
+    /// Looks at the folder: always for those who write plugins, and only when something may have changed for the others.
+    pub(super) fn look_at_folder(&mut self, ctx: &Ctx, now: f64) {
+        let is_focused = ctx.state.screen.focused;
+        let is_back = is_focused && !std::mem::replace(&mut self.was_focused, is_focused);
+        let is_watching = self.shelf.is_for_developers() || self.manager.is_open();
+        if is_back || (is_watching && now >= self.looked) {
+            self.looked = now + self.workbench.patience(LOOK_AGAIN);
+            self.files.look();
+        }
+    }
+
+    pub(super) fn follow_files(&mut self, ctx: &mut Ctx) {
+        let mut has_changed = false;
+        while let Some(news) = self.files.news() {
+            match news {
+                disk::News::Gone(path) => {
+                    self.leave(ctx, &path);
+                    self.workbench.is_fixed(&name_of(&path));
+                    self.workbench.show_lie(&name_of(&path), None);
+                    has_changed = true;
+                }
+                disk::News::Arrived(plugin) => {
+                    let disk::Arrival { path, plugin, saved } = *plugin;
+                    let about = plugin.as_ref().ok().map(|opened| &opened.package.about);
+                    let read = about.map(|about| (about.id.clone(), about.version.clone()));
+                    if self.shelf.trust() == Trust::Given && self.running.iter().any(|plugin| plugin.path() == path) {
+                        self.renew(ctx, &path, plugin);
+                    } else {
+                        let newest = self.leave(ctx, &path);
+                        self.arrive(ctx, &path, plugin, newest.unwrap_or(saved));
+                    }
+                    if let Some((id, version)) = read
+                        && let Some(summary) = self.shelf.find(&id).and_then(|installed| installed.summary.as_ref())
+                        && summary.about.version == version
+                    {
+                        self.manager.arrived(ctx, &summary.about);
+                    }
+                    has_changed = true;
+                }
+                disk::News::Looked { sizes, mistakes } => {
+                    self.manager.stop_expecting();
+                    if self.shelf.weigh(&sizes) {
+                        self.manager.outdate();
+                    }
+                    self.workbench.show_mistakes(mistakes);
+                }
+                disk::News::Placed { fetched, result } => self.placed(&fetched, result),
+                disk::News::Handed(Ok(handed)) => self.offer(ctx, *handed),
+                disk::News::Handed(Err(useless)) => manager::tell_useless(ctx, useless),
+                disk::News::Deleted { path, result } => self.deleted(ctx, &path, result),
+            }
+        }
+        if has_changed {
+            self.listen(ctx);
+            self.manager.outdate();
+        }
+    }
+
+    /// Asks about a plugin that came in a file. The one that was waiting for an answer goes away.
+    fn offer(&mut self, ctx: &mut Ctx, handed: Handed) {
+        let shown = Shown { shelf: &self.shelf, shop: &self.shop, running: &self.running };
+        let order = self.manager.offer(ctx, shown, &handed.summary);
+        self.let_go();
+        self.handed = Some(handed);
+        if let Some(order) = order {
+            self.obey(ctx, order);
+        }
+    }
+
+    /// Deletes the copy of a plugin nobody has said yes to.
+    pub(super) fn let_go(&mut self) {
+        if let Some(handed) = self.handed.take() {
+            handed.file.discard();
+        }
+    }
+
+    /// Shows what is only for those who write plugins, or takes it all away.
+    pub(super) fn follow_developer(&mut self, ctx: &mut Ctx) {
+        let is_for_developers = self.shelf.is_for_developers();
+        ctx.state.additions.is_for_developers = is_for_developers;
+        if is_for_developers {
+            self.workbench.turn_on(ctx)
+        } else {
+            self.workbench.turn_off(ctx)
+        }
+        self.listen(ctx);
+    }
+
+    pub(super) fn obey(&mut self, ctx: &mut Ctx, order: Order) {
+        match order {
+            Order::TurnOn(id) => {
+                self.shelf.turn_on(&id);
+                self.reload(&id);
+            }
+            Order::TurnOff(id) => {
+                self.shelf.turn_off(&id);
+                if let Some(path) = self.shelf.find(&id).map(|installed| installed.path.clone()) {
+                    self.forget(ctx, &path);
+                }
+                self.listen(ctx);
+            }
+            Order::Accept { id, wants } => {
+                if let Some(path) = self.shelf.find(&id).map(|installed| installed.path.clone()) {
+                    self.shelf.accept(&id, &wants, &path);
+                }
+                self.reload(&id);
+            }
+            Order::StartAgain(id) => self.reload(&id),
+            Order::Remove(id) => self.remove(ctx, &id),
+            Order::Discard(path) => self.files.delete(path),
+            Order::Rebind { id, slot, shortcut } => {
+                self.shelf.rebind(&id, &slot, shortcut);
+                let keys = self.shelf.find(&id).map(|installed| installed.shortcuts(self.shelf.record(&id)));
+                if let Some((plugin, keys)) = self.running.iter_mut().find(|plugin| plugin.about().id == id).zip(keys) {
+                    plugin.bind(keys);
+                }
+            }
+            Order::Run { id, action } => {
+                if let Some(index) = self.index_of(&id) {
+                    self.act(ctx, index, action, Argument::Nothing);
+                }
+            }
+            Order::Install { id, wants } => {
+                self.manager.tell_problem(&id, None);
+                let is_the_same = self.shop.offer(&id).is_some_and(|offer| offer.wants() == wants);
+                if let Some(folder) = self.folder.as_deref().filter(|_| is_the_same) {
+                    self.shop.fetch(&id, folder);
+                }
+            }
+            Order::Add(answer) => match (self.handed.take(), answer) {
+                (Some(handed), Answer::Yes) => self.install(handed.file),
+                (Some(handed), Answer::No) => handed.file.discard(),
+                (None, _) => {}
+            },
+            Order::Visit { name, address } => self.visit(ctx, &name, address),
+            Order::Look => self.shop.look(&mut self.shelf.records),
+            Order::LookDaily => self.shelf.records.looks_daily = !self.shelf.records.looks_daily,
+            Order::OpenFolder => self.files.show(),
+            Order::Develop => {
+                self.shelf.records.is_developer = !self.shelf.records.is_developer;
+                self.follow_developer(ctx);
+                self.manager.rebuild(ctx, &self.shelf);
+            }
+            Order::Workbench => self.workbench.toggle(ctx),
+        }
+        self.shelf.store(self.files.disk());
+        self.manager.outdate();
+    }
+
+    /// Gives the key the player pressed to the action that waits for one. Escape leaves things as they were.
+    pub(super) fn bind(&mut self, ctx: &mut Ctx, key: keybinds::Key, shortcut: Option<Shortcut>) {
+        let chosen = match key {
+            keybinds::Key::Escape => None,
+            keybinds::Key::Ctrl | keybinds::Key::Alt | keybinds::Key::Shift => return,
+            _ if shortcut.is_none() => return,
+            _ => shortcut,
+        };
+        if let Some(order) = self.manager.take_key(chosen) {
+            self.obey(ctx, order);
+        }
+        self.listen(ctx);
+    }
+
+    pub(super) fn follow_manager(&mut self, ctx: &mut Ctx, event: &Event) {
+        if self.touches_own_settings(ctx, event) {
+            return;
+        }
+        let shown = Shown { shelf: &self.shelf, shop: &self.shop, running: &self.running };
+        let is_wanted = |link: &str| link == PLUGINS_LINK || (link == CATALOGUE_LINK && !self.shelf.is_for_developers());
+        if matches!(event, Event::ClientLink(link) if is_wanted(link)) {
+            if let Some(order) = self.manager.open(ctx, shown) {
+                self.obey(ctx, order);
+            }
+            return;
+        }
+        let was_binding = self.manager.is_binding();
+        if let Some(order) = self.manager.event(ctx, shown, event) {
+            self.obey(ctx, order);
+        }
+        if self.manager.is_binding() != was_binding {
+            self.listen(ctx);
+        }
+    }
+
+    fn remove(&mut self, ctx: &mut Ctx, id: &str) {
+        let Some(installed) = self.shelf.find(id).filter(|installed| !installed.is_folder()) else { return };
+        let path = installed.path.clone();
+        self.forget(ctx, &path);
+        self.listen(ctx);
+        self.files.delete(path);
+    }
+
+    fn deleted(&mut self, ctx: &mut Ctx, path: &Path, result: std::io::Result<()>) {
+        if self.shelf.at(path).is_some_and(Installed::is_useless) {
+            match result {
+                Ok(()) => drop(self.leave(ctx, path)),
+                Err(e) => log::warn!("{} is not removed: {e}", path.display()),
+            }
+            return self.manager.outdate();
+        }
+        let Some(id) = self.shelf.at(path).and_then(|installed| installed.id()).map(str::to_owned) else { return };
+        if let Err(e) = result {
+            log::warn!("plugin {id} is not removed: {e}");
+            self.manager.tell_problem(&id, Some(Problem::Files));
+            return self.reload(&id);
+        }
+        self.leave(ctx, path);
+        self.shelf.forget(&id);
+        self.shelf.store(self.files.disk());
+        self.manager.forget(ctx, &id);
+        self.manager.show_offers(ctx.state, &self.shelf, self.shop.offers());
+    }
+
+    fn target(&self, id: &str) -> Option<PathBuf> {
+        if let Some(installed) = self.shelf.find(id) {
+            return (!installed.is_folder()).then(|| installed.path.clone());
+        }
+        let path = store::packed(self.folder.as_deref()?, id);
+        let is_of_another = self.shelf.at(&path).is_some_and(|installed| installed.id().is_some());
+        (!is_of_another).then_some(path)
+    }
+
+    fn install(&mut self, fetched: Fetched) {
+        match self.target(&fetched.id) {
+            Some(path) => self.files.place(fetched, path),
+            None => {
+                fetched.discard();
+                self.manager.tell_problem(&fetched.id, Some(Problem::Files));
+            }
+        }
+    }
+
+    /// The file is in its place: what the player accepted counts from now on, before it is read.
+    fn placed(&mut self, fetched: &Fetched, result: Result<(), Problem>) {
+        let id = &fetched.id;
+        if let Err(problem) = result {
+            return self.manager.tell_problem(id, Some(problem));
+        }
+        if self.shelf.find(id).is_some() {
+            self.manager.renew(id);
+        } else {
+            self.manager.expect(id);
+        }
+        let was_off = self.shelf.record(id).is_some_and(|record| !record.on);
+        if let Some(path) = self.target(id) {
+            self.shelf.accept(id, &fetched.wants, &path);
+        }
+        if was_off {
+            self.shelf.turn_off(id);
+        }
+        self.shelf.store(self.files.disk());
+    }
+
+    pub(super) fn follow_shop(&mut self, ctx: &mut Ctx) {
+        while let Some(news) = self.shop.poll(&mut self.shelf.records) {
+            match news {
+                News::Listed => {
+                    self.manager.show_offers(ctx.state, &self.shelf, self.shop.offers());
+                    if !self.manager.is_open() {
+                        manager::announce(ctx, &self.shelf, &self.shop);
+                    }
+                }
+                News::Arrived(fetched) => self.install(fetched),
+                News::Lost { id, problem } => self.manager.tell_problem(&id, Some(problem)),
+            }
+            self.shelf.store(self.files.disk());
+            self.manager.outdate();
+        }
+    }
+
+    /// Learns how much of each frame every plugin takes, and which ones have stopped.
+    pub(super) fn measure(&mut self, ctx: &mut Ctx, now: f64) {
+        self.frames += 1;
+        for plugin in &self.running {
+            if let Some(fault) = plugin.fault()
+                && self.shelf.find(&plugin.about().id).is_some_and(|installed| installed.trouble.is_none())
+            {
+                self.shelf.pause(&plugin.about().id, Some(Trouble::from(fault)));
+                self.manager.outdate();
+                if !self.shelf.is_for_developers() {
+                    manager::tell_stopped(ctx, plugin.about());
+                }
+            }
+        }
+        if now - self.measured >= MEASURE {
+            let frames = std::mem::take(&mut self.frames);
+            self.measured = now;
+            for plugin in &mut self.running {
+                plugin.measure(frames);
+            }
+        }
+    }
+}

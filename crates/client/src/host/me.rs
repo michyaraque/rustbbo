@@ -47,12 +47,14 @@ pub struct ChatStyleState {
     pub preferred: i32,
     pub font_mode: i32,
     pub chosen: Option<i32>,
+    /// The one that is used for a while instead, until the player chooses.
+    pub lent: Option<i32>,
     pub nft: Vec<i32>,
     pub purchasable: Vec<i32>,
 }
 
 impl Default for ChatStyleState {
     fn default() -> Self {
-        Self { preferred: DEFAULT_CHAT_STYLE, font_mode: 0, chosen: None, nft: Vec::new(), purchasable: Vec::new() }
+        Self { preferred: DEFAULT_CHAT_STYLE, font_mode: 0, chosen: None, lent: None, nft: Vec::new(), purchasable: Vec::new() }
     }
 }

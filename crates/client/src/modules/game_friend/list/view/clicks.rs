@@ -34,6 +34,11 @@ fn id_after(name: &str, prefix: &str) -> Option<i32> {
     name.strip_prefix(prefix)?.parse().ok()
 }
 
+/// The friend whose row it is.
+pub fn friend_at(path: &[String]) -> Option<i32> {
+    path.iter().rev().find_map(|name| id_after(name, "friend_"))
+}
+
 pub fn classify(path: &[String]) -> Option<Click> {
     let last = path.last()?.as_str();
     let row = |prefix: &str| path.iter().rev().find_map(|p| id_after(p, prefix));

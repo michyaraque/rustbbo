@@ -13,7 +13,7 @@ use super::{Avatars, Unit, Units, experience, habbicon, overhead};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Frame, State};
 use crate::modules::game_room::RoomView;
-use crate::scene::painter::Owner;
+use crate::scene::painter::{Owner, UNDYED};
 use crate::wired::effects::EffectTarget;
 
 const SMALL_SCALE_LIMIT: i32 = 48;
@@ -76,11 +76,14 @@ impl Avatars {
         for unit in state.units.map.values().filter(|unit| unit.effect.id > 0 && unit.pet.is_none()) {
             self.effects.load(&boot.content.avatar, &boot.gamedata, &mut state.assets, unit.effect.id);
         }
+        for effect in state.dressing.units.values().filter_map(|dress| dress.effect).filter(|effect| effect.id > 0) {
+            self.effects.load(&boot.content.avatar, &boot.gamedata, &mut state.assets, effect.id);
+        }
     }
 
     fn draw_overheads(&mut self, state: &mut State, frame: &mut Frame, time_ms: f64) {
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
-        let stage = Stage { view, cinematic: &state.cinematic, center: state.screen.center(), time_ms };
+        let stage = Stage { view, cinematic: &state.cinematic, dressing: &state.dressing, center: state.screen.center(), time_ms };
         let mut bubble = habbicon::Bubble {
             library: &mut state.habbicons.library,
             assets: &mut state.assets,
@@ -106,7 +109,7 @@ impl Avatars {
 
     fn draw_bodies(&mut self, state: &mut State, frame: &mut Frame, time_ms: f64) {
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
-        let stage = Stage { view, cinematic: &state.cinematic, center: state.screen.center(), time_ms };
+        let stage = Stage { view, cinematic: &state.cinematic, dressing: &state.dressing, center: state.screen.center(), time_ms };
         if self.placeholder.is_empty() {
             self.placeholder = parse_figure(PLACEHOLDER_FIGURE);
         }
@@ -140,12 +143,21 @@ impl Avatars {
             let index = unit.info.index;
             bodies.avatars.painter.set_light(spot.light);
             bodies.avatars.painter.set_owner(Some(Owner::Object(Target::Unit(index))));
-            let mut wired = state.wired_effects.look(EffectTarget::Unit(index)).unwrap_or_default();
+            let target = Target::Unit(index);
+            let mut dress = state.dressing.of(target).copied();
+            let mut wired = state.dressing.look(target, state.wired_effects.look(EffectTarget::Unit(index)));
             if let Some(moving) = moving {
                 wired.alpha_multiplier *= moving.alpha_of(index);
             }
             bodies.avatars.holder = state.holder_highlights.users.contains(&index);
+            bodies.avatars.painter.set_dye(dress.map_or(UNDYED, |dress| dress.dye));
+            if let Some(dress) = &mut dress {
+                dress.exchange(unit);
+            }
             unit.bounds = bodies.paint(unit, spot, wired);
+            if let Some(dress) = &mut dress {
+                dress.exchange(unit);
+            }
             if unit.pet.is_none()
                 && let Some(capture) = state.capture.recording()
             {
@@ -159,6 +171,7 @@ impl Avatars {
         bodies.avatars.painter.set_light(0);
         bodies.avatars.painter.set_owner(None);
         bodies.avatars.holder = false;
+        bodies.avatars.painter.set_dye(UNDYED);
         let placing = state.placing_unit.as_ref().filter(|_| is_placing_unit(state.placing));
         let Some(unit) = self.preview.sync(placing) else { return };
         if moving.is_some_and(|m| m.is_valid()) {

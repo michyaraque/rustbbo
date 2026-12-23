@@ -1,16 +1,16 @@
 use platform::update::{Package, Reach, Version};
 
+use crate::releases::OFFICIAL;
+
 pub const UPDATE_PUBLIC_KEY: &str = "RWThOS2n4HSOZOYRi10RD1D0TGzbwY7rWQ5fxaFIVvXTj9uh5YM/SeV/";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const LARGEST_LISTING: usize = 1 << 20;
-pub const LARGEST_SIGNATURE: usize = 64 << 10;
 pub const LARGEST_ARCHIVE: usize = 128 << 20;
 pub const LARGEST_EXECUTABLE: usize = 512 << 20;
 
 const LATEST: &str = "https://api.github.com/repos/michyaraque/rustbbo/releases/latest";
 const PAGE: &str = "https://github.com/michyaraque/rustbbo/releases";
 const FILES: &str = "https://github.com/michyaraque/rustbbo/releases/download";
-const HOSTS: [&str; 4] = ["api.github.com", "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"];
 const NAME: &str = "rustbbo";
 const TEST_SOURCE: &str = "client.update.url=";
 
@@ -42,10 +42,6 @@ pub fn archive_version(name: &str) -> Option<Version> {
     (archive_name(version)? == name).then_some(version)
 }
 
-pub fn signature_name(archive: &str) -> String {
-    format!("{archive}.minisig")
-}
-
 pub fn page(version: Option<Version>) -> String {
     version.map_or_else(|| PAGE.into(), |version| format!("{PAGE}/tag/v{version}"))
 }
@@ -72,7 +68,7 @@ impl Source {
                 let base = url.rsplit_once('/').map_or(url, |(base, _)| base);
                 Self { origin: Origin::Tests, latest: url.into(), files: format!("{base}/download"), reach: Reach::Loopback }
             }
-            None => Self { origin: Origin::Official, latest: LATEST.into(), files: FILES.into(), reach: Reach::Hosts(&HOSTS) },
+            None => Self { origin: Origin::Official, latest: LATEST.into(), files: FILES.into(), reach: OFFICIAL },
         }
     }
 

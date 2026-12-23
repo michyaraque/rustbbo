@@ -2,7 +2,7 @@ use glam::{DVec2, DVec3};
 use super::camera::Scene;
 use super::openings::Window;
 use super::stacking::StackingBits;
-use proto::messages::{AreaHide, HeightMap};
+use proto::messages::{AreaHide, GuestRoom, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
 use room::planes::{FloorHole, PlaneData, RoomPlanes, TileArea};
@@ -10,8 +10,12 @@ use room::scene::{LegacyWalls, WallItemSize, WallLocation, WallSpot};
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
 use crate::scene::area_selection::{Area, Highlight};
+use crate::scene::dressing::Visibility;
 
 const LEGACY_SCALE: f64 = 64.0;
+const LEFT_WALL: i32 = 90;
+const RIGHT_WALL: i32 = 180;
+const WALL_MIDDLE: f64 = 1.8;
 const CAMERA_MARGIN_X: f32 = 0.25;
 const CAMERA_MARGIN_Y: f32 = 0.5;
 const FLOOR_TOLERANCE: f64 = 0.02;
@@ -60,8 +64,16 @@ fn bounds(shapes: &[PlaneShape]) -> [f32; 4] {
     b
 }
 
+/// A place on a wall and the direction of what hangs there.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WallPlace {
+    pub point: DVec3,
+    pub direction: i32,
+}
+
 pub struct RoomView {
     pub room_id: i32,
+    pub details: Option<Box<GuestRoom>>,
     pub rights: RoomRights,
     pub free_furni_movements: bool,
     pub chooser_disabled: bool,
@@ -87,6 +99,7 @@ pub struct RoomView {
     wall_thickness: i32,
     floor_thickness: i32,
     walls_hidden: bool,
+    concealed: Concealed,
     bounds: [f32; 4],
     holes: Vec<FloorHole>,
     furni_holes: Vec<FloorHole>,
@@ -94,6 +107,12 @@ pub struct RoomView {
     highlight_shapes: Vec<PlaneShape>,
     pub camera_init: Option<DVec3>,
     surroundings: Surroundings,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Concealed {
+    pub walls: Visibility,
+    pub ground: Visibility,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,6 +125,7 @@ impl RoomView {
     pub fn new(room_id: i32, model: String) -> Self {
         Self {
             room_id,
+            details: None,
             rights: RoomRights::default(),
             free_furni_movements: false,
             chooser_disabled: false,
@@ -130,6 +150,7 @@ impl RoomView {
             wall_thickness: 0,
             floor_thickness: 0,
             walls_hidden: false,
+            concealed: Concealed::default(),
             bounds: [0.0; 4],
             legacy: None,
             holes: Vec::new(),
@@ -211,6 +232,10 @@ impl RoomView {
         (0..=index).fold(room, |seed, _| seed.wrapping_mul(SEED_FACTOR).wrapping_add(SEED_INCREMENT))
     }
 
+    pub fn size(&self) -> (i32, i32) {
+        self.map.as_ref().map_or((0, 0), |map| (map.width as i32, map.height as i32))
+    }
+
     pub fn is_ready(&self) -> bool {
         self.map.is_some()
     }
@@ -255,6 +280,13 @@ impl RoomView {
     pub fn set_settings(&mut self, walls_hidden: bool, wall: i32, floor: i32) {
         (self.walls_hidden, self.wall_thickness, self.floor_thickness) = (walls_hidden, wall, floor);
         self.rebuild();
+    }
+
+    pub fn conceal(&mut self, concealed: Concealed) {
+        if self.concealed != concealed {
+            self.concealed = concealed;
+            self.rebuild();
+        }
     }
 
     pub fn set_stack(&mut self, map: HeightMap) {
@@ -374,6 +406,14 @@ impl RoomView {
         }
         self.shapes = plane_shapes(&self.geometry, &self.planes);
         self.bounds = bounds(&self.shapes);
+        if self.concealed != Concealed::default() {
+            let Concealed { walls, ground } = self.concealed;
+            self.planes.retain(|plane| {
+                let seen = if plane.kind == room::planes::PlaneKind::Floor { ground } else { walls };
+                seen == Visibility::Shown
+            });
+            self.shapes = plane_shapes(&self.geometry, &self.planes);
+        }
         self.rebuild_highlight();
     }
 
@@ -494,6 +534,26 @@ impl RoomView {
         self.wall_spot_at(point, direction)
     }
 
+    /// The middle of the wall behind a tile: the one on the left for what looks at 90 degrees, the one on the right for what looks
+    /// at 180, and the nearest one for anything else.
+    pub fn wall_behind(&self, (x, y): (i32, i32), degrees: i32) -> Option<WallPlace> {
+        let is_floor = |x: i32, y: i32| self.room_tile_height(x, y).is_some();
+        let (left, right) = ((0..=x).rev().take_while(|&x| is_floor(x, y)).last(), (0..=y).rev().take_while(|&y| is_floor(x, y)).last());
+        let (left, right) = (left?, right?);
+        let is_left = match degrees {
+            LEFT_WALL => true,
+            RIGHT_WALL => false,
+            _ => x - left <= y - right,
+        };
+        let height = self.map.as_ref()?.get(if is_left { left } else { x }, if is_left { y } else { right }).max(0);
+        let height = f64::from(height) + WALL_MIDDLE;
+        Some(if is_left {
+            WallPlace { point: DVec3::new(f64::from(left) - 0.5, f64::from(y), height), direction: LEFT_WALL }
+        } else {
+            WallPlace { point: DVec3::new(f64::from(x), f64::from(right) - 0.5, height), direction: RIGHT_WALL }
+        })
+    }
+
     pub fn wall_item_spot(&self, local: DVec2, size: WallItemSize) -> Option<WallSpot> {
         let (point, direction) = room::scene::wall_item_at(&self.geometry, &self.planes, local, size)?;
         self.wall_spot_at(point, direction)
@@ -514,11 +574,22 @@ impl RoomView {
 
 #[cfg(test)]
 mod tests {
+    use glam::DVec3;
     use proto::messages::AreaHide;
     use room::heightmap::FloorMap;
     use room::scene::{WallLocation, WallSpot};
 
     use super::RoomView;
+
+    #[test]
+    fn what_hangs_goes_to_the_wall_behind_its_tile() {
+        let mut view = RoomView::new(1, "model_test".into());
+        view.set_floor(FloorMap::parse("xxxxx\rx0000\rx0000\rx0000\r", false, -1));
+        let behind = |at, degrees| view.wall_behind(at, degrees).map(|wall| (wall.point, wall.direction));
+        let (left, right) = (Some((DVec3::new(0.5, 2.0, 1.8), 90)), Some((DVec3::new(3.0, 0.5, 1.8), 180)));
+        assert_eq!((behind((3, 2), 90), behind((3, 2), 180), behind((3, 2), 0)), (left, right, right));
+        assert_eq!(behind((0, 0), 90), None);
+    }
 
     #[test]
     fn floor_holes_never_move_wall_items() {

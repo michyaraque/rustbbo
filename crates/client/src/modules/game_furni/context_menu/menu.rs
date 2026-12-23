@@ -1,7 +1,8 @@
 use ui::layout::Node;
 use ui::window::{Context, Window};
 
-use crate::widgets::context_menu::buttons::{self, BUTTONS};
+pub use crate::widgets::context_menu::buttons::BUTTONS;
+use crate::widgets::context_menu::buttons;
 use crate::widgets::context_menu::anchor::Anchor;
 use crate::widgets::context_menu::fade::context_fade;
 use ui::animation::{DelayedFade, Fading};
@@ -72,6 +73,13 @@ impl UsableMenu {
         }
         let minimized = Window::new(minimized.clone()).in_context(Context::Widgets);
         Self { furni_id, kind: Kind::Usable, window, minimized, anchor: Anchor::default(), fade: context_fade(now_ms, Fading::Fades), mouse_over: false }
+    }
+
+    pub fn only_additions(template: &Node, minimized: &Node, furni_id: i32, name: Option<String>, now_ms: f64) -> Self {
+        let mut menu = Self::new(template, minimized, furni_id, name, now_ms);
+        menu.window.show(USE, false);
+        menu.fade = context_fade(now_ms, Fading::Stays);
+        menu
     }
 
     pub fn mystery_box(template: &Node, minimized: &Node, furni_id: i32, use_caption: String, now_ms: f64) -> Self {

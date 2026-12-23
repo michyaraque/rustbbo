@@ -36,6 +36,7 @@ use self::model::ConfigData;
 use self::strips::StripCache;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
+use crate::wired::values::{Source, ValueOwner};
 
 const NAME: &str = "game_wired_variable_fx";
 
@@ -72,6 +73,13 @@ fn ready(state: &State, entity: Entity) -> bool {
     match entity {
         Entity::Furni(id) => state.furni.floor.get(&id).is_some_and(|f| f.ready),
         Entity::Unit(index) => state.units.map.contains_key(&index),
+    }
+}
+
+fn owner(entity: Entity) -> ValueOwner {
+    match entity {
+        Entity::Furni(id) => ValueOwner::Furni(id),
+        Entity::Unit(index) => ValueOwner::Unit(index),
     }
 }
 
@@ -145,6 +153,7 @@ impl VariableFx {
             "VariableFxStatus" => {
                 for s in parse_variable_fx_status(r)? {
                     let entity = Entity::of(s.is_user_entity, s.entity_id);
+                    ctx.state.wired_values.set(owner(entity), Source::Effect(s.config_id()), s.variable_id(), s.value);
                     if !ready(ctx.state, entity) {
                         self.buffer(entity, s.status_key.clone(), status_update(&s, s.is_initialize));
                         continue;
@@ -156,6 +165,7 @@ impl VariableFx {
             "VariableFxStatusRemoved" => {
                 for removal in parse_variable_fx_status_removed(r)? {
                     let entity = Entity::of(removal.is_user_entity, removal.entity_id);
+                    ctx.state.wired_values.remove(owner(entity), Source::Effect(removal.config_id), &removal.variable_id);
                     self.unbuffer(entity, &format!("{}|{}", removal.config_id, removal.variable_id));
                     if !ready(ctx.state, entity) {
                         continue;
@@ -197,6 +207,7 @@ impl VariableFx {
         self.strips.clear(&mut ctx.state.assets);
         self.furni = Configs::default();
         self.avatar = Configs::default();
+        ctx.state.wired_values.clear();
         ctx.state.stacked_additions.clear_variable_fx();
         ctx.state.stacked_additions.clear_variable_fx_bounds();
         self.pending.clear();
@@ -254,6 +265,7 @@ impl VariableFx {
                 }
             } else {
                 self.pending.remove(&entity);
+                ctx.state.wired_values.forget(owner(entity));
             }
         }
     }

@@ -1,5 +1,6 @@
 mod furni;
 pub mod generic;
+mod lent;
 mod loader;
 mod logic;
 mod music;
@@ -24,12 +25,13 @@ use crate::host::{Client, Ctx, Event};
 use crate::session::notification::{Notification, NotificationStyle};
 use furni::FurniSamples;
 use generic::Generic;
+use lent::LentVolumes;
 use loader::{Fetched, Job, Loader};
 use logic::{RoomLogic, RoomSound};
 use music::{Music, Query};
 use trax_samples::{ANY_ROOM, Play, TraxSamples};
 pub use song_card::SongCard;
-pub use status::{Cue, MusicEvent, Playing, PlaylistStatus, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, Volumes};
+pub use status::{Cue, MusicEvent, Playing, PlaylistStatus, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, VolumeKind, Volumes};
 
 const DOWNLOAD_URL: &str = "flash.dynamic.download.url";
 const SAMPLES_TEMPLATE: &str = "flash.dynamic.download.samples.template";
@@ -46,6 +48,7 @@ pub struct SoundManager {
     audio: Option<Output>,
     loader: Option<Loader>,
     volumes: Volumes,
+    lent: LentVolumes,
     muted: bool,
     generic: Generic,
     furni: FurniSamples,
@@ -131,12 +134,13 @@ impl SoundManager {
             "AccountPreferences" => {
                 let p = parse_account_preferences(r)?;
                 let ui = if p.ui_volume == LEGACY_FULL_UI_VOLUME { FULL_UI_VOLUME } else { p.ui_volume };
-                self.update_volume_setting(Volumes {
+                self.lent.set_own(Volumes {
                     generic: ui as f32 / PERCENT,
                     furni: p.furni_volume as f32 / PERCENT,
                     trax: p.trax_volume as f32 / PERCENT,
-                    samples: if p.sample_volume < 0 { self.volumes.samples } else { (p.sample_volume as f32 / PERCENT).min(1.0) },
+                    samples: if p.sample_volume < 0 { self.lent.own().samples } else { (p.sample_volume as f32 / PERCENT).min(1.0) },
                 });
+                self.update_volume_setting(self.lent.heard());
             }
             "TraxSongInfo" => {
                 let songs = parse_song_infos(r)?;
@@ -252,8 +256,13 @@ impl SoundManager {
         }
     }
 
+    fn choose_volumes(&mut self, chosen: Volumes) {
+        self.lent.choose(chosen);
+        self.update_volume_setting(self.lent.heard());
+    }
+
     fn store_volume_setting(&self, ctx: &mut Ctx) {
-        let v = self.volumes;
+        let v = self.lent.own();
         let settings = SoundSettings {
             trax: (v.trax * PERCENT).round() as i32,
             furni: (v.furni * PERCENT).round() as i32,
@@ -286,13 +295,21 @@ impl SoundManager {
                 }
             }
             SoundRequest::SetVolumes(v) => {
-                self.update_volume_setting(v);
+                self.choose_volumes(v);
                 self.store_volume_setting(ctx);
             }
-            SoundRequest::PreviewVolumes(v) => self.update_volume_setting(v),
+            SoundRequest::PreviewVolumes(v) => self.choose_volumes(v),
+            SoundRequest::Lend(kind, level) => {
+                self.lent.lend(kind, level);
+                self.update_volume_setting(self.lent.heard());
+            }
+            SoundRequest::GiveBack(kind, other) => {
+                self.lent.give_back(kind, other);
+                self.update_volume_setting(self.lent.heard());
+            }
             SoundRequest::Mute(muted) => {
                 self.muted = muted;
-                self.update_volume_setting(self.volumes);
+                self.update_volume_setting(self.lent.heard());
             }
             SoundRequest::PlaySong(s) => {
                 if let Some(audio) = self.audio.as_mut() {

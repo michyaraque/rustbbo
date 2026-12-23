@@ -7,6 +7,7 @@ use super::commands::{self, Command};
 use super::translated::Translated;
 use super::arena::{PLAYER_INDEX, arena_style};
 use super::{Chat, Line, own_unit};
+use crate::chat::dress::LineDress;
 use crate::host::Ctx;
 use crate::modules::game_chat::translate::engine::Request;
 use crate::modules::game_snowwar::ArenaChat;
@@ -23,6 +24,7 @@ pub(super) struct Incoming {
     pub(super) location: Option<DVec3>,
     pub(super) deadline: Option<f64>,
     pub(super) speaker: Option<Speaker>,
+    pub(super) dress: LineDress,
 }
 
 pub(super) struct Speaker {
@@ -75,6 +77,7 @@ impl Chat {
                 offset_x: f64::from(chat.offset_x),
                 color: chat.color,
             }),
+            dress: LineDress::default(),
         });
     }
 
@@ -97,6 +100,9 @@ impl Chat {
 
     pub(super) fn hear(&mut self, ctx: &mut Ctx, m: ChatMessage, kind: &'static str, origin: Origin) {
         if crate::modules::game_infostand::is_blocked(ctx.state, m.index) {
+            return;
+        }
+        if ctx.state.chat_dress.line.only_history {
             return;
         }
         log::info!("[{kind}] #{}: {}", m.index, m.text);
@@ -139,6 +145,7 @@ impl Chat {
             location,
             deadline,
             speaker: None,
+            dress: ctx.state.chat_dress.line,
         });
         self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
     }

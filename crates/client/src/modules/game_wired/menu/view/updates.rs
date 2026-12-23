@@ -62,7 +62,7 @@ impl View {
                     &env.ctx.state.wired_variable_history
                 ))
             }
-            Listener::Owners | Listener::Holder | Listener::HolderBubble | Listener::Editor => {}
+            Listener::Owners | Listener::Holder | Listener::HolderBubble | Listener::Editor | Listener::Reader => {}
         }
     }
 

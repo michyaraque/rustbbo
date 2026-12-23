@@ -11,6 +11,7 @@ use room::scene::{WallLocation, WallSpot};
 
 use crate::engine::pick::Target;
 use crate::engine::assets::Loaded;
+use crate::scene::painter::UNDYED;
 use crate::scene::placement::PurchaseSpot;
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
 use crate::imaging::furni_image::item_class;
@@ -91,6 +92,7 @@ impl WallItems {
             data: item.data.clone(),
             item_data,
             anchor,
+            direction: spot.direction(),
         };
         ctx.state.furni.wall.insert(item.id, furni);
         ctx.state.furni.revision += 1;
@@ -289,7 +291,10 @@ impl Module<Client> for WallItems {
                 item.mask = plane_mask(content.loaded);
                 state.wired_effects.restore(EffectTarget::Wall(id), now as i32);
             }
-            item.visual.set_wired_look(state.wired_effects.look(EffectTarget::Wall(id)).unwrap_or_default());
+            if state.dressing.hides(Target::WallItem(id)) {
+                continue;
+            }
+            item.visual.set_wired_look(state.dressing.look(Target::WallItem(id), state.wired_effects.look(EffectTarget::Wall(id))));
             let (spot, target, faded) = match (state.placing, state.hover_wall) {
                 (Some(Placement::MoveWall(moved)), hover) if moved == id => match hover {
                     Some(spot) => (WallLocation::Spot(spot), None, true),
@@ -330,6 +335,7 @@ impl Module<Client> for WallItems {
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let filter = state.chooser.over_object(Target::WallItem(id), filter);
+            frame.painter.set_dye(state.dressing.dye(Target::WallItem(id)));
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.set_light(state.cinematic.light(Target::WallItem(id), [sx, sy]));
             if faded || state.area_selection.look_through() {
@@ -363,6 +369,7 @@ impl Module<Client> for WallItems {
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);
         }
         frame.painter.set_light(0);
+        frame.painter.set_dye(UNDYED);
         state.furni.photo_icon = photo_icon;
         self.draw_placing(state, frame);
         self.windows.sort_unstable_by_key(|window| window.item);

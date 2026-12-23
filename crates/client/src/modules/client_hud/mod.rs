@@ -9,7 +9,8 @@ use render::Quad;
 use ui::window::Window;
 
 use self::reminder::ChatReminder;
-use self::styles::{Cells, Pick, StyleSelector, Viewer};
+use self::styles::{Cells, Pick, StyleSelector};
+use crate::chat::available::own_styles;
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 use crate::widgets::spotlight::Source;
 
@@ -35,7 +36,6 @@ const MIN_ROOM: i32 = 100;
 const BOTTOM_DOCKED: i32 = 104;
 const BOTTOM_RAISED: i32 = 160;
 const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
-const STYLES_DISABLED: &str = "disabled.custom.chat.styles";
 const STYLES_REGION: &str = "styles";
 
 fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
@@ -138,20 +138,9 @@ impl Hud {
 
     fn build_selector(&mut self, ctx: &Ctx) -> Option<StyleSelector> {
         let boot = ctx.state.boot.as_ref()?;
-        let me = ctx.state.me.as_ref();
-        let disabled: Vec<i32> =
-            boot.gamedata.variables.get(STYLES_DISABLED).unwrap_or_default().split(',').filter_map(|s| s.trim().parse().ok()).collect();
         let chat = &ctx.state.chat_style;
-        let viewer = Viewer {
-            employee: me.is_some_and(|m| m.is_employee()),
-            ambassador: me.is_some_and(|m| m.ambassador),
-            club: me.is_some_and(|m| m.has_club()),
-            nft: &chat.nft,
-            purchasable: &chat.purchasable,
-            disabled: &disabled,
-        };
         let skins = &boot.content.chat;
-        let ids = styles::selectable(skins.styles(), &viewer);
+        let ids = own_styles(ctx.state);
         let entries: Vec<(i32, String)> = ids
             .iter()
             .filter_map(|&id| skins.selector_preview(id).and_then(|asset| skins.bundle.url(&asset)).map(|url| (id, url)))
@@ -184,6 +173,7 @@ impl Hud {
             match selector.window.hit(x, y).and_then(|p| styles::classify(&p)) {
                 Some(Pick::Style(id)) => {
                     ctx.state.chat_style.chosen = Some(id);
+                    ctx.state.chat_style.lent = None;
                     selector.select_style(id);
                 }
                 Some(Pick::Font(mode)) => {
@@ -356,9 +346,10 @@ impl Module<Client> for Hud {
             } else if input.caption != state.input {
                 input.caption.clone_from(&state.input);
             }
+            let ink = state.chat_dress.ink.as_deref().unwrap_or(TYPED_COLOR);
             let flag = |on: bool| if on { "true" } else { "false" };
             for (key, value) in [
-                ("text_color", if placeholder { PLACEHOLDER_COLOR } else { TYPED_COLOR }),
+                ("text_color", if placeholder { PLACEHOLDER_COLOR } else { ink }),
                 ("italic", flag(placeholder)),
                 ("caret", flag(focused)),
             ] {

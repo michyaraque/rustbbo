@@ -1,4 +1,5 @@
 use ahash::AHashSet;
+use crate::session::social::Asking;
 use proto::messages::{AvatarSearchHit, AvatarSearchResults, Friend, FriendChange, FriendRequest};
 
 pub const PAGE_SIZE: usize = 100;
@@ -202,6 +203,14 @@ pub struct Requests {
 }
 
 impl Requests {
+    pub fn publish(&self, waiting: &mut Vec<Asking>) {
+        let open = || self.list.iter().filter(|request| request.state == RequestState::Open);
+        if !open().map(|request| (request.id, &request.name)).eq(waiting.iter().map(|asking| (asking.id, &asking.name))) {
+            waiting.clear();
+            waiting.extend(open().map(|request| Asking { id: request.id, name: request.name.clone() }));
+        }
+    }
+
     pub fn add(&mut self, request: FriendRequest) {
         self.list.push(Request { id: request.request_id, name: request.requester_name, state: RequestState::Open });
     }

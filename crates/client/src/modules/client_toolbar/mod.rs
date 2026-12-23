@@ -16,13 +16,15 @@ use ui::window::Print;
 
 use self::bar::{BarState, BottomBar, Features};
 use self::promo::Promos;
+use crate::additions::AdditionUse;
 use crate::engine::extensions::Listing;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::session::unseen::UnseenCategory;
 use crate::widgets::spotlight::Source;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, fade};
 
+const BAR_EDGE: i32 = 3;
 const ME_ICON: &str = "icon_me_menu";
 const RECEPTION: &str = "RECEPTION";
 const TOGGLE: &str = "TOGGLE";
@@ -41,6 +43,7 @@ pub struct Toolbar {
     composer: Composer,
     head: Vec<Quad>,
     head_ready: Option<u64>,
+    additions: u32,
     unseen_revision: Option<(u32, u32)>,
     camera: bool,
     promos: Option<Promos>,
@@ -89,6 +92,9 @@ impl Toolbar {
             return;
         }
         let Some(icon) = path.iter().rev().find(|n| bar.bar.root.find(n).is_some_and(|n| n.has_tag(TOGGLE))) else { return };
+        if let Some(id) = BottomBar::addition(icon) {
+            return ctx.emit(Event::Addition(AdditionUse::Icon(id)));
+        }
         if icon == RECEPTION {
             leave_room(ctx, bar);
         } else {
@@ -119,6 +125,18 @@ impl Toolbar {
         bar.set_unseen(ToolbarIcon::Games.region(), unseen.count(UnseenCategory::Games) as i32, template);
         bar.set_unseen(ToolbarIcon::Progression.region(), pending.progression(), template);
         bar.set_unseen(ToolbarIcon::MeMenu.region(), pending.me_menu(), template);
+        crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
+    }
+
+    fn refresh_additions(&mut self, ctx: &mut Ctx) {
+        let revision = ctx.state.additions.toolbar.revision();
+        if self.additions == revision {
+            return;
+        }
+        let (Some(bar), Some(boot)) = (self.bar.as_mut(), ctx.state.boot.clone()) else { return };
+        self.additions = revision;
+        bar.set_additions(ctx.state.additions.toolbar.icons(), &boot.content.ui.unseen_counter.root);
+        bar.set_state(Self::state(ctx));
         crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
     }
 
@@ -197,6 +215,7 @@ impl Module<Client> for Toolbar {
         }
         self.me_head(ctx);
         self.refresh_unseen(ctx);
+        self.refresh_additions(ctx);
         let state = &mut *ctx.state;
         let (Some(bar), Some(boot)) = (self.bar.as_mut(), state.boot.as_ref()) else { return };
         bar.place(state.screen.width as i32, state.screen.height as i32);
@@ -223,7 +242,15 @@ impl Module<Client> for Toolbar {
         let ui = &boot.content.ui;
         state.ui.claim_rect(bar.border.bounds(), ui::window::Pointer::Arrow);
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        let look = state.additions.bar;
+        let start = painter.out.quads.len();
         painter.paint_tree(&bar.border.root, bar.border.origin);
+        if let Some(color) = look.color {
+            let area = bar.border.bounds();
+            let quad = Quad::sprite(state.screen.white, area.x as f32, (area.y + BAR_EDGE) as f32, false);
+            painter.out.push(quad.scaled(area.w as f32, (area.h - BAR_EDGE) as f32).tint(color, u8::MAX));
+        }
+        fade(&mut painter.out.quads[start..], look.transparency);
         let slots = [(ME_ICON, self.head.as_slice())];
         painter.with_bitmaps(&slots).window(&mut bar.bar, &mut state.ui);
         state.spotlight.offer(Source::Toolbar, &bar.bar);

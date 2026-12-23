@@ -125,7 +125,7 @@ impl Navigator {
         let options =
             PopupOptions { own_name: &own, report_enabled: report, ranking_enabled, thumbnail, group, variables: &texts.variables };
         let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, options, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
-        popup.refresh(&self.favourites, self.home_room);
+        popup.refresh(&self.favourites, ctx.state.home_room);
         popup.show(anchor, &boot.content.ui, ctx.state);
         let position = anchor.map(|(x, y)| (x, y - popup.window.root.rect.h / 2));
         if position != self.popup_position && !was_open {
@@ -159,7 +159,7 @@ impl Navigator {
                 return;
             }
             PopupClick::Home => {
-                if !popup.is_home(self.home_room) {
+                if !popup.is_home(ctx.state.home_room) {
                     ctx.send("UpdateHomeRoom", |w| {
                         w.int(flat);
                     });

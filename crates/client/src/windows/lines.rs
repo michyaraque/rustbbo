@@ -9,6 +9,7 @@ use ui::layout::Node;
 use ui::paint::{Align, TextSpec};
 use ui::skin::Rect;
 use ui::style::Effect;
+use ui::wrap::Spaces;
 
 use super::fields::draw_field;
 use crate::content::UiContent;
@@ -111,11 +112,11 @@ pub(super) fn draw_line(cache: &mut TextCache, out: &mut DrawList, style: Style,
     width
 }
 
-pub fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str, width: f32) -> Vec<&'t str> {
+pub fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str, width: f32, spaces: Spaces) -> Vec<&'t str> {
     let mut lines = Vec::new();
     for paragraph in ui::wrap::paragraphs(text) {
         match width.is_finite() {
-            true => ui::wrap::wrap_paragraph(paragraph, width.max(1.0), |s| cache.width(style, s), &mut lines),
+            true => ui::wrap::wrap_paragraph(paragraph, width.max(1.0), spaces, |s| cache.width(style, s), &mut lines),
             false => lines.push(paragraph),
         }
     }
@@ -140,7 +141,7 @@ pub(super) fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, t
     if spec.multiline {
         let mut y = rect.y as f32 + GUTTER;
         let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
-        for (n, line) in wrap_lines(cache, style, text, width).into_iter().enumerate() {
+        for (n, line) in wrap_lines(cache, style, text, width, spec.spaces).into_iter().enumerate() {
             if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
                 break;
             }
@@ -165,7 +166,7 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let [left, _, right, _] = ui::spec::text_margins(node);
     let width = (node.rect.w - left - right) as f32 - 2.0 * GUTTER;
     let lines = match (spec.wrap, spec.multiline) {
-        (true, _) => wrap_lines(cache, style, &node.caption, width).len(),
+        (true, _) => wrap_lines(cache, style, &node.caption, width, spec.spaces).len(),
         (false, true) => ui::wrap::paragraphs(&node.caption).count(),
         (false, false) => 1,
     };
@@ -183,6 +184,12 @@ pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     cache.width(style(&spec, 0), &node.caption).round() as i32
 }
 
+/// The text of a node, cut with three dots when it is wider than this.
+pub fn text_within(ui: &UiContent, cache: &mut TextCache, node: &Node, width: i32) -> String {
+    let style = style(&ui::paint::text_spec(node, &ui.theme.text), 0);
+    shortened(node.caption.as_str().into(), "...", width as f32, |text| cache.width(style, text)).into_owned()
+}
+
 pub fn fitting_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let [left, _, right, _] = ui::spec::text_margins(node);
     text_width(ui, cache, node) + left + right + 2 * GUTTER as i32
@@ -195,7 +202,7 @@ pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut Text
         let style = style(spec, 0);
         let line = text.line_height(style);
         match wrap {
-            Some(width) => (width, (wrap_lines(text, style, caption, width as f32).len() as f32 * line).round() as i32),
+            Some(width) => (width, (wrap_lines(text, style, caption, width as f32, spec.spaces).len() as f32 * line).round() as i32),
             None if spec.multiline => {
                 let (mut widest, mut lines) = (0.0f32, 0);
                 for paragraph in ui::wrap::paragraphs(caption) {

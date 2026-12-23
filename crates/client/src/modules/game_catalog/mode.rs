@@ -21,6 +21,7 @@ const LINK_ID: &str = "catalog";
 const LINK_OPEN: &str = "open";
 const LINK_WAREHOUSE: &str = "warehouse";
 const LINK_CLUB: &str = "club_buy";
+const SURPRISE: f64 = 0.6;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CatalogType {
@@ -336,6 +337,19 @@ impl Catalog {
         self.show_page(ctx);
         if self.mode == CatalogType::Builder {
             self.select_sought(ctx);
+        }
+        self.confirm_asked(ctx);
+    }
+
+    /// Asks whether to buy what somebody else than the player chose.
+    fn confirm_asked(&mut self, ctx: &mut Ctx) {
+        let (Some(asked), Some(page)) = (self.asked_purchase.take(), self.page.as_ref()) else { return };
+        if let Some(index) = page.offers.iter().position(|offer| offer.id == asked) {
+            self.select(ctx, Some(index));
+            self.confirm(ctx, false);
+            if let Some(confirmation) = self.confirmation.as_mut() {
+                confirmation.ready_at = ctx.time() + SURPRISE;
+            }
         }
     }
 }

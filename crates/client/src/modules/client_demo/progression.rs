@@ -8,7 +8,7 @@ use proto::wire::Reader;
 use super::room::Sink;
 
 pub const HANDLED: [&str; 4] = ["GetDailyTasks", "ClaimDailyTask", "ClaimRewardTrackPrize", "PurchaseRewardTrackPremium"];
-const PROGRESS_COMMAND: &str = ":progress";
+pub const PROGRESS_COMMAND: &str = ":progress";
 const RELOAD_COMMAND: &str = ":reloadtracks";
 const PENDING_TASK: i64 = 2;
 const DAY_LEFT: i32 = 15 * 3600;

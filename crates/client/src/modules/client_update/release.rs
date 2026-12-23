@@ -2,6 +2,7 @@ use platform::update::Version;
 use serde::Deserialize;
 
 use super::source;
+use crate::releases;
 
 const LONGEST_NOTES: usize = 6000;
 const HASH: &str = "sha256:";
@@ -58,7 +59,7 @@ fn archive(version: Version, assets: &[Asset], key: &str) -> Result<Archive, Obs
     let named = |name: &str| assets.iter().find(|asset| asset.name == name);
     let asset = named(&name).filter(|asset| (1..=source::LARGEST_ARCHIVE).contains(&asset.size)).ok_or(Obstacle::NoPackage)?;
     let sha256 = asset.digest.as_deref().and_then(sha256).ok_or(Obstacle::NotSigned)?;
-    if key.is_empty() || named(&source::signature_name(&name)).is_none() {
+    if key.is_empty() || named(&releases::signature_name(&name)).is_none() {
         return Err(Obstacle::NotSigned);
     }
     Ok(Archive { size: asset.size, sha256, name })

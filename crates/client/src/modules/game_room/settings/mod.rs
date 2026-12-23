@@ -90,6 +90,8 @@ impl ModuleDef<Client> for RoomSettings {
         .layer(121);
 }
 
+pub use self::save::visitor_options;
+
 impl RoomSettings {
     fn windows_mut(&mut self) -> impl Iterator<Item = &mut Window> {
         let info = self.info.as_mut().map(|i| &mut i.window);

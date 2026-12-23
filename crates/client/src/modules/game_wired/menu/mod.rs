@@ -185,6 +185,7 @@ impl Module<Client> for WiredMenu {
             }
             "WiredVariablesForObject" => {
                 let Ok(data) = WiredObjectInspection::parse(r) else { return };
+                ctx.state.wired_values.inspected(&data);
                 let mut env = menu_env!(self, ctx);
                 let Some(view) = self.view.as_mut() else { return };
                 view.inspection_data(&mut env, data);

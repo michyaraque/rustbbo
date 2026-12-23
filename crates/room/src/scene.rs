@@ -3,6 +3,8 @@ use glam::{DVec2, DVec3};
 use crate::geometry::RoomGeometry;
 use crate::planes::{PlaneData, PlaneKind};
 
+const OVER_ITS_PLANE: f64 = 0.01;
+
 #[derive(Debug, Clone, Copy)]
 pub struct PlaneShape {
     pub index: usize,
@@ -99,9 +101,9 @@ pub fn plane_shape(geometry: &RoomGeometry, index: usize, p: &PlaneData) -> Opti
         return None;
     }
     let corners = [p.loc, p.loc + p.right, p.loc + p.left + p.right, p.loc + p.left];
-    let depths: Vec<f64> = corners.iter().map(|&c| geometry.depth(c)).collect();
+    let depths = corners.map(|c| geometry.depth(c));
     let [_, b, c, d] = corners.map(|w| round(geometry.screen_point(w)));
-    let mut sort = depths.iter().copied().fold(f64::MIN, f64::max) - geometry.depth(DVec3::ZERO);
+    let mut sort = depths.into_iter().fold(f64::MIN, f64::max) - geometry.depth(DVec3::ZERO);
     match p.kind {
         PlaneKind::Floor => sort -= (p.loc.z + 0f64.min(p.left.z).min(p.right.z)) * 8.0 - 1000.1,
         PlaneKind::Wall => sort += 1000.5,
@@ -142,6 +144,20 @@ pub fn plane_shapes(geometry: &RoomGeometry, planes: &[PlaneData]) -> Vec<PlaneS
         .collect();
     shapes.sort_by(|a, b| b.sort.total_cmp(&a.sort));
     shapes
+}
+
+/// The floor of one tile, over the plane it is a part of and under whatever stands on it.
+pub fn tile_shape(geometry: &RoomGeometry, (x, y): (i32, i32), height: f64) -> Option<PlaneShape> {
+    let tile = PlaneData {
+        kind: PlaneKind::Floor,
+        loc: DVec3::new(f64::from(x) + 0.5, f64::from(y) + 0.5, height),
+        left: DVec3::NEG_X,
+        right: DVec3::NEG_Y,
+        normal: DVec3::Z,
+        secondary: Vec::new(),
+    };
+    let shape = plane_shape(geometry, 0, &tile)?;
+    Some(PlaneShape { sort: shape.sort - OVER_ITS_PLANE, ..shape })
 }
 
 pub fn object_depth(geometry: &RoomGeometry, loc: DVec3, accurate_z: bool) -> Option<(f64, f64, f64)> {
@@ -418,7 +434,14 @@ mod wall_tests {
     #[test]
     fn wall_items_stay_whole_on_their_wall() {
         let (left, right) = (DVec3::new(0.0, -4.0, 0.0), DVec3::new(0.0, 0.0, 3.6));
-        let wall = PlaneData { kind: PlaneKind::Wall, loc: DVec3::new(0.5, 4.5, 0.0), left, right, normal: left.cross(right), secondary: Vec::new() };
+        let wall = PlaneData {
+            kind: PlaneKind::Wall,
+            loc: DVec3::new(0.5, 4.5, 0.0),
+            left,
+            right,
+            normal: left.cross(right),
+            secondary: Vec::new(),
+        };
         let size = WallItemSize { width: 2.0, height: 1.6, center: 0.8 };
         let placed = |x, y| size.place(&wall, DVec2::new(x, y)).map(|p| (p.y, (p.z * 1e6).round() / 1e6));
         assert_eq!(placed(2.0, 1.5), Some((2.5, 1.5)));

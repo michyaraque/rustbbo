@@ -29,12 +29,16 @@ impl Conversations {
     }
 
     pub fn send(&mut self, cx: &Context, text: &str) {
-        if text.is_empty() {
+        self.send_to(cx, self.current, text);
+    }
+
+    pub fn send_to(&mut self, cx: &Context, chat: i32, text: &str) {
+        if text.is_empty() || !self.entries.contains_key(&chat) {
             return;
         }
-        let (chat, confirmation) = (self.current, self.next_confirmation());
+        let confirmation = self.next_confirmation();
         self.outgoing.push(Outgoing::Message { chat, text: text.to_string(), confirmation });
-        self.record_own(cx, MessageContent::Text(escape_external_keys(text)), confirmation);
+        self.record_own(cx, chat, MessageContent::Text(escape_external_keys(text)), confirmation);
     }
 
     pub fn send_habbicon(&mut self, cx: &Context, id: i32) -> bool {
@@ -43,7 +47,7 @@ impl Conversations {
         }
         let (chat, confirmation) = (self.current, self.next_confirmation());
         self.outgoing.push(Outgoing::Habbicon { chat, id, confirmation });
-        self.record_own(cx, MessageContent::Habbicon(id), confirmation);
+        self.record_own(cx, chat, MessageContent::Habbicon(id), confirmation);
         true
     }
 
@@ -53,16 +57,16 @@ impl Conversations {
         confirmation
     }
 
-    fn is_first_message(&self) -> bool {
-        match self.entries.get(&self.current).map(Vec::as_slice) {
+    fn is_first_message(&self, chat: i32) -> bool {
+        match self.entries.get(&chat).map(Vec::as_slice) {
             None | Some([]) => true,
             Some([only]) => only.kind == EntryKind::Notification,
             Some(_) => false,
         }
     }
 
-    fn record_own(&mut self, cx: &Context, message: MessageContent, awaiting: i32) {
-        if self.is_first_message() {
+    fn record_own(&mut self, cx: &Context, chat: i32, message: MessageContent, awaiting: i32) {
+        if self.is_first_message(chat) {
             self.outgoing.push(Outgoing::SentSound);
         }
         let entry = ChatEntry {
@@ -75,6 +79,6 @@ impl Conversations {
             message_id: String::new(),
             awaiting,
         };
-        self.record(cx, self.current, entry, false);
+        self.record(cx, chat, entry, false);
     }
 }

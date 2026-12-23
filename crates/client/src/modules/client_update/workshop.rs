@@ -6,8 +6,8 @@ use platform::update::{self, Installation, Keep, Progress, Record, Transfer, Tra
 use super::downloads::{Download, Downloads};
 use super::machine::Problem;
 use super::release::{self, Release};
-use super::signature;
 use super::source::{self, Source};
+use crate::releases::{self, signature};
 
 const PRIVATE_VARIABLES: &[&str] = &["OC_TICKET", "OC_FINGERPRINT"];
 const WHOLE: usize = 100;
@@ -69,9 +69,9 @@ impl Workshop {
         installation.check_writable().map_err(noted(Problem::from))?;
         let transfer = Transfer::new(self.source.reach);
         let address = |name: &str| self.source.file(release.version, name);
-        let signature_name = source::signature_name(&archive.name);
+        let signature_name = releases::signature_name(&archive.name);
         let signature =
-            transfer.fetch(&address(&signature_name), source::LARGEST_SIGNATURE, |_| report(0)).map_err(noted(Problem::from))?;
+            transfer.fetch(&address(&signature_name), releases::LARGEST_SIGNATURE, |_| report(0)).map_err(noted(Problem::from))?;
         let percent = |arrived: usize| (arrived * WHOLE / archive.size.max(1)).min(WHOLE) as u8;
         let bytes =
             transfer.fetch(&address(&archive.name), archive.size, |arrived| report(percent(arrived))).map_err(noted(Problem::from))?;
@@ -145,61 +145,17 @@ impl Workshop {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-    use std::io::{Cursor, Read, Write};
-    use std::net::TcpListener;
+    use std::io::{Cursor, Write};
     use std::path::PathBuf;
-    use std::sync::{Arc, Mutex};
 
     use minisign::KeyPair;
     use sha2::{Digest, Sha256};
 
-    use super::super::signature::tests::{keys, sign};
     use super::*;
+    use crate::releases::testing::{Server, keys, sign};
 
     const OLD: Version = Version::new(1, 2, 0);
     const NEW: Version = Version::new(1, 3, 0);
-
-    struct Server {
-        address: String,
-        files: Arc<Mutex<HashMap<String, Vec<u8>>>>,
-        asked: Arc<Mutex<Vec<String>>>,
-    }
-
-    impl Server {
-        fn start() -> Self {
-            let listener = TcpListener::bind("127.0.0.1:0").expect("a free port");
-            let address = listener.local_addr().expect("the port").to_string();
-            let files: Arc<Mutex<HashMap<String, Vec<u8>>>> = Arc::default();
-            let asked: Arc<Mutex<Vec<String>>> = Arc::default();
-            let (served, seen) = (files.clone(), asked.clone());
-            std::thread::spawn(move || {
-                for stream in listener.incoming() {
-                    let Ok(mut stream) = stream else { return };
-                    let mut request = vec![0; 8192];
-                    let read = stream.read(&mut request).unwrap_or(0);
-                    let request = String::from_utf8_lossy(&request[..read]).into_owned();
-                    let path = request.split(' ').nth(1).unwrap_or_default().to_string();
-                    seen.lock().expect("the requests").push(request);
-                    let (status, body) = match served.lock().expect("the files").get(&path) {
-                        Some(body) => ("200 OK", body.clone()),
-                        None => ("404 Not Found", Vec::new()),
-                    };
-                    let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
-                    let _ = stream.write_all(&body);
-                }
-            });
-            Self { address, files, asked }
-        }
-
-        fn put(&self, path: &str, body: impl Into<Vec<u8>>) {
-            self.files.lock().expect("the files").insert(path.into(), body.into());
-        }
-
-        fn requests(&self) -> Vec<String> {
-            self.asked.lock().expect("the requests").clone()
-        }
-    }
 
     struct Bench {
         folder: PathBuf,

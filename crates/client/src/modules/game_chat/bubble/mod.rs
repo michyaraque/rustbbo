@@ -103,6 +103,7 @@ pub struct Bubble<'a> {
     pub style: i32,
     pub figure: Option<Portrayed<'a>>,
     pub color: Option<u32>,
+    pub text_color: Option<u32>,
     pub user_x: f32,
     pub kind: ChatKind,
     pub hide_name: bool,
@@ -170,7 +171,7 @@ fn broken(word: &str, whole: f32, width: f32, mut measure: impl FnMut(&str) -> f
         return vec![(word, whole)];
     }
     let mut parts = Vec::new();
-    ui::wrap::wrap_paragraph(word, width, &mut measure, &mut parts);
+    ui::wrap::wrap_paragraph(word, width, ui::wrap::Spaces::Kept, &mut measure, &mut parts);
     parts.into_iter().map(|part| (part, measure(part))).collect()
 }
 
@@ -305,11 +306,12 @@ impl BubblePainter<'_> {
         let assets = StyleAssets::of(asset);
         let base = self.image(&assets.base)?;
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
+        let text_color = bubble.text_color.unwrap_or(skin.text_color);
         let whisper = bubble.kind == ChatKind::Whisper && !skin.anonymous;
         let shout = bubble.kind == ChatKind::Shout;
         let face = if whisper { italic(skin.font_face) } else { skin.font_face };
         let alpha = if whisper { WHISPER_ALPHA } else { 255 };
-        let plain = Style { alpha, ..Style::new(face, scaled_size(skin.font_size, self.font_scale), skin.text_color).with_antialias(BUBBLE_ANTIALIAS) };
+        let plain = Style { alpha, ..Style::new(face, scaled_size(skin.font_size, self.font_scale), text_color).with_antialias(BUBBLE_ANTIALIAS) };
         let bold = Style { face: face.bold(), ..plain };
         let body = if shout { bold } else { plain };
         let label = if skin.anonymous || bubble.hide_name { String::new() } else { format!("{}: ", bubble.name) };
@@ -317,7 +319,7 @@ impl BubblePainter<'_> {
         let inner = max_width - (ml + mr) as f32;
         let notification = self.skins.is_notification(bubble.style);
         let markup = bubble.kind.markup().unwrap_or_else(|| self.skins.markup(bubble.style));
-        let pieces = markup::parse(bubble.text, markup, skin.text_color);
+        let pieces = markup::parse(bubble.text, markup, text_color);
         let gap = (COLUMN_GAP * self.font_scale).round().max(1.0) as f32;
         let stops = column_stops(self.text, body, label.width, &pieces, gap);
         let lines = wrap(self.text, body, label, &pieces, &stops, inner - 2.0 * TEXT_GUTTER);

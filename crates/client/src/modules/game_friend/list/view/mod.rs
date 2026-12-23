@@ -13,7 +13,7 @@ use self::tabs::{refresh_header, tab_content};
 use super::model::{Friends, Requests, Search, TabId, Tabs};
 use crate::content::FriendListLayouts;
 
-pub use self::clicks::{Click, classify, tooltip};
+pub use self::clicks::{Click, classify, friend_at, tooltip};
 pub use self::nodes::hover_eye;
 pub(super) use self::nodes::prepare_bitmap;
 pub use self::rows::{RELATIONSHIP_REGION, friend_row_name, row_name};

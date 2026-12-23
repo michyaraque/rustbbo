@@ -1,0 +1,26 @@
+use super::Row;
+
+pub const ROWS: &[Row] = &[
+    ("Space", ["Espacio", "Leertaste", "Espace", "Spazio", "Espaço", "Spatie", "Välilyönti", "Boşluk"]),
+    ("Enter", ["Intro", "Eingabe", "Entrée", "Invio", "Enter", "Enter", "Enter", "Enter"]),
+    ("Escape", ["Escape", "Esc", "Échap", "Esc", "Esc", "Esc", "Esc", "Esc"]),
+    ("Tab", ["Tabulador", "Tabulator", "Tabulation", "Tab", "Tab", "Tab", "Sarkain", "Sekme"]),
+    ("Backspace", ["Retroceso", "Rücktaste", "Retour arrière", "Backspace", "Backspace", "Backspace", "Askelpalautin", "Geri al"]),
+    ("Delete", ["Suprimir", "Entf", "Suppr", "Canc", "Delete", "Delete", "Delete", "Delete"]),
+    ("Insert", ["Insertar", "Einfg", "Inser", "Ins", "Insert", "Insert", "Insert", "Insert"]),
+    ("Home", ["Inicio", "Pos1", "Début", "Inizio", "Home", "Home", "Home", "Home"]),
+    ("End", ["Fin", "Ende", "Fin", "Fine", "End", "End", "End", "End"]),
+    ("Page up", ["Re Pág", "Bild auf", "Page préc.", "Pag su", "Page Up", "Page Up", "Page Up", "Page Up"]),
+    ("Page down", ["Av Pág", "Bild ab", "Page suiv.", "Pag giù", "Page Down", "Page Down", "Page Down", "Page Down"]),
+    ("Up", ["Arriba", "Oben", "Haut", "Su", "Cima", "Omhoog", "Ylös", "Yukarı"]),
+    ("Down", ["Abajo", "Unten", "Bas", "Giù", "Baixo", "Omlaag", "Alas", "Aşağı"]),
+    ("Left", ["Izquierda", "Links", "Gauche", "Sinistra", "Esquerda", "Links", "Vasen", "Sol"]),
+    ("Right", ["Derecha", "Rechts", "Droite", "Destra", "Direita", "Rechts", "Oikea", "Sağ"]),
+    ("Plus", ["Más", "Plus", "Plus", "Più", "Mais", "Plus", "Plus", "Artı"]),
+    ("Minus", ["Menos", "Minus", "Moins", "Meno", "Menos", "Min", "Miinus", "Eksi"]),
+    ("Comma", ["Coma", "Komma", "Virgule", "Virgola", "Vírgula", "Komma", "Pilkku", "Virgül"]),
+    ("Period", ["Punto", "Punkt", "Point", "Punto", "Ponto", "Punt", "Piste", "Nokta"]),
+    ("Ctrl", ["Ctrl", "Strg", "Ctrl", "Ctrl", "Ctrl", "Ctrl", "Ctrl", "Ctrl"]),
+    ("Alt", ["Alt", "Alt", "Alt", "Alt", "Alt", "Alt", "Alt", "Alt"]),
+    ("Shift", ["Mayús", "Umschalt", "Maj", "Maiusc", "Shift", "Shift", "Vaihto", "Shift"]),
+];

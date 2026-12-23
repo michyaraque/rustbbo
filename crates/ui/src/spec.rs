@@ -2,6 +2,7 @@ use crate::layout::Node;
 use crate::param::H_CENTER;
 use crate::style::Etching;
 use crate::text::{AntiAlias, EtchingPosition, Rendering, TextStyles};
+use crate::wrap::Spaces;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Align {
@@ -25,6 +26,7 @@ pub struct TextSpec<'a> {
     pub etching: Option<Etching>,
     pub caret: bool,
     pub wrap: bool,
+    pub spaces: Spaces,
     pub multiline: bool,
     pub newlines: bool,
     pub max_chars: usize,
@@ -94,6 +96,7 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         etching,
         caret: node.var("caret") == Some("true"),
         wrap: node.var("word_wrap") == Some("true"),
+        spaces: if node.var("caret") == Some("true") { Spaces::Kept } else { Spaces::Hanging },
         multiline: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
         newlines: node.var("multiline") == Some("true"),
         max_chars: node.var("max_chars").and_then(|m| m.parse().ok()).unwrap_or(0),

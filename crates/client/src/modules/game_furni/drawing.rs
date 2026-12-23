@@ -8,7 +8,8 @@ use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, Placement};
 use crate::imaging::furni_image::IconLook;
 use crate::imaging::mannequin_image;
-use crate::scene::painter::PlaneFill;
+use crate::scene::dressing::Place;
+use crate::scene::painter::{PlaneFill, UNDYED};
 use crate::scene::placement::PurchaseSpot;
 use crate::wired::effects::{EffectTarget, LayerSet, sprite_filter};
 
@@ -82,13 +83,17 @@ impl FurniLayer {
                 state.wired_effects.restore(EffectTarget::Floor(id), now as i32);
                 state.furni_labels.restore(id, f.label_logic);
             }
-            let wired = state.wired_effects.look(EffectTarget::Floor(id)).unwrap_or_default();
+            let wired = state.dressing.look(Target::Furni(id), state.wired_effects.look(EffectTarget::Floor(id)));
             f.visual.set_wired_look(wired);
             let before = f.motion.position();
             f.motion.update(now as i64);
             if f.pushable && f.motion.position() == before {
                 f.visual.settle_state(pushable::ANIMATION_NOT_MOVING);
             }
+            if state.dressing.hides(Target::Furni(id)) {
+                continue;
+            }
+            frame.painter.set_dye(state.dressing.dye(Target::Furni(id)));
             let (target, faded) = match moving {
                 Some((moved, valid)) if moved == id => (None, Some(valid)),
                 _ => (Some(Target::Furni(id)), None),
@@ -188,6 +193,17 @@ impl FurniLayer {
         }
         self.sync_guild_badges(&state.furni);
         frame.painter.set_light(0);
+        frame.painter.set_dye(UNDYED);
+        for ghost in &mut state.dressing.ghosts {
+            let Some(content) = state.assets.furni(&ghost.class, &boot.gamedata) else { continue };
+            let spot = match ghost.place {
+                Place::Floor(location) => view.screen(location),
+                Place::Wall(location) => view.wall_screen(location),
+            };
+            let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, spot) else { continue };
+            ghost.visual.update(content.kind, &content.loaded.library, i32::from(scale), now);
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, ghost.visual.layers(), None);
+        }
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
         self.screens.retain(&mut state.assets, state.furni.revision, |id| state.furni.floor.contains_key(&id));
         self.composed.retain(state.furni.revision, |id| state.furni.floor.contains_key(&id));

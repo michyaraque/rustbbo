@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use ahash::{AHashMap, AHashSet};
 use proto::wire::Reader;
 use web_time::Instant;
@@ -28,6 +30,7 @@ impl Cost {
     }
 }
 
+pub const FRAME_HEADER: usize = 6;
 const COST_SMOOTHING: f32 = 0.1;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -58,6 +61,7 @@ pub struct Modules<H: Host> {
     by_name: AHashMap<&'static str, usize>,
     order: Vec<usize>,
     drawers: Vec<usize>,
+    guards: Vec<usize>,
     routes: AHashMap<&'static str, Vec<usize>>,
     disabled: AHashSet<String>,
     unrouted: AHashSet<String>,
@@ -72,6 +76,7 @@ impl<H: Host> Default for Modules<H> {
             by_name: AHashMap::new(),
             order: Vec::new(),
             drawers: Vec::new(),
+            guards: Vec::new(),
             unrouted: AHashSet::new(),
             routes: AHashMap::new(),
             disabled: AHashSet::new(),
@@ -224,13 +229,64 @@ impl<H: Host> Modules<H> {
         }
         self.drawers = self.order.clone();
         self.drawers.sort_by_key(|&i| self.entries[i].manifest.layer);
+        self.guards = self.order.iter().copied().filter(|&i| self.entries[i].manifest.guards).collect();
     }
 
     pub fn wants(&self, packet: &str) -> bool {
         self.routes.contains_key(packet)
     }
 
+    fn admitted(&mut self, state: &mut H::State, mut admits: impl FnMut(&mut dyn Module<H>, &mut Ctx<H>) -> bool) -> bool {
+        if !self.bus.guarded {
+            return true;
+        }
+        for &i in &self.guards {
+            let entry = &mut self.entries[i];
+            let Some(guard) = entry.instance.as_mut() else { continue };
+            let start = Instant::now();
+            let is_admitted = admits(guard.as_mut(), &mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name });
+            entry.spent.update += start.elapsed().as_secs_f32() * 1000.0;
+            if !is_admitted {
+                return false;
+            }
+        }
+        true
+    }
+
+    pub fn admits(&mut self, state: &mut H::State, event: &mut H::Event) -> bool {
+        let is_admitted = self.admitted(state, |guard, ctx| guard.admits_event(ctx, event));
+        self.settle(state);
+        is_admitted
+    }
+
+    pub fn flush(&mut self, state: &mut H::State, mut each: impl FnMut(&'static str, &mut [u8])) {
+        if self.bus.guarded && !self.bus.outbox.is_empty() {
+            let mut waiting = std::mem::take(&mut self.bus.outbox);
+            waiting.drain(|name, frame| {
+                let original = &frame[FRAME_HEADER..];
+                let mut body = Cow::Borrowed(original);
+                if self.admitted(state, |guard, ctx| guard.admits_message(ctx, name, &mut body)) {
+                    match body {
+                        Cow::Borrowed(_) => each(name, frame),
+                        Cow::Owned(body) => {
+                            let mut changed = crate::ctx::Outbox::default();
+                            changed.send_body(name, &body);
+                            changed.drain(&mut each);
+                        }
+                    }
+                }
+            });
+            self.settle(state);
+        }
+        self.bus.outbox.drain(each);
+    }
+
     pub fn packet(&mut self, state: &mut H::State, name: &str, body: &[u8]) {
+        let mut body = Cow::Borrowed(body);
+        if !self.admitted(state, |guard, ctx| guard.admits_packet(ctx, name, &mut body)) {
+            return;
+        }
+        let body = body.as_ref();
         let Some(targets) = self.routes.get(name) else {
             if !self.unrouted.contains(name) {
                 self.unrouted.insert(name.to_owned());
@@ -299,9 +355,13 @@ impl<H: Host> Modules<H> {
             if self.bus.events.is_empty() && self.bus.requests.is_empty() {
                 return;
             }
-            let events = std::mem::take(&mut self.bus.events);
-            let mut begun = Instant::now();
-            for event in &events {
+            let mut events = std::mem::take(&mut self.bus.events);
+            for event in &mut events {
+                if !self.admitted(state, |guard, ctx| guard.admits_event(ctx, event)) {
+                    continue;
+                }
+                let event = &*event;
+                let mut begun = Instant::now();
                 for &i in &self.order {
                     let entry = &mut self.entries[i];
                     if let Some(m) = entry.instance.as_mut().filter(|_| H::hears(state, &entry.manifest, event)) {

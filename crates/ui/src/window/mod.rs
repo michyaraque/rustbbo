@@ -1,5 +1,5 @@
 use crate::arrange::{self, viewport, within};
-pub use crate::desktop::{Context, Frame, Pointer, WindowId};
+pub use crate::desktop::{Context, Frame, Look, Pointer, Roll, WindowId};
 use crate::expand::BUTTON_TEXT;
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};

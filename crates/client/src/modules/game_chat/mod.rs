@@ -25,12 +25,14 @@ use self::arena::player_x;
 use self::incoming::{Incoming, Origin};
 use self::outgoing::Pending;
 use self::translated::Translated;
+use crate::chat::dress::LineDress;
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_snowwar::SnowWarEvent;
 
-pub use self::outgoing::start_whisper;
+pub use self::mode::Kind as Voice;
+pub use self::outgoing::{Speech, start_whisper};
 
 const FLOOD_CONTROL: &str = "FloodControl";
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
@@ -52,6 +54,7 @@ struct Shown {
     kind: &'static str,
     style: i32,
     dirty: bool,
+    dress: LineDress,
     layout: bubble::Layout,
     figure: Option<bubble::Likeness>,
     face: Face,
@@ -76,6 +79,13 @@ pub struct Chat {
     next_id: u32,
     eject_all: String,
     chat_tracked: bool,
+    completer: commands::Completer,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cleared {
+    Screen,
+    History,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -210,6 +220,19 @@ impl Module<Client> for Chat {
                 }
             }
             Event::SendChat(text) => self.send_plain(ctx, text),
+            Event::Speak(speech) => self.speak_now(ctx, speech),
+            Event::ClearChat(Cleared::Screen) => {
+                self.targets.clear();
+                self.incoming.clear();
+                self.stage.clear();
+                self.toggles.clear();
+            }
+            &Event::Complete { backward } => self.complete(ctx, backward),
+            Event::Completing(options) => {
+                if let Some(text) = self.completer.start(options.clone()) {
+                    outgoing::write(ctx, text.to_owned());
+                }
+            }
             &Event::Click { x, y } if !ctx.state.ui.under_window(x as i32, y as i32) => {
                 let inside = |r: &[f32; 4]| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];
                 if let Some(&(_, id)) = self.toggles.iter().rev().find(|(r, _)| inside(r)) {
@@ -239,6 +262,7 @@ impl Module<Client> for Chat {
         let shown = state.cinematic.shows_chat();
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let skins = &boot.content.chat;
+        let font_scale = state.chat_scale();
         let mut painter = bubble::BubblePainter {
             skins,
             avatar: &boot.content.avatar,
@@ -247,7 +271,7 @@ impl Module<Client> for Chat {
             assets: &mut state.assets,
             text: &mut state.text,
             out: &mut frame.overlay,
-            font_scale: bubble::font_scale(state.chat_style.font_mode),
+            font_scale,
         };
         let max_height = (bubble::MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
         let max_width = bubble::max_width(state.preferences.chat.bubble_width);
@@ -263,7 +287,8 @@ impl Module<Client> for Chat {
                 text: shown.text.shown(),
                 style: shown.style,
                 figure: shown.figure.as_ref().map(bubble::Likeness::portrayed),
-                color: None,
+                color: shown.dress.bubble_color,
+                text_color: shown.dress.text_color,
                 user_x: 0.0,
                 kind: system::chat_kind(shown.kind),
                 hide_name: false,
@@ -297,7 +322,8 @@ impl Module<Client> for Chat {
                 text: line.text.shown(),
                 style: line.style,
                 figure: figure.as_ref().map(bubble::Likeness::portrayed),
-                color: speaker.map(|speaker| speaker.color),
+                color: speaker.map(|speaker| speaker.color).or(line.dress.bubble_color),
+                text_color: line.dress.text_color,
                 user_x: 0.0,
                 kind: system::chat_kind(line.kind),
                 hide_name: false,
@@ -335,6 +361,7 @@ impl Module<Client> for Chat {
                 kind: line.kind,
                 style: line.style,
                 dirty: false,
+                dress: line.dress,
                 layout,
                 figure,
                 face,

@@ -6,8 +6,29 @@ pub enum Key {
     Enter,
     Tab,
     Erase,
+    Delete,
+    Insert,
+    Space,
+    Home,
+    End,
+    PageUp,
+    PageDown,
+    Up,
+    Down,
+    Left,
+    Right,
+    Ctrl,
+    Alt,
+    Shift,
     Function(u8),
     Char(char),
+}
+
+/// Whether a key has just gone down, or the keyboard says it again because it is still down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Press {
+    First,
+    Repeated,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -99,6 +120,11 @@ impl Chord {
             _ => return None,
         };
         Some(Self { key, modifier })
+    }
+
+    /// What has to be pressed for it.
+    pub fn keys(self) -> (Key, Mods) {
+        (self.key, Mods { ctrl: self.modifier == Modifier::Ctrl, alt: self.modifier == Modifier::Alt, shortcut: false })
     }
 
     pub fn parse(text: &str) -> Option<Self> {
@@ -193,7 +219,7 @@ impl Binding {
     pub fn of(key: Key, mods: Mods) -> Self {
         match key {
             Key::Escape => Self::Cancelled,
-            Key::Erase => Self::Cleared,
+            Key::Erase | Key::Delete => Self::Cleared,
             _ => Chord::pressed(key, mods).filter(|chord| !chord.is_paste()).map_or(Self::Refused, Self::Bound),
         }
     }

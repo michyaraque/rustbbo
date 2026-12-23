@@ -1,4 +1,4 @@
-use proto::messages::{Chat, IgnoreUser, KickUser, MuteUser, PeerUsersClassification, RoomUsersClassification, UnignoreUser};
+use proto::messages::{Chat, IgnoreUser, KickUser, MuteUser, PeerUsersClassification, RoomUsersClassification, SpecialRoomEffect, UnignoreUser};
 
 use super::{Caller, Command, Expression, Moderation, Restore, Special};
 use crate::engine::pick::Target;
@@ -147,7 +147,7 @@ pub fn run(ctx: &mut Ctx, command: Command) {
         }
         Command::Zoom(level) => ctx.emit(Event::Zoom { level }),
         Command::Mirror => ctx.emit(Event::MirrorRoom),
-        Command::Shake => ctx.emit(Event::ShakeRoom),
+        Command::Shake => ctx.emit(Event::RoomEffect(SpecialRoomEffect::Shake)),
         Command::Screenshot(options) => ctx.emit(Event::TakeScreenshot(options)),
         Command::Fullscreen => ctx.state.options.display.fullscreen = !ctx.state.options.display.fullscreen,
         Command::FrameRate(fps) => ctx.state.screen.frame_rate = Some(fps),

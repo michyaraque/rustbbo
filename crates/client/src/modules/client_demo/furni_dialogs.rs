@@ -80,7 +80,7 @@ impl Default for DemoFurniDialogs {
             kinds: None,
             presets: [preset(1, 1, 0x74F5F5, 220), preset(2, 2, 0xE759DE, 160), preset(3, 1, 0x112233, 120)],
             selected: 1,
-            dimmer_on: true,
+            dimmer_on: false,
             toner: [0, 140, 200, 90],
         }
     }

@@ -88,4 +88,5 @@ pub struct HudLayout {
     pub chat_extra: Option<ui::skin::Rect>,
     pub chat_top: Option<i32>,
     pub chat_reminder: Option<ui::skin::Rect>,
+    pub infostand: Option<ui::skin::Rect>,
 }

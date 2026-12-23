@@ -20,6 +20,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{PetCommands, PetInfo, RelationshipStatusInfo, parse_user_badges};
 use proto::wire::Reader;
+use ui::skin::Rect;
 use ui::window::Window;
 
 use self::furni::FurniStand;
@@ -34,9 +35,10 @@ const BOTTOM_MARGIN: i32 = 47;
 const RIGHT_GAP: i32 = DESKTOP.0 - (CONTAINER.0 + CONTAINER.2);
 const BOTTOM_GAP: i32 = DESKTOP.1 - (CONTAINER.1 + CONTAINER.3) + BOTTOM_MARGIN;
 
-fn place(window: &mut Window, screen: &Screen) {
+fn place(window: &mut Window, screen: &Screen) -> Rect {
     let b = window.root.rect;
     window.origin = (screen.width as i32 - RIGHT_GAP - b.w - b.x, screen.height as i32 - BOTTOM_GAP - b.h - b.y);
+    window.bounds()
 }
 
 #[derive(Default)]
@@ -132,8 +134,10 @@ impl Module<Client> for Infostand {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        ctx.state.hud.infostand = None;
         self.furni.draw(ctx, frame);
         self.user.draw(ctx, frame);
         self.pet.draw(ctx, frame);
+        ctx.state.extensions.set_floor(ctx.state.hud.infostand.map(|stand| stand.y));
     }
 }

@@ -61,7 +61,7 @@ use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::imaging::furni_image::FurniImages;
 use crate::imaging::mannequin_image::MannequinImages;
 use crate::wired::effects::GlowScratch;
-pub use registry::{Furni, FurniRegistry, PhotoIcon, WallAnchor, WallFurni};
+pub use registry::{ConfirmedMove, Furni, FurniRegistry, PhotoIcon, WallAnchor, WallFurni};
 
 const SHOW_HIGH_SCORE_IN_STATE: i32 = 1;
 
@@ -160,6 +160,8 @@ impl Module<Client> for FurniLayer {
                 self.opening_presents.clear();
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => clicks::single_click(ctx, x, y),
+            Event::UseObject { target, from: actions::UseFrom::Room(tag) } => actions::double_click(ctx, target, tag),
+            Event::UseObject { target, from: actions::UseFrom::Menu } => actions::use_object(ctx, target),
             Event::Confirmed(ConfirmAction::RemoveObject(object)) => ctx.post(&proto::messages::ConfirmedPickup(object)),
             Event::PresentOpening { furni_id } => self.opening_presents.push(furni_id),
             Event::Wheel { steps, x, y } if steps != 0 && ctx.state.modifiers.none() && !ctx.state.over_ui(x, y) => {

@@ -1,0 +1,156 @@
+use plugins::room::{Paint, Things};
+
+use crate::scene::dressing::{Light, Visibility};
+
+const MOST_PAINTS: usize = 2000;
+const MOST_GHOSTS: usize = 200;
+/// The longest name, look or code that can be painted: the client keeps them all.
+const LONGEST_WORDS: usize = 500;
+
+fn words_of(things: &Things) -> usize {
+    match things {
+        Things::Named(words) | Things::OwnedBy(words) | Things::Class(words) => words.len(),
+        Things::Wearing(look) => look.figure.len(),
+        _ => 0,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GhostFurni {
+    pub code: String,
+    pub at: (i32, i32),
+    pub degrees: i32,
+    pub state: i32,
+}
+
+/// What a plugin has painted on some things, over what it had painted before.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Layer {
+    pub things: Things,
+    pub paint: Paint,
+    /// Whether what is under it does not count: these things were cleaned.
+    pub is_bare: bool,
+}
+
+/// How a plugin wants the room to be seen. It goes away with the plugin.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Decor {
+    pub(super) paints: Vec<Layer>,
+    pub(super) light: Option<Light>,
+    pub(super) background: Option<u32>,
+    pub(super) walls: Visibility,
+    pub(super) ground: Visibility,
+    pub(super) ghosts: Vec<GhostFurni>,
+    pub(super) followed: Option<i32>,
+    pub(super) has_own_size: bool,
+    /// Whether the room was seen as in a mirror before the plugin turned it.
+    pub(super) turned_from: Option<bool>,
+    pub(super) revision: u64,
+}
+
+impl Decor {
+    fn change<T: PartialEq>(slot: &mut T, value: T, revision: &mut u64) {
+        if *slot != value {
+            *slot = value;
+            *revision += 1;
+        }
+    }
+
+    pub fn paint(&mut self, things: &Things, paint: Paint) {
+        if words_of(things) > LONGEST_WORDS {
+            return;
+        }
+        let before = self.paints.iter().find(|layer| layer.things == *things);
+        let (under, is_bare) = before.map_or((Paint::new(), false), |layer| (layer.paint, layer.is_bare));
+        self.cover(Layer { things: things.clone(), paint: under.over(paint), is_bare });
+    }
+
+    /// Puts a layer over the others, in the place of the one these things had.
+    fn cover(&mut self, layer: Layer) {
+        if self.paints.last() == Some(&layer) {
+            return;
+        }
+        self.paints.retain(|before| before.things != layer.things);
+        if self.paints.len() < MOST_PAINTS {
+            self.paints.push(layer);
+        }
+        self.revision += 1;
+    }
+
+    /// Takes away what was painted on these things. One user or one furni is also free of what was painted on others with it.
+    pub fn clean(&mut self, things: &Things) {
+        let is_alone = matches!(things, Things::One(_) | Things::OneFurni(_));
+        if is_alone && self.paints.iter().any(|layer| layer.things != *things) {
+            return self.cover(Layer { things: things.clone(), paint: Paint::new(), is_bare: true });
+        }
+        let count = self.paints.len();
+        self.paints.retain(|layer| layer.things != *things);
+        self.revision += u64::from(self.paints.len() != count);
+    }
+
+    /// How much the client has to look at because of it.
+    pub fn weight(&self) -> usize {
+        self.paints.len() + self.ghosts.len()
+    }
+
+    pub fn clean_all(&mut self) {
+        *self = Self {
+            followed: self.followed,
+            has_own_size: self.has_own_size,
+            turned_from: self.turned_from,
+            revision: self.revision + 1,
+            ..Self::default()
+        };
+    }
+
+    pub fn light(&mut self, light: Option<Light>) {
+        Self::change(&mut self.light, light, &mut self.revision);
+    }
+
+    pub fn background(&mut self, color: Option<u32>) {
+        Self::change(&mut self.background, color, &mut self.revision);
+    }
+
+    pub fn walls(&mut self, walls: Visibility) {
+        Self::change(&mut self.walls, walls, &mut self.revision);
+    }
+
+    pub fn ground(&mut self, ground: Visibility) {
+        Self::change(&mut self.ground, ground, &mut self.revision);
+    }
+
+    pub fn follow(&mut self, index: Option<i32>) {
+        Self::change(&mut self.followed, index, &mut self.revision);
+    }
+
+    /// The plugin has given the room a size that is none of the usual ones.
+    pub fn resize(&mut self) {
+        Self::change(&mut self.has_own_size, true, &mut self.revision);
+    }
+
+    /// The plugin turns the room, which was mirrored or not until now.
+    pub fn turn(&mut self, was_mirrored: bool) {
+        let before = self.turned_from.unwrap_or(was_mirrored);
+        Self::change(&mut self.turned_from, Some(before), &mut self.revision);
+    }
+
+    pub fn show_ghost(&mut self, code: &str, at: (i32, i32), degrees: i32, state: i32) {
+        if self.ghosts.len() < MOST_GHOSTS && code.len() <= LONGEST_WORDS {
+            self.ghosts.push(GhostFurni { code: code.to_owned(), at, degrees, state });
+            self.revision += 1;
+        }
+    }
+
+    pub fn remove_ghosts(&mut self) {
+        self.revision += u64::from(!self.ghosts.is_empty());
+        self.ghosts.clear();
+    }
+
+    pub fn leave_room(&mut self) {
+        self.paints.retain(|layer| !matches!(layer.things, Things::One(_) | Things::OneFurni(_)));
+        self.ghosts.clear();
+        self.followed = None;
+        self.turned_from = None;
+        self.revision += 1;
+    }
+}

@@ -83,6 +83,7 @@ pub struct WallFurni {
     pub data: String,
     pub item_data: String,
     pub anchor: Option<WallAnchor>,
+    pub direction: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -95,6 +96,13 @@ pub struct WallAnchor {
     pub bottom: i32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ConfirmedMove {
+    pub id: i32,
+    pub origin: DVec3,
+    pub direction: i32,
+}
+
 #[derive(Default)]
 pub struct FurniRegistry {
     pub floor: AHashMap<i32, Furni>,
@@ -103,6 +111,7 @@ pub struct FurniRegistry {
     pub revision: u64,
     pub moving: Option<moving::FurniMove>,
     pub placing: Option<moving::FurniMove>,
+    pub confirmed: Option<ConfirmedMove>,
     pub photo_icon: Option<PhotoIcon>,
 }
 

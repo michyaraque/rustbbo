@@ -44,6 +44,10 @@ impl PhotoSlots {
         self.photos.iter().all(Option::is_none)
     }
 
+    pub fn count(&self) -> usize {
+        self.photos.iter().flatten().count()
+    }
+
     pub fn store(&mut self, photo: Photo) -> Stored {
         self.photos[self.active] = Some(photo);
         match self.photos.iter().position(Option::is_none) {

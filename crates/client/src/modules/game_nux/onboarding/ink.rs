@@ -1,4 +1,5 @@
 use render::{DrawList, Quad, TexRect};
+use ui::wrap::Spaces;
 
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 use crate::host::State;
@@ -27,12 +28,12 @@ pub fn field_width(cache: &mut TextCache, style: Style, text: &str) -> f32 {
 }
 
 pub fn wrapped_height(cache: &mut TextCache, style: Style, text: &str, width: f32) -> f32 {
-    wrap_lines(cache, style, text, width - 2.0 * GUTTER).len() as f32 * cache.line_height(style) + 2.0 * GUTTER
+    wrap_lines(cache, style, text, width - 2.0 * GUTTER, Spaces::Hanging).len() as f32 * cache.line_height(style) + 2.0 * GUTTER
 }
 
 pub fn wrapped(cache: &mut TextCache, out: &mut DrawList, style: Style, text: &str, (x, y): (f32, f32), width: f32) {
     let line_height = cache.line_height(style);
-    for (row, line) in wrap_lines(cache, style, text, width - 2.0 * GUTTER).into_iter().enumerate() {
+    for (row, line) in wrap_lines(cache, style, text, width - 2.0 * GUTTER, Spaces::Hanging).into_iter().enumerate() {
         cache.draw(out, style, x + GUTTER, y + GUTTER + row as f32 * line_height, line);
     }
 }

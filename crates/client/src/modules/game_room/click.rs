@@ -17,6 +17,12 @@ pub struct ObjectHit {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Touched {
+    Object(Target),
+    Tile(i32, i32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RoomAction {
     Nothing,
     Walk((i32, i32)),

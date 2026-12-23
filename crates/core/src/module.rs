@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use proto::wire::Reader;
 
 use crate::ctx::Ctx;
@@ -41,6 +43,7 @@ pub struct Manifest {
     pub packets: &'static [&'static str],
     pub layer: i32,
     pub views: &'static [View],
+    pub guards: bool,
 }
 
 impl Manifest {
@@ -56,6 +59,7 @@ impl Manifest {
             packets: &[],
             layer: 0,
             views: &[],
+            guards: false,
         }
     }
     pub const fn describe(mut self, text: &'static str) -> Self {
@@ -87,6 +91,10 @@ impl Manifest {
         self.layer = layer;
         self
     }
+    pub const fn guards(mut self) -> Self {
+        self.guards = true;
+        self
+    }
     pub const fn views(mut self, views: &'static [View]) -> Self {
         self.views = views;
         self
@@ -101,6 +109,15 @@ pub trait Module<H: Host> {
     fn packet(&mut self, ctx: &mut Ctx<H>, name: &str, msg: &mut Reader) {}
     fn event(&mut self, ctx: &mut Ctx<H>, event: &H::Event) {}
     fn draw(&mut self, ctx: &mut Ctx<H>, out: &mut H::Output) {}
+    fn admits_event(&mut self, ctx: &mut Ctx<H>, event: &mut H::Event) -> bool {
+        true
+    }
+    fn admits_packet(&mut self, ctx: &mut Ctx<H>, name: &str, body: &mut Cow<[u8]>) -> bool {
+        true
+    }
+    fn admits_message(&mut self, ctx: &mut Ctx<H>, name: &'static str, body: &mut Cow<[u8]>) -> bool {
+        true
+    }
 }
 
 pub trait ModuleDef<H: Host>: Module<H> + Default + 'static {

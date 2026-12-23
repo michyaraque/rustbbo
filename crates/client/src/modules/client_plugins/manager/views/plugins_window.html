@@ -1,0 +1,220 @@
+<ui-window theme="classic" id="plugins_window" class="absolute skin-3" title="" draggable margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <div id="banner" params="use_parent_graphic_context">
+    <div id="banner_fill" params="use_parent_graphic_context">
+      <img class="pattern" name="pattern_left" src="group_groups_details_header_pattern" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <img class="pattern" name="pattern_right" src="group_groups_details_header_pattern" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    </div>
+    <img id="page_icon" src="" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    <span id="page_title" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left"/>
+    <span id="page_summary" class="skin-3" params="use_parent_graphic_context" auto_size="left"/>
+    <button id="back" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+  <ui-border id="navigation" class="skin-15" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-region id="page_template" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="page_selected" class="skin-15" params="use_parent_graphic_context"/>
+      <img name="page_image" src="" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <span name="page_name" class="skin-3 weight-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+      <span name="page_hint" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+    </ui-region>
+    <ui-border id="tip" class="skin-14" params="use_parent_graphic_context relative_vertical_scale_move">
+      <img id="tip_image" src="reward_track_frank_tips" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <span id="tip_title" class="skin-3 weight-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+      <span id="tip_text" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true"/>
+    </ui-border>
+  </ui-border>
+  <ui-border id="page" class="skin-15" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemlist-vertical id="rows" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="3"/>
+    <div id="footer_line" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    <span id="status" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move" auto_size="left"/>
+    <button id="open_folder" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move"/>
+  </ui-border>
+</ui-window>
+
+<style>
+#plugins_window {
+  width: 720px;
+  height: 600px;
+  --color: #418db0ff;
+}
+
+#banner {
+  width: 718px;
+  height: 82px;
+  background-color: #486f81ff;
+}
+
+#banner_fill {
+  left: 2px;
+  top: 2px;
+  width: 714px;
+  height: 78px;
+  background-color: #235061ff;
+}
+
+.pattern {
+  height: 78px;
+  opacity: 0.4;
+}
+
+[name=pattern_left] {
+  width: 424px;
+}
+
+[name=pattern_right] {
+  left: 424px;
+  width: 290px;
+}
+
+#page_icon {
+  left: 12px;
+  top: 11px;
+  width: 60px;
+  height: 60px;
+}
+
+#page_title {
+  left: 80px;
+  top: 15px;
+  width: 620px;
+  height: 28px;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#page_summary {
+  left: 80px;
+  top: 43px;
+  width: 620px;
+  height: 18px;
+  font-size: 12px;
+  color: #c3d8df;
+}
+
+#back {
+  left: 588px;
+  top: 27px;
+  width: 114px;
+  height: 28px;
+  min-width: 114px;
+  max-width: 114px;
+}
+
+#navigation {
+  left: 10px;
+  top: 92px;
+  width: 192px;
+  height: 462px;
+  --color: #f0f0f000;
+}
+
+#page_template {
+  left: 6px;
+  top: 6px;
+  width: 180px;
+  height: 48px;
+}
+
+[name=page_selected] {
+  width: 180px;
+  height: 48px;
+  --color: #c3d8df00;
+}
+
+[name=page_image] {
+  left: 1px;
+  width: 52px;
+  height: 48px;
+}
+
+[name=page_name] {
+  left: 54px;
+  top: 7px;
+  width: 126px;
+  height: 18px;
+  font-size: 13px;
+  color: #000000;
+}
+
+[name=page_hint] {
+  left: 54px;
+  top: 25px;
+  width: 126px;
+  height: 16px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#tip {
+  left: 6px;
+  top: 367px;
+  width: 180px;
+  height: 82px;
+  --color: #e9e9e900;
+}
+
+#tip_image {
+  left: 2px;
+  top: 6px;
+  width: 52px;
+  height: 88px;
+}
+
+#tip_title {
+  left: 58px;
+  top: 8px;
+  width: 118px;
+  height: 17px;
+  font-size: 12px;
+  color: #397a91;
+}
+
+#tip_text {
+  left: 58px;
+  top: 26px;
+  width: 118px;
+  height: 54px;
+  font-size: 11px;
+  color: #000000;
+}
+
+#page {
+  left: 210px;
+  top: 92px;
+  width: 498px;
+  height: 462px;
+  --color: #f0f0f000;
+}
+
+#rows {
+  left: 10px;
+  top: 6px;
+  width: 484px;
+  height: 408px;
+}
+
+#footer_line {
+  left: 10px;
+  top: 418px;
+  width: 474px;
+  height: 1px;
+  background-color: #cdd1caff;
+}
+
+#status {
+  left: 12px;
+  top: 430px;
+  width: 310px;
+  height: 18px;
+  font-size: 11px;
+  color: #67756c;
+}
+
+#open_folder {
+  left: 334px;
+  top: 424px;
+  width: 150px;
+  height: 28px;
+  min-width: 150px;
+  max-width: 150px;
+}
+</style>

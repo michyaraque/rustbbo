@@ -22,6 +22,7 @@ pub enum Extension {
     PhoneNumber,
     NewFeature(usize),
     SafetyLock,
+    Added,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -59,6 +60,8 @@ impl Listing {
 pub struct Extensions {
     attached: Vec<(Extension, i32)>,
     listing: Listing,
+    is_hidden: bool,
+    floor: Option<i32>,
 }
 
 impl Extensions {
@@ -94,8 +97,18 @@ impl Extensions {
         self.listing = listing;
     }
 
+    /// Takes the whole column away, or gives it back.
+    pub fn set_hidden(&mut self, is_hidden: bool) {
+        self.is_hidden = is_hidden;
+    }
+
+    /// Where the information of what is selected begins. What would be under it is not shown meanwhile, except the purse.
+    pub fn set_floor(&mut self, floor: Option<i32>) {
+        self.floor = floor;
+    }
+
     fn listed(&self) -> impl Iterator<Item = &(Extension, i32)> {
-        self.attached.iter().filter(|(e, _)| self.listing.shows(*e))
+        self.attached.iter().filter(|(e, _)| !self.is_hidden && self.listing.shows(*e))
     }
 
     fn first_top(&self) -> i32 {
@@ -103,26 +116,32 @@ impl Extensions {
         MARGIN + if raised { PURSE_OFFSET } else { 0 }
     }
 
+    /// The whole column, with the top and the height of each one.
+    fn placed(&self) -> impl Iterator<Item = (Extension, i32, i32)> {
+        self.listed().scan(self.first_top(), |next, &(id, height)| {
+            let top = *next;
+            *next += height + SPACING;
+            Some((id, top, height))
+        })
+    }
+
+    fn shown(&self, id: Extension) -> Option<(i32, i32)> {
+        let (_, top, height) = self.placed().find(|&(placed, ..)| placed == id)?;
+        let fits = id == Extension::Purse || self.floor.is_none_or(|floor| top + height <= floor);
+        fits.then_some((top, height))
+    }
+
     pub fn top(&self, id: Extension) -> Option<i32> {
-        let mut y = self.first_top();
-        for &(e, height) in self.listed() {
-            if e == id {
-                return Some(y);
-            }
-            y += height + SPACING;
-        }
-        None
+        self.shown(id).map(|(top, _)| top)
     }
 
     pub fn area(&self, id: Extension, screen_width: u32) -> Option<Rect> {
-        let height = self.listed().find(|(e, _)| *e == id)?.1;
-        Some(Rect::new(Self::left(screen_width), self.top(id)?, WIDTH, height))
+        let (top, height) = self.shown(id)?;
+        Some(Rect::new(Self::left(screen_width), top, WIDTH, height))
     }
 
     pub fn screen_height(&self) -> i32 {
-        let top = self.first_top();
-        let (count, heights) = self.listed().fold((0, 0), |(n, h), (_, height)| (n + 1, h + height));
-        top + heights + SPACING * (count - 1).max(0)
+        self.placed().last().map_or_else(|| self.first_top(), |(_, top, height)| top + height)
     }
 
     pub fn left(screen_width: u32) -> i32 {
@@ -150,6 +169,23 @@ mod tests {
         x.set_listing(Listing::LandingView);
         assert_eq!(x.top(Extension::RoomEvent), None);
         assert_eq!(x.top(Extension::Purse), Some(-5));
+    }
+
+    #[test]
+    fn what_does_not_fit_over_the_information_waits_until_it_is_closed() {
+        let mut x = Extensions::default();
+        x.attach(Extension::Purse, 77);
+        x.attach(Extension::RoomEvent, 25);
+        x.attach(Extension::NewFeature(0), 44);
+        x.attach(Extension::Added, 10);
+        x.set_floor(Some(74 + 25 + 2 + 43));
+        let tops = [Extension::RoomEvent, Extension::NewFeature(0), Extension::Added].map(|id| x.top(id));
+        assert_eq!(tops, [Some(74), None, None], "the ones under it do not take its place");
+        assert_eq!((x.screen_height(), x.area(Extension::NewFeature(0), 800)), (74 + 27 + 46 + 10, None));
+        x.set_floor(Some(20));
+        assert_eq!((x.top(Extension::Purse), x.top(Extension::RoomEvent)), (Some(-5), None));
+        x.set_floor(None);
+        assert_eq!(x.top(Extension::NewFeature(0)), Some(74 + 27));
     }
 
     #[test]

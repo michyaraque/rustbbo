@@ -40,6 +40,8 @@ sha2 = "0.10.9"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 env_logger = "0.11.13"
+plugin_host = { path = "../plugin_host" }
+plugins = { path = "../plugins" }
 fxtranslate = { version = "0.5.1", features = ["download"] }
 ureq = "3.6.0"
 
@@ -56,5 +58,6 @@ web-sys = { version = "0.3.107", features = ["Document", "DomStringMap", "HtmlCa
 winresource = "0.1.34"
 
 [dev-dependencies]
+wat = "1"
 minisign = "0.11.0"
 zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }

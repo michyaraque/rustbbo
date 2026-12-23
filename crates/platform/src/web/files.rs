@@ -1,4 +1,5 @@
 use std::io;
+use std::path::Path;
 
 use js_sys::{Array, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
@@ -21,4 +22,12 @@ fn offer(name: &str, bytes: &[u8]) -> Result<(), JsValue> {
 
 pub fn save_download(name: &str, bytes: &[u8]) -> io::Result<String> {
     offer(name, bytes).map(|()| name.to_string()).map_err(|e| io::Error::other(super::reason(&e)))
+}
+
+pub fn replace(_path: &Path, _bytes: &[u8]) -> io::Result<()> {
+    Err(io::Error::new(io::ErrorKind::Unsupported, "a page cannot write files to the disk"))
+}
+
+pub fn is_part(_name: &str) -> bool {
+    false
 }

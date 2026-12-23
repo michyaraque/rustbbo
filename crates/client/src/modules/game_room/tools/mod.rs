@@ -91,6 +91,14 @@ impl ModuleDef<Client> for RoomTools {
 }
 
 impl RoomTools {
+    fn like_room(&mut self, ctx: &mut Ctx) {
+        if self.like && !std::mem::replace(&mut self.liked, true) {
+            ctx.send("RateFlat", |w| {
+                w.int(LIKE_RATING);
+            });
+        }
+    }
+
     fn build(template: &Node) -> (Window, String) {
         let mut window = Window::new(template.clone());
         for name in HIDDEN {
@@ -220,13 +228,7 @@ impl RoomTools {
                 self.go_to(ctx, flat);
             }
             LIST if self.buttons.list => self.toggle_history(ctx),
-            LIKE if !self.liked => {
-                ctx.send("RateFlat", |w| {
-                    w.int(LIKE_RATING);
-                });
-                self.liked = true;
-            }
-            LIKE => {}
+            LIKE => self.like_room(ctx),
             CAMERA => ctx.emit(Event::ToggleCamera(CameraOrigin::RoomTool)),
             "button_share" => self.toggle_share(ctx),
             "button_chat_history" => ctx.emit(Event::ToggleChatHistory),
@@ -339,6 +341,9 @@ impl Module<Client> for RoomTools {
             self.list = None;
             self.share = None;
             return;
+        }
+        if let Event::LikeRoom = event {
+            return self.like_room(ctx);
         }
         if let Event::RoomEntered { .. } = event {
             self.collapsed = ctx.state.hotel.newcomer.is_new() || !ctx.state.preferences.has_flag(UiFlag::RoomToolsOpen);

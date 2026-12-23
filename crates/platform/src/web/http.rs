@@ -1,7 +1,7 @@
 use js_sys::{ArrayBuffer, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
-use web_sys::{AbortSignal, Headers, RequestInit, Response};
+use web_sys::{AbortSignal, Headers, ReferrerPolicy, RequestCredentials, RequestInit, RequestRedirect, Response};
 
 use super::local;
 use crate::exchange::{Method, Request, RequestError};
@@ -24,6 +24,28 @@ async fn fetch(url: &str, init: &RequestInit) -> Result<Vec<u8>, RequestError> {
     }
     let body = JsFuture::from(response.array_buffer().map_err(failure)?).await.map_err(failure)?;
     Ok(Uint8Array::new(body.unchecked_ref::<ArrayBuffer>()).to_vec())
+}
+
+/// Asks for pages without saying anything about the user nor following them to another place.
+#[derive(Debug, Clone, Default)]
+pub struct Stranger;
+
+impl Stranger {
+    pub async fn ask(&self, url: &str, json: Option<&str>, largest: u64) -> Result<Vec<u8>, RequestError> {
+        let init = RequestInit::new();
+        init.set_credentials(RequestCredentials::Omit);
+        init.set_redirect(RequestRedirect::Error);
+        init.set_referrer_policy(ReferrerPolicy::NoReferrer);
+        if let Some(json) = json {
+            let headers = Headers::new().map_err(failure)?;
+            headers.set("Content-Type", "application/json").map_err(failure)?;
+            init.set_method("POST");
+            init.set_headers(&headers);
+            init.set_body(&JsValue::from_str(json));
+        }
+        let body = fetch(url, &init).await?;
+        if body.len() as u64 > largest { Err(RequestError::Transport("it is too large".into())) } else { Ok(body) }
+    }
 }
 
 async fn ask(url: &str, method: Method, json: &str) -> Option<Result<Vec<u8>, RequestError>> {

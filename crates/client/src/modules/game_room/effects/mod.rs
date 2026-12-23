@@ -86,7 +86,7 @@ impl Module<Client> for RoomEffects {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::RoomEntered { .. } => self.turning = Turning::default(),
-            Event::ShakeRoom => self.start(SpecialRoomEffect::Shake, ctx.time() * 1000.0),
+            Event::RoomEffect(effect) => self.start(*effect, ctx.time() * 1000.0),
             _ => {}
         }
     }

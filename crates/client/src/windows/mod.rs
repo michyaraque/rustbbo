@@ -37,8 +37,8 @@ use crate::engine::text::{FontFace, Style, TextCache};
 pub use self::disabling::{disable_choices, disable_section, disable_section_by};
 pub use self::fields::draw_edited_line;
 pub(crate) use self::lines::{GUTTER, style, wrap_lines};
-pub use self::lines::{autosize, css_style, fitting_width, text_height, text_width, widest_line};
-pub use self::painter::WindowPainter;
+pub use self::lines::{autosize, css_style, fitting_width, text_height, text_width, text_within, widest_line};
+pub use self::painter::{WindowPainter, fade};
 
 fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, spec: &TextSpec) {
     let runs = ui::paint::html_runs(html);

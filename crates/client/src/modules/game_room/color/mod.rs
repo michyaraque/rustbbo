@@ -10,12 +10,27 @@ use render::{Blend, Quad};
 use self::hsl::{Transitioner, WHITE, multiply_rounded};
 use room::color::hsl_to_rgb;
 use self::dimmer::{DimmerState, DimmerWidget};
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::scene::painter::RoomColors;
 use crate::scene::room_tint::{DimmerEvent, RoomTint};
 
 const BACKGROUND_COLOR_LOGIC: &str = "furniture_background_color";
 const DIMMER_LOGIC: &str = "furniture_roomdimmer";
+
+/// The dimmer of the room.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dimmer {
+    pub id: i32,
+    pub is_on: bool,
+}
+
+pub fn dimmer(state: &State) -> Option<Dimmer> {
+    state.furni.wall.iter().find_map(|(&id, item)| {
+        let library = &state.assets.peek(base_class(&item.class))?.library;
+        let is_dimmer = library.furni.as_ref().is_some_and(|model| &*model.logic_type == DIMMER_LOGIC);
+        is_dimmer.then(|| Dimmer { id, is_on: DimmerState::parse(&item.data).is_some_and(|dimmer| dimmer.state > 0) })
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Hsl {
@@ -192,17 +207,20 @@ impl Module<Client> for RoomColor {
         if state.room.as_ref().is_none_or(|v| !v.is_ready()) {
             return;
         }
+        let light = state.dressing.light.map(|light| Transitioner::new(light.color, light.brightness).color());
+        let view_color = light.unwrap_or(self.view_color);
+        let background_color = state.dressing.background.unwrap_or(self.background_color);
         let (w, h) = (state.screen.width as f32, state.screen.height as f32);
         let fill = |rgb: u32, blend: Blend| Quad::sprite(state.screen.white, 0.0, 0.0, false).scaled(w, h).tint(rgb, 255).blend(blend);
-        let backdrop = (self.background_color != 0).then(|| {
-            let rgb = if self.lighting { multiply_rounded(self.background_color, self.view_color) } else { self.background_color };
+        let backdrop = (background_color != 0).then(|| {
+            let rgb = if self.lighting { multiply_rounded(background_color, view_color) } else { background_color };
             fill(rgb, Blend::Normal)
         });
-        let colorizer = (!self.lighting && self.view_color != WHITE).then(|| fill(self.view_color, Blend::Multiply));
+        let colorizer = (!self.lighting && view_color != WHITE).then(|| fill(view_color, Blend::Multiply));
         frame.painter.set_colors(RoomColors {
             planes: self.plane_color,
-            sprites: if self.lighting { self.view_color } else { WHITE },
-            background: self.background_color,
+            sprites: if self.lighting { view_color } else { WHITE },
+            background: background_color,
             backdrop,
             colorizer,
         });

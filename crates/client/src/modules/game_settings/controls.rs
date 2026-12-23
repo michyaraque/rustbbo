@@ -163,6 +163,7 @@ pub enum Click {
     Close,
     Reset,
     Page(Page),
+    Added(u32),
     Menu(Choice),
     Segment(Segments, usize),
     Switch(Switch),
@@ -183,6 +184,7 @@ impl Click {
             Self::Reset => RESET.into(),
             Self::WordField => WORD_FIELD.into(),
             Self::Page(page) => format!("page_{}", page as usize),
+            Self::Added(id) => format!("added_{id}"),
             Self::Menu(choice) => choice.name().into(),
             Self::Segment(segments, index) => format!("segment_{}_{index}", segments as usize),
             Self::Switch(switch) => format!("switch_{}", switch as usize),
@@ -221,6 +223,9 @@ impl Click {
         if kind == "segment" {
             let (segments, index) = rest.split_once('_')?;
             return Some(Self::Segment(*Segments::ALL.get(segments.parse::<usize>().ok()?)?, index.parse().ok()?));
+        }
+        if kind == "added" {
+            return rest.parse().ok().map(Self::Added);
         }
         let index: usize = rest.parse().ok()?;
         Some(match kind {
@@ -282,7 +287,7 @@ mod tests {
 
     #[test]
     fn every_click_is_found_by_its_name() {
-        let mut clicks = vec![Click::Close, Click::Reset, Click::WordField, Click::Segment(Segments::ScrollSpeed, 2)];
+        let mut clicks = vec![Click::Close, Click::Reset, Click::WordField, Click::Added(70_000), Click::Segment(Segments::ScrollSpeed, 2)];
         clicks.extend(Page::ALL.map(Click::Page));
         clicks.extend(Choice::ALL.map(Click::Menu));
         clicks.extend(Switch::ALL.map(Click::Switch));

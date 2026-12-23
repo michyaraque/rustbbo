@@ -12,6 +12,10 @@ pub struct UnitEffect {
 }
 
 impl UnitEffect {
+    pub fn worn(id: u32, since_ms: f64) -> Self {
+        Self { id, since_ms, pending: None }
+    }
+
     fn set(&mut self, id: u32, now_ms: f64) {
         if self.id != id {
             self.id = id;

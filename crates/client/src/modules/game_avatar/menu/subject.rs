@@ -5,57 +5,58 @@ use super::choosing::MAX_HAND_ITEM;
 use super::info::{self, AvatarInfo, Peer, RoomContext};
 use super::own;
 use super::peer::Flags;
-use crate::host::Ctx;
+use crate::host::{Ctx, State};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct RoomSettings {
-    pub(super) room_id: i32,
-    pub(super) trade_mode: i32,
-    pub(super) guild_room: bool,
-    pub(super) moderation: proto::messages::RoomModeration,
+pub struct RoomSettings {
+    pub room_id: i32,
+    pub trade_mode: i32,
+    pub guild_room: bool,
+    pub moderation: proto::messages::RoomModeration,
 }
 
 pub(super) fn flag(ctx: &Ctx, key: &str) -> bool {
     ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key)).is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
 }
 
+fn room_context(state: &State) -> RoomContext {
+    let room = state.room.as_ref();
+    let room_id = room.map_or(0, |r| r.room_id);
+    let settings = state.room_settings.filter(|s| s.room_id == room_id);
+    RoomContext {
+        room_id,
+        am_i_owner: room.is_some_and(|r| r.rights.owner),
+        my_level: state.controller_level(),
+        guild_room: settings.is_some_and(|s| s.guild_room),
+        trade_mode: settings.map_or(info::NO_TRADING, |s| s.trade_mode),
+        moderation: settings.map(|s| s.moderation),
+    }
+}
+
+/// What may be done to a user of the room.
+pub fn peer_info(state: &State, index: i32) -> Option<AvatarInfo> {
+    let unit = state.units.get(index)?;
+    let id = unit.info.web_id;
+    let me = state.me.as_ref();
+    let social = &state.social;
+    let is_friend = state.friends.contains_key(&id);
+    let own_role = me.and_then(|m| state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User));
+    let own_role = own_role.filter(|own| own.info.web_id != id && !social.is_blocked(id)).map_or(0, |own| own.info.room_group_role);
+    let peer = Peer {
+        target_level: unit.flat_control,
+        is_friend,
+        is_ignored: social.is_ignored(id),
+        is_blocked: social.is_blocked(id),
+        can_be_asked_as_friend: social.can_ask_for_friend(id, is_friend),
+        can_be_invited: info::may_invite(own_role, unit.info.room_group_role),
+        respect_left: me.map_or(0, |m| m.respect_left),
+        respect_replenishes_left: me.map_or(0, |m| m.respect_replenishes_left),
+        system_shutdown: state.hotel.availability.shutting_down,
+    };
+    Some(AvatarInfo::peer(room_context(state), peer))
+}
+
 impl AvatarMenu {
-    fn room_context(&self, ctx: &Ctx) -> RoomContext {
-        let room = ctx.state.room.as_ref();
-        let room_id = room.map_or(0, |r| r.room_id);
-        let settings = self.settings.filter(|s| s.room_id == room_id);
-        RoomContext {
-            room_id,
-            am_i_owner: room.is_some_and(|r| r.rights.owner),
-            my_level: ctx.state.controller_level(),
-            guild_room: settings.is_some_and(|s| s.guild_room),
-            trade_mode: settings.map_or(info::NO_TRADING, |s| s.trade_mode),
-            moderation: settings.map(|s| s.moderation),
-        }
-    }
-
-    pub(super) fn peer_info(&self, ctx: &Ctx, index: i32) -> Option<AvatarInfo> {
-        let unit = ctx.state.units.get(index)?;
-        let id = unit.info.web_id;
-        let me = ctx.state.me.as_ref();
-        let social = &ctx.state.social;
-        let is_friend = ctx.state.friends.contains_key(&id);
-        let own_role = me.and_then(|m| ctx.state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User));
-        let own_role = own_role.filter(|own| own.info.web_id != id && !social.is_blocked(id)).map_or(0, |own| own.info.room_group_role);
-        let peer = Peer {
-            target_level: unit.flat_control,
-            is_friend,
-            is_ignored: social.is_ignored(id),
-            is_blocked: social.is_blocked(id),
-            can_be_asked_as_friend: social.can_ask_for_friend(id, is_friend),
-            can_be_invited: info::may_invite(own_role, unit.info.room_group_role),
-            respect_left: me.map_or(0, |m| m.respect_left),
-            respect_replenishes_left: me.map_or(0, |m| m.respect_replenishes_left),
-            system_shutdown: ctx.state.hotel.availability.shutting_down,
-        };
-        Some(AvatarInfo::peer(self.room_context(ctx), peer))
-    }
-
     pub(super) fn flags(&self, ctx: &Ctx) -> Flags {
         let me = ctx.state.me.as_ref();
         let own_carry = me

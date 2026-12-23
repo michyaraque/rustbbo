@@ -2,7 +2,7 @@ use assets::furni::FurniModel;
 
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
-use crate::modules::game_furni::{clicks, links};
+use crate::modules::game_furni::{ConfirmedMove, clicks, links};
 use crate::modules::game_furni::widget::{DEFAULT_STATE, FurniWidget};
 use crate::modules::game_pet::PetRequest;
 
@@ -64,10 +64,20 @@ pub fn is_unlocked(state: &State, furni_id: i32) -> bool {
     is_in_state(state, furni_id, FRIEND_FURNI_UNLOCKED)
 }
 
+/// Whether the settings of the room are for the player to change: it is theirs, or they are of the staff.
+pub fn controls_whole_room(state: &State) -> bool {
+    let is_staff = state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR);
+    is_staff || state.room.as_ref().is_some_and(|room| room.rights.owner)
+}
+
 pub fn controls_room(state: &State) -> bool {
-    let owner = state.room.as_ref().is_some_and(|room| room.rights.owner);
-    let staff = state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR);
-    owner || staff || state.controller_level() >= ROOM_CONTROLLER
+    controls_whole_room(state) || state.controller_level() >= ROOM_CONTROLLER
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UseFrom {
+    Room(room::furni::SpriteTag),
+    Menu,
 }
 
 pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) {
@@ -224,6 +234,7 @@ pub fn confirm_move(ctx: &mut Ctx) {
     let Some(f) = ctx.state.furni.floor.get_mut(&m.id) else { return };
     let at = f.motion.position();
     let (x, y) = (at.x as i32, at.y as i32);
+    ctx.state.furni.confirmed = Some(ConfirmedMove { id: m.id, origin: m.origin, direction: m.origin_direction });
     f.object.x = x;
     f.object.y = y;
     f.object.z = at.z;
@@ -232,4 +243,13 @@ pub fn confirm_move(ctx: &mut Ctx) {
     ctx.send("MoveObject", |w| {
         w.int(m.id).int(x).int(y).int(direction);
     });
+}
+
+pub fn undo_move(state: &mut State, id: i32) {
+    let Some(before) = state.furni.confirmed.take_if(|before| before.id == id) else { return };
+    let Some(f) = state.furni.floor.get_mut(&id) else { return };
+    (f.object.x, f.object.y, f.object.z) = (before.origin.x as i32, before.origin.y as i32, before.origin.z);
+    f.object.direction = before.direction;
+    f.motion.set_location(before.origin);
+    f.visual.set_direction(before.direction);
 }

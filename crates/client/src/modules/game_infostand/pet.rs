@@ -315,7 +315,7 @@ impl PetStand {
             }
             self.shown = Some(content);
         }
-        place(window, &state.screen);
+        state.hud.infostand = Some(place(window, &state.screen));
         self.placed.clear();
         if let (Some(rect), Some((w, h))) = (window.root.find(IMAGE_SLOT).map(|n| n.rect), self.image_size) {
             let (x, y) = (((rect.w - w) as f32 / 2.0).round(), ((rect.h - h) as f32 / 2.0).round());
