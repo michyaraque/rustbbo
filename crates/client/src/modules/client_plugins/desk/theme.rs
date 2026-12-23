@@ -10,6 +10,10 @@ impl ThemeHost for Desk<'_, '_> {
         self.wishes.push(Wish::Theme(ThemeChange::WindowColor(color)));
     }
 
+    fn header_color(&mut self, color: Option<Color>) {
+        self.wishes.push(Wish::Theme(ThemeChange::HeaderColor(color)));
+    }
+
     fn window_opacity(&mut self, percent: u8) {
         self.wishes.push(Wish::Theme(ThemeChange::WindowOpacity(percent)));
     }

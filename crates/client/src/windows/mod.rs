@@ -19,6 +19,7 @@ mod painter;
 pub mod panel;
 pub mod placeholders;
 pub mod reading;
+mod repaint;
 pub mod rich_html;
 pub mod shapes;
 pub mod slices;

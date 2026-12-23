@@ -22,4 +22,7 @@ pub trait ThemeHost {
 
     /// Shows a part of the screen again. `ScreenPart::Information.show()` does the same.
     fn show(&mut self, part: ScreenPart);
+
+    /// Paints the header of the windows that have one, such as the shop, the looks and the forums: `Theme.header_color(Some(Color::PINK))`. `None` gives back its own.
+    fn header_color(&mut self, color: Option<Color>);
 }

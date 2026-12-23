@@ -882,13 +882,14 @@ struct Painter {
 impl Events for Painter {
     fn settings_changed(&mut self) {
         Theme.window_color(self.color);
+        Theme.header_color(self.color);
         Theme.bar_color(self.color);
     }
 }
 
 #[actions]
 impl Painter {
-    /// Paints the windows and the bottom bar: `:paint pink`. Without a colour, as always.
+    /// Paints the windows, their headers and the bottom bar: `:paint pink`. Without a colour, as always.
     #[command("paint")]
     fn paint(&mut self, color: Option<Color>) {
         self.color = color;

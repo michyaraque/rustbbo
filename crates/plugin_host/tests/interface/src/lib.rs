@@ -175,6 +175,7 @@ impl Interface {
     fn paint(&mut self) {
         Theme.window_color(Some(self.color));
         Theme.window_opacity(80);
+        Theme.header_color(Some(self.color));
         Theme.bar_color(Some(self.color));
         Theme.bar_opacity(60);
     }

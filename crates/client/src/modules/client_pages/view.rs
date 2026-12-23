@@ -36,6 +36,7 @@ pub struct PageView {
     bar_wheel: BarWheel,
     lift_grab: Option<i32>,
     pub drag: Option<(i32, i32)>,
+    text: DrawList,
 }
 
 impl PageView {
@@ -54,6 +55,7 @@ impl PageView {
             bar_wheel: BarWheel::default(),
             lift_grab: None,
             drag: None,
+            text: DrawList::default(),
         }
     }
 
@@ -204,26 +206,29 @@ impl PageView {
         }
     }
 
-    fn pointer_at(&self, x: i32, y: i32) -> Option<Pointer> {
-        let over_links = !self.parsed.links.is_empty() && self.content().is_some_and(|(r, _)| r.contains(x, y));
-        if over_links && self.window.contains(x, y) { Some(Pointer::Hand) } else { self.window.pointer_at(x, y) }
+    fn is_over_links(&self, (x, y): (i32, i32)) -> bool {
+        !self.parsed.links.is_empty() && self.content().is_some_and(|(r, _)| r.contains(x, y)) && self.window.contains(x, y)
     }
 
     pub fn draw(&mut self, ui: &UiContent, assets: &mut AssetStore, cache: &mut TextCache, out: &mut DrawList, frame: &mut Frame) {
-        self.window.pointer(frame);
-        if !self.window.visible {
-            return;
+        if self.window.visible {
+            self.window.keep_inside(frame.desktop);
+            if self.pictures.load(assets) {
+                self.layout = None;
+            }
+            self.ensure_layout(ui, cache);
+            self.sync_scrollbar();
         }
-        if self.pictures.load(assets) {
-            self.layout = None;
+        let mut text = std::mem::take(&mut self.text);
+        text.quads.clear();
+        if self.window.visible {
+            self.draw_text(ui, assets, cache, &mut text);
         }
-        self.ensure_layout(ui, cache);
-        self.sync_scrollbar();
-        let start = out.quads.len();
-        WindowPainter::new(ui, assets, cache, out).paint_tree(&self.window.root, self.window.origin);
-        self.draw_text(ui, assets, cache, out);
-        let pointer = self.pointer_at(frame.mouse.0, frame.mouse.1);
-        frame.claim_window(self.window.id(), self.window.context, self.window.bounds(), pointer, start..out.quads.len());
+        WindowPainter::new(ui, assets, cache, out).with_content(&text.quads).window(&mut self.window, frame);
+        self.text = text;
+        if self.window.visible && self.is_over_links(frame.mouse) {
+            frame.point(self.window.id(), Pointer::Hand);
+        }
     }
 
     fn draw_text(&self, ui: &UiContent, assets: &AssetStore, cache: &mut TextCache, out: &mut DrawList) {
@@ -232,7 +237,6 @@ impl PageView {
         let fonts = Fonts { cache, antialias, kerning };
         let window = layout.scroll_window(self.scroll.line, self.viewport());
         let clip = Clip::Rect { x: rect.x as f32, y: rect.y as f32, w: rect.w as f32, h: rect.h as f32 };
-        let start = out.quads.len();
         for line in &layout.lines[window.first..window.end] {
             let baseline = rect.y as f64 + GUTTER_TOP + line.y + line.metrics.baseline - window.offset_y;
             for fragment in line.fragments.iter().filter(|f| f.text != TAB) {
@@ -246,7 +250,7 @@ impl PageView {
             }
         }
         self.pictures.draw(assets, out, layout, (rect.x as f64 + GUTTER_LEFT, rect.y as f64 + GUTTER_TOP - window.offset_y));
-        for quad in &mut out.quads[start..] {
+        for quad in &mut out.quads {
             *quad = quad.clip(clip);
         }
     }

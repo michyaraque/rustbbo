@@ -58,7 +58,7 @@ pub use serde;
 pub const API: u32 = 1;
 
 /// Grows when the API gains something and what was built before goes on working. `tests/format.rs` says when.
-pub const ADDITIONS: u32 = 0;
+pub const ADDITIONS: u32 = 1;
 
 /// The section of the program that says for which version it was built, before anything of it runs.
 #[doc(hidden)]

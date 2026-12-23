@@ -471,6 +471,7 @@ The colours of the client. Everything goes back to how it was when the plugin st
 | `Theme.bar_opacity(percent: u8)` | How much the bottom bar covers what is behind, from 0 to 100. |  |
 | `Theme.hide(part: ScreenPart)` | Hides a part of the screen. `ScreenPart::Information.hide()` does the same. |  |
 | `Theme.show(part: ScreenPart)` | Shows a part of the screen again. `ScreenPart::Information.show()` does the same. |  |
+| `Theme.header_color(color: Option<Color>)` | Paints the header of the windows that have one, such as the shop, the looks and the forums: `Theme.header_color(Some(Color::PINK))`. `None` gives back its own. |  |
 
 ## Trade
 

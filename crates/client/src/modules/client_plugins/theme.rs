@@ -12,6 +12,7 @@ const SLOWEST: u32 = 5;
 pub enum ThemeChange {
     WindowColor(Option<Color>),
     WindowOpacity(u8),
+    HeaderColor(Option<Color>),
     BarColor(Option<Color>),
     BarOpacity(u8),
     LimitFps(Option<u32>),
@@ -36,6 +37,7 @@ pub struct Themes(Vec<(String, Looks)>);
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Looks {
     window: Look,
+    header: Option<u32>,
     bar: Look,
     hidden: HiddenParts,
     most_fps: Option<u32>,
@@ -55,6 +57,7 @@ impl Themes {
         match change {
             ThemeChange::WindowColor(color) => looks.window.color = color.map(Color::number),
             ThemeChange::WindowOpacity(percent) => looks.window.transparency = FULL - percent.clamp(LEAST_WINDOW, FULL),
+            ThemeChange::HeaderColor(color) => looks.header = color.map(Color::number),
             ThemeChange::BarColor(color) => looks.bar.color = color.map(Color::number),
             ThemeChange::BarOpacity(percent) => looks.bar.transparency = FULL - percent.min(FULL),
             ThemeChange::LimitFps(fps) => looks.most_fps = fps.map(|fps| fps.max(SLOWEST)),
@@ -74,7 +77,7 @@ impl Themes {
 
     fn apply(&self, state: &mut State) {
         let looks = self.looks();
-        (state.ui.look, state.additions.bar) = (looks.window, looks.bar);
+        (state.ui.look, state.ui.header, state.additions.bar) = (looks.window, looks.header, looks.bar);
         state.screen.most_fps = looks.most_fps;
         state.hide_parts(looks.hidden);
     }
@@ -82,6 +85,7 @@ impl Themes {
     fn looks(&self) -> Looks {
         self.0.iter().fold(Looks::default(), |below, (_, above)| Looks {
             window: over(below.window, above.window),
+            header: above.header.or(below.header),
             bar: over(below.bar, above.bar),
             hidden: below.hidden.with(above.hidden),
             most_fps: below.most_fps.into_iter().chain(above.most_fps).min(),
@@ -100,6 +104,17 @@ mod tests {
         assert_eq!(paints.looks(), look(Some(2), 40));
         paints.0.pop();
         assert_eq!(paints.looks(), look(Some(1), 40));
+    }
+
+    #[test]
+    fn the_header_is_given_back_when_the_plugin_goes() {
+        let headed = |color| Looks { header: color, ..Looks::default() };
+        let mut paints = Themes(vec![("a".into(), headed(Some(1))), ("b".into(), headed(Some(2))), ("c".into(), headed(None))]);
+        assert_eq!(paints.looks().header, Some(2));
+        paints.0.remove(1);
+        assert_eq!(paints.looks().header, Some(1));
+        paints.0.clear();
+        assert_eq!(paints.looks().header, None);
     }
 
     #[test]

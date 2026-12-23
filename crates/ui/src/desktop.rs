@@ -182,6 +182,7 @@ pub struct Frame {
     ranked: Vec<usize>,
     spare: Vec<Claim>,
     pub look: Look,
+    pub header: Option<u32>,
     pub roll: Roll,
     pub wording: crate::wording::Wording,
 }
@@ -338,6 +339,13 @@ impl Frame {
     pub fn claimed_in(&self, context: Context) -> impl Iterator<Item = Rect> + '_ {
         let claimed = self.claims.iter().filter(move |claim| claim.window.as_ref().is_some_and(|window| window.context == context));
         claimed.map(|claim| claim.rect).filter(|rect| rect.w > 0)
+    }
+
+    pub fn point(&mut self, id: WindowId, pointer: Pointer) {
+        let claim = self.claims.iter_mut().rev().find(|c| c.window.as_ref().is_some_and(|w| w.id == id));
+        if let Some(claim) = claim {
+            claim.pointer = Some(pointer);
+        }
     }
 
     pub fn closable(&mut self, id: WindowId, button: Rect) {

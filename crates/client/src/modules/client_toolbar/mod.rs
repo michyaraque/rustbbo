@@ -4,6 +4,7 @@ pub mod me_menu;
 pub mod prog_menu;
 mod promo;
 mod submenu;
+mod tint;
 mod views;
 
 use avatar::compose::Composer;
@@ -16,6 +17,7 @@ use ui::window::Print;
 
 use self::bar::{BarState, BottomBar, Features};
 use self::promo::Promos;
+use self::tint::tinted;
 use crate::additions::AdditionUse;
 use crate::engine::extensions::Listing;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
@@ -24,7 +26,6 @@ use crate::session::unseen::UnseenCategory;
 use crate::widgets::spotlight::Source;
 use crate::windows::{WindowPainter, fade};
 
-const BAR_EDGE: i32 = 3;
 const ME_ICON: &str = "icon_me_menu";
 const RECEPTION: &str = "RECEPTION";
 const TOGGLE: &str = "TOGGLE";
@@ -246,9 +247,10 @@ impl Module<Client> for Toolbar {
         let start = painter.out.quads.len();
         painter.paint_tree(&bar.border.root, bar.border.origin);
         if let Some(color) = look.color {
-            let area = bar.border.bounds();
-            let quad = Quad::sprite(state.screen.white, area.x as f32, (area.y + BAR_EDGE) as f32, false);
-            painter.out.push(quad.scaled(area.w as f32, (area.h - BAR_EDGE) as f32).tint(color, u8::MAX));
+            for (area, color) in tinted(bar.border.bounds(), color) {
+                let quad = Quad::sprite(state.screen.white, area.x as f32, area.y as f32, false);
+                painter.out.push(quad.scaled(area.w as f32, area.h as f32).tint(color, u8::MAX));
+            }
         }
         fade(&mut painter.out.quads[start..], look.transparency);
         let slots = [(ME_ICON, self.head.as_slice())];
