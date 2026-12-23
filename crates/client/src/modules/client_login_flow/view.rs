@@ -20,8 +20,6 @@ const INPUT_INSET: f32 = 16.0;
 const INPUT_MARGIN: f32 = 30.0;
 const BUTTON_GAP: f32 = 24.0;
 const BETWEEN_BUTTONS: f32 = 20.0;
-const LINK_GAP: f32 = 14.0;
-const BOTTOM: f32 = 22.0;
 const FOCUS_RING: f32 = 2.0;
 const GUTTER: f32 = 2.0;
 pub const THICK: Antialias = Antialias::Advanced { sharpness: 0, thickness: 50 };
@@ -33,13 +31,10 @@ const PROMPT: &str = "login.login_code.title";
 const CAPTION: &str = "connection.login.useTicket";
 const PLAY: &str = "connection.login.play";
 const CANCEL: &str = "generic.cancel";
-const CLOSE: &str = "generic.close";
 
 pub const TITLE_STYLE: Style = Style::new(FontFace::Ubuntu, 32, 0xFFFFFF).with_antialias(THICK);
 const CAPTION_STYLE: Style = Style::new(FontFace::Ubuntu, 16, 8309486).with_antialias(THICK);
 const FIELD_STYLE: Style = Style::new(FontFace::UbuntuBold, 18, 6710886);
-const LINK_STYLE: Style = Style::new(FontFace::UbuntuBold, 14, 0x8FA9C2);
-const LINK_HOVER: u32 = 0xFFFFFF;
 const FOCUS_COLOR: u32 = 8309486;
 const FOCUS_ALPHA: u8 = 160;
 const PROMPT_ALPHA: u8 = 204;
@@ -47,7 +42,6 @@ const PROMPT_ALPHA: u8 = 204;
 pub enum Action {
     Play,
     Cancel,
-    Close,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -60,17 +54,12 @@ struct Layout {
     caption: f32,
     input: f32,
     play: f32,
-    link: f32,
-    link_width: f32,
-    link_height: f32,
 }
 
 pub struct SsoTokenView {
     text: String,
     play: Button,
     cancel: Button,
-    link_hover: bool,
-    link_pressed: bool,
     layout: Layout,
 }
 
@@ -84,8 +73,7 @@ fn inner_width() -> f32 {
 
 impl SsoTokenView {
     pub fn new() -> Self {
-        let cancel = Button::enabled(PADDING);
-        Self { text: String::new(), play: Button::default(), cancel, link_hover: false, link_pressed: false, layout: Layout::default() }
+        Self { text: String::new(), play: Button::default(), cancel: Button::enabled(PADDING), layout: Layout::default() }
     }
 
     pub fn text(&self) -> &str {
@@ -122,16 +110,6 @@ impl SsoTokenView {
         (x - self.layout.x, y - self.layout.y)
     }
 
-    fn link_x(&self) -> f32 {
-        snap((CARD_WIDTH - self.layout.link_width) / 2.0)
-    }
-
-    fn link_contains(&self, point: (f32, f32)) -> bool {
-        let (x, y) = self.local(point);
-        let left = self.link_x();
-        (left..left + self.layout.link_width).contains(&x) && (self.layout.link..self.layout.link + self.layout.link_height).contains(&y)
-    }
-
     pub fn input_contains(&self, point: (f32, f32)) -> bool {
         let (x, y) = self.local(point);
         (PADDING..PADDING + inner_width()).contains(&x) && (self.layout.input..self.layout.input + INPUT_HEIGHT).contains(&y)
@@ -141,27 +119,22 @@ impl SsoTokenView {
         let p = self.local(point);
         self.play.hover(p, self.layout.play);
         self.cancel.hover(p, self.layout.play);
-        self.link_hover = self.link_contains(point);
     }
 
     pub fn press(&mut self, point: (f32, f32)) {
         let p = self.local(point);
         self.play.press(p, self.layout.play);
         self.cancel.press(p, self.layout.play);
-        self.link_pressed = self.link_contains(point);
     }
 
     pub fn release(&mut self, point: (f32, f32)) -> Option<Action> {
         let p = self.local(point);
         let play = self.play.release(p, self.layout.play);
         let cancel = self.cancel.release(p, self.layout.play);
-        let close = std::mem::take(&mut self.link_pressed) && self.link_contains(point);
         if play {
             Some(Action::Play)
         } else if cancel {
             Some(Action::Cancel)
-        } else if close {
-            Some(Action::Close)
         } else {
             None
         }
@@ -169,16 +142,12 @@ impl SsoTokenView {
 
     fn arrange(&mut self, text: &mut TextCache, localization: &Localization, logo: Option<TexRect>, (w, h): (u32, u32)) {
         let logo_h = logo.map_or(0.0, |t| t.h as f32);
-        let link = localization.text(CLOSE);
         let mut l = Layout { logo: PADDING, ..Layout::default() };
         l.title = l.logo + logo_h + LOGO_GAP;
         l.caption = l.title + text.line_height(TITLE_STYLE) + TITLE_GAP;
         l.input = l.caption + text.line_height(CAPTION_STYLE) + CAPTION_GAP;
         l.play = l.input + INPUT_HEIGHT + BUTTON_GAP;
-        l.link = l.play + button::HEIGHT + LINK_GAP;
-        l.link_width = text.width(LINK_STYLE, &link);
-        l.link_height = text.line_height(LINK_STYLE);
-        l.height = l.link + l.link_height + BOTTOM;
+        l.height = l.play + button::HEIGHT + PADDING;
         l.x = snap(((w as f32 - CARD_WIDTH) / 2.0).max(SCREEN_MARGIN));
         l.y = card::top(h as f32, l.height);
         self.layout = l;
@@ -225,8 +194,6 @@ impl SsoTokenView {
         for (button, skins, caption) in [(&self.cancel, &RED, CANCEL), (&self.play, &GREEN, PLAY)] {
             button.draw(out, (text, assets), skins, (l.x, l.y + l.play), &localization.text(caption));
         }
-        let link = Style { color: if self.link_hover { LINK_HOVER } else { LINK_STYLE.color }, ..LINK_STYLE };
-        text.draw(out, link, l.x + self.link_x(), l.y + l.link, &localization.text(CLOSE));
     }
 
     fn draw_field(&self, out: &mut DrawList, text: &mut TextCache, (x, frame_y): (f32, f32), prompt: &str, focused: bool) {

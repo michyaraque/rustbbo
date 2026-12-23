@@ -17,7 +17,7 @@ use self::environment::Environments;
 use self::environment_view::EnvironmentView;
 use self::localization::Localization;
 use crate::engine::assets::Decoded;
-use crate::host::{Client, Ctx, Event, Exit, Focus, Frame};
+use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::modules::client_login::deeplink::Interceptor;
 
 const NAME: &str = "client_login_flow";
@@ -114,7 +114,6 @@ impl LoginFlow {
                 ctx.state.focus = None;
                 screen.shown = Shown::Environments;
             }
-            Some(view::Action::Close) => ctx.state.exit = Some(Exit::Quit),
             None => {}
         }
     }
