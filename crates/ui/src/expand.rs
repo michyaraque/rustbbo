@@ -13,6 +13,7 @@ const SELECTOR: &str = "_SELECTOR";
 pub const INTERNAL: &str = "_INTERNAL";
 const HELP_PAGE: &str = "help_page";
 const HELP_BUTTON: &str = "header_button_help";
+const MENU_BUTTON: &str = "header_button_menu";
 const ITEMGRID: &str = "_ITEMGRID";
 const POINTER: &str = "_POINTER";
 const SCALER: &str = "_SCALER";
@@ -157,11 +158,13 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         label.vars.insert(TEXT_STYLE.into(), style.clone());
     }
     shell.resize(node.rect.w, node.rect.h);
-    if &*node.kind == "frame"
-        && node.var(HELP_PAGE).is_none_or(str::is_empty)
-        && let Some(help) = shell.find_mut(HELP_BUTTON)
-    {
-        help.visible = false;
+    if &*node.kind == "frame" {
+        let has_help = node.var(HELP_PAGE).is_some_and(|page| !page.is_empty());
+        for (name, is_shown) in [(HELP_BUTTON, has_help), (MENU_BUTTON, false)] {
+            if let Some(button) = shell.find_mut(name).filter(|_| !is_shown) {
+                button.visible = false;
+            }
+        }
     }
     let mut originals = std::mem::take(&mut node.children);
     if let Some(selector) = shell.children.iter_mut().find_map(|c| c.find_tag_mut(SELECTOR)) {
@@ -263,6 +266,19 @@ mod tests {
         };
         assert!(!frame(""));
         assert!(frame(r#"<variables><var key="help_page" value="navigator" type="String"/></variables>"#));
+    }
+
+    #[test]
+    fn frames_hide_the_menu_button_of_their_header() {
+        let descriptions = Descriptions::parse(DESCRIPTIONS).unwrap();
+        let mut templates = Templates::default();
+        templates
+            .insert("frame_layout", r#"<layout width="64" height="64"><window><container name="titlebar"><children><container name="header_button_menu" width="15" height="15"/></children></container></window></layout>"#)
+            .unwrap();
+        let xml = r#"<layout><window><frame x="0" y="0" width="200" height="100" params="0" style="3"/></window></layout>"#;
+        let mut root = Layout::parse(xml, |_| None).unwrap().root;
+        expand(&mut root, &descriptions, &templates);
+        assert!(!root.find(MENU_BUTTON).unwrap().visible);
     }
 
     #[test]
