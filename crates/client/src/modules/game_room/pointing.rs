@@ -7,9 +7,42 @@ use super::click::{self, Operation, Surface};
 use super::tile_cursor::TileCursor;
 use crate::engine::pick::{Hit, Target};
 use crate::host::{Ctx, Placement, State};
+use crate::modules::game_furni::actions;
 use crate::scene::placement::insert_class;
 
-const BUTTON_LOGICS: [&str; 2] = ["furniture_multistate", "furniture_present"];
+const ROOM_CONTROLLER: i32 = 1;
+const BUTTON_LOGICS: [&str; 30] = [
+    "furniture_area_hide",
+    "furniture_background_color",
+    "furniture_cuckoo_clock",
+    "furniture_custom_stack_height",
+    "furniture_effectbox",
+    "furniture_es",
+    "furniture_external_image_wallitem",
+    "furniture_floor_hole",
+    "furniture_group_forum_terminal",
+    "furniture_guild_customized",
+    "furniture_hween_lovelock",
+    "furniture_jukebox",
+    "furniture_lovelock",
+    "furniture_monsterplant_seed",
+    "furniture_multiheight",
+    "furniture_multistate",
+    "furniture_mysterybox",
+    "furniture_mysterytrophy",
+    "furniture_present",
+    "furniture_purchasable_clothing",
+    "furniture_pushable",
+    "furniture_random_teleport",
+    "furniture_recolorable",
+    "furniture_sound_machine",
+    "furniture_soundblock",
+    "furniture_vote_counter",
+    "furniture_vote_majority",
+    "furniture_welcome_gift",
+    "furniture_wildwest_wanted",
+    "furniture_window",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Gesture {
@@ -115,14 +148,15 @@ pub(super) fn active_surface(state: &State, id: i32, local: DVec2) -> Option<DVe
 
 pub(super) fn pointer_wanted(state: &State) -> bool {
     let (x, y) = state.ui.mouse;
-    let (px, py) = state.screen.unzoom(x as f32, y as f32);
-    let Some(masks) = state.assets.masks.as_ref() else { return false };
-    match state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target)).map(|h| h.target) {
-        Some(Target::Unit(_)) => true,
-        Some(Target::Furni(id)) => state.furni.floor.get(&id).is_some_and(|f| {
-            let library = state.assets.peek(assets::gamedata::base_class(&f.class));
-            library.and_then(|l| l.library.furni.as_ref()).is_some_and(|m| BUTTON_LOGICS.contains(&&*m.logic_type))
-        }),
-        _ => false,
+    let controls = state.controller_level() >= ROOM_CONTROLLER;
+    match picked_at(state, x as f32, y as f32) {
+        Some(Target::Unit(index)) => state.units.get(index).is_some_and(|unit| unit.info.kind != UnitKind::Pet),
+        Some(Target::Furni(id)) => controls && actions::logic_of(state, id).is_some_and(is_button),
+        Some(Target::WallItem(id)) => controls && actions::wall_logic_of(state, id).is_some_and(is_button),
+        None => false,
     }
+}
+
+fn is_button(logic: &str) -> bool {
+    BUTTON_LOGICS.contains(&logic)
 }

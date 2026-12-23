@@ -41,7 +41,7 @@ pub fn logic_of(state: &State, id: i32) -> Option<&str> {
     model_of(state, id).map(|model| &*model.logic_type)
 }
 
-fn wall_logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
+pub fn wall_logic_of(state: &State, id: i32) -> Option<&str> {
     let f = state.furni.wall.get(&id)?;
     let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
     Some(&model.logic_type)

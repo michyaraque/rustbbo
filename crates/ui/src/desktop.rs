@@ -225,7 +225,9 @@ impl Frame {
         self.tips.settle(self.time);
         self.stack();
         let (x, y) = self.mouse;
-        self.pointer = self.claims.iter().rev().find(|c| c.rect.contains(x, y)).and_then(|c| c.pointer).unwrap_or_default();
+        if let Some(claim) = self.claim_at(x, y) {
+            self.pointer = claim.pointer.unwrap_or_default();
+        }
     }
 
     pub fn press(&mut self, x: i32, y: i32) {
@@ -508,6 +510,22 @@ mod tests {
         let mut scratch = Vec::new();
         frame.restack(&mut quads, &mut scratch);
         quads
+    }
+
+    #[test]
+    fn the_pointer_of_the_room_stays_where_nothing_covers_it() {
+        let mut frame = Frame::default();
+        let mut shown = |at: (i32, i32), pointer: Option<Pointer>| {
+            frame.mouse = at;
+            frame.begin();
+            frame.pointer = Pointer::Hand;
+            frame.claim_window(WindowId::next(), Context::Desktop, Rect::new(0, 0, 100, 100), pointer, 0..0);
+            frame.end();
+            frame.pointer
+        };
+        assert_eq!(shown((200, 200), None), Pointer::Hand);
+        assert_eq!(shown((50, 50), None), Pointer::Arrow);
+        assert_eq!(shown((50, 50), Some(Pointer::Hand)), Pointer::Hand);
     }
 
     #[test]
