@@ -3,7 +3,7 @@ use std::hash::{Hash, Hasher};
 use ahash::{AHashMap, AHasher};
 use assets::gamedata::Gamedata;
 use avatar::compose::{Composer, EffectPose, Gesture, Placed, Portrait, Pose, Posture, Scale};
-use avatar::figure::{FigureEntry, FigurePart, SetGender, parse_figure};
+use avatar::figure::{FigureEntry, FigureMap, FigurePart, LibraryId, SetGender, parse_figure};
 use avatar::kind;
 use avatar::kind::PartKind;
 use render::{Blend, ComposeKind, DrawList, Filter, Quad, TexRect};
@@ -13,6 +13,7 @@ use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
 use crate::imaging::portrait::StoreSource;
 use crate::imaging::effect_library::EffectLibrary;
+use crate::modules::game_avatar::actions::UnitActions;
 use crate::modules::game_avatar::render::{over_tint, tint_matrix};
 
 pub const DOWNLOAD_ICON: &str = "avatar_editor_avatar_editor_download_icon";
@@ -21,6 +22,7 @@ pub const GET_MORE_ICON: &str = "camera_zoom_in";
 const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
 const THUMB_DIRECTIONS: [u8; 6] = [2, 6, 0, 4, 3, 1];
 const FACE_DIRECTION: u8 = 2;
+const SMILE: i32 = 1;
 const DISABLED_ALPHA: f32 = 0.2;
 const SHADOW_LIBRARY: &str = "hh_human_body";
 const SHADOW: &str = "h_std_sd_1_0_0";
@@ -138,7 +140,14 @@ struct Entry {
     composite: Option<Composite>,
     used: bool,
     moving: Option<u32>,
+    mood: Mood,
     tinted: Option<Tinted>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+struct Mood {
+    gesture: Option<Gesture>,
+    eyes_closed: bool,
 }
 
 pub struct Paint<'a> {
@@ -149,6 +158,7 @@ pub struct Paint<'a> {
     pub compositions: &'a mut Compositions,
     pub overlay: &'a mut DrawList,
     pub counter: u32,
+    pub now: f64,
 }
 
 #[derive(Default)]
@@ -158,6 +168,7 @@ pub struct Images {
     parts: Vec<Placed>,
     effects: EffectLibrary,
     worn: Option<(u32, u32)>,
+    mood: Option<(u64, UnitActions)>,
 }
 
 fn hash_of(source: &Source, size: Size) -> u64 {
@@ -165,6 +176,16 @@ fn hash_of(source: &Source, size: Size) -> u64 {
     source.hash(&mut h);
     (size.w, size.h).hash(&mut h);
     h.finish()
+}
+
+fn set_libraries(map: &FigureMap, parts: &[FigurePart]) -> Vec<LibraryId> {
+    let mut libraries = Vec::new();
+    for library in parts.iter().flat_map(|part| map.libraries(part.kind, part.id)) {
+        if !libraries.contains(&library) {
+            libraries.push(library);
+        }
+    }
+    libraries
 }
 
 fn alpha(disabled: bool) -> u8 {
@@ -205,9 +226,13 @@ impl Images {
 
     pub fn prepare(&mut self, paint: &mut Paint, name: &str, source: &Source, size: Size) {
         let key = hash_of(source, size);
-        let valid = self.entries.get(name).is_some_and(|e| e.key == key && e.ready && e.moving.is_none_or(|counter| counter == paint.counter) && Self::deps_valid(paint, &e.deps));
+        let mood = match source {
+            Source::Preview { .. } => self.mood(key, self.entries.contains_key(name), paint.now),
+            _ => Mood::default(),
+        };
+        let valid = self.entries.get(name).is_some_and(|e| e.key == key && e.ready && e.mood == mood && e.moving.is_none_or(|counter| counter == paint.counter) && Self::deps_valid(paint, &e.deps));
         if !valid {
-            let entry = self.build(paint, source, size, key);
+            let entry = Entry { mood, ..self.build(paint, source, size, (key, mood)) };
             self.entries.insert(name.into(), entry);
         }
         let Some(entry) = self.entries.get_mut(name) else { return };
@@ -226,6 +251,17 @@ impl Images {
         }
     }
 
+    fn mood(&mut self, key: u64, is_shown: bool, now: f64) -> Mood {
+        if !is_shown || self.mood.is_none_or(|(dressed, _)| dressed != key) {
+            let mut actions = UnitActions::new(0, now);
+            actions.set_gesture(SMILE, now);
+            self.mood = Some((key, actions));
+        }
+        let Some((_, actions)) = self.mood.as_mut() else { return Mood::default() };
+        actions.tick(now);
+        Mood { gesture: actions.gesture(), eyes_closed: actions.eyes_closed() }
+    }
+
     fn deps_valid(paint: &Paint, deps: &[(Box<str>, Dep)]) -> bool {
         deps.iter().all(|(name, dep)| match dep {
             Dep::Library(rect) => paint.assets.peek(name).and_then(|l| l.sheet) == Some(*rect),
@@ -234,10 +270,10 @@ impl Images {
     }
 
     fn empty(key: u64) -> Entry {
-        Entry { key, ready: false, deps: Vec::new(), out: Vec::new(), composite: None, used: true, moving: None, tinted: None }
+        Entry { key, ready: false, deps: Vec::new(), out: Vec::new(), composite: None, used: true, moving: None, mood: Mood::default(), tinted: None }
     }
 
-    fn build(&mut self, paint: &mut Paint, source: &Source, size: Size, key: u64) -> Entry {
+    fn build(&mut self, paint: &mut Paint, source: &Source, size: Size, (key, mood): (u64, Mood)) -> Entry {
         let mut entry = Self::empty(key);
         match source {
             Source::Icon { asset, disabled } => Self::icon(paint, asset, size, alpha(*disabled), &mut entry),
@@ -260,7 +296,7 @@ impl Images {
             }
             Source::Look { figure, gender } => self.half(paint, (figure, *gender), size, false, key, &mut entry),
             Source::Slot { figure, gender } => self.half(paint, (figure, *gender), size, true, key, &mut entry),
-            Source::Preview { figure, direction, effect } => self.preview(paint, figure, *direction, *effect, size, &mut entry),
+            Source::Preview { figure, direction, effect } => self.preview(paint, (figure, mood), *direction, *effect, size, &mut entry),
         }
         entry
     }
@@ -274,10 +310,10 @@ impl Images {
         entry.ready = true;
     }
 
-    fn asset(paint: &mut Paint, part: &FigurePart, direction: u8) -> Option<PartAsset> {
+    fn asset(paint: &mut Paint, part: &FigurePart, libraries: &[LibraryId], direction: u8) -> Option<PartAsset> {
         let map = &paint.avatar.map;
         let name = format!("h_std_{}_{}_{}_0", part.kind, part.id, direction);
-        for lib in map.libraries(part.kind, part.id) {
+        for &lib in libraries {
             let library = map.name(lib);
             let Some(loaded) = paint.assets.peek(library) else { continue };
             let (Some(frame), Some(sheet)) = (loaded.library.asset(&name), loaded.sheet) else { continue };
@@ -317,12 +353,13 @@ impl Images {
         if !Self::request_libraries(paint, &parts) {
             return Thumb::Loading;
         }
+        let libraries = set_libraries(&paint.avatar.map, &parts);
         let mut direction = None;
         let mut rects = Vec::with_capacity(parts.len());
         for part in &parts {
             let found = match direction {
-                Some(d) => Self::asset(paint, part, d),
-                None => THUMB_DIRECTIONS.iter().find_map(|&d| Self::asset(paint, part, d).map(|a| (d, a))).map(|(d, a)| {
+                Some(d) => Self::asset(paint, part, &libraries, d),
+                None => THUMB_DIRECTIONS.iter().find_map(|&d| Self::asset(paint, part, &libraries, d).map(|a| (d, a))).map(|(d, a)| {
                     direction = Some(d);
                     a
                 }),
@@ -338,8 +375,8 @@ impl Images {
         let mut quads = Vec::new();
         for part in &sorted {
             let found = match direction {
-                Some(d) => Self::asset(paint, part, d),
-                None => THUMB_DIRECTIONS.iter().find_map(|&d| Self::asset(paint, part, d).map(|a| (d, a))).map(|(d, a)| {
+                Some(d) => Self::asset(paint, part, &libraries, d),
+                None => THUMB_DIRECTIONS.iter().find_map(|&d| Self::asset(paint, part, &libraries, d).map(|a| (d, a))).map(|(d, a)| {
                     direction = Some(d);
                     a
                 }),
@@ -459,7 +496,7 @@ impl Images {
         entry.ready = ready;
     }
 
-    fn preview(&mut self, paint: &mut Paint, figure: &str, direction: u8, effect: u32, size: Size, entry: &mut Entry) {
+    fn preview(&mut self, paint: &mut Paint, (figure, mood): (&str, Mood), direction: u8, effect: u32, size: Size, entry: &mut Entry) {
         let figure = parse_figure(figure);
         let start = match self.worn {
             Some((worn, start)) if worn == effect => start,
@@ -469,7 +506,8 @@ impl Images {
         let loaded = effect == 0 || self.effects.load(paint.avatar, paint.gamedata, paint.assets, effect);
         let pose = Pose {
             posture: Posture::Stand,
-            gesture: Some(Gesture::Smile),
+            gesture: mood.gesture,
+            sleep: mood.eyes_closed,
             effect: (effect > 0).then_some(EffectPose { id: effect, start }),
             body: direction,
             head: direction,
@@ -540,6 +578,24 @@ impl Images {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_avatar_smiles_for_a_moment_each_time_it_changes() {
+        let mut images = Images::default();
+        let mut smiles = |key, now| images.mood(key, now > 0.0, now).gesture == Some(Gesture::Smile);
+        assert!(smiles(1, 0.0) && smiles(1, 3000.0));
+        assert!(!smiles(1, 3001.0));
+        assert!(smiles(2, 3100.0) && !smiles(2, 6101.0));
+    }
+
+    #[test]
+    fn the_back_of_a_hair_is_looked_for_where_its_front_is() {
+        let map = FigureMap::parse(r#"<map><lib id="hair" revision="1"><part id="5" type="hr"/><part id="6" type="hr"/></lib></map>"#).unwrap();
+        let part = |kind, id| FigurePart { kind, id, color_index: 0, index: 0 };
+        let parts = [part(kind!("hrb"), 5), part(kind!("hr"), 5), part(kind!("hr"), 6)];
+        assert_eq!(set_libraries(&map, &parts), [map.find("hair").unwrap()]);
+        assert!(set_libraries(&map, &parts[..1]).is_empty());
+    }
 
     #[test]
     fn bounds_skip_empty_rectangles() {

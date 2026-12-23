@@ -469,6 +469,7 @@ impl Desk {
             self.rebuild_sources();
         }
         let counter = crate::modules::game_avatar::render::frame_counter(ctx.time() * 1000.0);
+        let now = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let mut paint = Paint {
             avatar: &boot.content.avatar,
@@ -478,6 +479,7 @@ impl Desk {
             compositions: &mut state.compositions,
             overlay: &mut frame.overlay,
             counter,
+            now,
         };
         self.images.begin();
         for (name, source, size) in &self.sources {
