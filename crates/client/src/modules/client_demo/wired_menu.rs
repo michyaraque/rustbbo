@@ -47,6 +47,23 @@ fn variable(id: &str, name: &str, kind: i32, target: i32, availability: i32) -> 
     }
 }
 
+const GAME: [(&str, &str, i32); 14] = [
+    ("20", "item_fishing_rod", 45),
+    ("21", "player_current_node", 9),
+    ("22", "player_score", 15031),
+    ("23", "player_score.creation_time.day", 11),
+    ("24", "player_score.creation_time.hour", 20),
+    ("25", "player_score.creation_time.milliseconds", 201),
+    ("26", "player_score.creation_time.minute", 32),
+    ("27", "player_score.creation_time.month", 12),
+    ("28", "pos_y", 61),
+    ("29", "round_time", 50),
+    ("30", "time_to_promotion.value.days", 0),
+    ("31", "time_to_promotion.value.hours", 5),
+    ("32", "time_to_promotion.value.minutes", 27),
+    ("33", "wins", 3),
+];
+
 fn variables() -> Vec<WiredVariable> {
     let mut mood = variable("11", "mood", 0, 1, 10);
     mood.text_connector = Some(TextConnector {
@@ -63,6 +80,9 @@ fn variables() -> Vec<WiredVariable> {
         position,
         variable("-4", "@state", 1, 0, 0),
     ]
+    .into_iter()
+    .chain(GAME.iter().map(|&(id, name, _)| variable(id, name, 0, 1, 10)))
+    .collect()
 }
 
 pub struct DemoWiredMenu {
@@ -101,7 +121,10 @@ impl Default for DemoWiredMenu {
                 ((INSPECTION_TYPE_FURNI, 1001), "-3".into(), 0x0906),
                 ((INSPECTION_TYPE_FURNI, 1001), "-4".into(), 0),
                 ((-10, 0), "13".into(), 5),
-            ],
+            ]
+            .into_iter()
+            .chain([0, 2].into_iter().flat_map(|user| GAME.map(move |(id, _, value)| ((INSPECTION_TYPE_USER, user), id.into(), value + user))))
+            .collect(),
         }
     }
 }

@@ -20,6 +20,7 @@ mod paged;
 mod picker;
 mod preferences;
 mod preview;
+mod search;
 mod secondary;
 mod secondary_draw;
 mod settings;
@@ -48,6 +49,8 @@ pub use self::transactions::PAGE_SIZE as TRANSACTION_PAGE_SIZE;
 const NAME: &str = "game_wired_menu";
 const NOTIFICATION_ICON: &str = "icon_wired_notification_png";
 const ERROR_ICON: &str = "icon_wired_error_png";
+
+const KEY_F: i32 = 70;
 
 pub struct WiredMenu {
     view: Option<View>,
@@ -389,6 +392,7 @@ impl Module<Client> for WiredMenu {
                 match focus {
                     Some(view::Focusing::Value(text)) => self.focus(ctx, secondary::Field::Value, text),
                     Some(view::Focusing::Picker(text)) => self.focus(ctx, secondary::Field::Picker, text),
+                    Some(view::Focusing::Search) => self.focus_search(ctx),
                     None => {}
                 }
                 if logs {
@@ -410,6 +414,11 @@ impl Module<Client> for WiredMenu {
                         }
                     }
                     Some(win) => self.secondary_double_click(ctx, win, x, y),
+                }
+            }
+            Event::KeyDown { code: KEY_F } if ctx.state.modifiers.ctrl && !ctx.state.modifiers.alt => {
+                if self.view.as_ref().is_some_and(View::is_inspecting) {
+                    self.focus_search(ctx);
                 }
             }
             Event::Submit { focus } => {

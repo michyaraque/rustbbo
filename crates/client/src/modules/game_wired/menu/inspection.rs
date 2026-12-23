@@ -7,11 +7,14 @@ use ui::layout::Node;
 use ui::skin::State;
 
 use super::picker::TypePicker;
-use crate::windows::table::{Align, Cell, Column, Table, TableEvent, TableRow};
+use super::search::{self, Marks, VariableSearch};
+use crate::modules::client_login::hotel;
+use crate::windows::table::{Align, Cell, Column, Cut, Table, TableEvent, TableRow};
 use crate::modules::game_wired::variables::{self as vars, TARGET_GLOBAL};
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 use super::{Env, disable, set_visible};
 
+const SEARCH_ROOM: &str = "variable_values_container";
 const PICKER_CONTAINER: &str = "var_picker_container";
 pub const VALUE_INPUT: &str = "value_input";
 
@@ -69,11 +72,16 @@ pub struct ValueRow {
     can_modify: bool,
     highlight: bool,
     texts: ValueTexts,
+    marks: Marks,
 }
 
 impl ValueRow {
     pub fn new(variable: WiredVariable, value: i32, can_modify: bool, highlight: bool, texts: ValueTexts) -> Self {
-        Self { variable, value, can_modify, highlight, texts }
+        Self { variable, value, can_modify, highlight, texts, marks: Marks::from([]) }
+    }
+
+    fn marked(self, marks: Marks) -> Self {
+        Self { marks, ..self }
     }
 
     fn value_cell(&self) -> Cell {
@@ -88,8 +96,11 @@ impl TableRow for ValueRow {
 
     fn cell(&self, column: usize) -> Cell {
         match column {
-            0 => Cell::text(self.variable.name.clone()).inspectable(false, Some(self.variable.name.clone())),
-            1 => self.value_cell(),
+            0 => Cell::text(self.variable.name.clone())
+                .inspectable(false, Some(self.variable.name.clone()))
+                .cut(Cut::Middle)
+                .marked(self.marks.clone()),
+            1 => self.value_cell().marked(self.marks.clone()),
             _ => Cell::text(""),
         }
     }
@@ -135,20 +146,22 @@ pub struct InspectionTab {
     pinned: bool,
     pub var_picker: VariablePicker,
     pub value: String,
+    pub search: VariableSearch,
 }
 
 pub enum InspectionAction {
     NeedVariables { refresh: bool },
     CreateBubble,
     FocusValue(String),
+    FocusSearch,
     Created(WiredVariable),
 }
 
 impl InspectionTab {
     pub fn new(table: &Node, picker: &Node, env: &Env) -> Self {
         let columns = vec![
-            Column::new(env.loc("wiredmenu.inspection.variables.variable"), 0.65, Align::None),
-            Column::new(env.loc("wiredmenu.inspection.variables.value"), 0.35, Align::Right),
+            Column::new(env.loc("wiredmenu.inspection.variables.variable"), 0.72, Align::None),
+            Column::new(env.loc("wiredmenu.inspection.variables.value"), 0.28, Align::Right),
         ];
         Self {
             table: Table::new(table, "ins_", columns, true, true),
@@ -165,7 +178,29 @@ impl InspectionTab {
             pinned: false,
             var_picker: VariablePicker::new(picker, 0),
             value: "0".into(),
+            search: VariableSearch::default(),
         }
+    }
+
+    pub fn add_search(&self, env: &mut Env, node: &mut Node) {
+        let Some(boot) = env.ctx.state.boot.clone() else { return };
+        let state = &mut *env.ctx.state;
+        let field = state.views.root(search::VIEW, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &[]);
+        if let Some((room, field)) = node.find_mut(SEARCH_ROOM).zip(field) {
+            room.children.push(field);
+        }
+    }
+
+    pub fn type_search(&mut self, env: &Env, node: &mut Node, text: &str) {
+        if self.search.type_text(text) {
+            self.table.reset_scrolling_next_update();
+            self.update_table(env, node);
+        }
+    }
+
+    fn write_search(&self, env: &Env, node: &mut Node) {
+        let language = env.ctx.state.language_hotel().map_or("", hotel::environment);
+        self.search.write(node, language);
     }
 
     pub fn create(&mut self, env: &Env, node: &mut Node) {
@@ -350,6 +385,7 @@ impl InspectionTab {
         match self.phase {
             Phase::Nothing => {
                 self.table.clear();
+                self.search.forget_rows();
                 disable(node, "variable_values_table_container", true);
             }
             Phase::Displaying => {
@@ -359,11 +395,17 @@ impl InspectionTab {
                 vars::sort(&mut list);
                 let current = (data.kind, self.object_id());
                 let same = current.1 == self.previous.1 && current.0 == self.previous.0;
-                let rows = list
+                let rows: Vec<ValueRow> = list
                     .into_iter()
                     .filter(|v| !v.invisible)
                     .map(|v| ValueRow::new(v.clone(), data.value(&v.id).unwrap_or(0), env.write, same, ValueTexts::new(env)))
+                    .map(|row| row.marked(self.search.marks()))
                     .collect();
+                let rows = if self.table.is_editing() {
+                    rows.into_iter().filter(|row| self.table.rows().iter().any(|shown| shown.id() == row.id())).collect()
+                } else {
+                    self.search.filter(rows, |row| (row.variable.name.clone(), row.value_cell().text))
+                };
                 let lost = self.table.set_rows(rows, env.now);
                 self.previous = current;
                 if lost.is_some() {
@@ -372,6 +414,7 @@ impl InspectionTab {
             }
             Phase::Fetching | Phase::Awaiting => {}
         }
+        self.write_search(env, node);
         self.update_buttons(env, node);
     }
 
@@ -494,6 +537,7 @@ impl InspectionTab {
                 Some(InspectionAction::Created(v))
             }
             VALUE_INPUT => Some(InspectionAction::FocusValue(self.value.clone())),
+            search::INPUT => Some(InspectionAction::FocusSearch),
             "add_var_btn" => {
                 if node.find("create_var_bubble").is_some_and(|b| b.visible) {
                     set_visible(node, "create_var_bubble", false);

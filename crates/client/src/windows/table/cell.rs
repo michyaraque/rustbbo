@@ -1,9 +1,17 @@
+use std::rc::Rc;
+
 use ui::layout::Node;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CellKind {
     Text,
     Link,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cut {
+    End,
+    Middle,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +25,8 @@ pub struct Cell {
     pub tooltip: Option<String>,
     pub color: u32,
     pub button: Option<&'static str>,
+    pub cut: Cut,
+    pub marks: Rc<[String]>,
 }
 
 impl Cell {
@@ -31,6 +41,8 @@ impl Cell {
             tooltip: None,
             color: 0,
             button: None,
+            cut: Cut::End,
+            marks: Rc::from([]),
         }
     }
 
@@ -53,6 +65,16 @@ impl Cell {
 
     pub fn colored(mut self, color: u32) -> Self {
         self.color = color;
+        self
+    }
+
+    pub fn cut(mut self, cut: Cut) -> Self {
+        self.cut = cut;
+        self
+    }
+
+    pub fn marked(mut self, words: Rc<[String]>) -> Self {
+        self.marks = words;
         self
     }
 

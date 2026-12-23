@@ -33,10 +33,11 @@ pub enum Field {
     HolderValue,
     HolderPicker,
     TransactionPage,
+    Search,
 }
 
 impl Field {
-    pub const ALL: [Field; 9] = [
+    pub const ALL: [Field; 10] = [
         Self::Cell,
         Self::Value,
         Self::Picker,
@@ -46,6 +47,7 @@ impl Field {
         Self::HolderValue,
         Self::HolderPicker,
         Self::TransactionPage,
+        Self::Search,
     ];
 
     pub fn name(self) -> &'static str {
@@ -59,6 +61,7 @@ impl Field {
             Self::HolderValue => "holder_value",
             Self::HolderPicker => "holder_picker",
             Self::TransactionPage => "transaction_page",
+            Self::Search => "variable_search",
         }
     }
 
@@ -77,6 +80,23 @@ impl WiredMenu {
     pub(super) fn focus(&mut self, ctx: &mut Ctx, field: Field, text: String) {
         ctx.state.focus = Some(Focus::new(NAME, field.name(), text));
         self.field = Some(field);
+    }
+
+    pub(super) fn focus_search(&mut self, ctx: &mut Ctx) {
+        let Some(view) = self.view.as_mut() else { return };
+        view.focus_search();
+        let text = view.searched().to_owned();
+        self.focus(ctx, Field::Search, text);
+    }
+
+    fn search(&mut self, ctx: &mut Ctx, text: &str) {
+        if self.view.as_ref().is_none_or(|view| view.searched() == text) {
+            return;
+        }
+        let env = menu_env!(self, ctx);
+        if let Some(view) = self.view.as_mut() {
+            view.type_search(&env, text);
+        }
     }
 
     pub(super) fn request_room_logs(&mut self, ctx: &mut Ctx) {
@@ -414,6 +434,7 @@ impl WiredMenu {
                     v.typed_value(&text);
                 }
             }
+            Field::Search => self.search(ctx, &text),
             Field::HolderValue => {
                 if let Some(h) = self.holder.as_mut()
                     && h.value != text
@@ -472,7 +493,7 @@ impl WiredMenu {
         }
         for win in [Win::Logs, Win::Owners, Win::Holder, Win::Transactions, Win::TransactionDetails, Win::Main] {
             if let Some(w) = self.window_mut(win) {
-                for name in [PAGE_INPUT, logs::FILTER_INPUT, HOLDER_VALUE, super::inspection::VALUE_INPUT] {
+                for name in [PAGE_INPUT, logs::FILTER_INPUT, HOLDER_VALUE, super::inspection::VALUE_INPUT, super::search::INPUT] {
                     if let Some(n) = w.root.find_mut(name) {
                         n.vars.remove("caret");
                     }
@@ -561,7 +582,7 @@ impl WiredMenu {
                     self.picker_event(ctx, holder, e);
                 }
             }
-            Field::Value | Field::HolderValue => {}
+            Field::Value | Field::HolderValue | Field::Search => {}
         }
     }
 
@@ -580,6 +601,10 @@ impl WiredMenu {
                 self.picker_event(ctx, holder, PickerEvent::Focus(String::new()));
                 ctx.state.focus = None;
                 self.field = None;
+            }
+            Field::Search => {
+                self.search(ctx, "");
+                ctx.state.focus = None;
             }
             _ => {}
         }

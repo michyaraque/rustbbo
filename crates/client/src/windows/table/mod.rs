@@ -1,5 +1,6 @@
 mod cell;
 mod input;
+mod marks;
 mod render;
 
 use ahash::AHashMap;
@@ -8,7 +9,7 @@ use ui::layout::Node;
 use self::input::Editing;
 use self::render::Templates;
 
-pub use self::cell::{Align, Cell, CellKind, Column};
+pub use self::cell::{Align, Cell, CellKind, Column, Cut};
 pub use self::input::TableEvent;
 
 const HIGHLIGHT_MS: f64 = 500.0;
@@ -73,6 +74,10 @@ impl<R: TableRow> Table<R> {
 
     pub fn selected(&self) -> Option<&R> {
         self.selected_index().map(|i| &self.rows[i])
+    }
+
+    pub fn is_editing(&self) -> bool {
+        self.editing.is_some()
     }
 
     pub fn is_dirty(&self) -> bool {
@@ -156,7 +161,7 @@ impl<R: TableRow> Table<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::render::{fit, title_node};
+    use super::render::{fit, fit_middle, title_node};
     use super::*;
     use ui::skin::Rect;
 
@@ -230,6 +235,14 @@ mod tests {
         let width = |s: &str| s.chars().count() as i32 * 5;
         assert_eq!(fit("short", 40, width), ("short".into(), false));
         assert_eq!(fit("a long caption", 40, width), ("a lon...".into(), true));
+    }
+
+    #[test]
+    fn a_long_name_can_be_cut_in_the_middle_to_keep_its_end() {
+        let width = |s: &str| s.chars().count() as i32 * 5;
+        assert_eq!(fit_middle("score.day", 45, width), ("score.day".into(), false));
+        assert_eq!(fit_middle("score.creation_time.day", 65, width), ("score...e.day".into(), true));
+        assert_eq!(fit_middle("score.creation_time.day", 5, width).0, "...");
     }
 
     #[test]

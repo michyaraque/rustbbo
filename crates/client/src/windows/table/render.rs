@@ -2,8 +2,8 @@ use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
 
-use super::cell::{CellKind, Column};
-use super::{HIGHLIGHT_MS, Table, TableRow};
+use super::cell::{Align, CellKind, Column, Cut};
+use super::{HIGHLIGHT_MS, Table, TableRow, marks};
 
 const ROW_HEIGHT: i32 = 20;
 const SCROLLBAR_OFFSET: i32 = 21;
@@ -200,10 +200,22 @@ impl<R: TableRow> Table<R> {
                     text.vars.insert("text_color".into(), format!("0x{:06x}", cell.color & 0xFF_FFFF).into());
                     column.align.apply(&mut text);
                     let room = w - text.margins[0] - text.margins[2] - TEXT_GUTTER - (t.cell.rect.w - t.text.rect.w);
-                    let (shown, overflow) = fit(&cell.text, room, |s| {
+                    let mut width = |s: &str| {
                         text.caption = s.to_string();
                         measure(&text)
-                    });
+                    };
+                    let (shown, overflow) = match cell.cut {
+                        Cut::End => fit(&cell.text, room, &mut width),
+                        Cut::Middle => fit_middle(&cell.text, room, &mut width),
+                    };
+                    if !cell.marks.is_empty() {
+                        let gutter = TEXT_GUTTER / 2;
+                        let left = match column.align {
+                            Align::Right => w - (t.cell.rect.w - t.text.rect.w - t.text.rect.x) - t.text.margins[2] - gutter - width(&shown),
+                            Align::None | Align::Center => t.text.rect.x + t.text.margins[0] + gutter,
+                        };
+                        parts.extend(marks::nodes(&shown, &cell.marks, left, &mut width));
+                    }
                     text.caption = shown;
                     text.visible = true;
                     parts.push(text);
@@ -247,6 +259,27 @@ pub(super) fn title_node(template: &Node, column: &Column, width: i32) -> Node {
     column.align.apply(&mut text);
     let rect = Rect { w: width, h: text.rect.y + text.rect.h, ..Rect::default() };
     Node { kind: "container".into(), params: PARENT_CONTEXT, rect, children: vec![text], ..Node::default() }
+}
+
+pub(super) fn fit_middle(text: &str, room: i32, mut measure: impl FnMut(&str) -> i32) -> (String, bool) {
+    if text.is_empty() || measure(text) <= room {
+        return (text.to_string(), false);
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let joined = |kept: usize| -> String {
+        let end = kept / 2;
+        chars[..kept - end].iter().copied().chain(OVERFLOW.chars()).chain(chars[chars.len() - end..].iter().copied()).collect()
+    };
+    let (mut low, mut high) = (0, chars.len() - 1);
+    while low < high {
+        let mid = (low + high).div_ceil(2);
+        if measure(&joined(mid)) <= room {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    (joined(low), true)
 }
 
 pub(super) fn fit(text: &str, room: i32, mut measure: impl FnMut(&str) -> i32) -> (String, bool) {

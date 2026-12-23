@@ -42,6 +42,7 @@ pub type ConfirmText = (ConfirmAction, &'static str, &'static str);
 pub enum Focusing {
     Value(String),
     Picker(String),
+    Search,
 }
 
 pub struct View {
@@ -102,6 +103,7 @@ impl View {
         view.window.visible = false;
         let screen = env.ctx.state.screen.size();
         view.window.center(screen);
+        with_tab!(view, TabId::Inspection, |node| view.inspection.add_search(env, node));
         with_tab!(view, TabId::Inspection, |node| view.inspection.create(env, node));
         with_tab!(view, TabId::Settings, |node| view.settings.create(env, node));
         for tab in TabId::ALL {
@@ -168,6 +170,22 @@ impl View {
 
     pub fn picker(&mut self) -> &mut crate::modules::game_wired::varpick::VariablePicker {
         &mut self.inspection.var_picker
+    }
+
+    pub fn is_inspecting(&self) -> bool {
+        self.shown && self.active == Some(TabId::Inspection)
+    }
+
+    pub fn searched(&self) -> &str {
+        self.inspection.search.text()
+    }
+
+    pub fn focus_search(&mut self) {
+        with_tab!(self, TabId::Inspection, |node| super::search::show_caret(node));
+    }
+
+    pub fn type_search(&mut self, env: &Env, text: &str) {
+        with_tab!(self, TabId::Inspection, |node| self.inspection.type_search(env, node, text));
     }
 
     pub fn typed_value(&mut self, text: &str) {

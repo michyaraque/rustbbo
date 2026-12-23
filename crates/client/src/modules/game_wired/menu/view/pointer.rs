@@ -7,7 +7,7 @@ use super::super::link::TabId;
 use super::super::monitor::MonitorAction;
 use super::super::overview::OverviewAction;
 use super::super::settings::{SettingsAction, SettingsTab};
-use super::super::{Env, set_caption};
+use super::super::{Env, search, set_caption};
 use super::cells::TableId;
 use super::{ConfirmText, Focusing, View, index};
 use crate::host::ConfirmAction;
@@ -147,6 +147,11 @@ impl View {
                     OverviewAction::TooManyHolders => None,
                 })
             }
+            TabId::Inspection if path.iter().any(|part| part == search::CLEAR) => {
+                self.type_search(env, "");
+                self.focus = Some(Focusing::Search);
+                None
+            }
             TabId::Inspection => {
                 let mut action = None;
                 with_tab!(self, tab, |n| action = self.inspection.click(env, n, &name));
@@ -154,6 +159,7 @@ impl View {
                     Some(InspectionAction::CreateBubble) => self.requests.push((Listener::CreateBubble, true)),
                     Some(InspectionAction::NeedVariables { refresh }) => self.requests.push((Listener::Inspection, refresh)),
                     Some(InspectionAction::FocusValue(text)) => self.focus = Some(Focusing::Value(text)),
+                    Some(InspectionAction::FocusSearch) => self.focus = Some(Focusing::Search),
                     Some(InspectionAction::Created(v)) => {
                         let room = env.room_id();
                         env.history().add(room, &v);
