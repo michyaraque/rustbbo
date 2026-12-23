@@ -1,5 +1,6 @@
 use proto::messages::{DailyTask, DailyTaskReward, DailyTaskStatus};
 use ui::layout::Node;
+use ui::param::EXPAND_TO_CHILDREN;
 use ui::skin::State;
 
 use super::super::locale::Locale;
@@ -20,6 +21,7 @@ const TITLE_BORDER: &str = "task_name_cont";
 const REWARD_BORDER: &str = "reward_title_border";
 const HINT_REGION: &str = "info_hover_region";
 const CLAIM: &str = "claim_button";
+const CLAIM_ROOM: &str = "claim_button_container";
 
 struct Palette {
     background: u32,
@@ -51,9 +53,19 @@ pub struct Templates {
     bar: Node,
 }
 
+fn fit_claim(task: &mut Node) {
+    let Some(room) = task.find_mut(CLAIM_ROOM) else { return };
+    let height = room.rect.h;
+    if let Some(button) = room.find_mut(CLAIM) {
+        button.params &= !EXPAND_TO_CHILDREN;
+        button.rect.h = height;
+    }
+}
+
 impl Templates {
     pub fn new(mut task: Node, bar: Node) -> Option<Self> {
         let reward = task.find_mut(REWARDS)?.take(REWARD_TEMPLATE)?;
+        fit_claim(&mut task);
         Some(Self { task, reward, bar })
     }
 
@@ -140,7 +152,7 @@ impl Row {
             if active { ACTIVE } else { DONE }.apply(node);
         }
         show(node, "completion_cont", !active);
-        show(node, "claim_button_container", !active);
+        show(node, CLAIM_ROOM, !active);
         show(node, BAR, active);
         if active {
             self.bar.refresh(task.repeats, task.required, task.id, 0);
@@ -183,6 +195,21 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_claim_button_keeps_the_height_of_its_room() {
+        let named = |name: &str, height: i32, children: Vec<Node>| Node {
+            name: name.into(),
+            rect: ui::skin::Rect::new(0, 0, 110, height),
+            children,
+            ..Node::default()
+        };
+        let button = Node { params: EXPAND_TO_CHILDREN, ..named(CLAIM, 28, vec![named("_BTN_TEXT", 28, Vec::new())]) };
+        let mut window = ui::window::Window::new(named("task", 113, vec![named(CLAIM_ROOM, 23, vec![button])]));
+        fit_claim(&mut window.root);
+        window.arrange();
+        assert_eq!(window.root.find(CLAIM).map(|button| button.rect.h), Some(23));
+    }
 
     #[test]
     fn claims_come_from_the_button_of_their_row() {
