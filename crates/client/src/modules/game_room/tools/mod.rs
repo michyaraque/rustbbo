@@ -141,10 +141,10 @@ impl RoomTools {
         self.laid_out = (window.root.print() == before.0).then_some(before);
     }
 
-    fn update_history_buttons(&mut self, ctx: &Ctx) {
+    fn update_history_buttons(&mut self) {
         let v = &self.visits;
         self.buttons = HistoryButtons { back: v.can_go_back(), forward: v.can_go_forward(), list: v.len() > 1 };
-        self.repopulate(ctx);
+        self.repopulate();
     }
 
     fn disable_history_buttons(&mut self) {
@@ -152,9 +152,10 @@ impl RoomTools {
         self.buttons.forward = false;
     }
 
-    fn repopulate(&mut self, ctx: &Ctx) {
-        let (Some(list), Some(boot)) = (self.list.as_mut(), ctx.state.boot.as_ref()) else { return };
-        list.populate(&boot.content.ui.room_tools.history_item.root, &self.visits.view());
+    fn repopulate(&mut self) {
+        if let Some(list) = self.list.as_mut() {
+            list.populate(self.visits.view());
+        }
     }
 
     fn toggle_history(&mut self, ctx: &Ctx) {
@@ -162,8 +163,9 @@ impl RoomTools {
             return;
         }
         let Some(boot) = ctx.state.boot.as_ref() else { return };
-        self.list = Some(HistoryList::new(&boot.content.ui.room_tools.history.root));
-        self.repopulate(ctx);
+        let layouts = &boot.content.ui.room_tools;
+        self.list = Some(HistoryList::new(&layouts.history.root, &layouts.history_item.root));
+        self.repopulate();
     }
 
     fn toggle_share(&mut self, ctx: &Ctx) {
@@ -311,7 +313,7 @@ impl Module<Client> for RoomTools {
             self.disable_history_buttons();
             self.buttons_at = Some(ctx.time() + HISTORY_BUTTONS_DELAY);
         }
-        self.repopulate(ctx);
+        self.repopulate();
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
@@ -325,7 +327,7 @@ impl Module<Client> for RoomTools {
         }
         if self.buttons_at.is_some_and(|at| ctx.time() >= at) {
             self.buttons_at = None;
-            self.update_history_buttons(ctx);
+            self.update_history_buttons();
         }
     }
 
