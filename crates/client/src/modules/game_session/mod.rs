@@ -73,6 +73,8 @@ impl Module<Client> for Session {
             ctx.post(&GetIgnoredUsers);
             ctx.state.social.blocked.clear();
             ctx.post(&BlockListInit);
+        }
+        if let Event::Authenticated { .. } | Event::CollectiblesReloaded = event {
             ctx.send("GetUserNftChatStyles", |_| {});
         }
     }

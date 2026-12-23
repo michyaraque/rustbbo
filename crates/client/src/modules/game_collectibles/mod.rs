@@ -4,6 +4,7 @@ mod collections;
 mod minting;
 mod navigation;
 mod nodes;
+mod reload;
 pub mod reward_box;
 mod shop;
 mod stage;
@@ -23,11 +24,13 @@ use ui::layout::Node;
 use self::claims::Claims;
 use self::collections::{Collections, PrizeKind};
 use self::minting::Minting;
+use self::reload::Reload;
 use self::shop::Shop;
 use self::stage::{Links, Stage, flag, text, write_html};
 use self::transfer::Transfer;
 use crate::engine::browser;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Focus, Frame, State};
+use crate::modules::client_login::hotel;
 use crate::session::activity_points::{EMERALD, SILVER};
 use crate::windows::dialog::{Caret, show_input};
 use crate::windows::menu::{Choice, Menu, MenuClick};
@@ -151,6 +154,7 @@ struct Hub {
     minting: Minting,
     shop: Shop,
     transfer: Transfer,
+    reload: Reload,
     drawn_at: f64,
 }
 
@@ -199,6 +203,7 @@ impl Hub {
         let minting = Minting::new(ctx, &mut stage(&mut panel, Tab::Minting))?;
         let shop = Shop::new(ctx, &mut stage(&mut panel, Tab::Shop))?;
         let transfer = Transfer::new(ctx, &mut stage(&mut panel, Tab::Transfer))?;
+        Reload::attach(&mut panel, ctx.state);
         show_tab(&mut panel, Tab::Rewards);
         centre_tabs(ctx.state, &mut panel);
         let mut hub = Self {
@@ -213,10 +218,24 @@ impl Hub {
             minting,
             shop,
             transfer,
+            reload: Reload::default(),
             drawn_at: ctx.time(),
         };
         hub.update_balances(ctx.state);
         Some(hub)
+    }
+
+    fn load_again(&mut self, ctx: &mut Ctx) {
+        let Some(mut fresh) = Self::open(ctx) else { return };
+        fresh.panel.window.origin = self.panel.window.origin;
+        fresh.tab = self.tab;
+        fresh.reload = self.reload.again();
+        show_tab(&mut fresh.panel, fresh.tab);
+        fresh.collections.search(&mut stage(&mut fresh.panel, Tab::Collections), self.collections.search_text());
+        *self = fresh;
+        ctx.post(&GetNftCredits);
+        ctx.post(&GetSilver);
+        ctx.emit(Event::CollectiblesReloaded);
     }
 
     fn update_balances(&mut self, state: &State) {
@@ -320,6 +339,12 @@ impl Hub {
             show_tab(&mut self.panel, tab);
             return;
         }
+        if has(path, reload::BUTTON) {
+            if self.reload.press(ctx.time()) {
+                self.load_again(ctx);
+            }
+            return;
+        }
         if let Some(menu) = MENUS.into_iter().find(|menu| has(path, menu)) {
             return self.menu.open(ctx, &self.panel.window, menu);
         }
@@ -354,6 +379,7 @@ impl Hub {
     fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let window = &self.panel.window;
         let path = window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten().unwrap_or_default();
+        self.reload.hover(has(&path, reload::BUTTON));
         let stage = &mut stage(&mut self.panel, self.tab);
         match self.tab {
             Tab::Rewards => self.claims.hover(stage, &path),
@@ -399,6 +425,8 @@ impl Hub {
             Tab::Transfer => self.transfer.draw(ctx.state, elapsed),
             Tab::Info | Tab::Profile | Tab::Levels => {}
         }
+        let language = ctx.state.language_hotel().map_or("", hotel::environment);
+        self.reload.show(&mut self.panel, now, language);
         show_input(&mut self.panel.window, collections::SEARCH_FIELD, self.collections.search_text(), caret);
         let mut slots = Vec::new();
         match self.tab {

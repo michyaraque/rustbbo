@@ -108,6 +108,7 @@ pub enum Event {
     WiredWarningOptOut(OptOut),
     FurnitureLabelSettings { furni_id: i32 },
     AreaHideRequested { furni_id: i32 },
+    CollectiblesReloaded,
     Dimmer(crate::scene::room_tint::DimmerEvent),
     OpenCatalogOffer { offer_id: i32 },
     OpenWarehouseFurni { type_id: i32, wall: bool },

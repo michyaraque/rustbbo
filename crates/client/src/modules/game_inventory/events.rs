@@ -13,6 +13,7 @@ impl Inventory {
         match event {
             Event::Authenticated { .. } => ctx.post(&GetBadgePointLimits),
             Event::ClientLink(link) => self.link(ctx, link),
+            Event::CollectiblesReloaded => self.load_again(ctx),
             Event::Recycler(event) => self.recycler_event(ctx, event),
             Event::BadgeGranted(badge) => {
                 self.receive_badge(ctx, badge.clone());

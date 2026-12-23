@@ -209,7 +209,7 @@ impl Hud {
         let on_styles = on(STYLES_REGION);
         if on_styles && self.styles_enabled {
             self.habbicons.hide(ctx, true);
-            if self.selector.is_none() {
+            if self.selector.as_ref().is_none_or(|selector| !selector.open) {
                 self.selector = self.build_selector(ctx);
             }
             if let Some(selector) = self.selector.as_mut() {

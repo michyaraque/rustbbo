@@ -57,6 +57,10 @@ impl TokenStock {
         !std::mem::replace(&mut self.requested, true)
     }
 
+    pub fn was_requested(&self) -> bool {
+        self.requested
+    }
+
     pub fn trade_started(&mut self) {
         self.requested = false;
     }

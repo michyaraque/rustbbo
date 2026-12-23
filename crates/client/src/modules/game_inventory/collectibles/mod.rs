@@ -143,6 +143,12 @@ impl Inventory {
         }
     }
 
+    pub(super) fn request_tokens_again(&self, ctx: &mut Ctx) {
+        if self.tokens.stock.was_requested() {
+            ctx.post(&GetNftTradeInventory);
+        }
+    }
+
     pub(super) fn prepare_tokens(&mut self, ctx: &mut Ctx) {
         if self.tokens.thumb.is_some() {
             return;

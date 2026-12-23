@@ -20,6 +20,14 @@ impl Inventory {
         }
     }
 
+    pub(super) fn load_again(&mut self, ctx: &mut Ctx) {
+        self.outdated = true;
+        if self.visible {
+            self.request(ctx);
+        }
+        self.request_tokens_again(ctx);
+    }
+
     pub(super) fn reset_unseen(&mut self, ctx: &mut Ctx, category: Category) {
         let Some(unseen) = unseen::category(category) else { return };
         match category {
