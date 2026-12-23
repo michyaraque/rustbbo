@@ -59,7 +59,6 @@ impl Module<Client> for AvatarEditor {
             Event::OpenAvatarEditor => self.own.open(ctx),
             Event::OpenAvatarEffects => self.own.open_effects(ctx),
             Event::ClientLink(link) if link.split('/').take(2).eq([LINK_ID, LINK_OPEN]) => self.own.open(ctx),
-            Event::CollectiblesReloaded => self.own.load_collectibles_again(ctx),
             Event::EditFurniClothes(clothes) => self.furni.open_clothes(ctx, clothes),
             _ => {}
         }

@@ -89,6 +89,10 @@ impl Claims {
         }
     }
 
+    pub fn settled(&self) -> Option<&[NftClaim]> {
+        self.ready.then_some(&*self.claims)
+    }
+
     pub fn receive(&mut self, stage: &mut Stage, claims: Vec<NftClaim>) {
         self.claims.extend(claims.into_iter().filter(|claim| claim.claimed < claim.limit));
         self.rows.set_heights(std::iter::repeat_n(self.row_height, self.claims.len()));

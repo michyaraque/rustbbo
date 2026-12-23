@@ -11,6 +11,7 @@ pub struct Pending {
     forums: i32,
     group_invitations: i32,
     mini_mail: i32,
+    collectibles: i32,
     revision: u32,
 }
 
@@ -46,6 +47,10 @@ impl Pending {
         Self::change(&mut self.mini_mail, count, &mut self.revision);
     }
 
+    pub fn set_collectibles(&mut self, count: i32) {
+        Self::change(&mut self.collectibles, count, &mut self.revision);
+    }
+
     pub fn daily_tasks(&self) -> i32 {
         self.daily_tasks
     }
@@ -66,8 +71,12 @@ impl Pending {
         self.mini_mail
     }
 
+    pub fn collectibles(&self) -> i32 {
+        self.collectibles
+    }
+
     pub fn me_menu(&self) -> i32 {
-        self.mini_mail + self.forums + self.group_invitations
+        self.mini_mail + self.forums + self.group_invitations + self.collectibles
     }
 
     pub fn progression(&self) -> i32 {
@@ -87,11 +96,12 @@ mod tests {
         pending.set_forums(2);
         pending.set_group_invitations(1);
         pending.set_mini_mail(4);
+        pending.set_collectibles(3);
         pending.set_daily_tasks(1);
         pending.set_reward_tracks(vec![
             TrackRewards { track: "introduction".into(), claimable: 2 },
             TrackRewards { track: "spring".into(), claimable: 3 },
         ]);
-        assert_eq!((pending.me_menu(), pending.progression(), pending.revision()), (7, 6, 5));
+        assert_eq!((pending.me_menu(), pending.progression(), pending.revision()), (10, 6, 6));
     }
 }

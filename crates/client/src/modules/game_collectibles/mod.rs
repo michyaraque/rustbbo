@@ -14,9 +14,9 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    CollectionClaimResult, CollectorScore, GetCollectibleWalletAddresses, GetCollectorScore, GetNftCredits, GetSilver, Wallet,
-    WalletAddresses, parse_mint_succeeded, parse_mint_token_offers, parse_mintable_items, parse_nft_claim_result, parse_nft_claims,
-    parse_nft_collections, parse_nft_store_offers, parse_nft_transfer_result,
+    CollectionClaimResult, CollectorScore, GetCollectibleWalletAddresses, GetCollectorScore, GetNftCredits, GetSilver,
+    GetUserNftWardrobe, NftCollection, Wallet, WalletAddresses, parse_mint_succeeded, parse_mint_token_offers, parse_mintable_items, parse_nft_claim_result, parse_nft_claims,
+    parse_nft_collections, parse_nft_store_offers, parse_nft_transfer_result, parse_nft_wardrobe, parse_style_ids,
 };
 use proto::wire::{Reader, WireResult};
 use ui::layout::Node;
@@ -25,6 +25,7 @@ use self::claims::Claims;
 use self::collections::{Collections, PrizeKind};
 use self::minting::Minting;
 use self::reload::Reload;
+use self::reload::news::{Kind, News};
 use self::shop::Shop;
 use self::stage::{Links, Stage, flag, text, write_html};
 use self::transfer::Transfer;
@@ -32,6 +33,7 @@ use crate::engine::browser;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Focus, Frame, State};
 use crate::modules::client_login::hotel;
 use crate::session::activity_points::{EMERALD, SILVER};
+use crate::session::unseen::UnseenCategory;
 use crate::windows::dialog::{Caret, show_input};
 use crate::windows::menu::{Choice, Menu, MenuClick};
 use crate::windows::view_panel::{Layer, Panel, has, is_close};
@@ -48,6 +50,8 @@ const MENUS: [&str; 4] = [collections::WALLET_MENU, collections::SORT_MENU, mint
 const BALANCES: [(&str, i32); 2] = [("emerald_currency_value", EMERALD), ("silver_currency_value", SILVER)];
 const LEVEL_COLORS: [u32; 5] = [0x7C_8C_92, 0x26_99_0B, 0x00_7D_EA, 0xD3_00_F3, 0xED_9A_01];
 const LEVELS_PER_COLOR: i32 = 5;
+const CLAIM_PACKETS: [&str; 3] = ["CollectibleWalletAddresses", "NftClaims", "NftClaimResult"];
+const ENABLED: [&str; 2] = ["classic.collectibles.hub.enabled", "collectibles.hub.enabled"];
 const PURSE_PACKETS: [&str; 3] = ["CreditBalance", "ActivityPoints", "ActivityPointNotification"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -137,6 +141,11 @@ fn collect_html(node: &mut Node, found: &mut Vec<(String, String)>) {
     }
 }
 
+fn copies(collections: &[NftCollection]) -> impl Iterator<Item = String> + '_ {
+    let items = collections.iter().flat_map(|collection| collection.items.iter().map(move |item| (&collection.id, item)));
+    items.flat_map(|(id, item)| (0..item.amount).map(move |copy| format!("{id}/{}/{copy}", item.product_code)))
+}
+
 fn level_color(level: i32) -> u32 {
     let step = ((level - 1).max(0) / LEVELS_PER_COLOR) as usize;
     LEVEL_COLORS[step.min(LEVEL_COLORS.len() - 1)]
@@ -199,6 +208,7 @@ impl Hub {
         }
         let claims = Claims::new(&mut stage(&mut panel, Tab::Rewards))?;
         ctx.post(&GetCollectibleWalletAddresses);
+        ctx.post(&GetUserNftWardrobe);
         let collections = Collections::new(&mut stage(&mut panel, Tab::Collections), ctx.state)?;
         let minting = Minting::new(ctx, &mut stage(&mut panel, Tab::Minting))?;
         let shop = Shop::new(ctx, &mut stage(&mut panel, Tab::Shop))?;
@@ -278,7 +288,7 @@ impl Hub {
         }
     }
 
-    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
+    fn packet(&mut self, ctx: &mut Ctx, news: &mut News, name: &str, r: &mut Reader) -> WireResult<()> {
         let panel = &mut self.panel;
         match name {
             "CollectibleWalletAddresses" => {
@@ -288,6 +298,9 @@ impl Hub {
             "NftCollectionsScore" => self.show_score(CollectorScore::parse(r)?),
             "NftCollections" => {
                 let collections = parse_nft_collections(r)?;
+                if self.wallets.as_ref().is_some_and(|wallets| wallets.all().next() == self.active.as_ref()) {
+                    news.learn(Kind::Collectible, copies(&collections));
+                }
                 self.collections.receive(ctx, &mut stage(panel, Tab::Collections), collections);
             }
             "NftBonusItemClaimResult" | "NftRewardItemClaimResult" => {
@@ -315,6 +328,11 @@ impl Hub {
             "NftClaimResult" => self.claims.finish(ctx, &mut stage(panel, Tab::Rewards), parse_nft_claim_result(r)?),
             name if PURSE_PACKETS.contains(&name) => self.update_balances(ctx.state),
             _ => {}
+        }
+        if CLAIM_PACKETS.contains(&name)
+            && let Some(claims) = self.claims.settled()
+        {
+            news.learn(Kind::Reward, claims.iter().map(|claim| format!("{}/{}", claim.claim_id, claim.product_code)));
         }
         Ok(())
     }
@@ -445,6 +463,8 @@ impl Hub {
 #[derive(Default)]
 pub struct Collectibles {
     hub: Option<Hub>,
+    unseen: Option<u32>,
+    news: News,
 }
 
 impl ModuleDef<Client> for Collectibles {
@@ -473,6 +493,8 @@ impl ModuleDef<Client> for Collectibles {
             "NftTransferAssetsResult",
             "NftClaims",
             "NftClaimResult",
+            "UserNftWardrobe",
+            "UserNftChatStyles",
         ])
         .layer(88);
 }
@@ -487,6 +509,11 @@ impl Collectibles {
                 ctx.state.ui.activate(hub.panel.window.id());
             }
             None => self.hub = Hub::open(ctx),
+        }
+        if ctx.state.unseen.reset_category(UnseenCategory::Collectibles) {
+            ctx.send("ResetUnseenItems", |w| {
+                w.int(UnseenCategory::Collectibles.id());
+            });
         }
     }
 
@@ -511,14 +538,21 @@ impl Module<Client> for Collectibles {
             }
             return;
         }
-        if let Some(Err(e)) = self.hub.as_mut().map(|hub| hub.packet(ctx, name, r)) {
+        let result = match name {
+            "UserNftWardrobe" => parse_nft_wardrobe(r).map(|avatars| self.news.learn(Kind::Avatar, avatars.into_iter().map(|avatar| avatar.token_id))),
+            "UserNftChatStyles" => parse_style_ids(r).map(|styles| self.news.learn(Kind::Style, styles.iter().map(i32::to_string))),
+            _ => self.hub.as_mut().map_or(Ok(()), |hub| hub.packet(ctx, &mut self.news, name, r)),
+        };
+        if let Err(e) = result {
             log::warn!("{name}: {e}");
         }
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
+            Event::CollectiblesReloaded => self.news.start(ctx.time()),
             Event::Authenticated { .. } => {
+                self.news = News::default();
                 ctx.post(&GetNftCredits);
                 ctx.post(&GetSilver);
             }
@@ -552,6 +586,19 @@ impl Module<Client> for Collectibles {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         if let Some(hub) = self.hub.as_mut() {
             hub.claims.ask(ctx, f64::from(dt));
+        }
+        if ctx.state.boot.is_some() && self.unseen != Some(ctx.state.unseen.revision()) {
+            self.unseen = Some(ctx.state.unseen.revision());
+            let is_reachable = ENABLED.into_iter().all(|key| flag(ctx.state, key));
+            let count = if is_reachable { ctx.state.unseen.count(UnseenCategory::Collectibles) } else { 0 };
+            self.news.arrive(Kind::Collectible, count.saturating_sub(ctx.state.pending.collectibles() as usize));
+            ctx.state.pending.set_collectibles(count as i32);
+        }
+        if let Some(outcome) = self.news.finish(ctx.time()) {
+            let language = ctx.state.language_hotel().map_or("", hotel::environment);
+            if let Some(news) = reload::told(outcome, language) {
+                stage::notify(ctx, news);
+            }
         }
     }
 

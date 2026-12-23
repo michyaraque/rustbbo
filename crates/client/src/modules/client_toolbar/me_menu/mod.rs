@@ -129,7 +129,12 @@ impl Module<Client> for MeMenu {
         if self.counted != Some(revision) {
             self.counted = Some(revision);
             let pending = &ctx.state.pending;
-            let counts = [("minimail", pending.mini_mail()), ("groups", pending.group_invitations()), ("forums", pending.forums())];
+            let counts = [
+                ("minimail", pending.mini_mail()),
+                ("groups", pending.group_invitations()),
+                ("forums", pending.forums()),
+                (COLLECTIBLES, pending.collectibles()),
+            ];
             submenu::count(ctx, window, &counts);
         }
         let state = &mut *ctx.state;

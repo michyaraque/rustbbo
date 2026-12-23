@@ -182,12 +182,6 @@ impl Desk {
         }
     }
 
-    pub fn load_collectibles_again(&self, ctx: &mut Ctx) {
-        if self.editor.is_some() {
-            ctx.post(&GetUserNftWardrobe);
-        }
-    }
-
     pub fn open_effects(&mut self, ctx: &mut Ctx) {
         self.open(ctx);
         let Some(boot) = ctx.state.boot.clone().filter(|boot| flag(boot, EFFECTS_TAB)) else { return };

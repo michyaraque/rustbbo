@@ -1,7 +1,9 @@
+pub mod news;
 mod texts;
 
 use ui::layout::Node;
 
+use self::news::Outcome;
 use super::nodes;
 use crate::host::State;
 use crate::windows::view_panel::Panel;
@@ -91,6 +93,15 @@ impl Reload {
             write(button, look, left, texts::of(language));
         }
         panel.resettle();
+    }
+}
+
+pub fn told(outcome: Outcome, language: &str) -> Option<String> {
+    let texts = texts::of(language);
+    match outcome {
+        Outcome::Arrived(amounts) => Some(texts.arrived(amounts)),
+        Outcome::Nothing => Some(texts.nothing.to_owned()),
+        Outcome::Unknown => None,
     }
 }
 
