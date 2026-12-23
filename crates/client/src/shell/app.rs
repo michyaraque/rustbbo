@@ -12,20 +12,24 @@ use ui::edit::Modifiers as EditModifiers;
 use ui::window::Pointer;
 use winit::application::ApplicationHandler;
 use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, StartCause, WindowEvent};
-use winit::event_loop::{ActiveEventLoop, ControlFlow};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, OwnedDisplayHandle};
 use winit::window::{CursorIcon, Window, WindowId};
 
 use super::alt_code::AltCode;
-use super::gpu::{Gpu, TICK, present_mode};
+use super::attempts::Attempts;
+use super::gpu::{Gpu, Opening, Proof, TICK, present_mode};
 use super::keys::{bound_key, edit_key, key_code};
 use super::recovery::{REOPEN_AFTER, Remedy, SurfaceHealth, Trouble};
-use super::reopening::{Outage, Reopening, Software};
+use super::reopening::{Outage, Reopening};
 use super::rhythm::{Picture, Posture, Rhythm, Stage, Turn};
+use super::stages::Accepts;
+#[cfg(all(unix, not(target_os = "macos")))]
+use super::windowing::{self, Windowing};
 use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
 use crate::engine::keybinds;
-use crate::engine::options::{BackgroundRate, Display, FrameLimit};
+use crate::engine::options::{BackgroundRate, Display, FrameLimit, GraphicsApi};
 use crate::engine::pace::{Pace, beat};
 use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
@@ -35,6 +39,7 @@ const STALLS: &str = "stalls.log";
 const RHYTHM: &str = "rhythm.log";
 const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
+const SOFTWARE_RATE: u32 = 30;
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
 
 pub fn relaunch(engine: &mut Engine, settings: &Settings) {
@@ -64,6 +69,27 @@ fn native_zoom(scale_factor: f64) -> u32 {
     (scale_factor.floor() as u32).max(1)
 }
 
+fn remembered(engine: &mut Engine, settings: &Settings, journal: &Journal) -> Attempts {
+    let (dir, now) = (settings.cache_dir.as_deref(), platform::clock::unix_millis());
+    if settings.backend.is_some() {
+        return Attempts::trusting(dir, now);
+    }
+    let attempts = Attempts::load(dir, now);
+    if let Some(broken) = attempts.broken() {
+        journal.note(&format!("the last start did not show a picture with {broken}, another way is tried first"));
+    }
+    let chosen = &mut engine.state.options.display.api;
+    if *chosen != GraphicsApi::Automatic && attempts.broke(chosen.tag()) {
+        *chosen = GraphicsApi::Automatic;
+    }
+    attempts
+}
+
+fn wanted_display(engine: &Engine, settings: &Settings) -> Display {
+    let display = engine.state.options.display;
+    Display { api: settings.backend.unwrap_or(display.api), ..display }
+}
+
 enum Shown {
     Presented,
     Unchanged,
@@ -76,7 +102,9 @@ pub struct App {
     settings: Settings,
     title: (Option<String>, Option<String>),
     gpu: Option<Gpu>,
-    opening: Option<Receiver<Result<Gpu, String>>>,
+    opening: Option<Receiver<(Attempts, Result<Gpu, String>)>>,
+    attempts: Attempts,
+    screen: Option<OwnedDisplayHandle>,
     reopening: Option<Reopening>,
     outage: Option<Outage>,
     clipboard: Clipboard,
@@ -100,9 +128,10 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(engine: Engine, settings: Settings) -> Self {
+    pub fn new(mut engine: Engine, settings: Settings) -> Self {
         let journal = Journal::open(settings.cache_dir.as_deref(), STALLS);
         let recorded = settings.rhythm.then(|| Journal::open(settings.cache_dir.as_deref(), RHYTHM));
+        let attempts = remembered(&mut engine, &settings, &journal);
         Self {
             health: SurfaceHealth::default(),
             rhythm: Rhythm::new(Watchdog::start(journal.clone(), &Stage::NAMES, PATIENCE), recorded),
@@ -115,6 +144,8 @@ impl App {
             title: (None, None),
             gpu: None,
             opening: None,
+            attempts,
+            screen: None,
             reopening: None,
             outage: None,
             clipboard: Clipboard::default(),
@@ -132,9 +163,15 @@ impl App {
         }
     }
 
+    #[cfg(all(unix, not(target_os = "macos")))]
+    pub fn windowing(&mut self) -> Windowing {
+        windowing::choose(wanted_display(&self.engine, &self.settings).api, &mut self.attempts)
+    }
+
     fn adopt_gpu(&mut self) {
-        let Some(opened) = self.opening.as_ref().and_then(|opening| opening.try_recv().ok()) else { return };
+        let Some((attempts, opened)) = self.opening.as_ref().and_then(|opening| opening.try_recv().ok()) else { return };
         self.opening = None;
+        self.attempts = attempts;
         match opened {
             Ok(gpu) => {
                 gpu.window.set_window_icon(host::app_icon());
@@ -158,7 +195,7 @@ impl App {
         screen.native_zoom = native_zoom(gpu.window.scale_factor());
         screen.monitor = monitor_size(&gpu.window);
         screen.refresh_hz = host::refresh_rate(&gpu.window);
-        self.engine.state.stats.adapter = gpu.adapter.clone();
+        self.engine.state.stats.adapter = Some(gpu.adapter.clone());
         host::rehearse_loss(&self.settings, &gpu.renderer.device);
         gpu.window.request_redraw();
         self.gpu = Some(gpu);
@@ -198,8 +235,10 @@ impl App {
     fn reopen(&mut self, now: Instant) {
         let Some(gpu) = self.gpu.as_ref() else { return };
         let outage = self.outage.get_or_insert_with(|| Outage::new(now));
-        let software = if gpu.is_software { Software::Accepted } else { outage.software(now) };
-        self.reopening = Some(Reopening::begin(gpu.window.clone(), self.engine.state.options.display, software));
+        let accepts = if gpu.adapter.is_software() { Accepts::Anything } else { outage.accepts(now) };
+        let Some(screen) = self.screen.clone() else { return };
+        let display = wanted_display(&self.engine, &self.settings);
+        self.reopening = Some(Reopening::begin(gpu.window.clone(), screen, display, accepts));
     }
 
     fn note_recovery(&mut self) {
@@ -229,6 +268,7 @@ impl App {
             None => false,
             Some(Exit::Quit) => {
                 self.engine.leave();
+                self.attempts.end();
                 host::quit(event_loop);
                 true
             }
@@ -262,7 +302,9 @@ impl App {
     fn pace(&self, monitor: Duration) -> (Pace, BackgroundRate) {
         let display = &self.engine.state.options.display;
         let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
-        let asked = self.engine.state.screen.frame_rate.map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
+        let is_software = self.gpu.as_ref().is_some_and(|gpu| gpu.adapter.is_software());
+        let slowed = (is_software && display.frame_limit == FrameLimit::Monitor).then_some(SOFTWARE_RATE);
+        let asked = self.engine.state.screen.frame_rate.or(slowed).map(|fps| Display { frame_limit: FrameLimit::Fps(fps), ..*display });
         (Pace::new(monitor, asked.as_ref().unwrap_or(display), background), background)
     }
 
@@ -354,6 +396,7 @@ impl App {
         gpu.renderer.draw(&view);
         gpu.window.pre_present_notify();
         gpu.renderer.queue.present(texture);
+        self.attempts.shown(gpu.backend(), gpu.adapter.hardware);
         self.engine.state.stats.record(Phase::Render, start);
         self.note_recovery();
         Shown::Presented
@@ -470,11 +513,24 @@ impl ApplicationHandler for App {
             return;
         }
         let window = Arc::new(event_loop.create_window(host::window_attributes()).expect("create window"));
-        let display = self.engine.state.options.display;
+        let screen = event_loop.owned_display_handle();
+        self.screen = Some(screen.clone());
+        let mut attempts = std::mem::take(&mut self.attempts);
+        let display = wanted_display(&self.engine, &self.settings);
         let (sender, opening) = channel();
         self.opening = Some(opening);
         host::complete(async move {
-            let _ = sender.send(Gpu::open(window, display).await);
+            let opening = Opening {
+                window: window.clone(),
+                screen,
+                display,
+                attempts: &mut attempts,
+                accepts: Accepts::Anything,
+                proof: if platform::RUNS_IN_A_PAGE { Proof::Device } else { Proof::Picture },
+            };
+            let surface = async |instance: &wgpu::Instance| instance.create_surface(window.clone()).map_err(|e| e.to_string());
+            let opened = opening.run(surface).await;
+            let _ = sender.send((attempts, opened));
         });
         self.adopt_gpu();
     }
@@ -483,6 +539,7 @@ impl ApplicationHandler for App {
         match event {
             WindowEvent::CloseRequested => {
                 self.engine.leave();
+                self.attempts.end();
                 event_loop.exit();
             }
             WindowEvent::Occluded(occluded) => {

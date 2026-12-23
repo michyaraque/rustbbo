@@ -2,6 +2,7 @@ use ahash::AHashMap;
 use assets::fetch::Http;
 use platform::task;
 
+use super::markup::Markup;
 use crate::content::Bundle;
 use crate::engine::text::FontFace;
 
@@ -88,7 +89,7 @@ impl BubbleSkin {
 
 struct ChatStyle {
     asset: Box<str>,
-    notification: bool,
+    markup: Markup,
     flags: StyleFlags,
 }
 
@@ -133,8 +134,13 @@ impl ChatSkins {
                     staff_overrideable: flag("staffOverrideable"),
                     ambassador_only: flag("ambassadorOnly"),
                 };
+                let markup = match (flag("notification"), flag("allowHTML")) {
+                    (true, _) => Markup::TagsAndColumns,
+                    (false, true) => Markup::Html,
+                    (false, false) => Markup::Literal,
+                };
                 order.push(id);
-                styles.insert(id, ChatStyle { asset: asset.into(), notification: flag("notification"), flags });
+                styles.insert(id, ChatStyle { asset: asset.into(), markup, flags });
             }
         }
         let mut assets: Vec<&str> = styles.values().map(|s| &*s.asset).collect();
@@ -167,7 +173,11 @@ impl ChatSkins {
         self.styles.get(&id).is_some_and(|s| s.flags.system)
     }
 
+    pub fn markup(&self, id: i32) -> Markup {
+        self.styles.get(&id).map_or(Markup::Literal, |s| s.markup)
+    }
+
     pub fn is_notification(&self, id: i32) -> bool {
-        self.styles.get(&id).is_some_and(|s| s.notification)
+        self.markup(id) == Markup::TagsAndColumns
     }
 }

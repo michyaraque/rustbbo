@@ -120,14 +120,14 @@ pub struct ClaimDailyTask {
 
 impl ClaimDailyTask {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
-        Ok(Self { id: r.long()? })
+        Ok(Self { id: i64::from(r.int()?) })
     }
 }
 
 impl Outgoing for ClaimDailyTask {
     const NAME: &'static str = "ClaimDailyTask";
     fn write(&self, w: &mut Writer) {
-        w.long(self.id);
+        w.int(self.id as i32);
     }
 }
 
@@ -162,8 +162,13 @@ mod tests {
         let update = DailyTaskUpdate { id: 7, repeats: 1, status: DailyTaskStatus::Claimed, seconds_left: -1 };
         let bytes = body(|w| update.write(w));
         assert_eq!(DailyTaskUpdate::parse(&mut Reader::new(&bytes)).unwrap(), update);
-        let claim = ClaimDailyTask { id: 1 << 40 };
+    }
+
+    #[test]
+    fn a_claim_sends_the_id_as_an_integer_although_it_arrives_as_a_long() {
+        let claim = ClaimDailyTask { id: 0x0102_0304 };
         let bytes = body(|w| claim.write(w));
+        assert_eq!(bytes, [1, 2, 3, 4]);
         assert_eq!(ClaimDailyTask::parse(&mut Reader::new(&bytes)).unwrap(), claim);
     }
 }

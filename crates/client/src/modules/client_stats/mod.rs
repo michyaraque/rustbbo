@@ -59,10 +59,11 @@ fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, usage: 
         None => write!(lines[6], "RAM {:.1} MiB", mib(usage.memory)),
     };
     let _ = write!(lines[7], "Quads {}  draws {}", stats.quads, stats.draw_calls);
-    if stats.adapter.is_empty() {
-        lines.truncate(8);
-    } else {
-        lines[8].push_str(&stats.adapter);
+    match &stats.adapter {
+        Some(adapter) => {
+            let _ = write!(lines[8], "{adapter}");
+        }
+        None => lines.truncate(8),
     }
     for row in Phase::ALL.chunks(PHASES_PER_LINE) {
         let mut line = String::new();
@@ -133,6 +134,8 @@ impl Module<Client> for PerfOverlay {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::Adapter;
+    use render::Hardware;
 
     #[test]
     fn lines_show_every_metric_and_reuse_their_buffers() {
@@ -145,7 +148,7 @@ mod tests {
             atlas_pages: 2,
             quads: 1200,
             draw_calls: 9,
-            adapter: "Test GPU (Vulkan)".into(),
+            adapter: Some(Adapter { name: "Test GPU".into(), api: "Vulkan", hardware: Hardware::Software }),
             ..Stats::default()
         };
         let mut lines = Vec::new();
@@ -161,7 +164,7 @@ mod tests {
                 "VRAM 64.0 MiB  atlas 8.0 MiB / 2",
                 "RAM 300.0 MiB  CPU 12%",
                 "Quads 1200  draws 9",
-                "Test GPU (Vulkan)",
+                "Test GPU (Vulkan, software)",
             ]
         );
         let capacity = lines[0].capacity();

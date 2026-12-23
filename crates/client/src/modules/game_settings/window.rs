@@ -224,10 +224,6 @@ fn slider_value(left: i32, width: i32, knob: i32, x: i32) -> f32 {
     ((x - left - knob / 2) as f32 / room as f32).clamp(0.0, 1.0)
 }
 
-fn backend(adapter: &str) -> Option<&str> {
-    adapter.rsplit_once('(').and_then(|(_, tail)| tail.strip_suffix(')'))
-}
-
 pub struct Look<'a> {
     pub ui: &'a UiContent,
     pub cache: &'a mut TextCache,
@@ -344,7 +340,7 @@ impl SettingsWindow {
     pub fn show_performance(&mut self, stats: &Stats, texts: &Texts) {
         self.window.caption("frame_rate", format!("{:.0} FPS · {:.1} ms", stats.fps, stats.frame_ms));
         let memory = stats.gpu_memory.map(|bytes| texts.video_memory.fill_param("size", &(bytes / MIB).to_string()));
-        let parts: Vec<String> = backend(&stats.adapter).map(str::to_string).into_iter().chain(memory).collect();
+        let parts: Vec<String> = stats.adapter.as_ref().map(|adapter| adapter.api.to_string()).into_iter().chain(memory).collect();
         self.window.caption("graphics_memory", parts.join(" · "));
     }
 
@@ -365,11 +361,5 @@ mod tests {
         assert_eq!(slider_value(100, 140, 14, 170), 0.5);
         assert_eq!(slider_value(100, 140, 14, 400), 1.0);
         assert_eq!(slider_value(100, 140, 14, 0), 0.0);
-    }
-
-    #[test]
-    fn the_adapter_ends_with_its_backend() {
-        assert_eq!(backend("Card 4 (TM) (Vulkan)"), Some("Vulkan"));
-        assert_eq!(backend(""), None);
     }
 }

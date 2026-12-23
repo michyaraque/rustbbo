@@ -21,6 +21,13 @@ impl PasteGuard {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Draft {
+    Empty,
+    Spoken,
+    Private,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Typing,
     Stopped,
@@ -60,22 +67,27 @@ pub struct TypingStatus {
 }
 
 impl TypingStatus {
-    pub fn input_changed(&mut self, empty: bool, now: f64) {
+    pub fn input_changed(&mut self, draft: Draft, now: f64) -> Option<Status> {
         self.idle_timer.reset();
-        if empty {
-            self.typing = false;
-            self.typing_timer.start(TYPING_DELAY_MS, now);
-            return;
+        match draft {
+            Draft::Empty => {
+                self.typing = false;
+                self.typing_timer.start(TYPING_DELAY_MS, now);
+            }
+            Draft::Private => return self.silence(),
+            Draft::Spoken => {
+                if !self.typing {
+                    self.typing = true;
+                    self.typing_timer.reset();
+                    self.typing_timer.start(TYPING_DELAY_MS, now);
+                }
+                self.idle_timer.start(IDLE_DELAY_MS, now);
+            }
         }
-        if !self.typing {
-            self.typing = true;
-            self.typing_timer.reset();
-            self.typing_timer.start(TYPING_DELAY_MS, now);
-        }
-        self.idle_timer.start(IDLE_DELAY_MS, now);
+        None
     }
 
-    pub fn chat_sent(&mut self) -> Option<Status> {
+    pub fn silence(&mut self) -> Option<Status> {
         self.typing_timer.reset();
         self.idle_timer.reset();
         self.typing = false;
@@ -127,38 +139,65 @@ mod tests {
     #[test]
     fn starts_a_second_after_the_first_key_and_cancels_when_sent() {
         let mut t = TypingStatus::default();
-        t.input_changed(false, 0.0);
-        t.input_changed(false, 500.0);
+        t.input_changed(Draft::Spoken, 0.0);
+        t.input_changed(Draft::Spoken, 500.0);
         assert_eq!(t.tick(999.0), None);
         assert_eq!(t.tick(1000.0), Some(Status::Typing));
-        assert_eq!(t.chat_sent(), Some(Status::Stopped));
+        assert_eq!(t.silence(), Some(Status::Stopped));
         assert_eq!(t.tick(20000.0), None);
     }
 
     #[test]
     fn a_message_sent_before_the_delay_sends_nothing() {
         let mut t = TypingStatus::default();
-        t.input_changed(false, 0.0);
-        assert_eq!(t.chat_sent(), None);
+        t.input_changed(Draft::Spoken, 0.0);
+        assert_eq!(t.silence(), None);
         assert_eq!(t.tick(5000.0), None);
     }
 
     #[test]
     fn clearing_the_field_cancels_after_the_delay() {
         let mut t = TypingStatus::default();
-        t.input_changed(false, 0.0);
+        t.input_changed(Draft::Spoken, 0.0);
         assert_eq!(t.tick(1000.0), Some(Status::Typing));
-        t.input_changed(true, 2000.0);
+        t.input_changed(Draft::Empty, 2000.0);
         assert_eq!(t.tick(3000.0), Some(Status::Stopped));
     }
 
     #[test]
     fn idling_ten_seconds_cancels() {
         let mut t = TypingStatus::default();
-        t.input_changed(false, 0.0);
+        t.input_changed(Draft::Spoken, 0.0);
         assert_eq!(t.tick(1000.0), Some(Status::Typing));
         assert_eq!(t.tick(9999.0), None);
         assert_eq!(t.tick(10000.0), Some(Status::Stopped));
-        assert_eq!(t.chat_sent(), None);
+        assert_eq!(t.silence(), None);
+    }
+
+    #[test]
+    fn a_private_draft_never_tells_the_room() {
+        let mut t = TypingStatus::default();
+        assert_eq!(t.input_changed(Draft::Private, 0.0), None);
+        assert_eq!(t.tick(20000.0), None);
+    }
+
+    #[test]
+    fn a_draft_that_turns_private_stops_at_once_and_starts_again_when_spoken() {
+        let mut t = TypingStatus::default();
+        t.input_changed(Draft::Spoken, 0.0);
+        assert_eq!(t.tick(1000.0), Some(Status::Typing));
+        assert_eq!(t.input_changed(Draft::Private, 1500.0), Some(Status::Stopped));
+        assert_eq!(t.input_changed(Draft::Private, 1600.0), None);
+        assert_eq!(t.input_changed(Draft::Spoken, 2000.0), None);
+        assert_eq!(t.tick(2999.0), None);
+        assert_eq!(t.tick(3000.0), Some(Status::Typing));
+    }
+
+    #[test]
+    fn a_draft_that_turns_private_before_the_delay_sends_nothing() {
+        let mut t = TypingStatus::default();
+        t.input_changed(Draft::Spoken, 0.0);
+        assert_eq!(t.input_changed(Draft::Private, 500.0), None);
+        assert_eq!(t.tick(20000.0), None);
     }
 }

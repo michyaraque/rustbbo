@@ -45,6 +45,10 @@ impl Instance {
         }
     }
 
+    pub(crate) fn is_same(&self, other: &Self) -> bool {
+        bytemuck::bytes_of(self) == bytemuck::bytes_of(other)
+    }
+
     pub(crate) fn additive(mut self) -> Self {
         self.add[3] |= ADDITIVE;
         self

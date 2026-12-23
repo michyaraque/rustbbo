@@ -7,10 +7,12 @@ use std::time::{Duration, Instant};
 
 use client::engine::Engine;
 use client::engine::keybinds;
+use client::engine::options::GraphicsApi;
 use client::host::{Event, Exit, Settings};
 use client::modules;
 use client::modules::client_login::deeplink;
 use client::shell;
+use render::Redraw;
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 
 #[derive(Clone)]
@@ -71,6 +73,7 @@ fn point(arg: Option<String>) -> Option<(f32, f32)> {
 struct Options {
     settings: Settings,
     snapshot: Option<PathBuf>,
+    redraw: Redraw,
     seconds: f32,
     size: (u32, u32),
     walk: Option<(i32, i32)>,
@@ -99,6 +102,7 @@ fn options() -> Options {
     let mut o = Options {
         settings: Settings::default(),
         snapshot: None,
+        redraw: Redraw::Everything,
         seconds: 6.0,
         size: SNAPSHOT_SIZE,
         walk: None,
@@ -129,12 +133,19 @@ fn options() -> Options {
             "--var" => settings.variables.extend(args.next()),
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
             "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
+            "--backend" => {
+                settings.backend = args.next().and_then(|name| GraphicsApi::named(&name));
+                if settings.backend.is_none() {
+                    log::warn!("--backend takes auto, vulkan, gl, dx12 or metal");
+                }
+            }
             "--demo" => settings.demo = true,
             "--login" => settings.ask_ticket = true,
             "--no-cache" => settings.cache_dir = None,
             "--stats" => settings.stats = true,
             "--rhythm" => settings.rhythm = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
+            "--only-changes" => o.redraw = Redraw::OnlyChanges,
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--size" => o.size = point(args.next()).map_or(SNAPSHOT_SIZE, |(w, h)| (w as u32, h as u32)),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
@@ -176,7 +187,12 @@ fn options() -> Options {
 
 fn snapshot(o: Options) {
     let path = o.snapshot.clone().expect("snapshot path");
-    let mut renderer = render::headless().expect("no gpu adapter");
+    let mut renderer = match o.settings.backend {
+        Some(api) => render::headless_on(api.backends(), None),
+        None => render::headless(),
+    }
+    .expect("no gpu adapter");
+    renderer.redraw_only(o.redraw);
     let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.forget_options();
     engine.start();
@@ -194,7 +210,7 @@ fn snapshot(o: Options) {
             Some(Exit::Quit) => break,
             Some(Exit::Login) => {
                 shell::relaunch(&mut engine, &o.settings);
-                renderer = render::headless().expect("no gpu adapter");
+                renderer = renderer.emptied();
                 acted = false;
             }
             None => {}

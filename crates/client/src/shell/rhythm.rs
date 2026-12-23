@@ -89,7 +89,9 @@ impl Period {
         let millis = |d: Duration| d.as_secs_f64() * 1000.0;
         let lasted = now.saturating_duration_since(self.begun).as_secs_f64().max(f64::EPSILON);
         self.gaps.sort_unstable();
-        let share = |percent: usize| self.gaps.get((self.gaps.len() * percent / 100).min(self.gaps.len().saturating_sub(1))).copied().unwrap_or_default();
+        let share = |percent: usize| {
+            self.gaps.get((self.gaps.len() * percent / 100).min(self.gaps.len().saturating_sub(1))).copied().unwrap_or_default()
+        };
         let mut line = format!(
             "{}, {lasted:.1} s: {:.1} pictures/s, {:.1} turns/s, a turn {:.1} ms (1% under {:.1}, 1% over {:.1}), longest {:.1} ms",
             self.posture.name(),

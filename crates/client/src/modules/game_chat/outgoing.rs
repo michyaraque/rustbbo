@@ -2,6 +2,7 @@ use proto::messages::UnitKind;
 
 use super::incoming::strip_entities;
 use super::mode;
+use super::typing::Draft;
 use super::{Chat, own_unit};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, State};
@@ -9,7 +10,7 @@ use crate::modules::game_chat::translate::engine::{Request, Ticket};
 
 const OUTGOING_WAIT_MS: f64 = 3000.0;
 const SENT_MEMORY: usize = 8;
-const COMMAND_PREFIX: char = ':';
+pub(super) const COMMAND_PREFIX: char = ':';
 
 pub(super) struct Pending {
     kind: mode::Kind,
@@ -63,6 +64,10 @@ pub(super) fn revise_whisper(ctx: &mut Ctx, before: &str) {
     if let Some(line) = revised {
         write(ctx, line);
     }
+}
+
+pub(super) fn draft(ctx: &Ctx, line: &str) -> Draft {
+    with_modes(ctx, |m| m.draft(line))
 }
 
 fn write(ctx: &mut Ctx, line: String) {

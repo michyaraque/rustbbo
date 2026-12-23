@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use crate::engine::options::GraphicsApi;
+
 #[derive(Debug, Clone, Default)]
 pub struct Settings {
     pub ticket: Option<String>,
@@ -13,4 +15,5 @@ pub struct Settings {
     pub stats: bool,
     pub rhythm: bool,
     pub cache_dir: Option<PathBuf>,
+    pub backend: Option<GraphicsApi>,
 }

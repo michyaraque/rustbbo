@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 
 pub mod atlas;
+mod canvas;
 mod capture;
 mod compose;
+mod damage;
+mod device;
 pub mod filter;
 mod gpu_timer;
 #[cfg(not(target_family = "wasm"))]
@@ -22,14 +25,16 @@ use atlas::Atlas;
 pub use atlas::{Region, TexRect};
 
 pub use atlas::premultiply;
+pub use canvas::Redraw;
 pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
+pub use device::{Hardware, device_request, instance_request, least_limits};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 pub use gpu_timer::Timing;
 #[cfg(not(target_family = "wasm"))]
-pub use headless::{headless, headless_alone};
+pub use headless::{headless, headless_alone, headless_on};
 pub(crate) use instance::{Globals, Instance};
 use prepare::{Batch, SceneCut, Shown};
 pub use quad::{Blend, Clip, DrawList, FilterId, Quad, ZoomProxy, intern};
@@ -62,6 +67,8 @@ pub struct Renderer {
     composite_at: Option<usize>,
     scene_cut: Option<SceneCut>,
     white: TexRect,
+    redraw: Redraw,
+    canvas: canvas::Canvas,
     timer: Option<gpu_timer::GpuTimer>,
     timing: Timing,
     compositor: Compositor,
@@ -69,7 +76,6 @@ pub struct Renderer {
     proxy: zoom_proxy::ZoomProxyPass,
     scene: ScenePass,
     proxy_batches: Vec<Batch>,
-    pub clear_color: wgpu::Color,
 }
 
 impl Renderer {
@@ -118,8 +124,17 @@ impl Renderer {
         self.shown = None;
     }
 
+    pub fn redraw_only(&mut self, redraw: Redraw) {
+        self.redraw = redraw;
+        self.canvas.release();
+        self.invalidate();
+    }
+
     pub fn last_draw_calls(&self) -> usize {
-        self.batches.len() + self.proxy_batches.len()
+        match self.canvas.holds {
+            Some(_) => self.canvas.runs.len(),
+            None => self.batches.len() + self.proxy_batches.len(),
+        }
     }
 
     pub fn gpu_ms(&self) -> Option<f32> {

@@ -3,22 +3,18 @@ use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 
 use platform::clock::{Duration, Instant};
 use platform::task;
+use winit::event_loop::OwnedDisplayHandle;
 use winit::window::Window;
 
-use super::gpu::{self, Gpu};
+use super::attempts::Attempts;
+use super::gpu::{Gpu, Opening, Proof};
+use super::stages::Accepts;
 use crate::engine::options::Display;
 
 const REFILL_PATIENCE: Duration = Duration::from_secs(3);
 const CARD_PATIENCE: Duration = Duration::from_secs(30);
-const CARD_MISSING: &str = "only software rendering is there yet";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Software {
-    Refused,
-    Accepted,
-}
-
-type Offer = (wgpu::Instance, wgpu::Surface<'static>);
+type Offer = Result<wgpu::Surface<'static>, String>;
 
 #[derive(Debug)]
 pub struct Outage {
@@ -44,8 +40,8 @@ impl Outage {
         self.refill_until.is_some_and(|until| now < until)
     }
 
-    pub fn software(&self, now: Instant) -> Software {
-        if now.saturating_duration_since(self.since) < CARD_PATIENCE { Software::Refused } else { Software::Accepted }
+    pub fn accepts(&self, now: Instant) -> Accepts {
+        if now.saturating_duration_since(self.since) < CARD_PATIENCE { Accepts::Cards } else { Accepts::Anything }
     }
 
     pub fn millis(&self, now: Instant) -> u128 {
@@ -61,43 +57,37 @@ pub struct Reopening {
 
 async fn open(
     window: Arc<Window>,
+    screen: OwnedDisplayHandle,
     display: Display,
-    software: Software,
+    accepts: Accepts,
     instances: Sender<wgpu::Instance>,
     offers: async_channel::Receiver<Offer>,
 ) -> Result<Gpu, String> {
-    let mut reason = gpu::NO_ADAPTER;
-    for api in display.api.attempts() {
-        instances.send(gpu::instance(api).await).map_err(|_| "nobody waits for it")?;
-        let (instance, surface) = offers.recv().await.map_err(|_| "the window gave no surface")?;
-        let Some(adapter) = gpu::adapter(&instance, &surface, api).await else { continue };
-        if software == Software::Accepted || !gpu::is_software(&adapter) {
-            return Gpu::build(window, display, instance, surface, adapter).await;
-        }
-        reason = CARD_MISSING;
-    }
-    Err(reason.into())
+    let mut attempts = Attempts::default();
+    let opening = Opening { window, screen, display, attempts: &mut attempts, accepts, proof: Proof::Device };
+    opening
+        .run(async |instance: &wgpu::Instance| {
+            instances.send(instance.clone()).map_err(|_| "nobody waits for it")?;
+            offers.recv().await.map_err(|_| "the window gave no surface")?
+        })
+        .await
 }
 
 impl Reopening {
-    pub fn begin(window: Arc<Window>, display: Display, software: Software) -> Self {
+    pub fn begin(window: Arc<Window>, screen: OwnedDisplayHandle, display: Display, accepts: Accepts) -> Self {
         let (ask, instances) = channel();
         let (offers, offered) = async_channel::bounded(1);
         let (sender, opened) = channel();
         task::spawn("graphics", async move || {
-            let _ = sender.send(open(window, display, software, ask, offered).await);
+            let _ = sender.send(open(window, screen, display, accepts, ask, offered).await);
         });
         Self { instances, offers, opened }
     }
 
     pub fn poll(&self, window: &Arc<Window>) -> Option<Result<Gpu, String>> {
         if let Ok(instance) = self.instances.try_recv() {
-            match instance.create_surface(window.clone()) {
-                Ok(surface) => {
-                    let _ = self.offers.try_send((instance, surface));
-                }
-                Err(e) => return Some(Err(format!("graphics surface: {e}"))),
-            }
+            let surface = instance.create_surface(window.clone()).map_err(|e| format!("graphics surface: {e}"));
+            let _ = self.offers.try_send(surface);
         }
         match self.opened.try_recv() {
             Ok(opened) => Some(opened),
@@ -123,8 +113,8 @@ mod tests {
     fn software_rendering_is_only_taken_when_the_card_does_not_come_back() {
         let start = Instant::now();
         let outage = Outage::new(start);
-        assert_eq!(outage.software(start + Duration::from_secs(3)), Software::Refused);
-        assert_eq!(outage.software(start + CARD_PATIENCE), Software::Accepted);
+        assert_eq!(outage.accepts(start + Duration::from_secs(3)), Accepts::Cards);
+        assert_eq!(outage.accepts(start + CARD_PATIENCE), Accepts::Anything);
     }
 
     #[test]

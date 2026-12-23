@@ -7,6 +7,8 @@ use winit::window::{Fullscreen, Icon, Window, WindowAttributes};
 
 use super::app::App;
 use super::gpu::TICK;
+#[cfg(all(unix, not(target_os = "macos")))]
+use super::windowing::Windowing;
 use super::{PRODUCT, Pacing};
 use crate::engine::Engine;
 use crate::host::Settings;
@@ -15,6 +17,8 @@ pub const PACING: Pacing = Pacing::Clock;
 
 const LOSE_GRAPHICS: &str = "demo.lose_graphics";
 const APP_ICON: &[u8] = include_bytes!("../../branding/icon.png");
+#[cfg(all(unix, not(target_os = "macos")))]
+const APP_ID: &str = "rustbbo";
 #[cfg(windows)]
 const APP_ICON_RESOURCE: u16 = 1;
 
@@ -37,6 +41,12 @@ pub fn window_attributes() -> WindowAttributes {
     let attributes = {
         use winit::platform::windows::WindowAttributesExtWindows;
         attributes.with_taskbar_icon(app_icon())
+    };
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let attributes = {
+        use winit::platform::{wayland::WindowAttributesExtWayland, x11::WindowAttributesExtX11};
+        let attributes = WindowAttributesExtWayland::with_name(attributes, APP_ID, "");
+        WindowAttributesExtX11::with_name(attributes, APP_ID, APP_ID)
     };
     attributes
 }
@@ -87,6 +97,13 @@ pub fn quit(event_loop: &ActiveEventLoop) {
 }
 
 pub fn run(engine: Engine, settings: Settings) {
-    let event_loop = EventLoop::new().expect("event loop");
-    event_loop.run_app(&mut App::new(engine, settings)).expect("run app");
+    let mut app = App::new(engine, settings);
+    let mut event_loop = EventLoop::builder();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    if app.windowing() == Windowing::X11 {
+        use winit::platform::x11::EventLoopBuilderExtX11;
+        event_loop.with_x11();
+    }
+    let event_loop = event_loop.build().expect("event loop");
+    event_loop.run_app(&mut app).expect("run app");
 }

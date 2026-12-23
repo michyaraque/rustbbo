@@ -122,3 +122,22 @@ fn a_user_is_found_when_they_enter_leave_or_return_with_another_index() {
     units.map.clear();
     assert_eq!(units.index_of_user(9), None);
 }
+
+#[test]
+fn the_six_seven_gesture_plays_for_its_time() {
+    let mut units = Units::default();
+    feed(&mut units, "Users", 0.0, |w| {
+        w.int(1).int(77).str("Rex").str("").str("0 2 ffffff").int(5).int(3).int(4).str("0.0").int(2).int(2);
+        w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+    });
+    feed(&mut units, "Expression", 1000.0, |w| {
+        w.int(5).int(67);
+    });
+    let actions = &mut units.map.get_mut(&5).unwrap().actions;
+    let gesture = |now_ms: f64, actions: &mut super::actions::UnitActions| {
+        actions.tick(now_ms);
+        actions.expression().map(|expression| expression.action())
+    };
+    assert_eq!(gesture(1990.0, actions), Some(("dance", "sixseven")));
+    assert_eq!(gesture(1991.0, actions), None);
+}

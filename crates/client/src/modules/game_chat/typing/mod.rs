@@ -2,8 +2,9 @@ mod status;
 
 use framework::{Manifest, Module, ModuleDef};
 
+pub(super) use self::status::Draft;
 use self::status::{PasteGuard, Status, TypingStatus};
-use super::outgoing::revise_whisper;
+use super::outgoing::{draft, revise_whisper};
 use crate::host::{Client, Ctx, Event};
 
 #[derive(Default)]
@@ -42,7 +43,7 @@ impl Module<Client> for ChatTyping {
                 ctx.state.input_selection = Default::default();
             }
             Event::Text { line, .. } if !line.is_empty() => {
-                let out = self.status.chat_sent();
+                let out = self.status.silence();
                 Self::send(ctx, out);
                 self.resync = true;
             }
@@ -52,6 +53,11 @@ impl Module<Client> for ChatTyping {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now = ctx.time() * 1000.0;
+        if !ctx.state.shows_chat_input() {
+            let out = self.status.silence();
+            Self::send(ctx, out);
+            return;
+        }
         if std::mem::take(&mut self.resync) {
             self.last.clone_from(&ctx.state.input);
         } else if ctx.state.input != self.last {
@@ -61,7 +67,8 @@ impl Module<Client> for ChatTyping {
             }
             revise_whisper(ctx, &self.last);
             self.last.clone_from(&ctx.state.input);
-            self.status.input_changed(self.last.is_empty(), now);
+            let out = self.status.input_changed(draft(ctx, &self.last), now);
+            Self::send(ctx, out);
         }
         let out = self.status.tick(now);
         Self::send(ctx, out);

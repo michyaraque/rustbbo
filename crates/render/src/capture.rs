@@ -230,6 +230,7 @@ impl Renderer {
         if let Some(bytes) = self.filter_table.changes() {
             self.queue.write_buffer(&self.filters, 0, bytes);
             self.shown = None;
+            self.canvas.holds = None;
         }
         self.capture.stage(list, scene, size, &self.filter_table, &self.atlas);
     }
@@ -256,6 +257,7 @@ impl Renderer {
         };
         encoder.copy_texture_to_texture(target.texture.as_image_copy(), destination, extent(size));
         self.queue.submit([encoder.finish()]);
+        self.atlas.writes.note(rect);
         self.shown = None;
     }
 

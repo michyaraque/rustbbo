@@ -3,6 +3,7 @@ use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use crate::Renderer;
+use crate::device::{Hardware, device_request, instance_request};
 use crate::quad::DrawList;
 
 impl Renderer {
@@ -69,26 +70,25 @@ type Graphics = (wgpu::Device, wgpu::Queue);
 static GRAPHICS: OnceLock<Option<Graphics>> = OnceLock::new();
 
 pub fn headless() -> Option<Renderer> {
-    let (device, queue) = GRAPHICS.get_or_init(open).clone()?;
+    let (device, queue) = GRAPHICS.get_or_init(|| open(wgpu::Backends::all(), None)).clone()?;
+    Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
+}
+
+pub fn headless_on(backends: wgpu::Backends, hardware: Option<Hardware>) -> Option<Renderer> {
+    let (device, queue) = open(backends, hardware)?;
     Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
 }
 
 pub fn headless_alone() -> Option<Renderer> {
-    let backends = if cfg!(windows) { wgpu::Backends::DX12 } else { wgpu::Backends::all() };
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle() });
-    let software = wgpu::RequestAdapterOptions { force_fallback_adapter: true, ..Default::default() };
-    let (device, queue) = device_of(&instance, &software)?;
-    Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
+    headless_on(if cfg!(windows) { wgpu::Backends::DX12 } else { wgpu::Backends::all() }, Some(Hardware::Software))
 }
 
-fn open() -> Option<Graphics> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    device_of(&instance, &wgpu::RequestAdapterOptions::default())
-}
-
-fn device_of(instance: &wgpu::Instance, options: &wgpu::RequestAdapterOptions) -> Option<Graphics> {
-    let adapter = pollster_block(instance.request_adapter(options)).ok()?;
-    pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
+fn open(backends: wgpu::Backends, hardware: Option<Hardware>) -> Option<Graphics> {
+    let instance = wgpu::Instance::new(instance_request(backends));
+    let adapters = pollster_block(instance.enumerate_adapters(backends));
+    let adapter = adapters.into_iter().find(|adapter| hardware.is_none_or(|wanted| Hardware::of(&adapter.get_info()) == wanted))?;
+    log::info!("drawing without a window on {:?}", adapter.get_info());
+    pollster_block(adapter.request_device(&device_request(&adapter))).ok()
 }
 
 fn pollster_block<F: std::future::Future>(f: F) -> F::Output {

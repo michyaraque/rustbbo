@@ -159,12 +159,6 @@ impl Inventory {
         tab.is_some_and(|c| path.iter().all(|p| p != "contentArea") && self.tab_disabled(c.name()))
     }
 
-    pub(in crate::modules::game_inventory) fn trade_count_typed(&mut self, focus: &Focus, submitted: bool) {
-        if submitted {
-            self.trading.count = focus.text.clone();
-        }
-    }
-
     pub(in crate::modules::game_inventory) fn current_action(&mut self, ctx: &mut Ctx) {
         if self.recycler_runs {
             ctx.emit(Event::Recycler(RecyclerEvent::Offer { slot: None }));
@@ -224,15 +218,19 @@ impl Inventory {
         let tradeable = self.tradeable_count();
         let own_can_trade = self.wired.model.running() || self.trading.model.own.can_trade;
         let can_offer = selection && trading && own_can_trade && tradeable > 0;
-        let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, COUNT_FIELD)).map(|f| f.text.as_str());
-        if focused.is_none() {
-            let shown = parse_count(&self.trading.count).min(tradeable.max(1));
-            let count = &self.trading.count;
-            if count.parse::<usize>() != Ok(shown) || count.starts_with('0') {
-                self.trading.count = shown.to_string();
+        let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, COUNT_FIELD)).map(|f| f.text.as_str());
+        match typed {
+            Some(typed) if self.trading.count != typed => typed.clone_into(&mut self.trading.count),
+            Some(_) => {}
+            None => {
+                let shown = parse_count(&self.trading.count).min(tradeable.max(1));
+                let count = &self.trading.count;
+                if count.parse::<usize>() != Ok(shown) || count.starts_with('0') {
+                    self.trading.count = shown.to_string();
+                }
             }
         }
-        let caption = focused.unwrap_or(&self.trading.count);
+        let caption = &self.trading.count;
         let Some(view) = self.view.as_mut() else { return };
         view.show_in(Category::Furni, PLACE_BUTTON, !trading);
         view.amend(Category::Furni, OFFER_BUTTON, |button| {
@@ -245,13 +243,77 @@ impl Inventory {
         });
         view.amend(Category::Furni, COUNT_FIELD, |input| {
             input.visible = trading;
-            if input.caption != caption {
-                input.caption = caption.to_string();
+            if input.caption != *caption {
+                input.caption.clone_from(caption);
             }
-            let caret = if focused.is_some() { "true" } else { "false" };
+            let caret = if typed.is_some() { "true" } else { "false" };
             if input.var("caret") != Some(caret) {
                 input.vars.insert("caret".into(), caret.into());
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use framework::Bus;
+    use proto::messages::InventoryItem;
+
+    use super::*;
+    use crate::engine::Engine;
+    use crate::host::{Client, Settings};
+
+    const OWNED: i32 = 8;
+
+    fn stocked() -> (Engine, Bus<Client>, Inventory) {
+        let engine = Engine::new(Settings::default(), |_| {});
+        let stacked = InventoryItem { type_id: 7, tradeable: true, groupable: true, expires_in: -1, flat_id: -1, ..InventoryItem::default() };
+        let item = |id: i32| InventoryItem { id, ref_id: id, ..stacked.clone() };
+        let mut inventory = Inventory { items: (1..=OWNED).map(item).collect(), loaded: true, ..Inventory::default() };
+        inventory.wired.model.sub_page_shown(true);
+        inventory.wired.sub_view = true;
+        (engine, Bus::default(), inventory)
+    }
+
+    fn offered(bus: &mut Bus<Client>) -> Vec<i32> {
+        let mut ids = Vec::new();
+        bus.outbox.drain(|name, frame| {
+            assert_eq!(name, "WiredTradeAddDeleteItems");
+            let mut r = Reader::new(&frame[6..]);
+            assert!(!r.bool().unwrap(), "items are added");
+            ids.extend((0..r.int().unwrap()).map(|_| r.int().unwrap()));
+        });
+        ids
+    }
+
+    #[test]
+    fn a_written_count_is_offered_without_pressing_enter() {
+        let (mut engine, mut bus, mut inventory) = stocked();
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
+        inventory.refresh(&mut ctx);
+        ctx.state.focus = Some(Focus::new(NAME, COUNT_FIELD, "5"));
+        inventory.sync_trade_buttons(&ctx);
+        ctx.state.focus = None;
+        inventory.sync_trade_buttons(&ctx);
+        assert_eq!(inventory.trading.count, "5");
+        let count = parse_count(&inventory.trading.count);
+        inventory.offer_selected(&mut ctx, count, true);
+        assert_eq!(inventory.trading.count, "5");
+        assert_eq!(offered(&mut bus).len(), 5);
+    }
+
+    #[test]
+    fn a_count_left_empty_or_too_high_settles_once_the_field_is_left() {
+        let (mut engine, mut bus, mut inventory) = stocked();
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
+        inventory.refresh(&mut ctx);
+        for (written, settled) in [("", "1"), ("0", "1"), ("99", "8"), ("03", "3")] {
+            ctx.state.focus = Some(Focus::new(NAME, COUNT_FIELD, written));
+            inventory.sync_trade_buttons(&ctx);
+            assert_eq!(inventory.trading.count, written, "kept while it is being written");
+            ctx.state.focus = None;
+            inventory.sync_trade_buttons(&ctx);
+            assert_eq!(inventory.trading.count, settled, "written {written:?}");
+        }
     }
 }

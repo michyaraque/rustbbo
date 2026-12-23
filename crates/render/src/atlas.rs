@@ -23,6 +23,13 @@ impl TexRect {
         [self.x as f32 / s, self.y as f32 / s, self.w as f32 / s, self.h as f32 / s]
     }
 
+    pub(crate) fn overlaps(&self, other: &Self) -> bool {
+        let meets = |a: u16, a_size: u16, b: u16, b_size: u16| {
+            u32::from(a) < u32::from(b) + u32::from(b_size) && u32::from(b) < u32::from(a) + u32::from(a_size)
+        };
+        self.page == other.page && meets(self.x, self.w, other.x, other.w) && meets(self.y, self.h, other.y, other.h)
+    }
+
     pub fn sub(&self, x: u16, y: u16, w: u16, h: u16) -> Option<TexRect> {
         (x as u32 + w as u32 <= self.w as u32 && y as u32 + h as u32 <= self.h as u32).then(|| TexRect {
             page: self.page,
@@ -31,6 +38,31 @@ impl TexRect {
             w,
             h,
         })
+    }
+}
+
+const NOTED_WRITES: usize = 64;
+
+#[derive(Debug)]
+pub(crate) enum Writes {
+    Noted(Vec<TexRect>),
+    TooMany,
+}
+
+impl Writes {
+    pub(crate) fn note(&mut self, rect: TexRect) {
+        match self {
+            Self::Noted(rects) if rects.last() == Some(&rect) => {}
+            Self::Noted(rects) if rects.len() < NOTED_WRITES => rects.push(rect),
+            _ => *self = Self::TooMany,
+        }
+    }
+
+    pub(crate) fn forget(&mut self) {
+        match self {
+            Self::Noted(rects) => rects.clear(),
+            Self::TooMany => *self = Self::Noted(Vec::new()),
+        }
     }
 }
 
@@ -50,6 +82,7 @@ pub struct Atlas {
     sampler: wgpu::Sampler,
     used_bytes: u64,
     generation: u64,
+    pub(crate) writes: Writes,
 }
 
 const GROW: u32 = 2;
@@ -96,7 +129,19 @@ impl Atlas {
         let capacity = GROW;
         let texture = layer_texture(device, page_size, capacity);
         let bind_group = bind(device, &layout, &sampler, &texture);
-        Self { layers: Vec::new(), texture, bind_group, capacity, max_layers, page_size, layout, sampler, used_bytes: 0, generation: 0 }
+        Self {
+            layers: Vec::new(),
+            texture,
+            bind_group,
+            capacity,
+            max_layers,
+            page_size,
+            layout,
+            sampler,
+            used_bytes: 0,
+            generation: 0,
+            writes: Writes::Noted(Vec::new()),
+        }
     }
 
     pub fn generation(&self) -> u64 {
@@ -156,11 +201,12 @@ impl Atlas {
         Some(region)
     }
 
-    pub(crate) fn write(&self, queue: &wgpu::Queue, rect: TexRect, rgba: &[u8]) {
+    pub(crate) fn write(&mut self, queue: &wgpu::Queue, rect: TexRect, rgba: &[u8]) {
         let (w, h) = (u32::from(rect.w), u32::from(rect.h));
         if w == 0 || h == 0 {
             return;
         }
+        self.writes.note(rect);
         queue.write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture: &self.texture,
@@ -182,6 +228,7 @@ impl Atlas {
         self.layers = lost.layers;
         self.used_bytes = lost.used_bytes;
         self.generation = lost.generation + 1;
+        self.writes = Writes::TooMany;
     }
 
     pub(crate) fn texture(&self) -> &wgpu::Texture {
@@ -223,6 +270,7 @@ impl Atlas {
             },
         };
         self.used_bytes += (w * h * 4) as u64;
+        self.writes.note(region.rect);
         Some(region)
     }
 
