@@ -5,7 +5,6 @@ use crate::host::Ctx;
 const LINK_ID: &str = "inventory";
 const LINK_OPEN: &str = "open";
 const PAGE_BUTTON: &str = "page_button";
-const START: (i32, i32) = (120, 150);
 
 impl Inventory {
     pub(super) fn request(&mut self, ctx: &mut Ctx) {
@@ -123,7 +122,7 @@ impl Inventory {
             overlays,
             Self::bots_enabled(ctx),
         );
-        view.window.origin = START;
+        view.window.center(ctx.state.screen.size());
         self.view = Some(view);
         self.populate_furni_filters(ctx);
         self.prepare_rooms(ctx);

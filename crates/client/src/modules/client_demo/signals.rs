@@ -16,7 +16,17 @@ const EAST: i32 = 2;
 const RENT_SECONDS: i32 = 86_400;
 const ALMA: i32 = 2;
 const ALMA_INDEX: i32 = 2;
+pub const SIX_SEVEN: i32 = 67;
 const PICTURE: &str = "${image.library.url}client_static/frank1.png";
+
+pub fn six_seven(out: &mut impl Sink, index: i32) -> Result<(), String> {
+    for name in ["Expression", "SpecialSystemChat"] {
+        out.send(name, |w| {
+            w.int(index).int(SIX_SEVEN);
+        })?;
+    }
+    Ok(())
+}
 
 fn first_word(text: &str) -> (&str, &str) {
     text.split_once(' ').unwrap_or((text, ""))
@@ -90,9 +100,7 @@ impl DemoRoom {
             ":handed" => out.send("HandItemReceived", |w| {
                 w.int(ALMA_INDEX).int(2);
             })?,
-            ":sixseven" => out.send("SpecialSystemChat", |w| {
-                w.int(ALMA_INDEX).int(67);
-            })?,
+            ":sixseven" => six_seven(out, ALMA_INDEX)?,
             ":dice" => out.send("DiceValue", |w| {
                 w.int(last).int(number);
             })?,

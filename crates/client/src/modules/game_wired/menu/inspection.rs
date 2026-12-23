@@ -321,6 +321,9 @@ impl InspectionTab {
         let kind = self.picker.selected_type();
         let global = kind == TARGET_GLOBAL;
         disable(node, "pin_option_container", global);
+        if !global {
+            set_pin(node, self.pinned);
+        }
         let (furni, user) = (kind == INSPECTION_TYPE_FURNI, kind == INSPECTION_TYPE_USER);
         let no_wireds =
             self.data.as_ref().is_none_or(|d| d.kind != INSPECTION_TYPE_FURNI || d.configured_in_wireds.as_ref().is_none_or(Vec::is_empty));

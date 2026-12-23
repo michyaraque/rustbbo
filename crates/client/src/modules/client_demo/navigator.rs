@@ -20,13 +20,31 @@ struct Listing {
     tags: &'static [&'static str],
 }
 
-const ROOMS: [Listing; 6] = [
+const ROOMS: [Listing; 8] = [
     Listing { id: 1, name: "Demo room", owner: OWNER, door: DoorMode::Open, users: 3, max: 25, tags: &["rust", "demo"] },
     Listing { id: 2, name: "Rooftop lounge", owner: (2, "Alma"), door: DoorMode::Open, users: 14, max: 25, tags: &["chill"] },
     Listing { id: 3, name: "Pixel cafe", owner: (3, "Nico"), door: DoorMode::Doorbell, users: 24, max: 25, tags: &["cafe"] },
     Listing { id: 4, name: "Quiet library", owner: (4, "Vera"), door: DoorMode::Password, users: 0, max: 10, tags: &["books"] },
     Listing { id: 5, name: "Dance floor", owner: (2, "Alma"), door: DoorMode::Open, users: 9, max: 50, tags: &["music", "dance"] },
     Listing { id: 6, name: "Crowded plaza", owner: (3, "Nico"), door: DoorMode::Open, users: 25, max: 25, tags: &["plaza"] },
+    Listing {
+        id: 7,
+        name: "          ☛ Invented flag hunt",
+        owner: (3, "Nico"),
+        door: DoorMode::Open,
+        users: 2,
+        max: 25,
+        tags: &["games"],
+    },
+    Listing {
+        id: 8,
+        name: "*-_⭐ LEVEL 1 OF THE INVENTED MAZE ⭐",
+        owner: (4, "Vera"),
+        door: DoorMode::Open,
+        users: 1,
+        max: 25,
+        tags: &["games"],
+    },
 ];
 
 const EVENT_ROOM: i32 = 3;

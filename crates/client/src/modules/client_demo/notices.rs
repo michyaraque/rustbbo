@@ -8,8 +8,14 @@ const CLOSE_RESOLVED: i32 = 3;
 const TICKET_SENT: i32 = 0;
 const DEMO_MUTE_SECONDS: i32 = 30;
 const ALMA_LINES: [&str; 2] = ["this demo line can be reported", "and so can this one"];
-const STYLE_SAMPLES: [(i32, &str); 5] =
-    [(130, "Red team scores"), (200, "A red notification"), (222, "Correct answer"), (253, "Wired speaker line"), (37, "Ambassador here")];
+const STYLE_SAMPLES: [(i32, &str); 6] = [
+    (130, "Red team scores"),
+    (200, "A red notification"),
+    (222, "Correct answer"),
+    (253, "Wired speaker line"),
+    (37, "Ambassador here"),
+    (2, "A bot with <b>bold</b> and <i>slanted</i> words"),
+];
 
 const MOTD: [&str; 2] = ["Welcome to the demo hotel.", "Messages of the day appear in this window."];
 

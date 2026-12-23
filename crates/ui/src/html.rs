@@ -378,7 +378,7 @@ pub fn parse(html: &str, sheet: Option<&StyleSheet>) -> Parsed {
     parsed
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct RunStyle {
     pub bold: bool,
     pub italic: bool,

@@ -1,5 +1,7 @@
 use std::borrow::Cow;
 
+use ui::html::RunStyle;
+
 const COLOURS: [(&str, u32); 8] = [
     ("red", 9115929),
     ("orange", 10238720),
@@ -49,6 +51,7 @@ impl Piece {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Markup {
     Literal,
+    Html,
     Tags,
     TagsAndColumns,
 }
@@ -136,6 +139,14 @@ fn push_text(out: &mut Vec<Piece>, text: &str, look: Look) {
     }
 }
 
+fn push_html(out: &mut Vec<Piece>, html: &str, color: u32, text_color: u32) {
+    let base = RunStyle { color, ..RunStyle::default() };
+    for run in ui::html::resolve(&ui::html::parse(html, None), &base, None) {
+        let RunStyle { bold, italic, underline, color, .. } = run.style;
+        push_text(out, &run.text, Look { bold, italic, underline, color: (color != text_color).then_some(color) });
+    }
+}
+
 fn is_tab(token: &str) -> bool {
     token.eq_ignore_ascii_case(TAB_TOKEN)
 }
@@ -177,6 +188,10 @@ pub fn parse(text: &str, markup: Markup, text_color: u32) -> Vec<Piece> {
     let tokens = match markup {
         Markup::Literal => {
             push_text(&mut out, text, base);
+            return out;
+        }
+        Markup::Html => {
+            push_html(&mut out, text, base.color.unwrap_or(text_color), text_color);
             return out;
         }
         Markup::Tags => tokenize(text).into_iter().map(Cow::Borrowed).collect(),
@@ -247,6 +262,16 @@ mod tests {
         assert_eq!(parse("[b]x[/b]", Markup::Literal, 0), vec![text("[b]x[/b]", false, None)]);
         assert_eq!(parse("[b]x", Markup::Tags, 0), vec![text("[b]", false, None), text("x", false, None)]);
         assert_eq!(parse("[blue]x[/blue]", Markup::Tags, WHITE), vec![text("x", false, Some(7057151))]);
+    }
+
+    #[test]
+    fn html_tags_become_runs_and_never_show() {
+        assert_eq!(parse("<b>6...  7...</b>", Markup::Html, 0), vec![text("6...  7...", true, None)]);
+        assert_eq!(
+            parse("Hi <font color=\"#336699\">you</font><br>a &lt; b", Markup::Html, 0),
+            vec![text("Hi ", false, None), text("you", false, Some(0x336699)), Piece::Break, text("a < b", false, None)]
+        );
+        assert_eq!(parse("<b>x</b>", Markup::Literal, 0), vec![text("<b>x</b>", false, None)]);
     }
 
     #[test]

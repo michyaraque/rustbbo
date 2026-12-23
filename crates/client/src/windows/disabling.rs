@@ -100,12 +100,29 @@ fn disable_with(node: &mut Node, disabled: bool, factor: f32) {
             node.blend = blend;
         }
     }
-    node.state = if disabled { ui::skin::State::Disabled } else { ui::skin::State::Default };
+    if disabled {
+        node.state = ui::skin::State::Disabled;
+    } else if node.state == ui::skin::State::Disabled {
+        node.state = ui::skin::State::Default;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn enabling_what_was_enabled_keeps_what_is_ticked() {
+        let mut section = Node {
+            children: vec![Node { kind: "checkbox".into(), state: ui::skin::State::Selected, ..Node::default() }],
+            ..Node::default()
+        };
+        disable_section(&mut section, false);
+        assert_eq!(section.children[0].state, ui::skin::State::Selected);
+        disable_section(&mut section, true);
+        disable_section(&mut section, false);
+        assert_eq!(section.children[0].state, ui::skin::State::Default);
+    }
 
     #[test]
     fn disabled_choices_still_show_what_was_chosen() {
