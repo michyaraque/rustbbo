@@ -9,14 +9,16 @@
   "fr": "147",
   "it": "147",
   "nl": "147",
-  "sandbox": "147"
+  "sandbox": "148"
  },
  "releases": {
   "145": "145_classic-js-2b526329cb8c",
-  "147": "147_classic-js-0922c19fdb53"
+  "147": "147_classic-js-0922c19fdb53",
+  "148": "148_classic-js-d45bb3b9dc94"
  },
  "protocols": [
   "145",
-  "147"
+  "147",
+  "148"
  ]
 }
