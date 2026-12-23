@@ -12,7 +12,7 @@ use client::engine::Engine;
 use client::engine::options::GraphicsApi;
 use client::host::Settings;
 use client::modules;
-use render::{Hardware, Redraw, Renderer};
+use render::{Hardware, Magnification, Redraw, Renderer};
 
 use crate::report::Recording;
 use crate::scenes::{Ready, SCENES, Scene};
@@ -23,7 +23,7 @@ const STEP: f32 = 1.0 / 60.0;
 const PATIENCE: Duration = Duration::from_secs(120);
 const SETTLING_FRAMES: usize = 420;
 const USAGE: &str =
-    "usage: bench [--frames <count>] [--var <name=value>] [--plugins <folder>] [--backend <api>] [--software] [--only-changes] [--copy] [--wait] [<scene>…]";
+    "usage: bench [--frames <count>] [--var <name=value>] [--plugins <folder>] [--backend <api>] [--scale <percent>] [--software] [--only-changes] [--copy] [--wait] [<scene>…]";
 
 struct Options {
     frames: usize,
@@ -33,6 +33,7 @@ struct Options {
     backend: GraphicsApi,
     hardware: Option<Hardware>,
     redraw: Redraw,
+    scale: Magnification,
     finish: Finish,
     target: wgpu::TextureUsages,
 }
@@ -52,6 +53,7 @@ fn options() -> Result<Options, String> {
         backend: GraphicsApi::Automatic,
         hardware: None,
         redraw: Redraw::Everything,
+        scale: Magnification::default(),
         finish: Finish::Submitted,
         target: wgpu::TextureUsages::empty(),
     };
@@ -62,6 +64,7 @@ fn options() -> Result<Options, String> {
             "--var" => options.variables.push(args.next().ok_or(USAGE)?),
             "--plugins" => options.plugins = Some(args.next().ok_or(USAGE)?.into()),
             "--backend" => options.backend = args.next().and_then(|name| GraphicsApi::named(&name)).ok_or(USAGE)?,
+            "--scale" => options.scale = args.next().and_then(|n| n.parse().ok()).map(Magnification::percent).ok_or(USAGE)?,
             "--software" => options.hardware = Some(Hardware::Software),
             "--only-changes" => options.redraw = Redraw::OnlyChanges,
             "--copy" => options.target = wgpu::TextureUsages::COPY_DST,
@@ -107,6 +110,7 @@ impl Stage {
         let view = target(&renderer, options.target);
         let mut engine = Engine::new(settings, modules::register);
         engine.forget_options();
+        engine.state.screen.native_zoom = options.scale;
         engine.start();
         Ok(Self { engine, renderer, view, finish: options.finish })
     }

@@ -71,7 +71,6 @@ pub struct Texts {
     pub unlimited: &'static str,
     pub unchanged: &'static str,
     pub automatic: &'static str,
-    pub auto: &'static str,
     pub video_memory: &'static str,
     pub volume_general: Entry,
     pub volume_interface: Entry,

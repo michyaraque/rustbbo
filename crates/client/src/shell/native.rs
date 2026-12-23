@@ -15,6 +15,7 @@ use crate::host::Settings;
 
 pub const PACING: Pacing = Pacing::Clock;
 
+const FIRST_SIZE: (u32, u32) = (1280, 800);
 const LOSE_GRAPHICS: &str = "demo.lose_graphics";
 const APP_ICON: &[u8] = include_bytes!("../../branding/icon.png");
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -34,9 +35,17 @@ pub fn app_icon() -> Option<Icon> {
     Icon::from_rgba(image.pixels, image.width, image.height).ok()
 }
 
-pub fn window_attributes() -> WindowAttributes {
+fn first_size(monitor: Option<((u32, u32), f64)>) -> (u32, u32) {
+    let Some(((width, height), scale)) = monitor.filter(|&(_, scale)| scale > 1.0) else { return FIRST_SIZE };
+    let side = |wanted: u32, most: u32| ((f64::from(wanted) * scale).round() as u32).min(most * 9 / 10).max(wanted);
+    (side(FIRST_SIZE.0, width), side(FIRST_SIZE.1, height))
+}
+
+pub fn window_attributes(event_loop: &ActiveEventLoop) -> WindowAttributes {
+    let monitor = event_loop.primary_monitor().map(|monitor| (monitor.size().into(), monitor.scale_factor()));
+    let (width, height) = first_size(monitor);
     let attributes =
-        Window::default_attributes().with_title(PRODUCT).with_window_icon(app_icon()).with_inner_size(PhysicalSize::new(1280, 800));
+        Window::default_attributes().with_title(PRODUCT).with_window_icon(app_icon()).with_inner_size(PhysicalSize::new(width, height));
     #[cfg(windows)]
     let attributes = {
         use winit::platform::windows::WindowAttributesExtWindows;
@@ -107,4 +116,17 @@ pub fn run(engine: Engine, settings: Settings) {
     }
     let event_loop = event_loop.build().expect("event loop");
     event_loop.run_app(&mut app).expect("run app");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::first_size;
+
+    #[test]
+    fn the_first_window_grows_with_the_scale_of_the_system_and_fits_in_the_monitor() {
+        assert_eq!(first_size(None), (1280, 800));
+        assert_eq!(first_size(Some(((1366, 768), 1.0))), (1280, 800));
+        assert_eq!(first_size(Some(((1920, 1080), 1.25))), (1600, 972));
+        assert_eq!(first_size(Some(((3840, 2160), 1.5))), (1920, 1200));
+    }
 }

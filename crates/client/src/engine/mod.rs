@@ -23,7 +23,7 @@ use render::{DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
-use self::options::{InterfaceScale, LARGEST_SCALE, Options, OptionsFile};
+use self::options::{InterfaceScale, Options, OptionsFile};
 use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
 use crate::windows::editing::{FieldId, FieldMemory};
 use ui::edit::Selection;
@@ -254,16 +254,18 @@ impl Engine {
         true
     }
 
-    fn scale_interface(&mut self, zoom: u32) {
-        self.state.options.display.scale = InterfaceScale::Times(zoom.clamp(1, LARGEST_SCALE));
+    fn scale_interface(&mut self, scale: Option<InterfaceScale>) {
+        if let Some(scale) = scale {
+            self.state.options.display.scale = scale;
+        }
     }
 
     fn shortcut(&mut self, shortcut: Shortcut) {
-        let zoom = self.state.screen.zoom;
+        let (zoom, room) = (self.state.screen.zoom, self.state.screen.window);
         let window = match shortcut {
             Shortcut::Fullscreen => return self.state.options.display.fullscreen = !self.state.options.display.fullscreen,
-            Shortcut::ZoomIn => return self.scale_interface((zoom + 1).min(InterfaceScale::largest(self.state.screen.window))),
-            Shortcut::ZoomOut => return self.scale_interface(zoom.saturating_sub(1)),
+            Shortcut::ZoomIn => return self.scale_interface(InterfaceScale::above(zoom, room)),
+            Shortcut::ZoomOut => return self.scale_interface(InterfaceScale::below(zoom)),
             Shortcut::Performance => return self.state.options.display.performance = !self.state.options.display.performance,
             Shortcut::Navigator => ToolbarIcon::Navigator,
             Shortcut::Inventory => ToolbarIcon::Inventory,
@@ -494,8 +496,7 @@ impl Engine {
         if !self.state.ui.down {
             self.options_file.store(&self.state.options);
         }
-        self.state.screen.width = size.0 / zoom;
-        self.state.screen.height = size.1 / zoom;
+        (self.state.screen.width, self.state.screen.height) = zoom.shrink(size);
         self.state.screen.white = renderer.white();
         self.state.text.white = renderer.white();
         let start = Instant::now();

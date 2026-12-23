@@ -40,6 +40,7 @@ pub enum Choice {
     WindowMode,
     FrameLimit,
     BackgroundRate,
+    InterfaceScale,
     GraphicsApi,
     AudioDevice,
     ChatMode,
@@ -52,10 +53,11 @@ pub enum Choice {
 }
 
 impl Choice {
-    const ALL: [Choice; 12] = [
+    const ALL: [Choice; 13] = [
         Self::WindowMode,
         Self::FrameLimit,
         Self::BackgroundRate,
+        Self::InterfaceScale,
         Self::GraphicsApi,
         Self::AudioDevice,
         Self::ChatMode,
@@ -72,6 +74,7 @@ impl Choice {
             Self::WindowMode => "menu_window_mode",
             Self::FrameLimit => "menu_frame_limit",
             Self::BackgroundRate => "menu_background_rate",
+            Self::InterfaceScale => "menu_interface_scale",
             Self::GraphicsApi => "menu_graphics_api",
             Self::AudioDevice => "menu_audio_device",
             Self::ChatMode => "menu_chat_mode",
@@ -91,13 +94,12 @@ impl Choice {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Segments {
-    Scale,
     BubbleWidth,
     ScrollSpeed,
 }
 
 impl Segments {
-    const ALL: [Segments; 3] = [Self::Scale, Self::BubbleWidth, Self::ScrollSpeed];
+    const ALL: [Segments; 2] = [Self::BubbleWidth, Self::ScrollSpeed];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

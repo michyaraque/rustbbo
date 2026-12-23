@@ -18,6 +18,7 @@ mod quad;
 mod retained;
 mod scene;
 mod setup;
+mod stretch;
 mod upload;
 mod zoom_proxy;
 
@@ -42,6 +43,7 @@ pub use retained::Retained;
 use scene::ScenePass;
 pub use scene::{Darkness, Scene, SceneFilter, Spotlight};
 use upload::Instances;
+pub use stretch::Magnification;
 
 pub struct Renderer {
     pub device: wgpu::Device,
@@ -69,6 +71,7 @@ pub struct Renderer {
     white: TexRect,
     redraw: Redraw,
     canvas: canvas::Canvas,
+    stretch: stretch::Stretch,
     timer: Option<gpu_timer::GpuTimer>,
     timing: Timing,
     compositor: Compositor,
@@ -115,7 +118,7 @@ impl Renderer {
         self.atlas.remove(region);
     }
 
-    pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), zoom: u32, list: &DrawList) {
+    pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), zoom: impl Into<Magnification>, list: &DrawList) {
         self.prepare(size, zoom, list);
         self.draw(target);
     }

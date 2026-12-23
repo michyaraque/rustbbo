@@ -8,6 +8,7 @@ use platform::clock::Instant;
 use platform::notice::{Failure, failed};
 use platform::standing::Standing;
 use platform::watchdog::{Journal, Watchdog};
+use render::Magnification;
 use ui::edit::Modifiers as EditModifiers;
 use ui::window::Pointer;
 use winit::application::ApplicationHandler;
@@ -66,8 +67,8 @@ fn monitor_size(window: &Window) -> Option<(u32, u32)> {
     window.current_monitor().map(|m| m.size()).filter(|s| s.width > 0 && s.height > 0).map(|s| (s.width, s.height))
 }
 
-fn native_zoom(scale_factor: f64) -> u32 {
-    (scale_factor.floor() as u32).max(1)
+fn native_zoom(scale_factor: f64) -> Magnification {
+    Magnification::percent((scale_factor * 100.0).round() as u32)
 }
 
 fn remembered(engine: &mut Engine, settings: &Settings, journal: &Journal) -> Attempts {
@@ -524,7 +525,7 @@ impl ApplicationHandler for App {
         if self.gpu.is_some() || self.opening.is_some() {
             return;
         }
-        let window = Arc::new(event_loop.create_window(host::window_attributes()).expect("create window"));
+        let window = Arc::new(event_loop.create_window(host::window_attributes(event_loop)).expect("create window"));
         let screen = event_loop.owned_display_handle();
         self.screen = Some(screen.clone());
         let mut attempts = std::mem::take(&mut self.attempts);

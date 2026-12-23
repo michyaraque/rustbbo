@@ -14,7 +14,7 @@ use client::modules;
 use client::modules::client_login::deeplink;
 use client::modules::client_plugins::{self, manager::handed};
 use client::shell;
-use render::Redraw;
+use render::{Magnification, Redraw};
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 use ui::skin::Rect;
 
@@ -85,6 +85,7 @@ struct Options {
     seconds: f32,
     after: Option<f32>,
     size: (u32, u32),
+    scale: Magnification,
     walk: Option<(i32, i32)>,
     hover: Option<(i32, i32)>,
     select: Option<client::engine::pick::Target>,
@@ -118,6 +119,7 @@ fn options() -> Result<Options, String> {
         seconds: 6.0,
         after: None,
         size: SNAPSHOT_SIZE,
+        scale: Magnification::default(),
         walk: None,
         hover: None,
         select: None,
@@ -170,6 +172,7 @@ fn options() -> Result<Options, String> {
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--after" => o.after = args.next().and_then(|s| s.parse().ok()),
             "--size" => o.size = point(args.next()).map_or(SNAPSHOT_SIZE, |(w, h)| (w as u32, h as u32)),
+            "--scale" => o.scale = args.next().and_then(|s| s.parse().ok()).map_or(o.scale, Magnification::percent),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--hover" => o.hover = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--click" => {
@@ -228,6 +231,7 @@ fn snapshot(o: Options) -> ExitCode {
     renderer.redraw_only(o.redraw);
     let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.forget_options();
+    engine.state.screen.native_zoom = o.scale;
     engine.start();
     let size = o.size;
     let step = 1.0 / 60.0;

@@ -1,4 +1,4 @@
-use render::TexRect;
+use render::{Magnification, TexRect};
 
 pub const ROOM_ZOOM_SCALES: [f32; 6] = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
 
@@ -18,8 +18,8 @@ pub struct Span {
 pub struct Screen {
     pub width: u32,
     pub height: u32,
-    pub zoom: u32,
-    pub native_zoom: u32,
+    pub zoom: Magnification,
+    pub native_zoom: Magnification,
     pub window: (u32, u32),
     pub room_zoom: u32,
     pub room_scale: f32,
@@ -41,8 +41,8 @@ impl Default for Screen {
         Self {
             width: 0,
             height: 0,
-            zoom: 1,
-            native_zoom: 1,
+            zoom: Magnification::default(),
+            native_zoom: Magnification::default(),
             window: (0, 0),
             room_zoom: 1,
             room_scale: 1.0,
@@ -63,8 +63,10 @@ impl Default for Screen {
 
 impl Screen {
     pub fn resolution(&self) -> (i32, i32) {
-        let zoom = self.zoom.max(1);
-        self.monitor.map_or(DEFAULT_RESOLUTION, |(w, h)| ((w / zoom) as i32, (h / zoom) as i32))
+        self.monitor.map_or(DEFAULT_RESOLUTION, |monitor| {
+            let (width, height) = self.zoom.shrink(monitor);
+            (width as i32, height as i32)
+        })
     }
 
     pub fn set_room_level(&mut self, level: i32) {
@@ -131,7 +133,7 @@ impl Screen {
     }
 
     pub fn logical(&self, physical: (f32, f32)) -> (f32, f32) {
-        let z = self.zoom.max(1) as f32;
+        let z = self.zoom.factor();
         ((physical.0 / z).floor(), (physical.1 / z).floor())
     }
 }
@@ -147,6 +149,13 @@ mod tests {
             screen.set_room_level(level);
             assert_eq!((screen.room_zoom, screen.room_scale), (zoom, scale), "level {level}");
         }
+    }
+
+    #[test]
+    fn the_pointer_is_over_the_pixel_that_is_drawn_under_it() {
+        let screen = Screen { zoom: Magnification::percent(150), monitor: Some((1920, 1080)), ..Screen::default() };
+        assert_eq!([0.0, 1.0, 2.0, 3.0, 1919.0].map(|x| screen.logical((x, 0.0)).0), [0.0, 0.0, 1.0, 2.0, 1279.0]);
+        assert_eq!(screen.resolution(), (1280, 720));
     }
 
     #[test]

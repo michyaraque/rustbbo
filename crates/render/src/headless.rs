@@ -5,9 +5,10 @@ use std::time::Duration;
 use crate::Renderer;
 use crate::device::{Hardware, device_request, instance_request};
 use crate::quad::DrawList;
+use crate::stretch::Magnification;
 
 impl Renderer {
-    pub fn render_to_rgba(&mut self, size: (u32, u32), zoom: u32, list: &DrawList) -> Vec<u8> {
+    pub fn render_to_rgba(&mut self, size: (u32, u32), zoom: impl Into<Magnification>, list: &DrawList) -> Vec<u8> {
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("offscreen"),
             size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 },

@@ -1,4 +1,5 @@
 use proto::messages::{BubbleWidth, ChatMode, ScrollSpeed};
+use render::Magnification;
 
 use super::account::Account;
 use super::config::Config;
@@ -32,6 +33,7 @@ pub struct Model<'a> {
     pub binding: Option<Shortcut>,
     pub refresh_hz: Option<u32>,
     pub window: (u32, u32),
+    pub native_zoom: Magnification,
     pub camera: Access,
     pub phone: PhoneRow,
     pub update: UpdateState,
@@ -110,9 +112,10 @@ impl Model<'_> {
             BackgroundRate::Unchanged => texts.unchanged.into(),
             BackgroundRate::Fps(rate) => fps(rate),
         });
-        let scales = InterfaceScale::CHOICES.map(|scale| match scale {
-            InterfaceScale::Automatic => texts.auto.into(),
-            InterfaceScale::Times(times) => format!("x{times}"),
+        let sizes = InterfaceScale::available(self.window);
+        let scales = sizes.iter().map(|scale| match scale {
+            InterfaceScale::Automatic => format!("{} ({} %)", texts.automatic, self.native_zoom.in_percent()),
+            InterfaceScale::Percent(percent) => format!("{percent} %"),
         });
         let apis = GraphicsApi::available();
         let mut lines = vec![
@@ -145,11 +148,10 @@ impl Model<'_> {
             Line::Section(texts.interface),
             setting(
                 texts.scale,
-                Control::Segments {
-                    segments: Segments::Scale,
-                    labels: scales.into(),
-                    selected: position(&InterfaceScale::CHOICES, &display.scale),
-                    available: 1 + InterfaceScale::largest(self.window) as usize,
+                Control::Menu {
+                    choice: Choice::InterfaceScale,
+                    items: scales.collect(),
+                    selected: sizes.iter().position(|&scale| scale == display.scale).unwrap_or(sizes.len() - 1),
                 },
             ),
             Line::Section(texts.performance),
@@ -356,6 +358,7 @@ mod tests {
             binding: Some(Shortcut::Catalog),
             refresh_hz: Some(144),
             window: (1920, 1080),
+            native_zoom: Magnification::percent(150),
             camera: Access::Locked,
             update: UpdateState::default(),
             phone: if PhoneVerification::default().can_restart(&variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
@@ -382,7 +385,8 @@ mod tests {
         let lines = page(Page::Graphics, "");
         let controls = controls(&lines);
         assert!(matches!(controls[2], Control::Menu { items, .. } if items[0] == "Monitor (144 Hz)"));
-        assert!(matches!(controls[4], Control::Segments { available: 3, selected: 0, .. }));
+        let Control::Menu { items, selected: 0, .. } = &controls[4] else { panic!("{:?}", controls[4]) };
+        assert_eq!((items[0].as_str(), items.last().map(String::as_str)), ("Automatic (150 %)", Some("200 %")));
     }
 
     #[test]

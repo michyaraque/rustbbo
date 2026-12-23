@@ -53,6 +53,14 @@ drawn again (`Redraw::OnlyChanges`: `damage.rs` and `canvas.rs` in `crates/rende
 processor the limit "Monitor" also means 30 pictures per second; any other limit is respected. The player is told once, and
 the performance panel says `software` beside the API.
 
+## The scale of the system
+
+The interface is as large as the system asks (`Magnification`), as in the reference. With a whole scale (100, 200, 300 %)
+each pixel is drawn whole and nothing is blended. With any other (125, 150, 175 %) the reference draws at x1 and lets the
+browser smooth the picture, which blurs it. Here it is drawn at x1 in a picture apart and `stretch.wgsl` enlarges it: a
+pixel of the screen that falls inside of one of the picture takes its colour, and one that falls between two takes the
+share of each. `--snapshot --size 1650,1080 --scale 150` gives the picture of a window in a system at 150 %.
+
 ## Looking at a problem
 
 `RUST_LOG=info` lists every adapter that was found and why one was refused; `RUST_LOG=info,wgpu_hal=debug,wgpu_core=debug`

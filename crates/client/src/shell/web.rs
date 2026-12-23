@@ -29,7 +29,7 @@ fn canvas() -> Option<HtmlCanvasElement> {
     web_sys::window()?.document()?.get_element_by_id(CANVAS)?.dyn_into().ok()
 }
 
-pub fn window_attributes() -> WindowAttributes {
+pub fn window_attributes(_event_loop: &ActiveEventLoop) -> WindowAttributes {
     Window::default_attributes().with_title(PRODUCT).with_canvas(canvas()).with_prevent_default(false)
 }
 

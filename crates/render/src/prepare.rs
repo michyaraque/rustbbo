@@ -4,6 +4,7 @@ use crate::damage::{Drawn, Placed};
 use crate::instance::{Globals, Instance};
 use crate::quad::{Blend, DrawList, Quad};
 use crate::scene::SceneFilter;
+use crate::stretch::{Change, Fitted, Magnification};
 use crate::{Renderer, scene};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -82,7 +83,11 @@ impl Renderer {
         }
     }
 
-    pub fn prepare(&mut self, size: (u32, u32), zoom: u32, list: &DrawList) -> bool {
+    pub fn prepare(&mut self, size: (u32, u32), zoom: impl Into<Magnification>, list: &DrawList) -> bool {
+        let Fitted { size, zoom, change } = self.stretch.fit(&self.device, &self.queue, size, zoom.into());
+        if change == Change::Other {
+            self.invalidate();
+        }
         self.atlas.shrink(&self.device, &self.queue);
         let page_size = self.atlas.page_size;
         std::mem::swap(&mut self.staging, &mut self.shown_staging);

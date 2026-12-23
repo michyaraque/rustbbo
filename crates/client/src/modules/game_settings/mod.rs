@@ -49,6 +49,7 @@ struct Seen {
     binding: Option<Shortcut>,
     refresh_hz: Option<u32>,
     window: (u32, u32),
+    native_zoom: render::Magnification,
     cinematic: bool,
     editing: bool,
     phone: PhoneVerification,
@@ -65,6 +66,7 @@ impl Seen {
             && self.binding == state.binding
             && self.refresh_hz == state.screen.refresh_hz
             && self.window == state.screen.window
+            && self.native_zoom == state.screen.native_zoom
             && self.cinematic == state.cinematic.controls_camera()
             && self.editing == editing_word(state)
             && self.phone == state.phone
@@ -81,6 +83,7 @@ impl Seen {
             binding: state.binding,
             refresh_hz: state.screen.refresh_hz,
             window: state.screen.window,
+            native_zoom: state.screen.native_zoom,
             cinematic: state.cinematic.controls_camera(),
             editing: editing_word(state),
             phone: state.phone,
@@ -348,6 +351,7 @@ impl Settings {
             binding: state.binding,
             refresh_hz: state.screen.refresh_hz,
             window: state.screen.window,
+            native_zoom: state.screen.native_zoom,
             camera: Access::open_if(!state.cinematic.controls_camera()),
             update: UpdateState::of(state),
             phone: if state.phone.can_restart(&boot.gamedata.variables) { PhoneRow::Shown } else { PhoneRow::Hidden },

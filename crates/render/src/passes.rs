@@ -23,7 +23,9 @@ impl Renderer {
         }
     }
 
-    pub fn draw(&mut self, target: &wgpu::TextureView) {
+    pub fn draw(&mut self, screen: &wgpu::TextureView) {
+        let stretched = self.stretch.view().cloned();
+        let target = stretched.as_ref().unwrap_or(screen);
         let composite_at = self.composite_at;
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         self.instances.write(&mut encoder, &self.staging);
@@ -65,6 +67,9 @@ impl Renderer {
         match way {
             Way::Copied => self.canvas.copy_to(&mut encoder, target.texture()),
             Way::Shown | Way::Direct => self.draw_frame(&mut encoder, target, way),
+        }
+        if stretched.is_some() {
+            self.stretch.show(&mut encoder, screen);
         }
         let timed = self.active_timer().is_some_and(|t| t.writes(Part::Whole).is_some());
         if let Some(timer) = self.active_timer() {

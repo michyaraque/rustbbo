@@ -33,7 +33,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--folder <path>` | work in that folder (used by the links) |
 | `--demo` | start a local hotel that speaks the real protocol |
 | `--login` | open the login screen even in `--demo` (any well-formed invented ticket enters the demo hotel) |
-| `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
+| `--snapshot <png> [--seconds n] [--size w,h] [--scale percent] [--walk x,y] [--say text]` | render headless, as in a system with that scale |
 | `--open <icon> [--click x,y] [--press x,y] [--move x,y] [--release x,y] [--type text]` | snapshot script: open a toolbar window, then click, drag and type in order |
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
 | `--stats` | show the fps, quad and atlas line at the top |

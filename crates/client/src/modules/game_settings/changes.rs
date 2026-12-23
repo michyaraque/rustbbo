@@ -83,6 +83,9 @@ pub fn choose(ctx: &mut Ctx, choice: Choice, index: usize, devices: &[String]) {
         Choice::BackgroundRate => {
             display.background_rate = BackgroundRate::CHOICES.get(index).copied().unwrap_or(display.background_rate);
         }
+        Choice::InterfaceScale => {
+            display.scale = InterfaceScale::available(ctx.state.screen.window).get(index).copied().unwrap_or(display.scale);
+        }
         Choice::GraphicsApi => display.api = GraphicsApi::available().get(index).copied().unwrap_or(display.api),
         Choice::AudioDevice => ctx.state.options.audio.device = index.checked_sub(1).and_then(|index| devices.get(index)).cloned(),
         Choice::ChatMode => {
@@ -101,12 +104,6 @@ pub fn choose(ctx: &mut Ctx, choice: Choice, index: usize, devices: &[String]) {
 pub fn pick_segment(ctx: &mut Ctx, segments: Segments, index: usize) {
     let chat = ctx.state.preferences.chat;
     match segments {
-        Segments::Scale => {
-            let largest = InterfaceScale::largest(ctx.state.screen.window) as usize;
-            if let Some(&scale) = InterfaceScale::CHOICES.get(index).filter(|_| index <= largest) {
-                ctx.state.options.display.scale = scale;
-            }
-        }
         Segments::BubbleWidth => {
             if let Some(&bubble_width) = BUBBLE_WIDTHS.get(index) {
                 set_chat(ctx, ChatPreferences { bubble_width, ..chat });

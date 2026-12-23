@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use platform::storage;
+use render::Magnification;
 
 pub use self::updates::{DownloadConsent, LookTime, Updates};
 use super::keybinds::{Chord, Shortcut, Shortcuts};
@@ -14,7 +15,7 @@ const MIB: u64 = 1 << 20;
 const NONE: &str = "none";
 const SMALLEST_INTERFACE: (u32, u32) = (720, 400);
 pub const FULL_VOLUME: u8 = 100;
-pub const LARGEST_SCALE: u32 = 4;
+const LARGEST_SCALE: u32 = 400;
 pub const IMAGE_MEMORY: [u32; 8] = [64, 128, 192, 256, 384, 512, 768, 1024];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,27 +80,70 @@ impl BackgroundRate {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InterfaceScale {
     Automatic,
-    Times(u32),
+    Percent(u32),
 }
 
 impl InterfaceScale {
-    pub const CHOICES: [InterfaceScale; 5] = [Self::Automatic, Self::Times(1), Self::Times(2), Self::Times(3), Self::Times(4)];
+    pub const CHOICES: [InterfaceScale; 8] = [
+        Self::Automatic,
+        Self::Percent(100),
+        Self::Percent(125),
+        Self::Percent(150),
+        Self::Percent(175),
+        Self::Percent(200),
+        Self::Percent(300),
+        Self::Percent(LARGEST_SCALE),
+    ];
 
     fn encode(self) -> String {
         match self {
             Self::Automatic => "automatic".into(),
-            Self::Times(times) => times.to_string(),
+            Self::Percent(percent) => percent.to_string(),
         }
     }
 
-    pub fn largest(window: (u32, u32)) -> u32 {
-        (window.0 / SMALLEST_INTERFACE.0).min(window.1 / SMALLEST_INTERFACE.1).clamp(1, LARGEST_SCALE)
+    fn decode(value: &str) -> Option<Self> {
+        match value {
+            "1" => Some(Self::Percent(100)),
+            "2" => Some(Self::Percent(200)),
+            "3" => Some(Self::Percent(300)),
+            "4" => Some(Self::Percent(LARGEST_SCALE)),
+            _ => pick(&Self::CHOICES, Self::encode, value),
+        }
     }
 
-    pub fn zoom(self, native: u32, window: (u32, u32)) -> u32 {
+    fn sizes() -> impl DoubleEndedIterator<Item = u32> {
+        Self::CHOICES.into_iter().filter_map(|scale| match scale {
+            Self::Automatic => None,
+            Self::Percent(percent) => Some(percent),
+        })
+    }
+
+    fn largest((width, height): (u32, u32)) -> u32 {
+        let room = (width * 100 / SMALLEST_INTERFACE.0).min(height * 100 / SMALLEST_INTERFACE.1);
+        Self::sizes().rev().find(|&percent| percent <= room).unwrap_or(100)
+    }
+
+    pub fn available(window: (u32, u32)) -> &'static [Self] {
+        const CHOICES: [InterfaceScale; 8] = InterfaceScale::CHOICES;
+        let largest = Self::Percent(Self::largest(window));
+        let end = CHOICES.iter().position(|&scale| scale == largest).map_or(CHOICES.len(), |last| last + 1);
+        CHOICES.split_at(end).0
+    }
+
+    pub fn above(zoom: Magnification, window: (u32, u32)) -> Option<Self> {
+        let largest = Self::largest(window);
+        Self::sizes().find(|&percent| percent > zoom.in_percent() && percent <= largest).map(Self::Percent)
+    }
+
+    pub fn below(zoom: Magnification) -> Option<Self> {
+        Self::sizes().rev().find(|&percent| percent < zoom.in_percent()).map(Self::Percent)
+    }
+
+    pub fn zoom(self, native: Magnification, window: (u32, u32)) -> Magnification {
         match self {
-            Self::Automatic => native.max(1),
-            Self::Times(times) => times.clamp(1, Self::largest(window)),
+            Self::Automatic => native,
+            Self::Percent(percent) => Magnification::percent(percent.min(Self::largest(window))),
         }
     }
 }
@@ -279,7 +323,7 @@ impl Options {
             "background_rate" => {
                 display.background_rate = pick(&BackgroundRate::CHOICES, BackgroundRate::encode, value).unwrap_or(display.background_rate);
             }
-            "scale" => display.scale = pick(&InterfaceScale::CHOICES, InterfaceScale::encode, value).unwrap_or(display.scale),
+            "scale" => display.scale = InterfaceScale::decode(value).unwrap_or(display.scale),
             "graphics_api" => display.api = GraphicsApi::ALL.into_iter().find(|api| api.tag() == value).unwrap_or(display.api),
             "image_memory" => {
                 display.image_memory = pick(&IMAGE_MEMORY, |memory| memory.to_string(), value).unwrap_or(display.image_memory);
@@ -340,7 +384,7 @@ mod tests {
                 vsync: false,
                 frame_limit: FrameLimit::Fps(120),
                 background_rate: BackgroundRate::Fps(5),
-                scale: InterfaceScale::Times(2),
+                scale: InterfaceScale::Percent(150),
                 api: GraphicsApi::Vulkan,
                 image_memory: 512,
                 performance: true,
@@ -369,11 +413,27 @@ mod tests {
 
     #[test]
     fn a_fixed_scale_always_leaves_room_for_the_interface() {
-        assert_eq!(InterfaceScale::Times(3).zoom(1, (1280, 800)), 1);
-        assert_eq!(InterfaceScale::Times(3).zoom(1, (1920, 1080)), 2);
-        assert_eq!(InterfaceScale::Times(4).zoom(1, (3840, 2160)), 4);
-        assert_eq!(InterfaceScale::Automatic.zoom(2, (1280, 800)), 2);
-        assert_eq!(InterfaceScale::Automatic.zoom(0, (0, 0)), 1);
+        let shown = |scale: InterfaceScale, window| scale.zoom(Magnification::percent(150), window).in_percent();
+        assert_eq!(shown(InterfaceScale::Percent(300), (1280, 800)), 175);
+        assert_eq!(shown(InterfaceScale::Percent(300), (1920, 1080)), 200);
+        assert_eq!(shown(InterfaceScale::Percent(400), (3840, 2160)), 400);
+        assert_eq!(shown(InterfaceScale::Percent(200), (0, 0)), 100);
+        assert_eq!(shown(InterfaceScale::Automatic, (1280, 800)), 150);
+        assert_eq!(InterfaceScale::available((1280, 800)).last(), Some(&InterfaceScale::Percent(175)));
+    }
+
+    #[test]
+    fn the_shortcuts_go_to_the_next_size_from_any_other() {
+        let from = Magnification::percent(133);
+        assert_eq!(InterfaceScale::above(from, (1920, 1080)), Some(InterfaceScale::Percent(150)));
+        assert_eq!(InterfaceScale::below(from), Some(InterfaceScale::Percent(125)));
+        assert_eq!(InterfaceScale::above(Magnification::percent(200), (1920, 1080)), None);
+        assert_eq!(InterfaceScale::below(Magnification::default()), None);
+    }
+
+    #[test]
+    fn the_sizes_saved_as_whole_times_are_still_read() {
+        assert_eq!(["1", "2", "150", "9"].map(InterfaceScale::decode), [100, 200, 150, 0].map(|percent| (percent > 0).then_some(InterfaceScale::Percent(percent))));
     }
 
     #[test]
