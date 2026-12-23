@@ -214,6 +214,7 @@ pub struct Options {
     pub click_through_avatars: bool,
     pub shortcuts: Shortcuts,
     pub updates: Updates,
+    pub software_told: Option<String>,
 }
 
 fn pick<T: Copy>(choices: &[T], encode: impl Fn(T) -> String, value: &str) -> Option<T> {
@@ -226,7 +227,7 @@ fn line(out: &mut String, key: &str, value: impl std::fmt::Display) {
 
 impl Options {
     fn encode(&self) -> String {
-        let Self { display, audio, click_through_avatars, shortcuts, updates } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told } = self;
         let mut out = String::new();
         line(&mut out, "fullscreen", display.fullscreen);
         line(&mut out, "vsync", display.vsync);
@@ -246,6 +247,9 @@ impl Options {
             let chord = shortcuts.chord(shortcut).map_or_else(|| NONE.to_string(), |chord| chord.to_string());
             line(&mut out, &format!("shortcut.{}", shortcut.tag()), chord);
         }
+        if let Some(name) = software_told {
+            line(&mut out, "software_told", name);
+        }
         updates.encode(|key, value| line(&mut out, key, value));
         out
     }
@@ -259,7 +263,7 @@ impl Options {
     }
 
     fn read(&mut self, key: &str, value: &str) {
-        let Self { display, audio, click_through_avatars, shortcuts, updates } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told } = self;
         let on = value == "true";
         match key {
             "fullscreen" => display.fullscreen = on,
@@ -277,6 +281,7 @@ impl Options {
             "volume" => audio.volume = value.parse().map_or(audio.volume, |volume: u8| volume.min(FULL_VOLUME)),
             "mute_in_background" => audio.mute_in_background = on,
             "audio_device" => audio.device = Some(value.to_string()).filter(|device| !device.is_empty()),
+            "software_told" => *software_told = Some(value.to_string()),
             "click_through_avatars" => *click_through_avatars = on,
             _ => {
                 if let Some(key) = key.strip_prefix("updates.") {
@@ -345,6 +350,7 @@ mod tests {
                 skipped: Some(platform::update::Version::new(1, 2, 3)),
                 looked_ms: Some(1_000_000_000_000),
             },
+            software_told: Some("llvmpipe".into()),
         };
         assert_eq!(Options::decode(&options.encode()), options);
         assert_eq!(Options::decode(&Options::default().encode()), Options::default());
