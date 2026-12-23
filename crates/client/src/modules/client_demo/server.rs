@@ -38,6 +38,7 @@ use super::room::{DemoRoom, Sink};
 use super::room_ads;
 use super::room_owner::{self, DemoRoomOwner};
 use super::room_settings::{self, DemoRoomSettings};
+use super::signals;
 use super::room_widgets::{self, DemoRoomWidgets};
 use super::stickies::{self, DemoStickies};
 use super::trading::DemoTrading;
@@ -391,9 +392,12 @@ async fn serve(
                 }
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
-                    out.send("Expression", |w| {
-                        w.int(0).int(kind);
-                    })?;
+                    match kind {
+                        signals::SIX_SEVEN => signals::six_seven(&mut out, 0)?,
+                        _ => out.send("Expression", |w| {
+                            w.int(0).int(kind);
+                        })?,
+                    }
                 }
                 "ChangePosture" => room.set_posture(&mut out, r.int().unwrap_or(0) == 1)?,
                 "Sign" => room.show_sign(&mut out, r.int().unwrap_or(0))?,

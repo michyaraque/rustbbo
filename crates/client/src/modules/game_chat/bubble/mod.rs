@@ -36,6 +36,12 @@ pub enum ChatKind {
     Notification,
 }
 
+impl ChatKind {
+    fn markup(self) -> Option<Markup> {
+        (self == Self::Notification).then_some(Markup::Html)
+    }
+}
+
 fn italic(face: FontFace) -> FontFace {
     match face {
         FontFace::Ubuntu => FontFace::UbuntuItalic,
@@ -310,7 +316,8 @@ impl BubblePainter<'_> {
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold, underline: false };
         let inner = max_width - (ml + mr) as f32;
         let notification = self.skins.is_notification(bubble.style);
-        let pieces = markup::parse(bubble.text, if notification { Markup::TagsAndColumns } else { Markup::Literal }, skin.text_color);
+        let markup = bubble.kind.markup().unwrap_or_else(|| self.skins.markup(bubble.style));
+        let pieces = markup::parse(bubble.text, markup, skin.text_color);
         let gap = (COLUMN_GAP * self.font_scale).round().max(1.0) as f32;
         let stops = column_stops(self.text, body, label.width, &pieces, gap);
         let lines = wrap(self.text, body, label, &pieces, &stops, inner - 2.0 * TEXT_GUTTER);
@@ -451,6 +458,12 @@ mod tests {
     fn every_width_setting_leaves_the_bubble_margin() {
         let widths = [BubbleWidth::Normal, BubbleWidth::Thin, BubbleWidth::Wide].map(max_width);
         assert_eq!(widths, [335.0, 225.0, 1985.0]);
+    }
+
+    #[test]
+    fn the_texts_of_the_client_itself_are_html() {
+        assert_eq!(ChatKind::Notification.markup(), Some(Markup::Html));
+        assert_eq!([ChatKind::Speak, ChatKind::Shout, ChatKind::Whisper].map(ChatKind::markup), [None; 3]);
     }
 
     #[test]
