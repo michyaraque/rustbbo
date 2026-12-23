@@ -7,8 +7,9 @@ use room::wired_effect::Look as WiredLook;
 use super::additions::AdditionPainter;
 use super::pet::PetPainter;
 use super::placing::{self, is_placing_unit};
-use super::render::{AvatarPainter, PLACEHOLDER_FIGURE, Painting, SpriteBounds, painted};
+use super::render::{AvatarPainter, OWN_AVATAR_LIFT, PLACEHOLDER_FIGURE, Painting, SpriteBounds, painted};
 use super::stage::{Spot, Stage};
+use super::unit::own_unit;
 use super::{Avatars, Unit, Units, experience, habbicon, overhead};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Frame, State};
@@ -108,6 +109,7 @@ impl Avatars {
     }
 
     fn draw_bodies(&mut self, state: &mut State, frame: &mut Frame, time_ms: f64) {
+        let own = own_unit(state);
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let stage = Stage { view, cinematic: &state.cinematic, dressing: &state.dressing, center: state.screen.center(), time_ms };
         if self.placeholder.is_empty() {
@@ -130,6 +132,7 @@ impl Avatars {
                 image: &mut self.image,
                 wired: WiredLook::default(),
                 holder: false,
+                lift: 0.0,
                 chooser: state.chooser,
             },
             composer: &mut self.composer,
@@ -149,6 +152,7 @@ impl Avatars {
             if let Some(moving) = moving {
                 wired.alpha_multiplier *= moving.alpha_of(index);
             }
+            bodies.avatars.lift = if own == Some(index) { OWN_AVATAR_LIFT } else { 0.0 };
             bodies.avatars.holder = state.holder_highlights.users.contains(&index);
             bodies.avatars.painter.set_dye(dress.map_or(UNDYED, |dress| dress.dye));
             if let Some(dress) = &mut dress {
@@ -161,7 +165,7 @@ impl Avatars {
             if unit.pet.is_none()
                 && let Some(capture) = state.capture.recording()
             {
-                capture.avatars.push(painted(unit, spot.at, spot.depth, &wired));
+                capture.avatars.push(painted(unit, spot.at, spot.depth, bodies.avatars.lift, &wired));
             }
             if let Some(stack) = state.stacked_additions.variable_fx_bounds(index) {
                 let stack = SpriteBounds { left: stack.left, top: stack.top, right: stack.right, bottom: stack.bottom };
@@ -171,6 +175,7 @@ impl Avatars {
         bodies.avatars.painter.set_light(0);
         bodies.avatars.painter.set_owner(None);
         bodies.avatars.holder = false;
+        bodies.avatars.lift = 0.0;
         bodies.avatars.painter.set_dye(UNDYED);
         let placing = state.placing_unit.as_ref().filter(|_| is_placing_unit(state.placing));
         let Some(unit) = self.preview.sync(placing) else { return };

@@ -124,6 +124,29 @@ fn a_user_is_found_when_they_enter_leave_or_return_with_another_index() {
 }
 
 #[test]
+fn units_on_the_same_spot_go_behind_the_ones_that_came_before() {
+    let enter = |units: &mut Units, index: i32| {
+        feed(units, "Users", 0.0, |w| {
+            w.int(1).int(index).str("Rex").str("").str("0 2 ffffff").int(index).int(3).int(4).str("0.0").int(2).int(2);
+            w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+        });
+    };
+    let nearest_first = |units: &Units| {
+        let mut found: Vec<(f64, i32)> = units.map.iter().map(|(&index, unit)| (unit.arrival.behind_earlier(700.0), index)).collect();
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, index)| index).collect::<Vec<_>>()
+    };
+    let mut units = Units::default();
+    for index in [8, 2, 5, 8] {
+        enter(&mut units, index);
+    }
+    assert_eq!(nearest_first(&units), [8, 2, 5]);
+    units.map.remove(&8);
+    enter(&mut units, 8);
+    assert_eq!(nearest_first(&units), [2, 5, 8]);
+}
+
+#[test]
 fn the_six_seven_gesture_plays_for_its_time() {
     let mut units = Units::default();
     feed(&mut units, "Users", 0.0, |w| {

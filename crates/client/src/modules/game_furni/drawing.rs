@@ -110,6 +110,7 @@ impl FurniLayer {
             let Some((sx, sy, depth)) = view.screen(position) else {
                 continue;
             };
+            let depth = f.arrival.behind_earlier(depth);
             if let Some(size) = f.cuboid {
                 if let Some(shape) = cuboid::shape(&view.geometry, position, depth, size, f.visual.look().direction_degrees) {
                     let fill = PlaneFill { tex: state.screen.white, color: cuboid::COLOR, repeat: [1.0, 1.0], offset: [0.0, 0.0] };

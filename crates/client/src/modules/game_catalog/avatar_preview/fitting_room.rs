@@ -89,6 +89,7 @@ impl FittingRoom {
             image: &mut self.image,
             wired: WiredLook { click_through: true, ..WiredLook::default() },
             holder: false,
+            lift: 0.0,
             chooser: ChooserHighlight::default(),
         }
         .paint(&mut self.composer, unit, at, depth, now_ms);

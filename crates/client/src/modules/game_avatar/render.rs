@@ -17,6 +17,7 @@ use super::look::Wearer;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
+use crate::scene::arrival::DEPTH_STEP;
 use crate::scene::capture::PaintedAvatar;
 use crate::scene::painter::Painter;
 use assets::gamedata::Gamedata;
@@ -29,7 +30,7 @@ pub(super) const SHADOW_SMALL: (f32, f32, f32) = (-8.0, -3.0, 6.0);
 pub const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
 const SNOWBOARDING_EFFECT: u32 = 97;
 const FREEZE_EFFECT: u32 = 218;
-const PART_DEPTH: f64 = 1e-7;
+pub(super) const OWN_AVATAR_LIFT: f64 = 0.001;
 pub(super) const PLACEHOLDER_ALPHA: f64 = 150.0 / 255.0;
 const GREY_WEIGHT: f32 = 0.33;
 const TO_FLOOR: f32 = 0.499;
@@ -82,6 +83,7 @@ pub struct AvatarPainter<'a> {
     pub image: &'a mut Vec<Quad>,
     pub wired: WiredLook,
     pub holder: bool,
+    pub lift: f64,
     pub chooser: ChooserHighlight,
 }
 
@@ -156,7 +158,8 @@ impl AvatarPainter<'_> {
             bottom: b.bottom + shift_y,
         });
         let count = look.parts.len();
-        let image_depth = depth + look.composed.depth;
+        let image_depth = depth + look.composed.depth - self.lift;
+        let part_depth = DEPTH_STEP / (count + 1) as f64;
         let wired = sprite_filter(None, &self.wired.highlight);
         let filter = if self.holder { Some(crate::scene::holder_highlight::before_existing(wired)) } else { wired };
         let filter = self.chooser.over_avatar(unit.info.index, filter);
@@ -172,7 +175,7 @@ impl AvatarPainter<'_> {
         for (i, p) in look.parts.iter().enumerate() {
             let (x, y) = (p.x + shift_x, p.y + shift_y);
             let quad = Quad::sprite(p.tex, at[0] + x as f32, at[1] + y as f32, p.mirrored).tint(p.tint, p.alpha);
-            let sort = image_depth + (count - i) as f64 * PART_DEPTH;
+            let sort = image_depth + (count - i) as f64 * part_depth;
             if !self.wired.click_through {
                 self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
             }
@@ -242,7 +245,7 @@ fn shift(unit: &Unit) -> (i32, i32) {
     if unit.can_stand_up { (0, 0) } else { unit.look.composed.shift }
 }
 
-pub fn painted(unit: &Unit, at: [f32; 2], depth: f64, wired: &WiredLook) -> PaintedAvatar {
+pub fn painted(unit: &Unit, at: [f32; 2], depth: f64, lift: f64, wired: &WiredLook) -> PaintedAvatar {
     let composed = &unit.look.composed;
     let (shift, canvas) = (shift(unit), composed.canvas);
     let top = composed.parts.iter().map(|p| p.y - canvas.y).min().unwrap_or(0).clamp(0, (canvas.height - 1).max(0));
@@ -257,7 +260,7 @@ pub fn painted(unit: &Unit, at: [f32; 2], depth: f64, wired: &WiredLook) -> Pain
         lift: composed.lift,
         base_y: (unit.base_y * f64::from(Scale::Large.size()) / 2.0) as i32,
         alpha: wired.alpha_multiplier,
-        image_depth: composed.depth,
+        image_depth: composed.depth - lift,
         parts: composed.parts.iter().map(shaded).collect(),
         sprites: composed.sprites.clone(),
     }

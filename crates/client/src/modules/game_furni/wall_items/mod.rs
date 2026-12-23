@@ -21,6 +21,7 @@ use crate::modules::game_furni::PhotoIcon;
 use crate::modules::game_furni::actions::STICKIE_LOGIC;
 use crate::modules::game_furni::pickup;
 use crate::modules::game_room::openings::Window;
+use crate::scene::arrival::Arrival;
 use crate::scene::capture::PaintedPhoto;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
@@ -93,8 +94,9 @@ impl WallItems {
             item_data,
             anchor,
             direction: spot.direction(),
+            arrival: Arrival::default(),
         };
-        ctx.state.furni.wall.insert(item.id, furni);
+        ctx.state.furni.hang(item.id, furni);
         ctx.state.furni.revision += 1;
         if let Some(old) = self.items.get_mut(&item.id).filter(|old| old.class == class) {
             old.spot = spot;
@@ -323,6 +325,7 @@ impl Module<Client> for WallItems {
                 self.windows.push(Window { item: id, mask: mask.clone(), location });
             }
             let Some((sx, sy, depth)) = location.and_then(|loc| view.wall_screen(loc)) else { continue };
+            let depth = state.furni.wall.get(&id).map_or(depth, |furni| furni.arrival.behind_earlier(depth));
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             if let Some(furni) = state.furni.wall.get_mut(&id) {
                 let layers = item.visual.layers();

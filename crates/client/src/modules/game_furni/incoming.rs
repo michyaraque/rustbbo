@@ -51,7 +51,7 @@ impl FurniLayer {
             f.received_ms = received_ms;
             return;
         }
-        floor.insert(object.id, Furni::new(object, class, viewer, received_ms));
+        ctx.state.furni.place(object.id, Furni::new(object, class, viewer, received_ms));
     }
 
     pub(super) fn identify(ctx: &mut Ctx) {

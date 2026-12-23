@@ -29,12 +29,12 @@ impl AvatarPainter<'_> {
             let opacity = self.wired.alpha_multiplier * if look.is_veiled { PLACEHOLDER_ALPHA } else { 1.0 };
             let origin = [at[0] + left as f32, at[1] + top as f32];
             let alpha = unit.game.map_or(1.0, |game| game.alpha()) * opacity as f32;
-            self.painter.push(depth + look.composed.depth, Quad::sprite(image, origin[0], origin[1], false).opacity(alpha));
+            self.painter.push(depth + look.composed.depth - self.lift, Quad::sprite(image, origin[0], origin[1], false).opacity(alpha));
             for part in self.image.iter() {
                 let half = |length: f32| length / HALF as f32;
                 let area = part.translated(-half(part.origin[0]) + origin[0], -half(part.origin[1]) + origin[1]);
                 let area = area.scaled(half(part.axis_x[0]), half(part.axis_y[1]));
-                self.painter.hit(depth + look.composed.depth, Target::Unit(unit.info.index), &area);
+                self.painter.hit(depth + look.composed.depth - self.lift, Target::Unit(unit.info.index), &area);
             }
         }
         self.draw_effects(unit, at, depth);

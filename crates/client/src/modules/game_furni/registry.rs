@@ -9,6 +9,7 @@ use room::planes::FloorHole;
 
 use super::furni_labels::LabelLogic;
 use super::moving;
+use crate::scene::arrival::{Arrival, Arrivals, Present};
 
 const HOLE_STATE: i32 = 0;
 
@@ -29,6 +30,7 @@ pub struct Furni {
     pub forum: bool,
     pub cuboid: Option<(f64, f64)>,
     pub bounce: Bounce,
+    pub arrival: Arrival,
 }
 
 impl Furni {
@@ -55,6 +57,7 @@ impl Furni {
             forum: false,
             cuboid: None,
             bounce: Bounce::default(),
+            arrival: Arrival::default(),
         }
     }
 
@@ -84,6 +87,7 @@ pub struct WallFurni {
     pub item_data: String,
     pub anchor: Option<WallAnchor>,
     pub direction: i32,
+    pub arrival: Arrival,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -113,6 +117,26 @@ pub struct FurniRegistry {
     pub placing: Option<moving::FurniMove>,
     pub confirmed: Option<ConfirmedMove>,
     pub photo_icon: Option<PhotoIcon>,
+    floor_order: Arrivals,
+    wall_order: Arrivals,
+}
+
+impl FurniRegistry {
+    pub fn place(&mut self, id: i32, mut furni: Furni) {
+        furni.arrival = match self.floor.get(&id) {
+            Some(known) => known.arrival,
+            None => self.floor_order.next(Present::when_empty(self.floor.is_empty())),
+        };
+        self.floor.insert(id, furni);
+    }
+
+    pub fn hang(&mut self, id: i32, mut furni: WallFurni) {
+        furni.arrival = match self.wall.get(&id) {
+            Some(known) => known.arrival,
+            None => self.wall_order.next(Present::when_empty(self.wall.is_empty())),
+        };
+        self.wall.insert(id, furni);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

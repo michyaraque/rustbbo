@@ -11,6 +11,7 @@ use super::render::SpriteBounds;
 use super::unit_effect::UnitEffect;
 use super::{actions, additions, carry, game, habbicon, look, moving};
 use crate::host::State;
+use crate::scene::arrival::{Arrival, Arrivals, Present};
 
 pub struct Unit {
     pub info: RoomUnit,
@@ -34,6 +35,7 @@ pub struct Unit {
     pub blocked: bool,
     pub(super) concealed: Option<Box<RoomUnit>>,
     pub game: Option<game::GameLook>,
+    pub arrival: Arrival,
 }
 
 impl Unit {
@@ -59,6 +61,7 @@ impl Unit {
             blocked: false,
             concealed: None,
             game: None,
+            arrival: Arrival::default(),
             info,
         }
     }
@@ -76,6 +79,7 @@ pub struct Units {
     pub map: AHashMap<i32, Unit>,
     pub moving: Option<moving::UnitMove>,
     arrivals: u64,
+    order: Arrivals,
     sought: Cell<Option<Sought>>,
 }
 
@@ -88,8 +92,12 @@ impl Units {
         self.arrivals
     }
 
-    pub fn insert(&mut self, index: i32, unit: Unit) {
+    pub fn insert(&mut self, index: i32, mut unit: Unit) {
         self.arrivals += 1;
+        unit.arrival = match self.map.get(&index) {
+            Some(known) => known.arrival,
+            None => self.order.next(Present::when_empty(self.map.is_empty())),
+        };
         self.map.insert(index, unit);
     }
 

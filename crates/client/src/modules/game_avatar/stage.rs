@@ -27,6 +27,7 @@ impl Stage<'_> {
             return None;
         }
         let (x, y, depth) = self.view.screen(unit.motion.position())?;
+        let depth = unit.arrival.behind_earlier(depth);
         Some(Spot { light: self.cinematic.light(Target::Unit(unit.info.index), [x, y]), ..self.spot(x, y, depth) })
     }
 

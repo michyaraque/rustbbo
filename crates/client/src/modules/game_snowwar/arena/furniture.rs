@@ -65,7 +65,7 @@ impl Furniture {
                     _ => {}
                 }
             }
-            furni.floor.insert(object.id, placed);
+            furni.place(object.id, placed);
             self.classes.push((object.id, class));
         }
         furni.revision += 1;
