@@ -1,5 +1,5 @@
 use super::view::{Category, Click, Menu, classify};
-use super::{FLOOR_ITEM, Inventory, LANDSCAPE, NAME, WALL_PAPER, badges_ui, by_room, collectibles, furni_ui, pets_ui, trading};
+use super::{FLOOR_ITEM, Inventory, LANDSCAPE, NAME, WALL_PAPER, badges_ui, by_room, collectibles, furni_ui, pets_ui};
 use crate::host::{Ctx, Event, Focus};
 use crate::windows::drop_list;
 
@@ -134,7 +134,6 @@ impl Inventory {
                 self.refresh_badges(ctx);
             }
             by_room::FILTER_FIELD => self.type_room_filter(ctx, &text),
-            trading::COUNT_FIELD => self.trade_count_typed(focus, submitted),
             collectibles::FILTER_FIELD => {
                 self.type_token_filter(&focus.text);
                 if submitted {
