@@ -1,0 +1,52 @@
+//! The messages a plugin can never see nor send: they have no name in the lists.
+
+/// What signs you in, says who you are outside of the hotel or belongs to the tools of the moderators.
+pub const RECEIVED: &[&str] = &[
+    "AuthenticationOK",
+    "CfhChatlog",
+    "ChangeEmailResult",
+    "CollectibleWalletAddresses",
+    "CompleteDiffieHandshake",
+    "DiscordPreferences",
+    "EmailStatusResult",
+    "IdentityAccounts",
+    "InitDiffieHandshake",
+    "LinkedAccounts",
+    "ModeratorUserInfo",
+    "PhoneCollectionState",
+    "RoomChatlog",
+    "TryPhoneNumberResult",
+    "TryVerificationCodeResult",
+    "UniqueMachineID",
+    "UnlinkAccountResult",
+    "UserChatlog",
+    "WiredWebApiKeyResult",
+];
+
+/// The same, in the other direction.
+pub const SENT: &[&str] = &[
+    "ChangeEmail",
+    "ClientHello",
+    "CompleteDiffieHandshake",
+    "EventLog",
+    "GetCfhChatlog",
+    "GetCollectibleWalletAddresses",
+    "GetDiscordPreferences",
+    "GetEmailStatus",
+    "GetLinkedAccounts",
+    "GetModeratorUserInfo",
+    "GetRoomChatlog",
+    "GetUserChatlog",
+    "InfoRetrieve",
+    "InitDiffieHandshake",
+    "ResetPhoneNumberState",
+    "SSOTicket",
+    "SetDiscordPreferences",
+    "SetPhoneNumberVerificationStatus",
+    "TryPhoneNumber",
+    "UniqueID",
+    "UnlinkAccount",
+    "VerifyCode",
+    "VersionCheck",
+    "WiredGenerateWebApiKey",
+];

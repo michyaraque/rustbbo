@@ -1,0 +1,2 @@
+[env]
+CARGO_PLUGIN_HOME = { value = "target/plugin-home", relative = true }

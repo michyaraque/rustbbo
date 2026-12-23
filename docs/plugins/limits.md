@@ -1,0 +1,110 @@
+# Permissions and limits
+
+## Permissions
+
+A plugin says in its `Cargo.toml` what it wants to have access to, as an app of a phone does with the camera:
+
+```toml
+[package.metadata.plugin]
+permissions = ["chat", "walk"]
+```
+
+The player reads the list before turning the plugin on, and has to accept it. When a new version asks for something more, it
+waits until they accept that too.
+
+You do not have to know which ones you need. Write your plugin, and `cargo plugin dev` says it as soon as you use something, in
+the terminal and in the box "To fix":
+
+```
+Cargo.toml, line 9: it uses chat and walk, and does not say so: under [package.metadata.plugin], write:
+permissions = ["chat", "walk"]
+src/lib.rs, line 14: the event `chat` needs the permission chat
+src/lib.rs, line 21: `Me.walk` needs the permission walk
+```
+
+It goes on running meanwhile. `cargo plugin check` and `pack` do not let it pass, and they do not take one that you do not use
+either. Copy the line and that is all. The [reference](reference/permissions.md) has all of them, with what is behind each one.
+
+### Say why
+
+A player trusts more when they know what it is for. Give each one a section of its own, and write it by language, like the name:
+
+```toml
+[package.metadata.plugin.permissions]
+chat = { en = "To hear the word you choose", es = "Para oír la palabra que elijas" }
+walk = { en = "To follow the user you choose", es = "Para seguir al usuario que elijas" }
+friends = true
+```
+
+`true` is one without a reason. Write the list or the section, not both.
+
+The player always reads first what the permission allows, in the words of the client, and under it: "Its author says: To follow
+the user you choose". A reason is one line of 120 letters at most, `en` is needed, and it cannot have links.
+
+### Pages of the web
+
+`web` always says which pages it asks for, so it goes in the section:
+
+```toml
+[package.metadata.plugin.permissions]
+web = { hosts = ["example.com"], en = "To read the prices" }
+```
+
+The player reads the names of the pages. [The web](web.md) tells the rest.
+
+### Where a permission comes from
+
+- **A call.** `Me.wear(&look)` needs `look`.
+- **An event.** `fn chat` needs `chat`.
+- **What a command receives.** A method with `user: User` and a `#[command]` looks for the user by name, so it needs
+  `users`.
+
+The client does not only trust what you write: it reads from the program itself what it uses. One that does more than it says
+is not installed, whether it comes from the list, from a file or from the folder. One that says more than it does gets nothing for it.
+
+Ask for little. A plugin that only needs what it does is accepted sooner.
+
+Things that need no permission: drawing windows, showing notifications and notices, changing how the room is seen,
+playing sounds, and saving files of its own.
+
+## What a plugin can never do
+
+- Spend money. It can open the window that asks whether to buy, and only the player can accept it.
+- See the password, the ticket, the email or the cookies of the player.
+- Read files of the computer, or the settings of other plugins.
+- Do something that needs a permission it does not declare.
+- Ask for pages that are not in its `Cargo.toml`, or of the network at home.
+- Do with a command, its own or of another plugin, what it has no permission for.
+- Change what a moderator says. It can hide it, with the permission `moderator_alerts`.
+- Pass a window of its own for one of the client: every window has the icon of its plugin in the title.
+- Stop the clicks on the windows, take the command `:plugins` or stop its window or the settings from opening, so the player
+  can always turn it off.
+
+## Limits
+
+Nobody who writes a normal plugin gets near them. They are there for the ones that go wrong.
+
+| | |
+|---|---|
+| Work in one go | some hundredths of a second. A plugin that goes over it is paused |
+| Work in two seconds | a bit less than one, and all the plugins together a bit more than one. The one that takes the most is paused |
+| Memory | 32 MB |
+| Messages to the hotel | 10 each second, and 30 in one go after a pause, of 32 KB at most. The rest are dropped |
+| Orders to the client, such as sounds and notices | 100 each second, and 300 in one go |
+| Alerts, the question of whether to buy and the one of leaving for a page | 3, and one more each 10 seconds. After the player uses the plugin, 3 again |
+| Questions with `Windows.confirm` and `Windows.ask` | 3 waiting for an answer |
+| Timers | 64 at the same time, the shortest one of 50 milliseconds |
+| `#[every]` | the shortest one, a tenth of a second |
+| Files | 200, and 8 MB among all of them |
+| Pages | 4 at the same time, 2 MB each answer |
+| A window | 1500 controls, 300 options in a menu, 10,000 letters in a text and 20 views in HTML |
+| Images | PNG, of 2048 pixels a side, and 32 million pixels among all of them |
+| Methods | 500, with 2000 places |
+| Over the room | 500 marks |
+| Ghosts | 200 |
+| What the plugin weighs | 32 MB and 2000 files |
+
+Each call to a method has its own time: one event, one click, one drawing. If you have a lot to do, do a bit of it each
+time with [a timer](asking.md#timers).
+
+A paused plugin does nothing more until the player starts it again. The client and the other plugins go on.

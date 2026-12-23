@@ -1,0 +1,20 @@
+<div class="card">
+  <p id="who" class="skin-3 weight-bold">Pip</p>
+  <div class="line">
+    <img src="icon.png"/>
+    <ui-border class="box skin-3"><input id="word" class="skin-3"/></ui-border>
+    <input type="checkbox" id="still" class="skin-100"/>
+  </div>
+  <div id="more"><p class="skin-3">Only while the switch is on</p></div>
+  <button id="go" class="skin-3 button-shiny-regular">Go</button>
+</div>
+
+<style>
+.card { width: 380px; gap: 8px; padding: 10px; background-color: #dfeef4ff; }
+.line { flex-direction: row; gap: 8px; align-items: center; }
+.box { width: 200px; padding: 3px 4px; --color: #ffffff00; }
+#who { font-size: 16px; color: #235061; }
+#word { width: 190px; height: 18px; font-size: 12px; }
+#still { width: 38px; height: 21px; }
+#go { width: 120px; height: 28px; }
+</style>

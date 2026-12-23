@@ -1,0 +1,48 @@
+use crate::color::Color;
+use crate::objects::Tile;
+use crate::room::{Direction, Paint, Things};
+
+/// How you see the room. Nobody else sees it, and everything goes back when the plugin stops.
+#[plugin_macros::calls(Scenery)]
+#[while_drawing]
+pub trait SceneryHost {
+    /// Paints some things. `Things::Users.hide()`, `user.tint(…)` and `furni.outline(…)` do the same.
+    fn paint(&mut self, things: &Things, paint: &Paint);
+
+    /// Takes away what was painted on some things. `Things::Users.clean()` does the same.
+    fn clean(&mut self, things: &Things);
+
+    /// Takes away everything the plugin painted, its ghosts, its light and its background.
+    fn clean_all(&mut self);
+
+    /// Lights the room with a colour. The brightness goes from 0 (dark) to 255.
+    fn light(&mut self, color: Color, brightness: u8);
+
+    /// Goes back to the light of the room.
+    fn usual_light(&mut self);
+
+    /// Changes the colour behind the room.
+    fn background(&mut self, color: Color);
+
+    /// Goes back to the background of the room.
+    fn usual_background(&mut self);
+
+    /// Hides the walls, with what hangs on them.
+    fn hide_walls(&mut self);
+
+    /// Shows the walls again.
+    fn show_walls(&mut self);
+
+    /// Hides the floor. You can still walk on it.
+    fn hide_floor(&mut self);
+
+    /// Shows the floor again.
+    fn show_floor(&mut self);
+
+    /// Shows a furni that only you see and nobody can touch, by its code. `class.show_ghost(…)` does the same. One of the wall
+    /// hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`.
+    fn show_ghost(&mut self, code: &str, tile: Tile, direction: Direction, state: i32);
+
+    /// Takes away the ghosts of the plugin.
+    fn remove_ghosts(&mut self);
+}
