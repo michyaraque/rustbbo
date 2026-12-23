@@ -1,5 +1,3 @@
-//! What the player does with the window of the plugins.
-
 use plugins::keys::Shortcut;
 
 use super::click::Click;
@@ -12,7 +10,6 @@ use crate::host::{Ctx, Event, Focus};
 use crate::windows::{drop_list, dropdown, panel};
 
 impl Manager {
-    /// Opens the menu of categories, or closes the one that is open.
     fn open_categories(&mut self, ctx: &mut Ctx) {
         let menu = Click::Categories.name();
         let Some(window) = self.view.as_ref().map(|view| &view.window) else { return };
@@ -32,7 +29,6 @@ impl Manager {
         self.question = Question::open(ctx, asked, words, texts.title, texts.cancel);
     }
 
-    /// Asks whether to add the plugin of a file that was dropped on the client, as the list does with its own.
     pub fn offer(&mut self, ctx: &mut Ctx, shown: Shown, summary: &Summary) -> Option<Order> {
         let order = self.open(ctx, shown);
         let words = Words::handed(&self.sight(ctx.state, shown), summary);
@@ -124,7 +120,6 @@ impl Manager {
         })
     }
 
-    /// Takes the key the player pressed for a plugin. `None` keeps the one it had.
     pub fn take_key(&mut self, shortcut: Option<Shortcut>) -> Option<Order> {
         let Binding { id, slot } = self.binding.take()?;
         self.outdate();

@@ -26,7 +26,6 @@ async fn fetch(url: &str, init: &RequestInit) -> Result<Vec<u8>, RequestError> {
     Ok(Uint8Array::new(body.unchecked_ref::<ArrayBuffer>()).to_vec())
 }
 
-/// Asks for pages without saying anything about the user nor following them to another place.
 #[derive(Debug, Clone, Default)]
 pub struct Stranger;
 

@@ -33,7 +33,6 @@ fn room_context(state: &State) -> RoomContext {
     }
 }
 
-/// What may be done to a user of the room.
 pub fn peer_info(state: &State, index: i32) -> Option<AvatarInfo> {
     let unit = state.units.get(index)?;
     let id = unit.info.web_id;

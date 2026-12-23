@@ -7,15 +7,10 @@ use serde_json::Value;
 
 use crate::reason::Reason;
 
-/// How many authors a plugin can name.
 const MOST_AUTHORS: usize = 5;
-/// The longest name of an author or of a plugin.
 const LONGEST_NAME: usize = 40;
-/// The longest line that says what a plugin does.
 const LONGEST_DESCRIPTION: usize = 160;
-/// The longest explanation of a plugin.
 const LONGEST_DETAILS: usize = 2_000;
-/// The longest text of what is new in a version.
 const LONGEST_NEWS: usize = 500;
 
 const LONGEST_ID: usize = 40;
@@ -28,16 +23,13 @@ const LONGEST_LANGUAGE: usize = 10;
 const MOST_VERSIONS: usize = 40;
 const PRIVATE_HOSTS: [&str; 5] = [".localhost", ".local", ".internal", ".lan", ".home.arpa"];
 
-/// A text in several languages, by their code.
 pub type Texts = BTreeMap<String, String>;
 
-/// A text in a language or, when it is not written in it, in the main one or in any.
 pub fn told<'t>(texts: &'t Texts, language: &str) -> &'t str {
     let text = texts.get(language).or_else(|| texts.get(MAIN_LANGUAGE)).or_else(|| texts.values().next());
     text.map(String::as_str).unwrap_or_default()
 }
 
-/// What a plugin is about, to find it in the shop.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Category {
@@ -67,7 +59,6 @@ impl Category {
         Self::Tools,
     ];
 
-    /// How it is written in `Cargo.toml`.
     pub fn name(self) -> &'static str {
         match self {
             Self::Chat => "chat",
@@ -88,41 +79,33 @@ impl Category {
     }
 }
 
-/// One of a later version is not known here, and that is no reason to refuse the plugin.
 fn known_category<'de, D: Deserializer<'de>>(from: D) -> Result<Option<Category>, D::Error> {
     Ok(Value::deserialize(from)?.as_str().and_then(Category::of))
 }
 
-/// Who a plugin is. It comes from its `Cargo.toml`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct About {
     pub id: String,
     pub version: String,
     pub name: Texts,
-    /// What it does, in one line.
     #[serde(default)]
     pub description: Texts,
     #[serde(default)]
     pub authors: Vec<String>,
     #[serde(default)]
     pub icon: Option<String>,
-    /// What it asks the player for, by the name of each permission, which may be one of a later version.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub permissions: BTreeMap<String, Reason>,
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "known_category")]
     pub category: Option<Category>,
-    /// What it does, explained.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub details: Texts,
-    /// What is new, by version.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub news: BTreeMap<String, Texts>,
-    /// The page of its author or of its code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<String>,
 }
 
-/// Why what a plugin says of itself is not shown to anybody.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AboutError {
     #[error("its name can only have lower case letters, numbers and dashes")]
@@ -149,14 +132,12 @@ pub enum AboutError {
     Unreadable(&'static str),
 }
 
-/// Whether a text can be of several lines.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Shape {
     Line,
     Paragraphs,
 }
 
-/// Characters that are not seen and change how the rest is read.
 fn is_hidden(letter: char) -> bool {
     letter.is_control()
         || matches!(letter, '\u{AD}' | '\u{61C}' | '\u{115F}' | '\u{1160}' | '\u{180E}' | '\u{200B}' | '\u{200E}' | '\u{200F}')
@@ -188,17 +169,12 @@ fn is_email(word: &str) -> bool {
     word.split_once('@').is_some_and(|(before, after)| !before.is_empty() && after.contains('.'))
 }
 
-/// Checks the name of an author.
-///
-/// # Errors
-/// When it is empty, too long, cannot be shown or has an email.
 pub fn check_author(author: &str) -> Result<(), AboutError> {
     check_text("author", author, LONGEST_NAME, Shape::Line)?;
     let words = author.split(|letter: char| letter.is_whitespace() || matches!(letter, '<' | '>' | '(' | ')'));
     if words.into_iter().any(is_email) { Err(AboutError::Email(author.to_owned())) } else { Ok(()) }
 }
 
-/// Whether it can be the name of a plugin and of its file.
 pub fn is_id(id: &str) -> bool {
     let is_plain = id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
     is_plain && !id.is_empty() && id.len() <= LONGEST_ID && !id.starts_with('-') && !id.ends_with('-')
@@ -214,7 +190,6 @@ pub(crate) fn is_host(host: &str) -> bool {
     host.len() <= LONGEST_HOST && host.contains('.') && host.split('.').all(is_label) && ends_like_a_name && !is_private
 }
 
-/// Whether a player can be taken to an address: a secure one of the internet, without a user, a port or anything that hides where it goes.
 pub fn is_page(address: &str) -> bool {
     let is_plain = address
         .bytes()
@@ -228,15 +203,10 @@ fn number_of(version: &str) -> Vec<u64> {
 }
 
 impl About {
-    /// How it is called in a language.
     pub fn name_in(&self, language: &str) -> &str {
         Some(told(&self.name, language)).filter(|name| !name.trim().is_empty()).unwrap_or(&self.id)
     }
 
-    /// Checks everything a plugin says of itself, which can come from anywhere.
-    ///
-    /// # Errors
-    /// When something is too long, cannot be shown or leads where it should not.
     pub fn check(&self) -> Result<(), AboutError> {
         if !is_id(&self.id) {
             return Err(AboutError::Id);
@@ -259,7 +229,6 @@ impl About {
         }
     }
 
-    /// What is new in each version, the last one first.
     pub fn latest_news(&self) -> Vec<(&str, &Texts)> {
         let mut news: Vec<_> = self.news.iter().map(|(version, texts)| (version.as_str(), texts)).collect();
         news.sort_by_cached_key(|(version, _)| std::cmp::Reverse(number_of(version)));

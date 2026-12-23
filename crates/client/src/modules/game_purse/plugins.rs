@@ -15,7 +15,6 @@ fn picture(button: &mut Node) -> Option<&mut Node> {
     button.children.iter_mut().find(|child| child.vars.contains_key(PICTURE))
 }
 
-/// Halves the settings button and leaves the left half to one that opens the plugins.
 pub fn share_place(node: &mut Node, title: &str) -> bool {
     let Some(at) = node.children.iter().position(|child| &*child.name == SETTINGS_BUTTON) else {
         return node.children.iter_mut().any(|child| share_place(child, title));

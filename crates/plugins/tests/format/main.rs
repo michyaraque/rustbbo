@@ -18,7 +18,6 @@ const LAST_WITHOUT_PLUGINS: &str = "1.0.";
 const UPDATE: &str = "UPDATE_FORMAT";
 const HOW: &str = "UPDATE_FORMAT=1 cargo test -p plugins --test format";
 
-/// Which way a type travels.
 #[derive(Debug, Clone, Copy)]
 enum Way {
     /// From the plugin. It can grow: one built before does not say the new things.
@@ -29,7 +28,6 @@ enum Way {
     Told,
 }
 
-/// What travels one way: the types, and which one each thing has.
 struct Format {
     way: Way,
     shapes: shapes::Shapes,
@@ -69,7 +67,6 @@ fn format_now() -> Vec<String> {
     lines.into_iter().collect()
 }
 
-/// The format of the last client that was published, from its file.
 struct Published {
     client: String,
     api: u32,
@@ -90,7 +87,6 @@ fn read(text: &str) -> Option<Published> {
     Some(Published { client, api, additions, lines: lines.map(str::to_owned).collect() })
 }
 
-/// The kinds of event and of message a plugin only receives when it has asked for them, so new ones do not reach an old one.
 fn reaches_who_asked(line: &str) -> bool {
     ["Told EventKind[", "Told PacketName["].iter().any(|start| line.starts_with(start))
 }
@@ -103,7 +99,6 @@ fn is_addition(line: &str, before: &BTreeSet<String>) -> bool {
     !before.iter().any(|old| old.starts_with(&format!("Told {owner}[")) || old.starts_with(&format!("Told {owner} ")))
 }
 
-/// What has to be done with the numbers of the API, if anything.
 fn advice(published: &Published, now: &[String], api: u32, additions: u32) -> Result<(), String> {
     let lines: BTreeSet<_> = now.iter().cloned().collect();
     let lost = published.lines.iter().find(|line| !lines.contains(*line));

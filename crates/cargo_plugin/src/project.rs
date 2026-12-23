@@ -32,7 +32,6 @@ struct Metadata {
     plugin: Option<toml::Table>,
 }
 
-/// A plugin that is being written: its folder and who it is.
 pub struct Project {
     pub folder: PathBuf,
     pub about: About,
@@ -40,13 +39,11 @@ pub struct Project {
 }
 
 impl Project {
-    /// The plugin of this folder, or of the closest one that has it inside.
     pub fn find(from: &Path) -> Result<Self, Trouble> {
         let folder = from.ancestors().find(|folder| folder.join(MANIFEST).is_file());
         Self::open(folder.ok_or_else(|| Trouble::Plain("there is no plugin here: create one with cargo plugin new".into()))?)
     }
 
-    /// The plugin of this folder or, when it has several inside, all of them: directly, or in its folder `plugins`.
     pub fn all(from: &Path) -> Result<Vec<Self>, Trouble> {
         if let Ok(own) = Self::open(from) {
             return Ok(vec![own]);
@@ -69,7 +66,6 @@ impl Project {
         Ok(Self { folder: folder.to_owned(), about, declared })
     }
 
-    /// What is missing in `Cargo.toml` before anybody can install it, known without building it.
     pub fn gaps(&self) -> Vec<String> {
         let about = &self.about;
         let mut gaps = Vec::new();
@@ -86,7 +82,6 @@ impl Project {
         gaps
     }
 
-    /// The pictures the shop shows of it, in the order of their names.
     pub fn pictures(&self) -> Result<Vec<Vec<u8>>, Trouble> {
         let paths = own_files(&self.folder.join(PICTURES))?;
         if paths.len() > MOST_PICTURES {
@@ -100,7 +95,6 @@ impl Project {
         paths.iter().map(read).collect()
     }
 
-    /// The name of the program cargo builds.
     pub fn program(&self) -> String {
         format!("{}.wasm", self.about.id.replace('-', "_"))
     }
@@ -110,13 +104,11 @@ fn is_plugin(folder: &Path) -> bool {
     std::fs::read_to_string(folder.join(MANIFEST)).is_ok_and(|text| text.lines().any(|line| line.trim() == SECTION))
 }
 
-/// The name of an author without the email that cargo lets write after it.
 fn name_only(author: &str) -> String {
     let name = author.split_once('<').filter(|(name, _)| !name.trim().is_empty()).map_or(author, |(name, _)| name);
     name.trim().to_owned()
 }
 
-/// Says which field is wrong, instead of leaving it out in silence.
 fn check_fields(own: &toml::Table) -> Result<(), Trouble> {
     if let Some(field) = own.keys().find(|field| !FIELDS.contains(&field.as_str())) {
         return Err(Trouble::Plain(format!("Cargo.toml: {SECTION} has no field called {field}. There are: {}", FIELDS.join(", "))));

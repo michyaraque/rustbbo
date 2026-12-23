@@ -24,7 +24,6 @@ fn line_of(user: User, text: &str, voice: Voice) -> Line {
     line
 }
 
-/// A user with this name, for the tests: `User { motto: "Hi".into(), ..User::from("Pip") }`.
 impl From<&str> for User {
     fn from(name: &str) -> Self {
         Self { name: name.to_owned(), ..Self::default() }
@@ -71,7 +70,6 @@ fn nobody(world: &World, name: &str) -> String {
     format!("{name} is not here: {help}. Here are {}", here.join(", "))
 }
 
-/// Describe what is there.
 impl<P: Program> Client<P> {
     #[track_caller]
     fn new_id(&mut self) -> i32 {
@@ -253,7 +251,6 @@ impl<P: Program> Client<P> {
     }
 }
 
-/// Make something happen.
 impl<P: Program> Client<P> {
     /// You are about to walk to a tile: `client.walk((4, 5))`.
     #[track_caller]

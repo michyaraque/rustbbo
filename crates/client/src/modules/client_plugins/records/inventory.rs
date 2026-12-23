@@ -18,12 +18,10 @@ use crate::session::badges::{badge_description, badge_name};
 
 const PATIENCE: f64 = 15.0;
 
-/// The few things of a furni a plugin can see.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Furni {
     type_id: i32,
     is_wall: bool,
-    /// The number of what a poster shows. For anything else it says nothing.
     data: Option<i32>,
     can_be_traded: bool,
     can_be_sold: bool,
@@ -71,7 +69,6 @@ fn pet(state: &State, pet: &PetData) -> OwnedPet {
     OwnedPet { id: pet.id, name: pet.name.clone(), level: pet.level, kind }
 }
 
-/// When a part was asked for and whether it has arrived.
 #[derive(Default, Clone, Copy)]
 struct Arrival {
     asked: Option<f64>,
@@ -116,7 +113,6 @@ fn place(part: Belongings) -> Option<usize> {
 }
 
 impl Inventory {
-    /// Whether it has to be asked to the hotel now.
     pub fn wants(&mut self, part: Belongings, now: f64) -> bool {
         place(part).is_some_and(|part| self.arrivals[part].wants(now))
     }
@@ -143,7 +139,6 @@ impl Inventory {
         })
     }
 
-    /// The kinds by their name, each one with how many there are.
     pub fn kinds(&self, state: &State) -> Vec<OwnedKind> {
         let mut counts: BTreeMap<(i32, bool, Option<i32>), (Furni, u32)> = BTreeMap::new();
         for &furni in self.furni.values() {

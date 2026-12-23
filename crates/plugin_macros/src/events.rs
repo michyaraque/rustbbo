@@ -47,7 +47,6 @@ fn known(item: &ItemImpl) -> syn::Result<()> {
     Ok(())
 }
 
-/// Lets an event leave out what it receives when it does not look at it: `fn started(&mut self)`.
 fn complete(item: &mut ItemImpl) {
     for entry in &mut item.items {
         let ImplItem::Fn(function) = entry else { continue };

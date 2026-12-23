@@ -1,4 +1,3 @@
-/// The things of the window that can be clicked. Their name in the view says which one it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
     Close,
@@ -17,7 +16,6 @@ pub enum Click {
     NextPicture,
     Enlarge,
     Visit(String),
-    /// Deletes a file that is of no use, by its name.
     Discard(String),
     Card(String),
     Switch(String),
@@ -113,7 +111,6 @@ impl Click {
         })
     }
 
-    /// The innermost thing of the path under the pointer.
     pub fn of(path: &[String]) -> Option<Self> {
         path.iter().rev().find_map(|name| Self::read(name))
     }

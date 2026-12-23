@@ -1,12 +1,9 @@
 use crate::Trouble;
 
-/// One order of the tool, and what is written after it.
 pub struct Order {
     pub name: &'static str,
-    /// What goes after its name.
     pub given: &'static str,
     pub help: &'static str,
-    /// Each option with what goes after it, and what it is for.
     pub options: &'static [(&'static str, &'static str)],
 }
 
@@ -84,19 +81,15 @@ impl Order {
     }
 }
 
-/// What the whole tool can do.
 pub fn help() -> String {
     ORDERS.iter().map(Order::described).collect::<Vec<_>>().join("\n")
 }
 
-/// What goes behind is not for the tool.
 const REST: &str = "--";
 
-/// What is written after an order.
 pub struct Arguments(Vec<String>);
 
 impl Arguments {
-    /// Refuses the options an order does not have.
     pub fn of(order: &Order, given: Vec<String>) -> Result<Self, Trouble> {
         match given.iter().take_while(|given| *given != REST).find(|given| given.starts_with('-') && !order.takes(given)) {
             Some(unknown) => Err(Trouble::Plain(format!(
@@ -108,13 +101,11 @@ impl Arguments {
         }
     }
 
-    /// Whether an option that has nothing after it is there.
     pub fn has(&mut self, name: &str) -> bool {
         let at = self.0.iter().position(|argument| argument == name);
         at.map(|at| self.0.remove(at)).is_some()
     }
 
-    /// What goes after an option.
     pub fn option(&mut self, name: &str) -> Result<Option<String>, Trouble> {
         let Some(at) = self.0.iter().position(|argument| argument == name) else { return Ok(None) };
         self.0.remove(at);
@@ -124,7 +115,6 @@ impl Arguments {
         Ok(Some(self.0.remove(at)))
     }
 
-    /// What goes behind `--`, for the program that the tool runs.
     pub fn passed_on(&mut self) -> Vec<String> {
         let at = self.0.iter().position(|argument| argument == REST);
         at.map(|at| self.0.split_off(at).split_off(1)).unwrap_or_default()
@@ -138,7 +128,6 @@ impl Arguments {
         self.0
     }
 
-    /// Refuses what is left.
     pub fn end(self) -> Result<(), Trouble> {
         self.0
             .first()

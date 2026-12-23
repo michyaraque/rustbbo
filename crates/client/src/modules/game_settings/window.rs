@@ -269,7 +269,6 @@ impl SettingsWindow {
         }
     }
 
-    /// Puts the pages that do not belong to the client after its own.
     pub fn set_added(&mut self, tabs: &[AddedTab]) {
         let tabs = &tabs[..tabs.len().min(MOST_ADDED)];
         if self.added.iter().map(|(id, title)| (*id, title)).eq(tabs.iter().map(|tab| (tab.id, &tab.title))) {
@@ -293,7 +292,6 @@ impl SettingsWindow {
         self.mark(&chosen);
     }
 
-    /// The added page that is open.
     pub fn open_added(&self) -> Option<u32> {
         self.open
     }

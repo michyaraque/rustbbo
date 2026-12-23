@@ -1,5 +1,3 @@
-//! The pieces of a page.
-
 use std::collections::BTreeSet;
 use std::fmt::Write;
 

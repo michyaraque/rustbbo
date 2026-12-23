@@ -79,7 +79,6 @@ pub fn spawn(
     Ok(url)
 }
 
-/// What waits for each guest: where they arrive and what the hotel is asked to do for them.
 struct Reception {
     landing: DemoLanding,
     cues: Cues,

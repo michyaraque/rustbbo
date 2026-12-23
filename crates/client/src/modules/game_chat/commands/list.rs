@@ -1,4 +1,3 @@
-/// A command of the client, for those who look for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Known {
     pub name: &'static str,

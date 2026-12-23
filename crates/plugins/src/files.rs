@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 pub const LARGEST: usize = 8 << 20;
 const MOST_FILES: usize = 200;
 const LONGEST_NAME: usize = 60;
-/// Names that Windows gives to devices in any folder: writing to them does not write a file.
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
 
 /// Whether a file can have this name.

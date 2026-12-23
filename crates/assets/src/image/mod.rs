@@ -54,7 +54,6 @@ pub fn half_nearest(src: &Rgba) -> Rgba {
     Rgba { width, height, pixels }
 }
 
-/// Makes a picture several whole times smaller: each pixel is the mean of a square of the picture.
 pub fn averaged(src: &Rgba, times: u32) -> Rgba {
     let times = times.max(1);
     let (width, height) = (src.width / times, src.height / times);

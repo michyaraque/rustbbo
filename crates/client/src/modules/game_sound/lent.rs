@@ -1,6 +1,5 @@
 use super::status::{VolumeKind, Volumes};
 
-/// The volumes of the player, which the hotel keeps, and over them the ones that are only heard for a while.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct LentVolumes {
     own: Volumes,
@@ -26,7 +25,6 @@ impl LentVolumes {
         heard
     }
 
-    /// The player has moved some volumes: those are theirs from now on, and the others stay as they were.
     pub fn choose(&mut self, chosen: Volumes) {
         let heard = self.heard();
         for kind in VolumeKind::ALL.into_iter().filter(|&kind| chosen.of(kind) != heard.of(kind)) {
@@ -39,7 +37,6 @@ impl LentVolumes {
         self.lent[kind as usize] = Some(level);
     }
 
-    /// Ends a loan, unless the player ended it before. Somebody else may still want another volume.
     pub fn give_back(&mut self, kind: VolumeKind, other: Option<f32>) {
         let lent = &mut self.lent[kind as usize];
         *lent = lent.and(other);

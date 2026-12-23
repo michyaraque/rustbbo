@@ -39,7 +39,6 @@ use super::window::tidy;
 use super::workbench::Diary;
 use crate::host::Ctx;
 
-/// What a plugin shares with the others.
 #[derive(Clone)]
 pub struct Shared {
     pub records: Rc<RefCell<Records>>,
@@ -48,9 +47,7 @@ pub struct Shared {
 }
 
 const TOGETHER: &str = "all its methods together";
-/// How long the client answers one plugin in one message.
 const LONGEST_ANSWERS: Duration = Duration::from_millis(250);
-/// How many steps go in one message, since all of them share its time.
 const MOST_STEPS: usize = 50;
 
 struct Timer {
@@ -79,7 +76,6 @@ pub struct Running {
     pub chat: ChatChanges,
 }
 
-/// Who runs an action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
     Player,
@@ -139,7 +135,6 @@ impl Running {
         })
     }
 
-    /// Tells it that it has started, once the client has a place for what it asks.
     pub fn begin(&mut self, ctx: &mut Ctx) -> Vec<Wish> {
         let is_first = self.saved.is_none();
         let mut wishes = Vec::new();
@@ -185,7 +180,6 @@ impl Running {
         self.fault.is_none()
     }
 
-    /// Why it is paused, when it is.
     pub fn fault(&self) -> Option<&Fault> {
         self.fault.as_ref()
     }
@@ -194,7 +188,6 @@ impl Running {
         self.load = std::mem::take(&mut self.spent).checked_div(frames);
     }
 
-    /// How long it takes of each frame, once it is known.
     pub fn load(&self) -> Option<Duration> {
         self.load
     }
@@ -271,7 +264,6 @@ impl Running {
         }
     }
 
-    /// Counts the time the client gives to this plugin. One that takes most of it is paused, however it shares it out.
     pub fn count(&mut self, took: Duration) {
         self.spent += took;
         self.effort.add(took);
@@ -280,12 +272,10 @@ impl Running {
         }
     }
 
-    /// Whether it has been paused and what it has on the screen is still there. It only says so once.
     pub fn leaves(&mut self) -> bool {
         !self.is_well() && !std::mem::replace(&mut self.is_put_away, true)
     }
 
-    /// Pauses it because it takes too much time.
     pub fn tire(&mut self) {
         self.fault.get_or_insert_with(|| Fault::TooSlow(TOGETHER.to_owned()));
     }
@@ -302,7 +292,6 @@ impl Running {
         self.unsaved_since.get_or_insert(ctx.time());
     }
 
-    /// Tells it an event, and gives what it left of it when that counts.
     pub fn hear(&mut self, ctx: &mut Ctx, event: &Event) -> (Option<Event>, Vec<Wish>) {
         self.follow(Cause::Clock);
         let (output, wishes) = self.ask(ctx, &Input::Hear(event.clone()));
@@ -317,7 +306,6 @@ impl Running {
         (if is_admitted { heeded(event, answer) } else { None }, wishes)
     }
 
-    /// Tells it what several users do. They go together, unless its author is reading what it hears.
     pub fn hear_steps(&mut self, ctx: &mut Ctx, moves: &[UserMoved]) -> Vec<Wish> {
         if self.kept.diary.is_open() {
             self.kept.crowd.forget();
@@ -335,7 +323,6 @@ impl Running {
         wishes
     }
 
-    /// Whether what it does now is the answer to something the player has just done with it.
     pub fn is_led(&self) -> bool {
         self.is_led
     }
@@ -347,7 +334,6 @@ impl Running {
         }
     }
 
-    /// Runs an action. When it asks the player something first, it says what.
     pub fn act(
         &mut self,
         ctx: &mut Ctx,
@@ -400,7 +386,6 @@ impl Running {
         (Some(widgets), wishes)
     }
 
-    /// Whether an action is in one of its places now. It is only asked when the place has a condition or a number.
     pub fn offer(&mut self, ctx: &mut Ctx, action: usize, place: usize, given: Argument) -> Offer {
         if !self.action(action).is_some_and(|action| action.asked.contains(&(place as u32))) {
             return Offer::default();

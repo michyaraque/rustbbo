@@ -10,12 +10,10 @@ use self::people::People;
 use super::messenger::{DemoMessenger, Presence};
 use super::room::{DemoRoom, Sink};
 
-/// The target of the lines an author reads in the terminal.
 pub const TERMINAL: &str = "plugin";
 
 macro_rules! cues {
     ($($cue:ident = $name:literal, $words:literal, $help:literal;)*) => {
-        /// Something the demo hotel can do when it is asked.
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Cue {
             $($cue),*
@@ -24,12 +22,10 @@ macro_rules! cues {
         impl Cue {
             pub const ALL: &'static [Self] = &[$(Self::$cue),*];
 
-            /// How it is written.
             pub fn name(self) -> &'static str {
                 match self { $(Self::$cue => $name),* }
             }
 
-            /// What can be written after it.
             pub fn words(self) -> &'static str {
                 match self { $(Self::$cue => $words),* }
             }
@@ -94,12 +90,9 @@ pub fn find(line: &str) -> Option<(Cue, &str)> {
     Cue::ALL.iter().copied().find(|cue| cue.name().eq_ignore_ascii_case(name)).map(|cue| (cue, words.trim()))
 }
 
-/// Something the demo hotel was asked for and could not do.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refusal {
-    /// A line of the chat that is no command of the hotel.
     Command(String),
-    /// Why a cue could not be played.
     Cue(String),
 }
 
@@ -109,7 +102,6 @@ struct Script {
     refused: VecDeque<Refusal>,
 }
 
-/// What the demo hotel has been asked to do and has not done yet, and what it could not do.
 #[derive(Debug, Clone, Default)]
 pub struct Cues(Arc<Mutex<Script>>);
 
@@ -135,7 +127,6 @@ impl Cues {
     }
 }
 
-/// Everything a cue can move.
 pub struct Stage<'a> {
     pub room: &'a mut DemoRoom,
     pub messenger: &'a mut DemoMessenger,
@@ -156,12 +147,10 @@ impl Rehearsal {
         Self { gamedata, people: People::default(), duckets: belongings::DUCKETS }
     }
 
-    /// Whoever was asked to come stays in the other room.
     pub fn enter_room(&mut self) {
         self.people.move_on();
     }
 
-    /// Does it with the very messages a real hotel would send.
     pub fn play(&mut self, out: &mut impl Sink, stage: &mut Stage, cue: Cue, words: &str) -> Result<(), String> {
         match cue {
             Cue::Click | Cue::Select => Err("only the client can click".into()),

@@ -1,6 +1,5 @@
 use super::State;
 
-/// A part of the screen that can be hidden.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HudPart {
     Info,
@@ -28,7 +27,6 @@ impl HudPart {
     }
 }
 
-/// The parts of the screen that are not shown.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct HiddenParts(u8);
 
@@ -49,7 +47,6 @@ impl HiddenParts {
         self.0 & part.bit() != 0
     }
 
-    /// Whether a module draws a part that is hidden.
     pub fn covers(self, module: &str) -> bool {
         self.0 != 0 && HudPart::of_module(module).is_some_and(|part| self.contains(part))
     }

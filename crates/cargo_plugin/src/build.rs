@@ -18,7 +18,6 @@ struct Metadata {
     target_directory: PathBuf,
 }
 
-/// The program keeps the paths of its code to explain where it breaks: they are cut before the name of the user of the computer.
 fn without_home(project: &Path, homes: &[(PathBuf, &str)]) -> String {
     let folders = homes.iter().map(|(folder, name)| (folder.as_path(), *name)).chain([(project, ".")]);
     let flags: Vec<String> = folders.map(|(folder, name)| format!("'--remap-path-prefix={}={name}'", folder.display())).collect();
@@ -52,7 +51,6 @@ fn target_folder(project: &Project) -> Result<PathBuf, Trouble> {
     Ok(metadata.target_directory)
 }
 
-/// Builds the program and returns it.
 pub fn program(project: &Project) -> Result<Vec<u8>, Trouble> {
     let status = cargo(project)
         .args(["build", "--quiet", "--release", "--target", TARGET])
@@ -67,7 +65,6 @@ pub fn program(project: &Project) -> Result<Vec<u8>, Trouble> {
     std::fs::read(&path).map_err(Trouble::file(&path))
 }
 
-/// Everything that goes in a package, with the names it has inside.
 pub fn contents(project: &Project, program: Vec<u8>) -> Result<Vec<(String, Vec<u8>)>, Trouble> {
     let about = serde_json::to_vec_pretty(&project.about).map_err(|e| Trouble::Plain(e.to_string()))?;
     let mut files = vec![(ABOUT.to_owned(), about), (PROGRAM.to_owned(), program)];
@@ -81,7 +78,6 @@ pub fn contents(project: &Project, program: Vec<u8>) -> Result<Vec<(String, Vec<
     Ok(files)
 }
 
-/// Writes them in one file. The same contents always give the same file.
 pub fn zipped(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>, Trouble> {
     let trouble = |e: &dyn std::fmt::Display| Trouble::Plain(format!("the package cannot be written: {e}"));
     let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -92,7 +88,6 @@ pub fn zipped(files: &[(String, Vec<u8>)]) -> Result<Vec<u8>, Trouble> {
     Ok(writer.finish().map_err(|e| trouble(&e))?.into_inner())
 }
 
-/// Writes a package to share by hand, which has everything inside: also the pictures of its page.
 pub fn pack_alone(project: &Project, folder: &Path) -> Result<PathBuf, Trouble> {
     let mut files = contents(project, program(project)?)?;
     let numbered = (1..).zip(project.pictures()?);
@@ -104,7 +99,6 @@ pub fn pack_alone(project: &Project, folder: &Path) -> Result<PathBuf, Trouble> 
     Ok(path)
 }
 
-/// Writes the package in the folder of a list, with its pictures beside it: the shop downloads each one when it is seen.
 pub fn pack_for_a_list(project: &Project, folder: &Path) -> Result<PathBuf, Trouble> {
     let bytes = zipped(&contents(project, program(project)?)?)?;
     plugin_host::Package::from_bytes(&bytes)?;

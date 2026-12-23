@@ -27,7 +27,6 @@ impl From<&Self> for Tile {
     }
 }
 
-/// As a plugin writes it.
 impl fmt::Debug for Tile {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         (self.x, self.y).fmt(f)

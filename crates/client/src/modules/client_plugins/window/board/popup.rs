@@ -4,7 +4,6 @@ use ui::window::Window;
 use super::super::palette;
 use crate::windows::dropdown;
 
-/// What a view has open over it.
 pub enum Popup {
     Menu { id: u32, window: Window },
     Palette { id: u32, window: Window },

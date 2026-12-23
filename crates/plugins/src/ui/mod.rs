@@ -47,7 +47,6 @@ fn seed(of: impl Hash) -> u32 {
     hasher.finish() as u32 | SCOPED
 }
 
-/// The scope things are drawn in. It is shared so that it can be put back while something drawn inside of it is still lent.
 #[derive(Debug, Clone, Default)]
 struct Scopes(Rc<Cell<Scope>>);
 

@@ -11,7 +11,6 @@ struct Row {
     is_changed: bool,
     permission: Option<syn::Ident>,
     help: String,
-    /// Several of them travel together, as its message says.
     is_joined: bool,
 }
 
@@ -104,7 +103,6 @@ pub fn expand(mut item: ItemTrait) -> syn::Result<TokenStream> {
                 match self { #(Self::#kinds => #changed),* }
             }
 
-            /// What the player has to allow before a plugin hears of it.
             pub fn permission(self) -> Option<crate::permission::Permission> {
                 match self { #(Self::#kinds => #needs),* }
             }

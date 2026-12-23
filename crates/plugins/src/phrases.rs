@@ -13,7 +13,6 @@ pub const HOLE: &str = "{}";
 const LONGEST: usize = 10_000;
 const MOST_HOLES: usize = 10;
 const MOST_TEXTS: usize = 10_000;
-/// Each text that is not known whole is looked for in all of them.
 const MOST_PATTERNS: usize = 500;
 
 /// The language in which plugins are written, and the one that is shown when there is no other.

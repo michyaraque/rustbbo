@@ -11,7 +11,6 @@ use crate::modules::client_plugins::disk::Disk;
 const FILE: &str = "plugins.json";
 const CACHE: &str = "cache";
 
-/// What a plugin asks the player for: things it does and pages of the internet it reaches.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Wants {
     pub permissions: Vec<Permission>,
@@ -23,7 +22,6 @@ impl Wants {
         self.permissions.is_empty() && self.hosts.is_empty()
     }
 
-    /// The part of it that is not in another.
     pub fn beyond(&self, known: &Self) -> Self {
         Self {
             permissions: self.permissions.iter().copied().filter(|permission| !known.permissions.contains(permission)).collect(),
@@ -32,16 +30,13 @@ impl Wants {
     }
 }
 
-/// What the player decided about a plugin.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Record {
     pub on: bool,
     accepted: Vec<String>,
-    /// The pages of the internet it may ask.
     hosts: Vec<String>,
     pub keys: BTreeMap<String, String>,
-    /// The name of the file the player accepted. Another one with the same plugin name is not that plugin.
     file: Option<String>,
 }
 
@@ -66,23 +61,18 @@ impl Record {
     }
 }
 
-/// What the client remembers of the plugins, out of their folder so that a copied one cannot bring its own permissions.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Records {
-    /// The number of the newest list seen: an older one is never taken.
     pub edition: u64,
     pub looked_ms: Option<i64>,
     pub looks_daily: bool,
-    /// Whether the player writes plugins and wants to see what is only for that.
     pub is_developer: bool,
     pub plugins: BTreeMap<String, Record>,
-    /// Whether what an older client left in another place is here already.
     pub is_gathered: bool,
 }
 
 impl Records {
-    /// Takes what an older client knew. What is known here counts more.
     fn gather(&mut self, older: Self) {
         self.edition = self.edition.max(older.edition);
         self.looked_ms = self.looked_ms.max(older.looked_ms);
@@ -95,18 +85,14 @@ impl Records {
     }
 }
 
-/// Where the client looks for what it remembers of the plugins, and whether it writes it.
 #[derive(Debug, Clone, Default)]
 pub struct RecordPlaces {
-    /// The folder where the folder of the plugins is, which is the same from wherever the client is opened.
     home: Option<PathBuf>,
-    /// Where older clients left it, which depended on where they were opened.
     before: Vec<PathBuf>,
     is_read_only: bool,
 }
 
 impl RecordPlaces {
-    /// The demo hotel knows what the player decided and never changes it. Whoever writes plugins is asked nothing.
     pub fn of(settings: &Settings) -> Self {
         let home = settings.plugins_dir.as_deref().and_then(Path::parent);
         let (Some(home), Some(cache), false) = (home, &settings.cache_dir, settings.writes_plugins) else { return Self::default() };
@@ -175,7 +161,6 @@ mod tests {
             self.0.join(path)
         }
 
-        /// The client, opened from a folder.
         fn opened_from(&self, folder: &str) -> Settings {
             Settings { plugins_dir: Some(self.at("program/plugins")), cache_dir: Some(self.at(folder).join(CACHE)), ..Settings::default() }
         }

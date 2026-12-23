@@ -1,5 +1,3 @@
-//! What a plugin does and where it is found.
-
 use plugins::actions::{Action, Place};
 
 use super::Running;
@@ -20,7 +18,6 @@ impl Running {
         self.machine.description().actions.get(action)
     }
 
-    /// The methods that draw a window of their own.
     pub fn windows(&self) -> impl Iterator<Item = (usize, &str)> + Clone {
         let actions = self.machine.description().actions.iter().enumerate();
         let is_window = |place: &Place| matches!(place, Place::Window { .. } | Place::Settings);
@@ -35,7 +32,6 @@ impl Running {
         self.action(action).is_some_and(|action| action.places.iter().any(Place::is_view))
     }
 
-    /// The actions of a key or of a command, with the place that has it. A key the player chose may have none.
     pub fn triggered(&self, trigger: &Trigger) -> Vec<(usize, Option<usize>)> {
         if !self.is_well() {
             return Vec::new();
@@ -53,7 +49,6 @@ impl Running {
         }
     }
 
-    /// The commands it answers to and what each one does, in the language of the hotel.
     pub fn commands(&self) -> impl Iterator<Item = (&str, String)> {
         self.machine.description().actions.iter().flat_map(|action| {
             action.places.iter().filter_map(|place| match place {
@@ -63,7 +58,6 @@ impl Running {
         })
     }
 
-    /// The keys that run its actions from now on.
     pub fn bind(&mut self, keys: Vec<Bound>) {
         self.keys = keys;
     }

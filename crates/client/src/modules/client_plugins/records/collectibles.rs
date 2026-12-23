@@ -8,7 +8,6 @@ use crate::host::State;
 use crate::modules::client_plugins::people::count;
 use crate::modules::client_plugins::translate::answers::MINE;
 
-/// The way to the collections: the hotel first says in which wallet they are. No plugin sees the wallet.
 #[derive(Debug, Default)]
 pub struct Collectibles {
     is_wanted: bool,
@@ -36,7 +35,6 @@ impl Collectibles {
         self.is_wanted = true;
     }
 
-    /// The wallet whose collections have to be asked for now.
     pub fn next_wallet(&mut self) -> Option<Wallet> {
         self.wallet.take()
     }

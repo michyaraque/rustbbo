@@ -1,4 +1,3 @@
-/// What a player reads when a command of a plugin is not written well. Each `{}` is what changes, in this order.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Words {
     pub write: &'static str,

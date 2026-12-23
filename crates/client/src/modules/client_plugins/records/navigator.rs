@@ -68,7 +68,6 @@ pub fn lists(results: &SearchResults) -> Vec<FoundList> {
         .collect()
 }
 
-/// The results as a plugin has left them: only with rooms and lists that the hotel had sent.
 pub fn changed(results: SearchResults, lists: Vec<FoundList>) -> SearchResults {
     let blocks = lists.into_iter().filter_map(|list| {
         let block = results.blocks.iter().find(|block| block.code == list.code && block.text == list.title);

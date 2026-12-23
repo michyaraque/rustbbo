@@ -163,7 +163,6 @@ impl DemoRoomWidgets {
     }
 }
 
-/// The likes of the room and whether the player may still give theirs.
 pub fn rate(out: &mut impl Sink, likes: i32, can_rate: bool) -> Result<(), String> {
     out.send("RoomRating", |w| {
         w.int(likes).bool(can_rate);

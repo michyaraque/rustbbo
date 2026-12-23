@@ -20,7 +20,6 @@ use crate::host::{Ctx, Event};
 const MEASURE: f64 = 2.0;
 
 impl Plugins {
-    /// Puts a plugin of the folder in the list, and runs it when the player wants it.
     pub(super) fn arrive(&mut self, ctx: &mut Ctx, path: &Path, plugin: Result<Opened, Unopened>, saved: Saved) {
         let Opened { package, machine, lie } = match plugin {
             Ok(opened) => opened,
@@ -59,7 +58,6 @@ impl Plugins {
         }
     }
 
-    /// Takes a file out of the client. Another file of the same plugin takes its place.
     pub(super) fn leave(&mut self, ctx: &mut Ctx, path: &Path) -> Option<Saved> {
         let saved = self.forget(ctx, path);
         for twin in self.shelf.leave(path) {
@@ -68,14 +66,12 @@ impl Plugins {
         saved
     }
 
-    /// Reads a plugin again, to start it with what the player has just decided.
     fn reload(&mut self, id: &str) {
         if let Some(installed) = self.shelf.find(id) {
             self.files.read_again(installed.path.clone());
         }
     }
 
-    /// Looks at the folder: always for those who write plugins, and only when something may have changed for the others.
     pub(super) fn look_at_folder(&mut self, ctx: &Ctx, now: f64) {
         let is_focused = ctx.state.screen.focused;
         let is_back = is_focused && !std::mem::replace(&mut self.was_focused, is_focused);
@@ -133,7 +129,6 @@ impl Plugins {
         }
     }
 
-    /// Asks about a plugin that came in a file. The one that was waiting for an answer goes away.
     fn offer(&mut self, ctx: &mut Ctx, handed: Handed) {
         let shown = Shown { shelf: &self.shelf, shop: &self.shop, running: &self.running };
         let order = self.manager.offer(ctx, shown, &handed.summary);
@@ -144,14 +139,12 @@ impl Plugins {
         }
     }
 
-    /// Deletes the copy of a plugin nobody has said yes to.
     pub(super) fn let_go(&mut self) {
         if let Some(handed) = self.handed.take() {
             handed.file.discard();
         }
     }
 
-    /// Shows what is only for those who write plugins, or takes it all away.
     pub(super) fn follow_developer(&mut self, ctx: &mut Ctx) {
         let is_for_developers = self.shelf.is_for_developers();
         ctx.state.additions.is_for_developers = is_for_developers;
@@ -224,7 +217,6 @@ impl Plugins {
         self.manager.outdate();
     }
 
-    /// Gives the key the player pressed to the action that waits for one. Escape leaves things as they were.
     pub(super) fn bind(&mut self, ctx: &mut Ctx, key: keybinds::Key, shortcut: Option<Shortcut>) {
         let chosen = match key {
             keybinds::Key::Escape => None,
@@ -307,7 +299,6 @@ impl Plugins {
         }
     }
 
-    /// The file is in its place: what the player accepted counts from now on, before it is read.
     fn placed(&mut self, fetched: &Fetched, result: Result<(), Problem>) {
         let id = &fetched.id;
         if let Err(problem) = result {
@@ -345,7 +336,6 @@ impl Plugins {
         }
     }
 
-    /// Learns how much of each frame every plugin takes, and which ones have stopped.
     pub(super) fn measure(&mut self, ctx: &mut Ctx, now: f64) {
         self.frames += 1;
         for plugin in &self.running {

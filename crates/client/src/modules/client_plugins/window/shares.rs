@@ -1,15 +1,10 @@
-/// What a widget asks of the line where it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Asked {
-    /// The least it can have.
     pub least: i32,
-    /// What it takes when there is enough, or nothing when it fills whatever there is.
     pub wanted: Option<i32>,
     pub can_grow: bool,
 }
 
-/// How wide each widget of a line is: what it needs, and what is left for those that fill it. When none does, the last one that
-/// can grow has it, so that what comes after a text is always on the right.
 pub fn shares(line: &[Asked], width: i32) -> Vec<i32> {
     let mut rooms: Vec<i32> = line.iter().map(|asked| asked.least).collect();
     let mut spare = width - rooms.iter().sum::<i32>();

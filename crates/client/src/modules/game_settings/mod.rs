@@ -167,7 +167,6 @@ impl Settings {
         ctx.emit(Event::Addition(AdditionUse::TabTurned));
     }
 
-    /// Shows what the added page has now, or the page of the client when it is gone.
     fn refresh_added(&mut self, state: &mut State) -> bool {
         let Some(view) = self.view.as_mut() else { return false };
         view.set_added(&state.additions.settings.tabs);

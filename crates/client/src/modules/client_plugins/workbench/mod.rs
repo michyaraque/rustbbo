@@ -35,7 +35,6 @@ const NOTICE_AT: (i32, i32) = (12, 90);
 const MOST_TOLD: usize = 4;
 const LOOK_AGAIN: f64 = 0.1;
 
-/// What helps the author of a plugin while they try it. It does nothing unless the client was opened to try plugins.
 pub struct Workbench {
     diary: Diary,
     terminal: Option<Terminal>,
@@ -82,13 +81,11 @@ impl Workbench {
         }
     }
 
-    /// Somebody who writes plugins is here.
     pub fn turn_on(&mut self, ctx: &Ctx) {
         self.diary.keep();
         self.panel.is_in_demo = ctx.state.settings.demo;
     }
 
-    /// Takes everything for them away from the screen.
     pub fn turn_off(&mut self, ctx: &mut Ctx) {
         if let Some(window) = self.window.take() {
             window.leave(ctx);
@@ -106,12 +103,10 @@ impl Workbench {
         self.diary.is_kept()
     }
 
-    /// Whether nobody writes plugins here nor is anything waiting to be said to them.
     pub fn is_idle(&self) -> bool {
         !self.is_on() && self.terminal.is_none() && !self.has_failed
     }
 
-    /// How long until the folder of the plugins is looked at again.
     pub fn patience(&self, usual: f64) -> f64 {
         if self.is_on() { LOOK_AGAIN } else { usual }
     }
@@ -122,13 +117,11 @@ impl Workbench {
         self.has_failed = true;
     }
 
-    /// Something the author asked for does not exist.
     pub fn refuse(&mut self, why: &str) {
         log::warn!(target: TERMINAL, "{why}");
         self.has_failed = true;
     }
 
-    /// A line of the chat, or something for the demo hotel, was not understood.
     fn not_rehearsed(&mut self, ctx: &Ctx, refusal: &Refusal) {
         match refusal {
             Refusal::Cue(why) => self.refuse(why),
@@ -143,7 +136,6 @@ impl Workbench {
         }
     }
 
-    /// Tells what a plugin uses and does not say, or that it says it all now.
     pub fn show_lie(&mut self, plugin: &str, lie: Option<&Fault>) {
         self.troubles.show_lie(plugin, lie.map(ToString::to_string));
     }
@@ -152,12 +144,10 @@ impl Workbench {
         self.troubles.is_fixed(plugin);
     }
 
-    /// Shows what does not build, and takes it away when it does.
     pub fn show_mistakes(&mut self, mistakes: Mistakes) {
         self.troubles.builds = mistakes;
     }
 
-    /// Whether a line of the chat box was for the author of the plugins.
     pub fn takes(&mut self, ctx: &mut Ctx, line: &str) -> bool {
         if !self.is_on() {
             return false;
@@ -238,7 +228,6 @@ impl Workbench {
         widgets
     }
 
-    /// Opens the developer window, or closes it.
     pub fn toggle(&mut self, ctx: &mut Ctx) {
         if let Some(window) = self.window.take() {
             window.leave(ctx);
@@ -256,7 +245,6 @@ impl Workbench {
         }
     }
 
-    /// Moves everything on. `is_time` says that what is on the screen may be drawn again.
     pub fn update(&mut self, ctx: &mut Ctx, running: &[Running], is_time: bool) {
         self.follow_terminal(ctx);
         if self.has_failed && ctx.state.settings.stops_at_trouble {

@@ -29,7 +29,6 @@ struct Fields<'a> {
     value: Option<&'a Value>,
 }
 
-/// The name of a key, which only the type it is read as can understand.
 struct Key<'a>(&'a str);
 
 struct Choice<'a> {

@@ -8,7 +8,6 @@ use crate::{Trouble, home};
 const REMEMBERED: &str = "author.txt";
 const QUESTION: &str = "Who makes it? Players see this name beside your plugin, and any name will do: ";
 
-/// Where the name comes from. It is never taken from the computer without asking.
 #[derive(Debug, PartialEq, Eq)]
 enum Origin {
     Said(String),
@@ -24,7 +23,6 @@ fn origin(said: Option<String>, remembered: Option<String>) -> Origin {
     }
 }
 
-/// Asks until there is a name that can be shown.
 fn ask(mut answers: impl BufRead, mut screen: impl Write) -> Result<String, Trouble> {
     let trouble = || Trouble::file(Path::new("the terminal"));
     loop {
@@ -45,7 +43,6 @@ fn path() -> Result<PathBuf, Trouble> {
     Ok(home::folder()?.join(REMEMBERED))
 }
 
-/// The author of a new plugin: the one that is said, the one of the last time, or the one who answers. It is remembered.
 pub fn find(plugin: &str, said: Option<String>) -> Result<String, Trouble> {
     let path = path()?;
     let remembered = std::fs::read_to_string(&path).ok().map(|name| name.trim().to_owned());

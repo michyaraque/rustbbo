@@ -31,7 +31,6 @@ fn held(modifier: Option<Modifier>) -> Held {
     Held { ctrl: modifier == Some(Modifier::Ctrl), alt: modifier == Some(Modifier::Alt), shift: modifier == Some(Modifier::Shift) }
 }
 
-/// Use the places where the plugin appears.
 impl<P: Program> Client<P> {
     fn places(&self, fits: impl Fn(&Place) -> bool) -> Vec<(usize, usize, Place)> {
         let actions = self.actions.iter().enumerate();
@@ -99,7 +98,6 @@ impl<P: Program> Client<P> {
         format!("{why}. If {word} should be there, put them first with `{advice}`")
     }
 
-    /// Whether the plugin has the command a line begins with.
     pub(super) fn has_command(&self, line: &str) -> bool {
         let name = line.split(' ').next().unwrap_or_default();
         !self.places(|place| matches!(place, Place::Command(known) if known.eq_ignore_ascii_case(name))).is_empty()

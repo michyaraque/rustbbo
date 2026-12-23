@@ -11,7 +11,6 @@ const MOST_LETTERS: usize = 4 << 20;
 
 pub type Templates = AHashMap<Box<str>, Element>;
 
-/// What a view can still grow: components that use others several times multiply.
 struct Room {
     elements: usize,
     letters: usize,

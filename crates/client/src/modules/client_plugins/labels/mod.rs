@@ -1,15 +1,11 @@
-//! The choices of the client, such as sounds and keys, said in other languages for every plugin that shows them.
-
 mod bubbles;
 mod keys;
 mod people;
 mod places;
 mod sounds;
 
-/// The languages of the hotels besides English, in the order of the columns of the tables.
 const LANGUAGES: [&str; 8] = ["es", "de", "fr", "it", "pt", "nl", "fi", "tr"];
 const TABLES: [&[Row]; 5] = [sounds::ROWS, bubbles::ROWS, keys::ROWS, people::ROWS, places::ROWS];
-/// The keys of the numbers are read the same everywhere.
 const DIGITS: [Label; 10] = [
     ("Digit0", "0"),
     ("Digit1", "1"),
@@ -23,13 +19,10 @@ const DIGITS: [Label; 10] = [
     ("Digit9", "9"),
 ];
 
-/// How a choice is written and how it is said.
 type Label = (&'static str, &'static str);
 
-/// How a choice is written and how it is said in each language.
 type Row = (&'static str, [&'static str; LANGUAGES.len()]);
 
-/// How the choices are said in a language. In one that has no column they stay in English.
 pub fn labels(language: &str) -> impl Iterator<Item = Label> {
     let column = LANGUAGES.iter().position(|known| *known == language);
     let said = column.into_iter().flat_map(|column| TABLES.into_iter().flatten().map(move |(written, said)| (*written, said[column])));

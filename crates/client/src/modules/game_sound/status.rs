@@ -140,7 +140,6 @@ pub enum SoundRequest {
     Stop(Cue),
     SetVolumes(Volumes),
     PreviewVolumes(Volumes),
-    /// A volume that is only heard until it is given back: the one of the player stays as it was.
     Lend(VolumeKind, f32),
     GiveBack(VolumeKind, Option<f32>),
     Mute(bool),

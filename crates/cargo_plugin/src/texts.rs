@@ -1,5 +1,3 @@
-//! What is wrong in the languages of a plugin.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
@@ -11,19 +9,14 @@ use plugins::ui::words;
 use crate::source::{Source, Text, plain};
 
 const FOLDER: &str = "texts";
-/// The texts a new plugin comes with. The author who changes the code does not have to know about them.
 const SAMPLE: &str = include_str!("../template/texts/es.json");
-/// The one a new plugin comes with.
 const FIRST: &str = "es.json";
 const VIEWS: &str = "views";
 const MOST_NAMED: usize = 4;
 
-/// What there is to say about the languages of a plugin.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Findings {
-    /// What has to be fixed: a text that the player will not see translated although somebody did it.
     pub wrong: Vec<Mistake>,
-    /// What may be on purpose, such as a text that stays in English.
     pub doubts: Vec<Mistake>,
 }
 
@@ -31,19 +24,16 @@ fn finding(file: &str, line: u32, message: String) -> Mistake {
     Mistake { message, file: file.to_owned(), line, matter: Matter::Texts }
 }
 
-/// The text that was meant, when one is written almost like it.
 fn meant<'t>(written: &str, texts: impl IntoIterator<Item = &'t str>) -> Option<&'t str> {
     let farthest = (written.chars().count() / 5).clamp(1, 6);
     let far = |text: &str| strsim::levenshtein(&text.to_lowercase(), &written.to_lowercase());
     texts.into_iter().map(|text| (far(text), text)).filter(|(far, _)| *far <= farthest).min().map(|(_, text)| text)
 }
 
-/// Whether there is something to translate, and not only what changes with a sign beside it, such as `x{}`.
 fn has_words(text: &str) -> bool {
     text.split(|letter: char| !letter.is_alphabetic()).any(|word| word.chars().count() > 1)
 }
 
-/// What the views say: every text, and those that no field of the code changes.
 #[derive(Default)]
 struct Views {
     known: BTreeSet<String>,
@@ -76,7 +66,6 @@ impl Views {
     }
 }
 
-/// Whether the client itself has a choice with this name, such as a sound, which a plugin can say in its own way.
 fn is_of_the_client(text: &str) -> bool {
     ENUMS.iter().flat_map(|list| list.choices).any(|choice| words(choice.name) == text)
 }
@@ -93,7 +82,6 @@ impl Checked<'_> {
         self.source.known.contains(text) || self.views.known.contains(text) || is_of_the_client(text)
     }
 
-    /// Whether it is one of the texts with something in the place of what changes, such as "1 rooms" for `"{} rooms"`.
     fn is_one_of_many(&self, key: &str) -> bool {
         let shown = self.source.shown.iter().filter(|text| plain(&text.text).contains(HOLE));
         shown.into_iter().any(|text| {
@@ -195,12 +183,10 @@ impl Checked<'_> {
     }
 }
 
-/// The texts of a file that are already said in its language.
 fn translated(texts: &BTreeMap<String, String>) -> Vec<&str> {
     texts.iter().filter(|(_, said)| !said.is_empty()).map(|(written, _)| written.as_str()).collect()
 }
 
-/// The files of `texts/` with their names.
 fn files(project: &Path) -> Vec<(PathBuf, String)> {
     let found = project.join(FOLDER).read_dir().into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.is_file());
     let mut files: Vec<_> = found.filter_map(|path| Some((path.clone(), path.file_name()?.to_str()?.to_owned()))).collect();
@@ -215,7 +201,6 @@ impl<'s> Checked<'s> {
     }
 }
 
-/// Looks at every file of `texts/` of a plugin.
 pub fn check(project: &Path, source: &Source) -> Findings {
     let mut checked = Checked::of(project, source);
     for (path, name) in files(project) {
@@ -224,8 +209,6 @@ pub fn check(project: &Path, source: &Source) -> Findings {
     checked.findings
 }
 
-/// Every text without a translation, by the file where it is missing, as the lines that go in it. Without any file, those of a
-/// first one.
 pub fn untranslated(project: &Path, source: &Source) -> Vec<(String, Vec<String>)> {
     let checked = Checked::of(project, source);
     let is_main = |name: &str| name.strip_suffix(".json") == Some(MAIN_LANGUAGE);

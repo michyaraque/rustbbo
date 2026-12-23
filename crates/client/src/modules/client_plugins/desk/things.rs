@@ -11,7 +11,6 @@ use crate::host::{Modifiers, State};
 use crate::modules::client_plugins::people;
 use crate::modules::game_room::picked_at;
 
-/// The degrees between two directions.
 pub const EIGHTH: i32 = 45;
 const NO_COLOR: usize = 0;
 const POSTER: &str = "poster";
@@ -34,8 +33,6 @@ pub fn class_of(kind: &FurniType, on_wall: bool) -> FurniClass {
     }
 }
 
-/// The kind of furni with this code or, when there is none, the first one with this name, in capitals or not. Its flag says whether
-/// it hangs on the wall.
 pub fn kind_named<'g>(gamedata: &'g Gamedata, name: &str, is_wanted: impl Fn(&FurniType) -> bool) -> Option<(&'g FurniType, bool)> {
     let wanted = name.to_lowercase();
     let kinds = || gamedata.furnidata.types().filter(|(kind, _)| is_wanted(kind));
@@ -43,17 +40,14 @@ pub fn kind_named<'g>(gamedata: &'g Gamedata, name: &str, is_wanted: impl Fn(&Fu
     kinds().find(|(kind, _)| kind.classname.eq_ignore_ascii_case(name)).or_else(named)
 }
 
-/// How many degrees something that looks there is turned, as the hotel counts them.
 pub fn degrees(direction: Direction) -> i32 {
     direction as i32 * EIGHTH
 }
 
-/// The code of the poster with this number.
 pub fn poster_code(number: i32) -> String {
     format!("{POSTER}{number}")
 }
 
-/// All the posters are of one kind that has no name: the name is of what each one shows, which its code says.
 pub fn poster(gamedata: &Gamedata, code: &str) -> Option<FurniClass> {
     let number: i32 = code.strip_prefix(POSTER)?.parse().ok()?;
     let name = gamedata.texts.get(&format!("poster_{number}_name")).unwrap_or_default();
@@ -61,7 +55,6 @@ pub fn poster(gamedata: &Gamedata, code: &str) -> Option<FurniClass> {
     Some(FurniClass { code: code.to_owned(), name, ..class_of(kind, true) })
 }
 
-/// The kind with a number. `code` is the one of the poster, or of a kind that is not known.
 pub fn class_with_type(state: &State, type_id: i32, on_wall: bool, code: &str) -> FurniClass {
     let gamedata = state.boot.as_ref().map(|boot| &boot.gamedata);
     let known = gamedata.and_then(|data| Some((data, if on_wall { data.furnidata.wall(type_id) } else { data.furnidata.floor(type_id) }?)));
@@ -132,7 +125,6 @@ pub fn pet_of(state: &State, index: i32) -> Option<Pet> {
     })
 }
 
-/// All those of the room that are of a kind, as they came in.
 pub fn everybody<T>(state: &State, read: impl Fn(&State, i32) -> Option<T>) -> Vec<T> {
     let mut indexes: Vec<i32> = state.units.map.keys().copied().collect();
     indexes.sort_unstable();

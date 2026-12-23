@@ -6,18 +6,15 @@ use plugins::permission::Permission;
 
 use super::record::Wants;
 
-/// What a plugin says of itself, known without running it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Summary {
     pub about: About,
     pub permissions: Vec<Permission>,
     pub actions: Vec<Action>,
-    /// The pictures of its page that are inside of its file.
     pub pictures: Vec<PackedPicture>,
 }
 
 impl Summary {
-    /// Everything there is to say of a plugin before it runs, with its words in a language.
     pub fn of(package: &Package, machine: &Machine, language: &str) -> Self {
         let mut permissions: Vec<Permission> = machine.permissions().to_vec();
         permissions.sort_by_key(|permission| Permission::ALL.iter().position(|known| known == permission));
@@ -31,7 +28,6 @@ impl Summary {
     }
 }
 
-/// An action with its words in the language of the player, when the plugin has them.
 fn told_in(action: &Action, phrases: &Texts) -> Action {
     let told = |text: &mut Cow<'static, str>| {
         if let Some(phrase) = phrases.get(text.as_ref()) {

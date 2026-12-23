@@ -2,7 +2,6 @@ use ahash::{AHashMap, AHashSet};
 
 use crate::imaging::group_badge::BadgeAsset;
 
-/// Somebody who waits for an answer to be a friend.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Asking {
     pub id: i32,

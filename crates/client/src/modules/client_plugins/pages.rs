@@ -6,7 +6,6 @@ use crate::modules::game_chat::history::WINDOW;
 use crate::modules::game_room::chooser::Kind;
 use crate::session::notification::HelpRequest;
 
-/// The links of the client that open a window. The first one of each page is the one that opens it.
 const LINKS: &[(Page, &str)] = &[
     (Page::DailyTasks, "dailytasks/open"),
     (Page::RewardTrack, "reward_track/open/introduction"),
@@ -24,7 +23,6 @@ const LINKS: &[(Page, &str)] = &[
     (Page::Catalog, "catalog/open"),
 ];
 
-/// The event that opens a window of the client. Some of them close it when it is already open.
 pub fn opening(page: Page) -> Option<Event> {
     Some(match page {
         Page::Settings => Event::ToggleSettings,
@@ -62,7 +60,6 @@ fn linked(link: &str) -> Option<Page> {
     LINKS.iter().find(|(_, known)| is_same(known)).map(|(page, _)| *page)
 }
 
-/// Which window an event is about to open.
 pub fn opened_by(event: &Event) -> Option<Page> {
     Some(match event {
         Event::ToggleSettings => Page::Settings,
@@ -98,7 +95,6 @@ pub fn opened_by(event: &Event) -> Option<Page> {
     })
 }
 
-/// The element that only the window of this page has.
 fn mark(page: Page) -> &'static str {
     match page {
         Page::Settings => "settings_window",
@@ -137,7 +133,6 @@ pub fn window_of(roll: &Roll, page: Page) -> Option<WindowId> {
     roll.find(mark(page))
 }
 
-/// The pages that are open, looked at again only when a window appears or goes away.
 #[derive(Default)]
 pub struct OpenPages {
     seen: u64,

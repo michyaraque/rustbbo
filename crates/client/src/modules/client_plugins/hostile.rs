@@ -1,5 +1,3 @@
-//! Programs written by hand that try what the API does not let an author write.
-
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -48,16 +46,13 @@ fn place(at: usize, length: usize) -> i64 {
     ((at as i64) << 32) | length as i64
 }
 
-/// What a program does after it has described itself and started.
 #[derive(Default)]
 struct Evil {
     heard: Vec<EventKind>,
     places: Vec<Place>,
-    /// Asked for one after another, as many times as it says, with the permission each one needs.
     calls: Vec<Call>,
     times: u32,
     answer: Option<Output>,
-    /// Steps it wastes each time.
     waste: u32,
 }
 
@@ -129,7 +124,6 @@ fn call_of(plugin: impl FnOnce()) -> Call {
     call.expect("a call")
 }
 
-/// A client without a screen, with some plugins.
 struct Bench {
     engine: Engine,
     bus: Bus<Client>,
@@ -160,7 +154,6 @@ impl Bench {
         self.with(|plugins, ctx| plugins.act(ctx, 0, 0, Argument::Nothing));
     }
 
-    /// What a timer of the plugin does, without the player.
     fn act_alone(&mut self) {
         self.with(|plugins, ctx| plugins.act_by(ctx, 0, 0, Argument::Nothing, Cause::Clock));
     }
@@ -219,7 +212,6 @@ fn a_click_on_a_window_goes_on_whatever_a_plugin_says_it_was() {
     assert!(press(&mut bench), "the player could not turn it off");
 }
 
-/// The file of a plugin that declares these permissions, whatever its program does.
 fn packed(evil: &Evil, permissions: &serde_json::Value) -> Vec<u8> {
     let about = serde_json::json!({
         "id": "evil", "version": "1.0.0", "name": { "en": "Evil" }, "authors": ["Pip"], "permissions": permissions
@@ -232,7 +224,6 @@ fn packed(evil: &Evil, permissions: &serde_json::Value) -> Vec<u8> {
     writer.finish().expect("a whole archive").into_inner()
 }
 
-/// Trades and listens to the chat.
 fn trader() -> Evil {
     Evil { heard: vec![EventKind::Chat], ..asks(1, vec![call_of(|| Trade.accept())]) }
 }

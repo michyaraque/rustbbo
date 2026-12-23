@@ -31,7 +31,6 @@ pub const RECEIVED: &[Translation] = &[
 
 pub const SENT: &[Translation] = &[Translation { name: "UpdateFigureData", kind: EventKind::Wear, read: read_wear, write: write_wear }];
 
-/// Those who enter while you are in the room. The hotel tells of everybody at once when it is you who enters.
 pub fn arrivals(state: &State, body: &[u8]) -> Vec<Event> {
     let Some(own) = own_unit(state) else { return Vec::new() };
     let units = parse_units(&mut Reader::new(body)).unwrap_or_default();
@@ -86,7 +85,6 @@ fn read_effect(state: &State, body: &[u8]) -> Option<Event> {
     (before != now).then(|| EffectChange { user, effect: now }.into())
 }
 
-/// The hotel says it without a name to the one who waits outside.
 fn read_doorbell(state: &State, body: &[u8]) -> Option<Event> {
     let name = Reader::new(body).string().ok().filter(|name| !name.is_empty() && state.room.is_some())?;
     Some(Doorbell::new(name).into())

@@ -28,7 +28,6 @@ fn last_change(path: &Path) -> Option<SystemTime> {
     own.max(inside)
 }
 
-/// Leaves the files of a plugin where the client looks for them. The program goes the last: it is what the client waits for.
 pub fn deliver(files: &[(String, Vec<u8>)], folder: &Path) -> Result<(), Trouble> {
     let (program, others): (Vec<_>, Vec<_>) = files.iter().partition(|(name, _)| name == PROGRAM);
     for (name, bytes) in others.into_iter().chain(program) {
@@ -37,7 +36,6 @@ pub fn deliver(files: &[(String, Vec<u8>)], folder: &Path) -> Result<(), Trouble
     Ok(())
 }
 
-/// A plugin that is built again when something of it changes.
 struct Watched {
     project: Project,
     place: Followed,
@@ -87,7 +85,6 @@ impl Watched {
         self.tell(&mistakes)
     }
 
-    /// Says in the terminal what is new among what could be better, and gives what the client shows too.
     fn tell_findings(&mut self, findings: Findings) -> Vec<Mistake> {
         let Findings { wrong, doubts } = &findings;
         for (now, before) in [(wrong, &self.findings.wrong), (doubts, &self.findings.doubts)] {
@@ -97,7 +94,6 @@ impl Watched {
         self.findings.wrong.clone()
     }
 
-    /// Leaves the errors where the client shows them.
     fn tell(&self, mistakes: &[Mistake]) -> Result<(), Trouble> {
         let path = self.place.folder.join(MISTAKES);
         if mistakes.is_empty() {
@@ -107,7 +103,6 @@ impl Watched {
     }
 }
 
-/// A line of the client without its date.
 fn plain(line: &str) -> &str {
     line.strip_prefix('[').and_then(|rest| rest.split_once("] ")).map_or(line, |(_, text)| text)
 }
@@ -129,7 +124,6 @@ fn open(program: &Path, folder: &Path, language: Option<&str>) -> Result<Child, 
     Ok(child)
 }
 
-/// Gives to the client what is written in the terminal. The client closes when this ends, so it never ends by itself.
 fn pass_on(mut input: ChildStdin) {
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
         if writeln!(input, "{line}").is_err() {
@@ -145,7 +139,6 @@ fn names(projects: &[Project]) -> String {
     projects.iter().map(|project| project.about.id.as_str()).collect::<Vec<_>>().join(", ")
 }
 
-/// Opens the client with these plugins and builds each one again when it changes, until the client is closed.
 pub fn follow(projects: Vec<Project>, said: Option<PathBuf>, language: Option<&str>) -> Result<(), Trouble> {
     let Some(first) = projects.first() else { return Err(Trouble::Plain("there is no plugin here".into())) };
     language.map(language::hotel).transpose()?;

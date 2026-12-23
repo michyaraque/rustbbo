@@ -10,7 +10,6 @@ const HEIGHT: u32 = 230;
 const MOST_LINES: usize = 60;
 const SLOW_MILLIS: f64 = 5.0;
 
-/// A plugin, as the developer window shows it.
 pub struct Report {
     pub id: String,
     pub version: String,
@@ -20,19 +19,16 @@ pub struct Report {
     pub effort: Effort,
 }
 
-/// What the author asked for in the developer window.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Request {
     Rehearse(String),
     Catalogue,
 }
 
-/// The developer window: it is drawn with the same tools as the windows of the plugins.
 pub struct Panel {
     filter: String,
     shown: [bool; Topic::ALL.len()],
     words: String,
-    /// Only the demo hotel can be asked to do things.
     pub is_in_demo: bool,
 }
 

@@ -225,7 +225,6 @@ impl Engine {
         self.state.options = Options::default();
     }
 
-    /// Whether a module took the key. One that stays down goes on being taken, or not, as when it went down.
     pub fn offers_key(&mut self, key: Key, mods: Mods, press: Press) -> bool {
         if press == Press::Repeated
             && let Some((_, is_taken)) = self.offered.filter(|(last, _)| *last == key)

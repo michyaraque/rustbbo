@@ -26,7 +26,6 @@ fn read_request(_: &State, body: &[u8]) -> Option<Event> {
     Some(FriendRequest { id: request.requester_id(), name: request.requester_name }.into())
 }
 
-/// Your own messages come back once they are delivered: those are not new.
 fn read_message(_: &State, body: &[u8]) -> Option<Event> {
     let message = ConsoleMessage::parse(&mut Reader::new(body)).ok().filter(|message| message.confirmation_id == 0)?;
     let MessageContent::Text(text) = message.content else { return None };

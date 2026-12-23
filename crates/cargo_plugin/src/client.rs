@@ -20,7 +20,6 @@ fn lines_of(program: &str, arguments: &[&str]) -> Vec<String> {
     output.map(|output| String::from_utf8_lossy(&output.stdout).lines().map(|line| line.trim().to_owned()).collect()).unwrap_or_default()
 }
 
-/// The client that is open now.
 #[cfg(windows)]
 fn running() -> Option<PathBuf> {
     let ask = "Get-Process rustbbo -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Path";
@@ -32,7 +31,6 @@ fn running() -> Option<PathBuf> {
     lines_of("ps", &["-axo", "comm="]).into_iter().map(PathBuf::from).find(|path| path.is_absolute() && path.ends_with(NAME))
 }
 
-/// The client that opens the links of the hotel, when the player let it.
 #[cfg(windows)]
 fn installed() -> Option<PathBuf> {
     let lines = lines_of("reg", &["query", r"HKCU\Software\Classes\habbo\shell\open\command", "/ve"]);
@@ -58,7 +56,6 @@ fn remembered(home: &Path) -> Option<PathBuf> {
     std::fs::read_to_string(home.join(REMEMBERED)).ok().map(|text| PathBuf::from(text.trim()))
 }
 
-/// The program of the client: the one that is said, the last one that was used, or one that is found. It is remembered.
 pub fn find(said: Option<PathBuf>) -> Result<PathBuf, Trouble> {
     let home = home::folder()?;
     let said = said.or_else(|| std::env::var_os(VARIABLE).filter(|value| !value.is_empty()).map(PathBuf::from));
@@ -77,10 +74,6 @@ pub fn find(said: Option<PathBuf>) -> Result<PathBuf, Trouble> {
     Ok(client)
 }
 
-/// How the client is opened to try the plugins of a folder: always in the demo hotel, never in the real one.
-///
-/// # Errors
-/// When no hotel speaks that language.
 pub fn command(client: &Path, plugins: &Path, language: Option<&str>) -> Result<Command, Trouble> {
     let mut command = Command::new(client);
     if std::env::var_os("RUST_LOG").is_none() {

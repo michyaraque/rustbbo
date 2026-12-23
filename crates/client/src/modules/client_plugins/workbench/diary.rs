@@ -16,7 +16,6 @@ const LONGEST: usize = 260;
 const SECOND: f64 = 1.0;
 const CANCELLED: &str = "cancelled";
 
-/// What an entry is about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Topic {
     Log,
@@ -49,11 +48,9 @@ pub struct Entry {
     pub text: String,
     pub answer: String,
     pub took: Duration,
-    /// How many times it has happened one after another.
     pub times: u32,
 }
 
-/// How long a plugin takes, by seconds.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Effort {
     since: f64,
@@ -90,13 +87,11 @@ fn short(text: &str) -> String {
     }
 }
 
-/// The fields of something as Rust writes it: `Walk(Walk { tile: (4, 5), cancelled: false })` is `tile: (4, 5)`.
 fn fields(written: &str) -> &str {
     let inside = written.split_once('{').and_then(|(_, rest)| rest.rsplit_once('}')).map_or("", |(inside, _)| inside);
     inside.trim().trim_end_matches("cancelled: false").trim_end_matches("cancelled: true").trim_end().trim_end_matches(',')
 }
 
-/// Each field on its own. The commas inside of a value do not end it.
 fn each(fields: &str) -> impl Iterator<Item = &str> {
     let mut depth = 0u32;
     let parts = fields.split(move |letter| {
@@ -110,7 +105,6 @@ fn each(fields: &str) -> impl Iterator<Item = &str> {
     parts.map(str::trim)
 }
 
-/// Leaves out the fields that say nothing, such as `is_away: false` or `group: None`.
 fn telling(fields: &str) -> String {
     let is_empty = |field: &&str| [": false", ": None", ": 0", ": \"\"", ": []"].iter().any(|nothing| field.ends_with(nothing));
     each(fields).filter(|field| !is_empty(field)).collect::<Vec<_>>().join(", ")
@@ -189,18 +183,14 @@ impl Journal {
     }
 }
 
-/// What the plugins do, for whoever writes them. Everybody who has something to tell keeps a copy of it, and while nobody reads it
-/// only the lines of `log!` and the errors are written down.
 #[derive(Debug, Clone, Default)]
 pub struct Diary(Rc<RefCell<Journal>>);
 
 impl Diary {
-    /// From now on there is an author who may want to read it.
     pub fn keep(&self) {
         self.0.borrow_mut().is_kept = true;
     }
 
-    /// Nobody is going to read it: what it had goes away.
     pub fn put_away(&self) {
         *self.0.borrow_mut() = Journal::default();
     }
@@ -209,7 +199,6 @@ impl Diary {
         self.0.borrow().is_kept
     }
 
-    /// Somebody reads it now: everything is written down.
     pub fn open(&self) {
         self.0.borrow_mut().is_read = true;
     }
@@ -243,7 +232,6 @@ impl Diary {
         }
     }
 
-    /// A plugin is about to run.
     pub fn begin(&self, plugin: &str, input: &Input, actions: &[Action], now: f64) {
         let mut journal = self.0.borrow_mut();
         if !journal.is_read {
@@ -257,7 +245,6 @@ impl Diary {
         });
     }
 
-    /// The plugin has just run.
     pub fn end(&self, plugin: &str, output: Option<&Output>, took: Duration, now: f64) {
         let mut journal = self.0.borrow_mut();
         if !journal.is_read {
@@ -290,7 +277,6 @@ impl Diary {
         self.0.borrow().efforts.get(plugin).copied().unwrap_or_default()
     }
 
-    /// The last ones that pass, the newest first.
     pub fn latest(&self, most: usize, passes: impl Fn(&Entry) -> bool) -> Vec<Entry> {
         self.0.borrow().entries.iter().rev().filter(|entry| passes(entry)).take(most).cloned().collect()
     }

@@ -20,7 +20,6 @@ use super::records::Records;
 use super::scenery::Decor;
 use super::workbench::Diary;
 
-/// What belongs to one plugin while it runs, and goes away with it.
 pub struct Kept {
     pub allowance: Allowance,
     pub errands: Errands,

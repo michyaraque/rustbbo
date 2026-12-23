@@ -32,8 +32,6 @@ pub fn to_value<T: Serialize + ?Sized>(value: &T) -> Result<Value, WriteError> {
     value.serialize(Writer { place: Place::Value })
 }
 
-/// The name in the JSON of the key of a map. A text, a number and a choice are written as they are, and anything else as its
-/// own JSON.
 fn to_key<T: Serialize + ?Sized>(key: &T) -> Result<String, WriteError> {
     Ok(match key.serialize(Writer { place: Place::Key })? {
         Value::String(text) => text,
@@ -41,7 +39,6 @@ fn to_key<T: Serialize + ?Sized>(key: &T) -> Result<String, WriteError> {
     })
 }
 
-/// Whether a value that is there would be read as `None`: a null, or one inside of the lists that say that it is there.
 pub(super) fn is_like_nothing(value: &Value) -> bool {
     match value {
         Value::Null => true,
@@ -62,7 +59,6 @@ struct Writer {
     place: Place,
 }
 
-/// A list, a map or a struct while it is written, with the choice of an enum it belongs to.
 struct Inside<T> {
     choice: Option<&'static str>,
     written: T,

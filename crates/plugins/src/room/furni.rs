@@ -15,7 +15,6 @@ pub struct FurniId {
     pub on_wall: bool,
 }
 
-/// A furni of the floor by its number.
 impl From<i32> for FurniId {
     fn from(number: i32) -> Self {
         Self { number, on_wall: false }

@@ -36,7 +36,6 @@ impl Desk<'_, '_> {
         self.ctx.emit(Event::LocalChat(Chat { index, text, gesture: 0, style: style(bubble) }));
     }
 
-    /// Whether it can say or run a line: a command does what the plugin could do by itself and nothing else.
     fn may_write(&self, line: &str) -> bool {
         let is_admitted = self.kept.commands.admit(line, &self.kept.reach);
         if !is_admitted {

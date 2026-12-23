@@ -7,7 +7,6 @@ use crate::room::{Direction, Pose, Spot};
 
 pub(super) const DOOR: Spot = Spot { tile: Tile { x: 0, y: 0 }, height: 0.0, direction: Direction::South, pose: Pose::Stand };
 
-/// What the avatars and the wired of the room do.
 impl<P: Program> Client<P> {
     /// Somebody of the room, or you with your name, walks to a tile and stops there.
     #[track_caller]

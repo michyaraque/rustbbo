@@ -32,7 +32,6 @@ pub struct Screen {
     pub monitor: Option<(u32, u32)>,
     pub refresh_hz: Option<u32>,
     pub frame_rate: Option<u32>,
-    /// However many are asked for, no more than these are drawn.
     pub most_fps: Option<u32>,
     pub mouse_hidden: bool,
 }

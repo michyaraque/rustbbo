@@ -13,7 +13,6 @@ fn plain(page: &Page) -> impl Iterator<Item = (usize, &str)> {
     })
 }
 
-/// The name GitHub gives to a title, to go to it with `#name`.
 fn anchor(title: &str) -> String {
     let kept = title.trim().chars().filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'));
     kept.map(|c| if c == ' ' { '-' } else { c.to_ascii_lowercase() }).collect()

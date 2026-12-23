@@ -18,7 +18,6 @@ use crate::modules::client_plugins::people::text;
 use crate::modules::client_plugins::translate::answers::MINE;
 use crate::session::badges::badge_name;
 
-/// The daily tasks and the tracks of prizes, as the hotel says them.
 #[derive(Default)]
 pub struct Progress {
     tasks: Vec<DailyTask>,

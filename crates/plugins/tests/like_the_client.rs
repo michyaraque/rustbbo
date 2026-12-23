@@ -1,5 +1,3 @@
-//! The pretend client does what the real one does, so that a plugin that is wrong does not pass its tests.
-
 use std::cell::Cell;
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::Once;
@@ -131,7 +129,6 @@ thread_local! {
     static BROKEN_AT: Cell<u32> = const { Cell::new(0) };
 }
 
-/// What a test says when it fails, and on which line of this file.
 fn complaint(test: impl FnOnce()) -> (String, u32) {
     static LISTENS: Once = Once::new();
     LISTENS.call_once(|| {
@@ -147,7 +144,6 @@ fn complaint(test: impl FnOnce()) -> (String, u32) {
     (text.expect("a text"), BROKEN_AT.get())
 }
 
-/// The line of this file where this is written first.
 fn line_of(text: &str) -> u32 {
     let line = include_str!("like_the_client.rs").lines().position(|line| line.contains(text)).expect("it is written");
     line as u32 + 1

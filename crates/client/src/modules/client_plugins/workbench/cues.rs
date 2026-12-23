@@ -2,19 +2,15 @@ use plugins::events::EventKind;
 
 use crate::modules::client_demo::rehearsal::Cue;
 
-/// How the author of a plugin can make something happen while they try it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// The demo hotel does it when it is asked.
     Hotel(Cue),
-    /// It is something the player does.
     Player(&'static str),
 }
 
 const TRADE: &str = "add something to the trade and accept it";
 const ASKED: &str = "it is the answer of the hotel to something the plugin asks for";
 
-/// Every event has its way: a new one is one more line here.
 pub fn source(kind: EventKind) -> Source {
     use Source::{Hotel, Player};
     match kind {
@@ -127,7 +123,6 @@ pub fn source(kind: EventKind) -> Source {
     }
 }
 
-/// The page of the guide with everything the demo hotel does, so that it is never behind the code.
 #[cfg(test)]
 mod guide {
     use std::path::{Path, PathBuf};
@@ -150,7 +145,6 @@ What the demo hotel does when it is asked, in the terminal of `cargo plugin dev`
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/plugins/reference/demo-hotel.md")
     }
 
-    /// The events of an order that others are the usual way to wake.
     fn also(cue: Cue) -> &'static [EventKind] {
         match cue {
             Cue::Click => &[EventKind::Click],

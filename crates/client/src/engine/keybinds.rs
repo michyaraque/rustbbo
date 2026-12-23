@@ -24,7 +24,6 @@ pub enum Key {
     Char(char),
 }
 
-/// Whether a key has just gone down, or the keyboard says it again because it is still down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Press {
     First,
@@ -122,7 +121,6 @@ impl Chord {
         Some(Self { key, modifier })
     }
 
-    /// What has to be pressed for it.
     pub fn keys(self) -> (Key, Mods) {
         (self.key, Mods { ctrl: self.modifier == Modifier::Ctrl, alt: self.modifier == Modifier::Alt, shortcut: false })
     }

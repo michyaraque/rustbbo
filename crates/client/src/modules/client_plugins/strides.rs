@@ -14,7 +14,6 @@ use crate::modules::game_avatar::{Unit, own_unit};
 const KINDS: [EventKind; 5] = [EventKind::Moved, EventKind::UserMoved, EventKind::UserArrived, EventKind::UserPosed, EventKind::UserSigned];
 const SIGN: &str = "sign";
 
-/// What an avatar does when a message arrives. The client still has it as it was.
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Stride {
     Moved { from: Tile, to: Tile, is_walking: bool },
@@ -23,7 +22,6 @@ enum Stride {
     Signed(Sign),
 }
 
-/// The tile where an avatar is, or where it is about to be.
 fn standing(unit: &Unit) -> Tile {
     let at = unit.motion.destination().unwrap_or_else(|| unit.motion.position());
     Tile { x: at.x.round() as i32, y: at.y.round() as i32 }
@@ -51,7 +49,6 @@ fn strides_of(unit: &Unit, status: &UnitStatus) -> [Option<Stride>; 4] {
     [moved, arrived, posed, signed(unit, status)]
 }
 
-/// The sign that goes up. The hotel repeats the one that is already up.
 fn signed(unit: &Unit, status: &UnitStatus) -> Option<Stride> {
     let (_, number) = status.actions.iter().find(|(action, _)| action == SIGN)?;
     let number: u32 = number.parse().ok().filter(|&number| unit.actions.sign() != Some(number))?;
@@ -90,8 +87,6 @@ fn read(state: &State, name: &str, r: &mut Reader, mut found: impl FnMut(i32, St
     Ok(())
 }
 
-/// Tells what the avatars do with a message that arrives. The steps go first,
-/// one after another, so that they reach a plugin together. Nothing is read when nobody listens.
 pub fn follow(state: &State, name: &str, body: &[u8], told: &mut Vec<Heard>, audience: &Audience) {
     if !matches!(name, "UserUpdate" | "SlideObjectBundle" | "WiredMovements") {
         return;

@@ -129,7 +129,6 @@ fn code_of(state: &State, id: FurniId) -> &str {
     class.map_or("", |class| class)
 }
 
-/// What a photo says of itself. The ones that only have a number are known by the hotel alone.
 fn photo_of(source: &PhotoSource, data: &str, kind: PhotoKind) -> Option<Photo> {
     let photo = PhotoData::parse(data).filter(|photo| photo.image_name().is_some())?;
     Some(Photo {

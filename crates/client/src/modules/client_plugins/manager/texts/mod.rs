@@ -13,7 +13,6 @@ use plugins::permission::Permission;
 
 use crate::modules::game_chat::translate::engine::Language;
 
-/// What a player reads about each permission.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Permissions {
     pub walk: &'static str,
@@ -46,7 +45,6 @@ pub struct Permissions {
     pub travel: &'static str,
 }
 
-/// How each category of the shop is called.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Categories {
     pub chat: &'static str,
@@ -74,9 +72,7 @@ pub struct Texts {
     pub about_detail: &'static str,
     pub open_folder: &'static str,
     pub folder_detail: &'static str,
-    /// What to do with the file of a plugin.
     pub drop_file: &'static str,
-    /// What to think of one that is not of the list.
     pub from_file: &'static str,
     pub daily: &'static str,
     pub daily_detail: &'static str,
@@ -123,7 +119,6 @@ pub struct Texts {
     pub can_do: &'static str,
     pub can_do_new: &'static str,
     pub can_do_nothing: &'static str,
-    /// Why the author of a plugin says that it needs a permission.
     pub why: &'static str,
     pub places: &'static str,
     pub press_key: &'static str,
@@ -205,7 +200,6 @@ impl Texts {
         }
     }
 
-    /// What a permission lets a plugin do. A new one is told in English until it is added here.
     pub fn permission(&self, permission: Permission) -> &'static str {
         let texts = &self.permissions;
         match permission {

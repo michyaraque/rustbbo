@@ -256,7 +256,6 @@ impl Views {
         document.instantiate(theme, |node, width| measure(ui, cache, node, width)).map_err(|e| e.to_string())
     }
 
-    /// Instantiates a view with these elements inside its root: they can use its components and its style.
     pub fn filled(&mut self, name: &str, elements: Vec<Element>, ui: &UiContent, cache: &mut TextCache) -> Result<Node, String> {
         let view = self.library.get(name).ok_or_else(|| format!("no view named {name}"))?;
         let mut roots = markup::html::parse(view.html).map_err(|e| format!("view {name}: {e}"))?;

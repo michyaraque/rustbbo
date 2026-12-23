@@ -9,11 +9,9 @@ const FOLDER: &str = "shot";
 const PICTURE: &str = "shot.png";
 const SECONDS: f32 = 9.0;
 const SECONDS_FOR_EACH: f32 = 1.4;
-/// The most seconds that are waited for before a picture.
 const LONGEST_WAIT: f32 = 600.0;
 const SIZE: &str = "1100,720";
 
-/// What the picture is of.
 pub struct Wanted {
     client: Option<PathBuf>,
     to: Option<PathBuf>,
@@ -25,7 +23,6 @@ pub struct Wanted {
     lines: Vec<String>,
 }
 
-/// With which settings the plugin starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Settings {
     First,
@@ -55,12 +52,10 @@ impl Wanted {
     }
 }
 
-/// What is written in the chat box: a command as it is, and the rest is something for the demo hotel to do.
 fn typed(line: &str) -> String {
     if line.starts_with(':') { line.to_owned() } else { format!(":try {line}") }
 }
 
-/// Takes a picture of the plugin in the demo hotel, without showing any window.
 pub fn take(project: &Project, wanted: Wanted) -> Result<(), Trouble> {
     compile::prepare(project)?;
     let Built::Program(program) = compile::fast(project)? else { return Err(Trouble::Plain("it does not build".into())) };

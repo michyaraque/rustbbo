@@ -38,10 +38,8 @@ pub enum Event {
     LocalChat(proto::messages::Chat),
     Drag { dx: f32, dy: f32 },
     Text { line: String, shift: bool },
-    /// The player has let go of a file over the window.
     FileDropped(std::path::PathBuf),
     Rehearse(String),
-    /// The demo hotel does not know how to do something it was asked for, and why.
     NotRehearsed(crate::modules::client_demo::rehearsal::Refusal),
     Submit { focus: Focus },
     FocusNext { owner: &'static str, field: &'static str, backward: bool },

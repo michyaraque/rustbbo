@@ -1,5 +1,3 @@
-//! The items that the small macros of the crate write for a list of types: `clicks! { Click, DoubleClick }`.
-
 use std::collections::BTreeMap;
 
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
@@ -19,7 +17,6 @@ fn group(tree: Option<&TokenTree>, delimiter: Delimiter) -> Option<&Group> {
     if let Some(TokenTree::Group(group)) = tree { Some(group).filter(|group| group.delimiter() == delimiter) } else { None }
 }
 
-/// The body of `(…) => { $( body )* }`.
 fn repeated(rules: TokenStream) -> Option<TokenStream> {
     let rules: Vec<TokenTree> = rules.into_iter().collect();
     let body: Vec<TokenTree> = group(rules.get(3), Delimiter::Brace)?.stream().into_iter().collect();
@@ -27,7 +24,6 @@ fn repeated(rules: TokenStream) -> Option<TokenStream> {
     group(body.get(1), Delimiter::Parenthesis).filter(|_| is_only_that).map(Group::stream)
 }
 
-/// Writes the name where the macro says `$name`, and the lines about it where it says `$(…)*`.
 fn filled(body: TokenStream, name: &TokenStream, about: &TokenStream) -> TokenStream {
     let mut out = TokenStream::new();
     let mut trees = body.into_iter().peekable();

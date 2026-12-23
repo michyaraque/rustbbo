@@ -7,25 +7,21 @@ use syn::{Expr, ExprLit, Fields, ItemStruct, Lit, LitStr, Path, Token};
 use crate::names::take;
 use crate::spelling;
 
-/// The first value of a field. A text becomes whatever text the field has: the rest is what is written.
 fn written(value: &Expr) -> TokenStream {
     let is_text = matches!(value, Expr::Lit(ExprLit { lit: Lit::Str(_), .. }));
     if is_text { quote_spanned!(value.span()=> ::core::convert::From::from(#value)) } else { quote!(#value) }
 }
 
-/// What is done with the fields of a struct whose fields are saved by their name.
 #[derive(Default)]
 struct Settings {
     firsts: Vec<TokenStream>,
     saves: Vec<TokenStream>,
     restores: Vec<TokenStream>,
     parts: Vec<Ident>,
-    /// Every name something can be saved under, also the ones the fields had before.
     names: Vec<LitStr>,
 }
 
 impl Settings {
-    /// Reads the fields and takes away the attributes that only `known` has.
     fn of(fields: &mut Fields, known: &[&'static str]) -> syn::Result<Self> {
         let mut settings = Self::default();
         let fields = match fields {
@@ -63,7 +59,6 @@ impl Settings {
     }
 }
 
-/// What makes a struct with settings, events and actions work: the whole plugin or one of its parts.
 struct Written {
     name: Ident,
     code: TokenStream,
@@ -206,7 +201,6 @@ pub fn expand_part(options: TokenStream, item: ItemStruct) -> syn::Result<TokenS
     part(item).map(|written| written.code)
 }
 
-/// What `#[saved]` writes, so that nobody writes it again.
 const GIVEN: [&str; 6] = ["Debug", "Clone", "PartialEq", "Default", "Serialize", "Deserialize"];
 
 fn check_derives(item: &ItemStruct) -> syn::Result<()> {

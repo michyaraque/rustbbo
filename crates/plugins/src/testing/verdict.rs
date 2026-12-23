@@ -4,7 +4,6 @@ use std::cell::RefCell;
 use std::panic::{Location, PanicHookInfo};
 use std::sync::Once;
 
-/// How many lines an `assert!` can take before the question inside of it.
 const LONGEST_ASSERT: u32 = 12;
 
 struct Verdict {

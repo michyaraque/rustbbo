@@ -9,7 +9,6 @@ use crate::program::Part;
 mod read;
 mod write;
 
-/// Anything as the JSON that `from_json` reads.
 pub(crate) fn to_json<T: Serialize + ?Sized>(value: &T) -> Result<Vec<u8>, impl std::error::Error> {
     write::to_value(value).map(|value| value.to_string().into_bytes())
 }
@@ -18,7 +17,6 @@ pub(crate) fn from_json<T: DeserializeOwned>(json: &[u8]) -> Option<T> {
     read::from_value(&serde_json::from_slice(json).ok()?).ok()
 }
 
-/// Says that something is going to be lost: the test fails, and the client writes it in the console of the author.
 pub(crate) fn complain(what: &str, why: &impl std::error::Error) {
     let text = format!("{what}: {why}");
     #[cfg(not(target_family = "wasm"))]

@@ -178,7 +178,6 @@ impl Happenings {
         turn
     }
 
-    /// The room where the player already is, for a plugin that has just started.
     pub fn entered(&self, state: &State) -> Option<Heard> {
         let is_told = self.room.is_some() && self.unnamed_since.is_none();
         room_of(state).filter(|_| is_told).map(|room| RoomEntered { room, was_here: true }.into())

@@ -28,10 +28,8 @@ impl Use {
 }
 
 const ROW: &str = "row";
-/// What is in many rows and names none of them.
 const NAMELESS: [&str; 4] = ["button", "link", "picture", "avatar"];
 
-/// What is not clicked with the row where it is.
 const ON_THEIR_OWN: [&str; 2] = ["button", "link"];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -99,7 +97,6 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
     Some(Thing { what: what(&widget.kind).unwrap_or(thing.what), label: label.clone(), hint, ..thing })
 }
 
-/// What is clicked and is not a button.
 fn what(kind: &Kind) -> Option<&'static str> {
     Some(match kind {
         Kind::Link(_) => "link",
@@ -130,14 +127,12 @@ enum What {
     Text(String),
 }
 
-/// Something of a window and the row where it is.
 #[derive(Debug, Clone)]
 struct Entry {
     what: What,
     row: Option<usize>,
 }
 
-/// Things that are together: a row, a column, a box with a title or a line of a grid.
 #[derive(Debug, Default)]
 struct Row {
     /// What can be read in it, also in the ones inside of it.
@@ -147,7 +142,6 @@ struct Row {
     is_cell: bool,
 }
 
-/// Where the next things go.
 #[derive(Debug, Clone, Copy, Default)]
 struct Spot {
     row: Option<usize>,

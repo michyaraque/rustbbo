@@ -184,7 +184,6 @@ pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     cache.width(style(&spec, 0), &node.caption).round() as i32
 }
 
-/// The text of a node, cut with three dots when it is wider than this.
 pub fn text_within(ui: &UiContent, cache: &mut TextCache, node: &Node, width: i32) -> String {
     let style = style(&ui::paint::text_spec(node, &ui.theme.text), 0);
     shortened(node.caption.as_str().into(), "...", width as f32, |text| cache.width(style, text)).into_owned()

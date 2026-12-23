@@ -9,7 +9,6 @@ use crate::modules::game_sound::SoundRequest;
 use crate::session::notification::Notification;
 
 impl Plugins {
-    /// Whether somebody wants to hear of an event that is not the work of a plugin.
     fn is_told(&mut self, kind: EventKind) -> bool {
         if let Some(at) = self.untold.iter().position(|untold| *untold == kind) {
             self.untold.swap_remove(at);

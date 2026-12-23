@@ -1,5 +1,3 @@
-//! The permissions an author writes in `Cargo.toml`, and what to write when they are not the ones the program uses.
-
 use std::collections::BTreeMap;
 
 use plugin_host::{Matter, Mistake, Reason};
@@ -15,39 +13,29 @@ const TABLE: &str = "[package.metadata.plugin.permissions]";
 const OF_ONE: &str = "[package.metadata.plugin.permissions.";
 const MANIFEST: &str = "Cargo.toml";
 const HOSTS: &str = "hosts";
-/// How many letters of three can be wrong in a name that is still understood.
 const SLIPS: usize = 3;
 
 pub type Permissions = BTreeMap<String, Reason>;
 
-/// How they are written.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum Form {
     #[default]
     Nothing,
-    /// `permissions = ["chat", "walk"]`.
     List,
-    /// `permissions = { chat = true }`.
     InlineTable,
-    /// A section of its own.
     Table,
 }
 
-/// What an author wrote about the permissions of a plugin.
 #[derive(Debug, Default)]
 pub struct Declared {
     form: Form,
     manifest: String,
-    /// What is not well written. It does not count as declared.
     pub flaws: Vec<Mistake>,
 }
 
-/// What a program uses against what its author declares.
 #[derive(Debug, Default)]
 pub struct Agreement {
-    /// What it uses and is not declared: what to write, and then the lines that ask for each one.
     pub missing: Vec<Mistake>,
-    /// What is declared and it does not use.
     pub unused: Vec<Mistake>,
 }
 
@@ -55,7 +43,6 @@ fn quoted(names: &[&str]) -> String {
     names.iter().map(|name| format!("\"{name}\"")).collect::<Vec<_>>().join(", ")
 }
 
-/// `chat, walk and furni`.
 fn told(names: &[&str]) -> String {
     match names {
         [names @ .., last] if !names.is_empty() => format!("{} and {last}", names.join(", ")),
@@ -63,7 +50,6 @@ fn told(names: &[&str]) -> String {
     }
 }
 
-/// How a name is written here, whatever its author is used to: `RoomSettings` and `room-settings` are `room_settings`.
 fn plain(name: &str) -> String {
     let mut plain = String::with_capacity(name.len() + 2);
     for letter in name.trim().chars() {
@@ -76,7 +62,6 @@ fn plain(name: &str) -> String {
     plain
 }
 
-/// The permission that was meant by a name there is not.
 fn meant(name: &str) -> Option<&'static str> {
     let name = plain(name);
     let names = Permission::ALL.iter().map(|permission| permission.name());
@@ -90,7 +75,6 @@ fn unknown(name: &str) -> String {
     format!("there is no permission \"{name}\".{suggested} There are: {}", known.join(", "))
 }
 
-/// What is said of one permission in a table, or what is wrong with it.
 fn reason(name: &str, value: &Value) -> Result<Reason, String> {
     let example = format!("{name} = true or, better, why it needs it: {name} = {{ {MAIN_LANGUAGE} = \"…\" }}");
     let table = match value {
@@ -121,7 +105,6 @@ fn reason(name: &str, value: &Value) -> Result<Reason, String> {
     Ok(reason)
 }
 
-/// `chat = true`, or the hosts that have to go with the web.
 fn entry(permission: Permission, hosts: &[String]) -> String {
     let name = permission.name();
     if permission != Permission::Web {
@@ -132,7 +115,6 @@ fn entry(permission: Permission, hosts: &[String]) -> String {
 }
 
 impl Declared {
-    /// Reads what is written, with what there is of the plugin besides it.
     pub fn read(own: &mut toml::Table, manifest: &str) -> (Self, Permissions) {
         let written = own.remove(FIELD);
         let form = match &written {
@@ -197,7 +179,6 @@ impl Declared {
         Mistake { message, file: MANIFEST.to_owned(), line: self.line_of(name), matter: Matter::Permissions }
     }
 
-    /// The line where a permission is written, or the one where all of them are or would be.
     fn line_of(&self, name: Option<&str>) -> u32 {
         let is_first = |line: &str| line.starts_with(FIELD) || line.starts_with(TABLE) || line.starts_with(OF_ONE);
         let lines = || (1..).zip(self.manifest.lines().map(str::trim_start));
@@ -213,7 +194,6 @@ impl Declared {
         found.map_or(first, |(at, _)| at)
     }
 
-    /// What to write for these to be the ones that are declared.
     fn correction(&self, used: &[Permission], missing: &[Permission], hosts: &[String]) -> String {
         let entries = |permissions: &[Permission]| permissions.iter().map(|&one| entry(one, hosts)).collect::<Vec<_>>();
         match self.form {
@@ -231,7 +211,6 @@ impl Declared {
         format!("{FIELD} = [{}]", quoted(&used.iter().map(|permission| permission.name()).collect::<Vec<_>>()))
     }
 
-    /// Compares what is declared with what a program uses. `uses` has the lines that ask for each one, and `hosts` are the ones its code names.
     pub fn compare(&self, permissions: &Permissions, used: &[Permission], uses: &Uses, hosts: &[String]) -> Agreement {
         let mut used = used.to_vec();
         used.sort_by_key(|permission| permission.name());

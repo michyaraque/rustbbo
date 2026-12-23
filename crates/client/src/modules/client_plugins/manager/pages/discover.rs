@@ -10,7 +10,6 @@ use super::{Content, Sight, problem};
 use crate::content::localization::Params;
 use crate::search::fuzzy::{self, Query};
 
-/// The categories that have some plugin, in their order. One alone is not a choice.
 pub fn categories(offers: &[Offer]) -> Vec<Category> {
     let is_used = |category: &Category| offers.iter().any(|offer| offer.about.category == Some(*category));
     let used: Vec<Category> = Category::ALL.into_iter().filter(is_used).collect();
@@ -54,7 +53,6 @@ impl Sight<'_> {
         if self.shelf.is_for_developers() { self.texts.closed_folder } else { self.texts.closed_detail }
     }
 
-    /// What is looked for, the best answer first. Between equals, what this client can run and then what was published last.
     fn found<'o>(&self, offers: &'o [Offer], category: Option<Category>) -> Vec<&'o Offer> {
         let mut query = Query::new(self.search);
         let own = offers.iter().filter(|offer| category.is_none() || offer.about.category == category);

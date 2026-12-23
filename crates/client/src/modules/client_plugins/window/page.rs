@@ -1,5 +1,3 @@
-//! Views of a plugin written in HTML, which only reach its own images.
-
 use std::fmt;
 
 use markup::html::{Content, Element};
@@ -24,7 +22,6 @@ const DEEPEST: usize = 40;
 const IMAGE: &str = "own-image-";
 const STRANGE: [char; 3] = [':', '/', '$'];
 
-/// A view that is ready to be drawn, and the images it needs.
 pub struct Page {
     pub node: Node,
     pub images: Vec<String>,
@@ -65,7 +62,6 @@ fn rename(element: &mut Element, parts: &[Part]) {
     }
 }
 
-/// Says what is written in the view itself in the language of the hotel.
 fn say(element: &mut Element, phrases: &Phrases) {
     for child in &mut element.children {
         match child {
@@ -131,7 +127,6 @@ fn names(element: &Element, out: &mut Vec<(String, String)>) {
     element.elements().for_each(|child| names(child, out));
 }
 
-/// Leaves out sizes that nobody could see and would take all the memory to be drawn.
 fn keep_sane_sizes(node: &mut Node) {
     let Rect { x, y, w, h } = node.rect;
     let place = |at: i32| at.clamp(-LARGEST_SIDE, LARGEST_SIDE);
@@ -172,7 +167,6 @@ fn fill(root: &mut Node, part: &Part, images: &Images) {
     }
 }
 
-/// How many elements are one inside another at most, without building them.
 fn depth(html: &str) -> usize {
     let (mut depth, mut deepest) = (0usize, 0);
     for tag in html.split('<').skip(1) {
@@ -187,10 +181,6 @@ fn depth(html: &str) -> usize {
     deepest
 }
 
-/// Builds a view with what the plugin says about its elements.
-///
-/// # Errors
-/// When the HTML or the CSS of the view are not understood.
 pub fn compose(state: &mut State, html: &str, parts: &[Part], plugin: &Cover) -> Result<Page, Mistake> {
     let images = plugin.images();
     if html.len() > LONGEST || depth(html) > DEEPEST {

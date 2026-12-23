@@ -2,7 +2,6 @@ use super::list::KNOWN;
 
 const PREFIX: char = ':';
 
-/// A command that somebody else than the client answers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Added {
     pub name: String,
@@ -10,14 +9,12 @@ pub struct Added {
     pub owner: String,
 }
 
-/// What Tab can turn the text into.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Options {
     pub text: String,
     pub choices: Vec<String>,
 }
 
-/// The names behind a colon that start like the text.
 pub fn commands_like(text: &str, added: &[Added]) -> Vec<String> {
     let Some(start) = text.strip_prefix(PREFIX).filter(|start| !start.contains(' ')) else { return Vec::new() };
     let start = start.to_lowercase();
@@ -28,7 +25,6 @@ pub fn commands_like(text: &str, added: &[Added]) -> Vec<String> {
     found
 }
 
-/// Goes through the choices, one with each press of Tab.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Completer {
     options: Options,

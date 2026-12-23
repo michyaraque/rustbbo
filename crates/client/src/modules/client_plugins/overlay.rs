@@ -23,7 +23,6 @@ const CORNER_MARGIN: i32 = 12;
 const BAR_HEIGHT: i32 = 56;
 const COLUMN_WIDTH: i32 = 204;
 
-/// What the plugins draw over the room. It is asked for when something may have changed and placed again in each frame.
 #[derive(Default)]
 pub struct Overlays {
     shown: Vec<Shown>,
@@ -52,7 +51,6 @@ fn above(place: locate::Place) -> [f32; 2] {
     [x as f32, rect.top as f32]
 }
 
-/// The point over which something is placed, and the one a line goes to.
 fn anchored(state: &State, at: Anchor) -> Option<[f32; 2]> {
     match at {
         Anchor::Tile(tile) => {
@@ -74,10 +72,8 @@ fn line(white: TexRect, from: [f32; 2], to: [f32; 2], width: f32) -> Quad {
     Quad { origin, axis_x: [dx, dy], axis_y: across, ..Quad::sprite(white, 0.0, 0.0, false) }
 }
 
-/// How far above somebody the menu of the client ends, at most.
 const MENU_DISTANCE: f32 = 24.0;
 
-/// The top of what is over somebody: their own, or the one of the menu of the client while it is open, which would hide it.
 fn over_the_menu(state: &State, [x, top]: [f32; 2]) -> [f32; 2] {
     let is_theirs = |menu: &Rect| {
         let (middle, bottom) = ((menu.x + menu.w / 2) as f32, (menu.y + menu.h) as f32);
@@ -115,7 +111,6 @@ impl Overlays {
         self.shown.retain(|shown| shown.plugin != plugin);
     }
 
-    /// Keeps the marks of a method. The ones of all the methods of a plugin count together.
     pub fn set(&mut self, plugin: &str, action: usize, mut marks: Vec<Mark>) {
         self.shown.retain(|shown| (shown.plugin.as_str(), shown.action) != (plugin, action));
         let others: usize = self.shown.iter().filter(|shown| shown.plugin == plugin).map(|shown| shown.marks.len()).sum();
@@ -130,7 +125,6 @@ impl Overlays {
         }
     }
 
-    /// The floor the plugins paint, which the room draws under what stands on it.
     pub fn paint_floor(&self, painted: &mut Vec<PaintedTile>) {
         painted.clear();
         painted.extend(self.shown.iter().flat_map(|shown| &shown.marks).filter_map(|mark| match (mark.at, &mark.drawing) {

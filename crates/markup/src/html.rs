@@ -16,7 +16,6 @@ pub struct Element {
     pub children: Vec<Content>,
 }
 
-/// Written by hand, an element is made step by step: `Element::new("p").with("class", "note").saying("Hello")`.
 impl Element {
     pub fn new(tag: &str) -> Self {
         Self { tag: tag.into(), ..Self::default() }

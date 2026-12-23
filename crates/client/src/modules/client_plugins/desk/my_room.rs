@@ -6,7 +6,6 @@ use crate::modules::client_plugins::records::my_room::saved;
 use crate::modules::game_furni::actions::controls_whole_room;
 
 impl Desk<'_, '_> {
-    /// The number of the room, when its settings are for the player to change.
     fn my_room(&self) -> Option<i32> {
         self.ctx.state.room.as_ref().map(|room| room.room_id).filter(|_| controls_whole_room(self.ctx.state))
     }

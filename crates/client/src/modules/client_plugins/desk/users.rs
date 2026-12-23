@@ -15,7 +15,6 @@ use crate::modules::game_avatar::menu::{AvatarInfo, peer_info};
 use crate::modules::game_avatar::own_unit;
 
 impl Desk<'_, '_> {
-    /// What the menu of a user of the room would let the player do. Nobody has a menu for themselves.
     pub(super) fn allowed(&self, id: i32) -> Option<AvatarInfo> {
         let state = &*self.ctx.state;
         let index = state.units.index_of_user(id).filter(|&index| own_unit(state) != Some(index))?;

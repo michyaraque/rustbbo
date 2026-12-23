@@ -56,7 +56,6 @@ pub struct DemoMessenger {
     friends: Vec<Friend>,
     requests: Vec<FriendRequest>,
     next_message: u32,
-    /// The friends who have already written: they do not answer to everything.
     talking: BTreeSet<i32>,
 }
 
@@ -92,8 +91,6 @@ impl DemoMessenger {
         Ok(true)
     }
 
-    /// The friend the words are about, and what is left of them. When there is only one word that is nobody, it is what a friend
-    /// says.
     fn named<'w>(&mut self, words: &'w str) -> Result<(&mut Friend, &'w str), String> {
         let (first, rest) = words.split_once(' ').unwrap_or((words, ""));
         if let Some(at) = self.friends.iter().position(|friend| friend.name.eq_ignore_ascii_case(first)) {
@@ -107,7 +104,6 @@ impl DemoMessenger {
         }
     }
 
-    /// A friend comes to the hotel or leaves it. One who is already there leaves first.
     pub fn turn(&mut self, out: &mut impl Sink, words: &str, presence: Presence) -> Result<(), String> {
         let (friend, _) = self.named(words)?;
         let online = presence == Presence::Online;
@@ -121,7 +117,6 @@ impl DemoMessenger {
         Ok(())
     }
 
-    /// A friend writes to you.
     pub fn receive(&mut self, out: &mut impl Sink, words: &str) -> Result<(), String> {
         let message_id = self.message_id();
         let (friend, text) = self.named(words)?;
@@ -140,7 +135,6 @@ impl DemoMessenger {
         out.send("NewConsole", |w| message.write(w))
     }
 
-    /// A friend invites you to a room.
     pub fn invite(&mut self, out: &mut impl Sink, words: &str) -> Result<(), String> {
         let (friend, text) = self.named(words)?;
         let invite = RoomInvite { sender_id: friend.id, text: if text.is_empty() { GREETING } else { text }.to_owned() };
@@ -152,7 +146,6 @@ impl DemoMessenger {
         format!("demo-{}", self.next_message)
     }
 
-    /// Delivers what you write. A friend answers the first time and then only when `message` says so.
     fn deliver(&mut self, out: &mut impl Sink, chat: i32, content: MessageContent, confirmation: i32) -> Result<(), String> {
         let (me, my_name, my_figure) = ME;
         let own = ConsoleMessage {

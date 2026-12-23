@@ -7,7 +7,6 @@ use crate::session::activity_points::{CREDITS, DIAMONDS, DUCKET, EMERALD, SILVER
 
 const SEASONAL: i32 = 101;
 
-/// The number the hotel gives to a currency.
 pub fn number(currency: Currency) -> i32 {
     match currency {
         Currency::Duckets => DUCKET,
@@ -27,7 +26,6 @@ pub fn currency(kind: i32) -> Option<Currency> {
     Currency::ALL.iter().copied().find(|&currency| number(currency) == kind)
 }
 
-/// The money of the collectibles, which the client does not keep with the rest.
 #[derive(Default)]
 pub struct Purse {
     silver: i32,
@@ -35,7 +33,6 @@ pub struct Purse {
     told: Told,
 }
 
-/// The currencies whose amount has already been said: the first time nobody has paid anything.
 #[derive(Default)]
 struct Told(Vec<Currency>);
 

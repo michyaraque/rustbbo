@@ -85,7 +85,6 @@ struct Grip {
     held: Option<Held>,
 }
 
-/// How the frames of the windows are painted over their own look.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct Look {
     pub color: Option<u32>,
@@ -112,7 +111,6 @@ fn first_names(root: &Node) -> Vec<Box<str>> {
     names
 }
 
-/// The names of the windows that are on the screen.
 #[derive(Debug, Clone, Default)]
 pub struct Roll {
     listed: Vec<Listed>,
@@ -128,12 +126,10 @@ impl Roll {
         self.turn += 1;
     }
 
-    /// A window is drawn in this frame. Its names are only read the first time.
     pub fn note(&mut self, id: WindowId, root: &Node) {
         self.list(id, || first_names(root));
     }
 
-    /// The same for one that is not made of nodes.
     pub fn note_named(&mut self, id: WindowId, name: &str) {
         self.list(id, || vec![name.into()]);
     }
@@ -148,12 +144,10 @@ impl Roll {
         }
     }
 
-    /// Grows each time a window appears or goes away.
     pub fn changes(&self) -> u64 {
         self.changes
     }
 
-    /// The window where one of the outer elements has this name.
     pub fn find(&self, name: &str) -> Option<WindowId> {
         self.listed.iter().find(|window| window.names.iter().any(|own| **own == *name)).map(|window| window.id)
     }
@@ -201,7 +195,6 @@ impl Frame {
         AIM.set(Some(Aim { at: (x, y), window: Some(id) }));
     }
 
-    /// Where a window is on the screen.
     pub fn rect_of(&self, id: WindowId) -> Option<Rect> {
         self.claims.iter().chain(&self.last).find(|claim| claim.window.as_ref().is_some_and(|window| window.id == id)).map(|claim| claim.rect)
     }
@@ -341,7 +334,6 @@ impl Frame {
         self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads, close: None }) });
     }
 
-    /// Where the windows of a context are in this frame, among those that take the pointer.
     pub fn claimed_in(&self, context: Context) -> impl Iterator<Item = Rect> + '_ {
         let claimed = self.claims.iter().filter(move |claim| claim.window.as_ref().is_some_and(|window| window.context == context));
         claimed.map(|claim| claim.rect).filter(|rect| rect.w > 0)

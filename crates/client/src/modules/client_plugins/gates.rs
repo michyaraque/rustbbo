@@ -1,5 +1,3 @@
-//! The three places everything goes through: what happens in the client, what arrives and what is sent.
-
 use std::borrow::Cow;
 
 use plugins::actions::Argument;
@@ -16,7 +14,6 @@ use crate::host::{Ctx, Event};
 use crate::modules::game_sound::MusicEvent;
 
 impl Plugins {
-    /// Whether something the player does, or that happens in the interface, goes on.
     pub(super) fn admit_event(&mut self, ctx: &mut Ctx, event: &mut Event) -> bool {
         match event {
             Event::KeyChord { key, mods, shift } => {
@@ -69,7 +66,6 @@ impl Plugins {
         }
     }
 
-    /// Whether the client gets a message of the hotel.
     pub(super) fn admit_packet(&mut self, ctx: &mut Ctx, name: &str, body: &mut Cow<[u8]>) -> bool {
         self.tell_happened(ctx);
         self.scenery.received(name);
@@ -106,7 +102,6 @@ impl Plugins {
         true
     }
 
-    /// Whether the hotel gets a message of the client.
     pub(super) fn admit_message(&mut self, ctx: &mut Ctx, name: &'static str, body: &mut Cow<[u8]>) -> bool {
         if !self.passes_named(ctx, self.routes.sent(name), body) {
             return false;

@@ -2,7 +2,6 @@ use plugins::events::EventKind;
 
 const PATIENCE: f64 = 30.0;
 
-/// What a plugin asked the hotel and has not arrived yet.
 #[derive(Debug, Clone, PartialEq)]
 struct Waiting {
     plugin: String,
@@ -11,7 +10,6 @@ struct Waiting {
     until: f64,
 }
 
-/// Who asked for what. An answer is an event only those who asked for it hear.
 #[derive(Debug, Default)]
 pub struct Answers(Vec<Waiting>);
 
@@ -20,7 +18,6 @@ impl Answers {
         self.wait_until(plugin, kind, about, now, now + PATIENCE);
     }
 
-    /// Waits for as long as the user takes to answer.
     pub fn wait_for_user(&mut self, plugin: &str, kind: EventKind, about: i32, now: f64) {
         self.wait_until(plugin, kind, about, now, f64::INFINITY);
     }

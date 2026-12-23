@@ -2,7 +2,6 @@ use plugins::bubbles::Bubble;
 
 const NORMAL: i32 = 0;
 
-/// The number of the style in the table of the client.
 pub fn number(bubble: Bubble) -> Option<i32> {
     Some(match bubble {
         Bubble::Normal => 0,
@@ -106,7 +105,6 @@ pub fn style(bubble: Bubble) -> i32 {
     number(bubble).unwrap_or(NORMAL)
 }
 
-/// A style the client does not have is drawn as the normal one.
 pub fn bubble(style: i32) -> Bubble {
     Bubble::ALL.iter().copied().find(|&bubble| number(bubble) == Some(style)).unwrap_or(Bubble::Normal)
 }

@@ -30,7 +30,6 @@ fn part_of(part: ScreenPart) -> HudPart {
     }
 }
 
-/// How each plugin wants the client to be painted. What the last one asks for wins, and it goes away with it.
 #[derive(Default)]
 pub struct Themes(Vec<(String, Looks)>);
 

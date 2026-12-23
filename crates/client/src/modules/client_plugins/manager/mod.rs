@@ -45,7 +45,6 @@ const NAME: &str = "client_plugins_manager";
 const SEARCH: &str = "search";
 const REDRAW: f64 = 0.25;
 
-/// The list a plugin was opened from, as the player left it.
 #[derive(Default)]
 struct Origin {
     page: Page,
@@ -53,7 +52,6 @@ struct Origin {
 }
 
 impl Origin {
-    /// The list that is open, or the one the open plugin came from.
     fn list<'a>(&'a self, page: &'a Page) -> &'a Page {
         if matches!(page, Page::Plugin(_)) { &self.page } else { page }
     }
@@ -64,20 +62,17 @@ struct Binding {
     slot: String,
 }
 
-/// The window where the player finds, installs, turns on, configures and removes plugins.
 #[derive(Default)]
 pub struct Manager {
     view: Option<ManagerWindow>,
     page: Page,
     origin: Origin,
-    /// Where the list has to be once it is written.
     scroll: Option<i32>,
     search: String,
     category: Option<Category>,
     categories: Option<Window>,
     gallery: Gallery,
     starting: Option<String>,
-    /// The plugin whose newer file is already in its place, until it is read.
     renewing: Option<String>,
     question: Option<Question>,
     binding: Option<Binding>,
@@ -93,12 +88,10 @@ pub fn language(state: &State) -> Language {
     Language::for_hotel(state.net.hotel.as_deref())
 }
 
-/// How the plugins are called in the language of the player.
 pub fn title(state: &State) -> &'static str {
     texts::for_language(language(state)).title
 }
 
-/// How a plugin is called in the language of the player.
 pub fn name_of(state: &State, about: &About) -> String {
     about.name_in(language(state).tag()).to_owned()
 }
@@ -107,7 +100,6 @@ fn texts(state: &State) -> &'static Texts {
     texts::for_language(language(state))
 }
 
-/// Asks for the list the first time it is seen, and again when it could not arrive.
 fn look(shop: &Shop) -> Option<Order> {
     matches!(shop.list(), List::Unknown | List::Failed(_)).then_some(Order::Look)
 }
@@ -117,7 +109,6 @@ impl Manager {
         self.view.is_some()
     }
 
-    /// Puts it over the other windows, so that no plugin covers what the player reads in it.
     pub fn stay_on_top(&self, ctx: &mut Ctx) {
         let windows = self.view.iter().map(|view| view.window.id()).chain(self.question.iter().map(|question| question.window.id()));
         windows.for_each(|id| ctx.state.ui.activate(id));
@@ -145,8 +136,6 @@ impl Manager {
         }
     }
 
-    /// Opens the window with the plugins the player has or, when there are none, with the ones to choose from. Both need the list: the
-    /// first ones to know if there is something newer.
     pub fn open(&mut self, ctx: &mut Ctx, shown: Shown) -> Option<Order> {
         if let Some(view) = &self.view {
             ctx.state.ui.activate(view.window.id());
@@ -162,7 +151,6 @@ impl Manager {
         look(shown.shop)
     }
 
-    /// Writes the window again where it is, with the pages it has now.
     pub fn rebuild(&mut self, ctx: &mut Ctx, shelf: &Shelf) {
         let Some(origin) = self.view.as_ref().map(|view| view.window.origin) else { return };
         self.view = ManagerWindow::open(ctx.state, texts(ctx.state), shelf.is_for_developers());
@@ -193,7 +181,6 @@ impl Manager {
         }
     }
 
-    /// Something of what it shows has changed.
     pub fn outdate(&mut self) {
         self.is_outdated = true;
     }
@@ -202,7 +189,6 @@ impl Manager {
         self.icons.show(&mut state.assets, id, png);
     }
 
-    /// Shows the pictures of the list, except those of the plugins that are here already.
     pub fn show_offers(&mut self, state: &mut State, shelf: &Shelf, offers: &[Offer]) {
         for offer in offers.iter().filter(|offer| shelf.find(&offer.about.id).is_none()) {
             self.icons.show(&mut state.assets, &offer.about.id, offer.icon.as_deref());
@@ -217,18 +203,15 @@ impl Manager {
         self.outdate();
     }
 
-    /// A new plugin is in its place and starts in a moment.
     pub fn expect(&mut self, id: &str) {
         self.starting = Some(id.to_owned());
         self.outdate();
     }
 
-    /// A plugin that was here has another version in its place, and the player is told when it runs.
     pub fn renew(&mut self, id: &str) {
         self.renewing = Some(id.to_owned());
     }
 
-    /// The folder has been read whole, so nothing is on its way any more.
     pub fn stop_expecting(&mut self) {
         self.renewing = None;
         if self.starting.take().is_some() {
@@ -236,7 +219,6 @@ impl Manager {
         }
     }
 
-    /// A plugin has been read. The page of a new one opens, unless the player has gone somewhere else: it says how it is used.
     pub fn arrived(&mut self, ctx: &mut Ctx, about: &About) {
         let id = about.id.as_str();
         if self.renewing.take_if(|renewing| renewing == id).is_some() {
@@ -273,7 +255,6 @@ impl Manager {
         self.outdate();
     }
 
-    /// Opens the page of a plugin, remembering the list to go back to.
     fn visit(&mut self, ctx: &mut Ctx, id: String) {
         let scroll = self.view.as_mut().map(|view| view.scroll()).unwrap_or_default();
         self.origin = Origin { page: self.page.clone(), scroll };
@@ -286,7 +267,6 @@ impl Manager {
         self.scroll = Some(scroll);
     }
 
-    /// Writes the page again when something has changed.
     pub fn update(&mut self, ctx: &mut Ctx, shown: Shown) {
         if self.view.is_none() {
             return;
@@ -331,7 +311,6 @@ impl Manager {
         }
     }
 
-    /// The plugin whose page is open.
     pub fn open_plugin(&self) -> Option<&str> {
         match (&self.view, &self.page) {
             (Some(_), Page::Plugin(id)) => Some(id),
@@ -339,7 +318,6 @@ impl Manager {
         }
     }
 
-    /// The part of the settings of a plugin that is pressed or clicked, and where it is.
     pub fn touched_settings(&self, ctx: &Ctx, event: &Event) -> Option<(String, Rect)> {
         let (&Event::Press { x, y } | &Event::Click { x, y }) = event else { return None };
         let window = &self.view.as_ref()?.window;
@@ -348,7 +326,6 @@ impl Manager {
         touched(window, &path[at..])
     }
 
-    /// Puts what a plugin draws in its place inside its page.
     pub fn show_settings(&mut self, ctx: &Ctx, body: &Node, revision: u32) {
         if let Some(view) = &mut self.view {
             view.show_settings(ctx, body, revision);

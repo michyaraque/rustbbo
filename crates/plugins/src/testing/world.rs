@@ -66,7 +66,6 @@ pub enum Selected {
     Furni(FurniId),
 }
 
-/// What a call does while the test describes one instead of making it.
 enum Capture {
     Off,
     On { calls: Vec<Call>, reply: Option<Vec<u8>> },

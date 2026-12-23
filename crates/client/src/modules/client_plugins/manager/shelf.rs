@@ -11,12 +11,10 @@ use super::record::{Record, RecordPlaces, Records, RecordsFile, Wants};
 use super::summary::Summary;
 use crate::modules::client_plugins::disk::Disk;
 
-/// Why a plugin does not work, for the player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trouble {
     Damaged,
     OtherVersion,
-    /// It uses something it does not say.
     Undeclared,
     Repeated,
     Broken,
@@ -42,18 +40,15 @@ impl From<&PackageError> for Trouble {
 }
 
 impl Trouble {
-    /// Whether starting it again can help.
     fn is_passing(self) -> bool {
         matches!(self, Self::Broken | Self::TooSlow)
     }
 }
 
-/// Whose word is needed before a plugin runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Trust {
     #[default]
     OfThePlayer,
-    /// The folder is the one of somebody writing plugins.
     Given,
 }
 
@@ -61,7 +56,6 @@ pub enum Trust {
 pub enum Condition {
     On,
     Off,
-    /// It asks for something the player has not accepted.
     Waiting,
     Paused(Trouble),
     Unusable(Trouble),
@@ -72,7 +66,6 @@ pub struct Installed {
     pub path: PathBuf,
     pub summary: Option<Summary>,
     pub trouble: Option<Trouble>,
-    /// The bytes of what it has saved.
     pub saved: u64,
 }
 
@@ -85,12 +78,10 @@ impl Installed {
         self.summary.as_ref()?.about.version.parse().ok()
     }
 
-    /// One that is a folder is being written by the player: the client neither changes nor deletes it.
     pub fn is_folder(&self) -> bool {
         self.path.extension().is_none_or(|extension| extension != EXTENSION)
     }
 
-    /// Whether it is a file that cannot be read, or one more of a plugin that is here already.
     pub fn is_useless(&self) -> bool {
         !self.is_folder() && (self.summary.is_none() || self.trouble == Some(Trouble::Repeated))
     }
@@ -109,7 +100,6 @@ impl Installed {
     }
 }
 
-/// The plugins of the folder and what the player decided about them.
 #[derive(Debug, Default)]
 pub struct Shelf {
     pub records: Records,
@@ -129,7 +119,6 @@ impl Shelf {
         self.file.store(&self.records, disk);
     }
 
-    /// Whether what is only for those who write plugins is shown.
     pub fn is_for_developers(&self) -> bool {
         self.records.is_developer
     }
@@ -154,7 +143,6 @@ impl Shelf {
         self.records.plugins.get(id)
     }
 
-    /// What the player decided about this file, and not about another one that says it is the same plugin.
     pub fn decided(&self, installed: &Installed) -> Option<&Record> {
         self.record(installed.id()?).filter(|record| record.is_of(&installed.path))
     }
@@ -163,13 +151,11 @@ impl Shelf {
         summary.wants().beyond(&self.decided(installed).map(Record::accepted).unwrap_or_default())
     }
 
-    /// Whether a plugin that is here wants nothing the player has not accepted already.
     pub fn has_accepted(&self, id: &str, wants: &Wants) -> bool {
         let decided = self.find(id).and_then(|installed| self.decided(installed));
         decided.is_some_and(|record| wants.beyond(&record.accepted()).is_empty())
     }
 
-    /// What it asks for and the player has not accepted.
     pub fn unaccepted(&self, installed: &Installed) -> Wants {
         match (&installed.summary, self.trust) {
             (Some(summary), Trust::OfThePlayer) => self.new_wants(installed, summary),
@@ -196,7 +182,6 @@ impl Shelf {
         installed.trouble.map_or(Condition::On, Condition::Paused)
     }
 
-    /// Puts a plugin of the folder in the list. The second file of the same plugin does not count.
     pub fn arrive(&mut self, path: PathBuf, found: Result<Summary, Trouble>) -> Condition {
         self.leave(&path);
         let (summary, trouble) = match found {
@@ -219,7 +204,6 @@ impl Shelf {
         condition
     }
 
-    /// Takes a file out of the list and gives the other files of the same plugin, which may take its place.
     pub fn leave(&mut self, path: &Path) -> Vec<PathBuf> {
         let Some(at) = self.installed.iter().position(|installed| installed.path == path) else { return Vec::new() };
         let gone = self.installed.remove(at);
@@ -241,7 +225,6 @@ impl Shelf {
         self.records.plugins.entry(id.to_owned()).or_default().on = false;
     }
 
-    /// The player lets it do these things from now on.
     pub fn accept(&mut self, id: &str, wants: &Wants, path: &Path) {
         let record = self.records.plugins.entry(id.to_owned()).or_default();
         record.on = true;
@@ -256,7 +239,6 @@ impl Shelf {
         };
     }
 
-    /// Learns how much each plugin has saved, and says whether it was something else.
     pub fn weigh(&mut self, sizes: &BTreeMap<PathBuf, u64>) -> bool {
         let mut has_changed = false;
         for installed in &mut self.installed {

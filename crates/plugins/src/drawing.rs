@@ -4,7 +4,6 @@
 use std::cell::Cell;
 use std::panic::Location;
 
-/// What is being drawn, with nobody touching it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Drawing {
     Window,

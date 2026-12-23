@@ -24,7 +24,6 @@ const ITEMS: &str = "toolbar_items";
 const LINE: &str = "line";
 const ALWAYS: [&str; 4] = ["TOGGLE", "VISIBLE_ROOM", "VISIBLE_HOTEL", "VISIBLE_COLLAPSED"];
 
-/// The light under an icon whose plugin says that it is on.
 fn light() -> Node {
     let vars = LIGHT_LOOK.into_iter().map(|(name, value)| (name.into(), value.into())).collect();
     Node { kind: "shape".into(), rect: LIGHT, color: Some(LIGHT_COLOR), vars, ..Node::default() }

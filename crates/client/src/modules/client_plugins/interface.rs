@@ -19,23 +19,18 @@ use crate::host::{Ctx, Event, Frame};
 
 const SEATS: [Seat; 2] = [Seat::SettingsTab, Seat::OwnSettings];
 
-/// A place for a view inside a window of the client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Seat {
-    /// A page of the settings.
     SettingsTab,
-    /// The settings of a plugin in the window of the plugins.
     OwnSettings,
 }
 
-/// Something a plugin draws: one of its windows, by its place among them, or what it has inside of a window of the client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum View {
     Window(usize),
     Inside(Seat),
 }
 
-/// What the plugins have on the screen.
 #[derive(Default)]
 pub struct Interface {
     pub windows: Vec<PluginWindow>,
@@ -52,12 +47,10 @@ impl Interface {
         self.windows.is_empty() && self.askers.is_empty()
     }
 
-    /// Whether there is nothing on the screen nor anything to do with it.
     pub fn is_idle(&self) -> bool {
         self.is_empty() && self.closing.is_empty() && SEATS.into_iter().all(|seat| self.embedded(seat).is_none())
     }
 
-    /// Which method of which plugin draws a view, and what it is about.
     fn drawn_by(&self, view: View) -> Option<(&str, usize, &Argument)> {
         match view {
             View::Window(window) => self.windows.get(window).map(|window| (window.plugin.as_str(), window.action, &window.given)),
@@ -94,12 +87,10 @@ impl Interface {
         }
     }
 
-    /// How many questions of a plugin wait for the player.
     pub fn questions_of(&self, plugin: &str) -> usize {
         self.askers.iter().filter(|asker| asker.plugin == plugin).count()
     }
 
-    /// Makes every view be drawn again in the next frame.
     pub fn outdate(&mut self) {
         self.redrawn = f64::NEG_INFINITY;
     }
@@ -169,8 +160,6 @@ impl Plugins {
         self.interface.askers.clear();
     }
 
-    /// Closes one of the windows of the client that plugins asked to close, with its own button. One in each frame: the click of the
-    /// first one would fall on whatever the second one leaves there.
     pub fn close_next_page(&mut self, ctx: &mut Ctx) {
         let Some(page) = self.interface.closing.pop_front() else { return };
         let ui = &mut ctx.state.ui;
@@ -246,10 +235,6 @@ impl Plugins {
         }
     }
 
-    /// What opens a tab of a window, by its title as it is written in the code or as it is read.
-    ///
-    /// # Errors
-    /// The tabs there are, when none has this title.
     pub fn tab_of(&mut self, ctx: &mut Ctx, window: usize, wanted: &str) -> Result<Touch, Vec<String>> {
         let Some((plugin, action, given)) = self.interface.drawn_by(View::Window(window)) else { return Err(Vec::new()) };
         let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return Err(Vec::new()) };
@@ -269,7 +254,6 @@ impl Plugins {
         Err(known)
     }
 
-    /// Draws a view again, after what the player has touched in it, if anything.
     pub fn touch(&mut self, ctx: &mut Ctx, view: View, touch: Option<Touch>) {
         let Some((plugin, action, given)) = self.interface.drawn_by(view) else { return };
         let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return };
@@ -298,7 +282,6 @@ impl Plugins {
         }
     }
 
-    /// Gives to the window of the client what the page of the plugin shows now.
     fn show_tab(&mut self, ctx: &mut Ctx) {
         let Some(tab) = self.interface.tab.as_mut() else { return };
         let Some(plugin) = running_named(&self.running, &tab.plugin) else { return };
@@ -346,7 +329,6 @@ impl Plugins {
         }
     }
 
-    /// Moves the interface on, and says whether the views were drawn again.
     pub fn update_interface(&mut self, ctx: &mut Ctx, now: f64) -> bool {
         for window in (0..self.interface.windows.len()).rev() {
             if let Some(outcome) = self.interface.windows.get_mut(window).and_then(|window| window.typed(ctx)) {
@@ -382,7 +364,6 @@ impl Plugins {
         }
     }
 
-    /// Whether the plugins let this event open its window.
     pub fn lets_open(&mut self, ctx: &mut Ctx, event: &Event) -> bool {
         let Some(page) = pages::opened_by(event).filter(|_| self.hears(EventKind::PageOpening)) else { return true };
         if pages::window_of(&ctx.state.ui.roll, page).is_some() {

@@ -28,7 +28,6 @@ fn sort(order: MarketOrder) -> i32 {
     }
 }
 
-/// The number the hotel gives to each kind of sale.
 pub fn category(state: SaleState) -> i32 {
     match state {
         SaleState::Sold => 2,
@@ -58,7 +57,6 @@ fn search_of(request: GetMarketplaceOffers) -> MarketSearch {
     MarketSearch { name: request.query, least: price(request.min_price), most: price(request.max_price), order }
 }
 
-/// What is sold: the kind of its number, or the poster.
 fn sold(state: &State, type_id: i32, item: &OfferItem) -> FurniClass {
     let poster = item.extra().parse().map(poster_code).unwrap_or_default();
     class_with_type(state, type_id, is_wall(item), &poster)
@@ -68,14 +66,12 @@ fn is_wall(item: &OfferItem) -> bool {
     matches!(item, OfferItem::Wall { .. })
 }
 
-/// The answers of the marketplace do not say what was asked, but they arrive in the same order: this is what was asked.
 #[derive(Default)]
 pub struct Market {
     searches: VecDeque<MarketSearch>,
     sales: VecDeque<i32>,
 }
 
-/// Whether an answer has to be taken out of the line even when no plugin waits for it.
 pub fn is_in_line(name: &str) -> bool {
     matches!(name, FOUND | SALES)
 }

@@ -1,4 +1,3 @@
-/// What the program can be opened with.
 pub const HELP: &str = "\
 Without anything it opens the game. With the file of a plugin it also asks whether to add it.
 

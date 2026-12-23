@@ -19,7 +19,6 @@ const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub enum List {
-    /// There is no key to trust it yet.
     Closed,
     #[default]
     Unknown,
@@ -28,7 +27,6 @@ pub enum List {
     Failed(Problem),
 }
 
-/// What happened since the last time it was asked.
 #[derive(Debug, PartialEq)]
 pub enum News {
     Listed,
@@ -41,7 +39,6 @@ struct Errand {
     done: Receiver<Result<Fetched, Problem>>,
 }
 
-/// Where plugins are installed from. It only asks when it is told to, and never from the thread of the client.
 pub struct Shop {
     source: Source,
     list: List,
@@ -63,7 +60,6 @@ fn run<T: Send + 'static>(name: &'static str, work: impl FnOnce() -> T + Send + 
     done
 }
 
-/// Gets a picture that is inside of the file of a plugin, away from the frame and so many whole times smaller.
 pub fn packed_picture(file: PathBuf, picture: PackedPicture, times: u32) -> Receiver<Result<Rgba, Problem>> {
     run("plugin-picture", move || {
         let image = counter::packed_picture(&file, &picture)?;
@@ -99,7 +95,6 @@ impl Shop {
         self.offers().iter().find(|offer| offer.about.id == id)
     }
 
-    /// The offer that is newer than what the player has.
     pub fn news(&self, installed: &Installed) -> Option<&Offer> {
         let offer = self.offer(installed.id()?).filter(|offer| offer.fit == Fit::Fits)?;
         (!installed.is_folder() && offer.version()? > installed.version()?).then_some(offer)
@@ -123,7 +118,6 @@ impl Shop {
         self.list = List::Looking;
     }
 
-    /// Looks once a day when the player allowed it.
     pub fn look_daily(&mut self, records: &mut Records) {
         if records.looks_daily && is_time(records.looked_ms, clock::unix_millis()) {
             self.look(records);
@@ -139,7 +133,6 @@ impl Shop {
         self.errands.push(Errand { id: id.into(), done: run("plugin-download", move || counter::fetch(&source, &offer, &folder)) });
     }
 
-    /// Gets a picture of the list away from the frame, so many whole times smaller.
     pub fn picture(&self, picture: &ListedPicture, times: u32) -> Receiver<Result<Rgba, Problem>> {
         let (source, picture) = (self.source.clone(), picture.clone());
         run("plugin-picture", move || {

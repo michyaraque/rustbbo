@@ -11,13 +11,11 @@ struct Open {
     state: TradeState,
 }
 
-/// The trade that is open, as the hotel says it.
 #[derive(Default)]
 pub struct Trade {
     open: Option<Open>,
 }
 
-/// The name of somebody of the room, by the number of their account.
 pub fn name_of(state: &State, id: i32) -> Option<String> {
     let mut units = state.units.map.values();
     units.find(|unit| unit.info.kind == UnitKind::User && unit.info.web_id == id).map(|unit| unit.info.name.clone())

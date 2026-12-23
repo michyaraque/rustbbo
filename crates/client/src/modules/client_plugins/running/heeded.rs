@@ -1,7 +1,5 @@
 use plugins::events::Event;
 
-/// What a plugin left of an event, or nothing when it goes on as it was. It only says something of what has not happened yet and the
-/// client lets it change.
 pub fn heeded(before: &Event, answer: Event) -> Option<Event> {
     let is_the_same = before.kind() == answer.kind() && before.kind().can_be_changed();
     let is_heeded = match before {
@@ -14,7 +12,6 @@ pub fn heeded(before: &Event, answer: Event) -> Option<Event> {
     is_heeded.then_some(answer)
 }
 
-/// Whether a plugin can cancel it, and nothing else that it writes in it counts.
 fn can_only_be_stopped(event: &Event) -> bool {
     matches!(
         event,

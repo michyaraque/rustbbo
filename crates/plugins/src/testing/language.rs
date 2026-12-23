@@ -4,12 +4,10 @@ use super::Client;
 use crate::phrases::{Flaw, LANGUAGES, MAIN_LANGUAGE, Phrases, Read, read};
 use crate::program::Program;
 
-/// A file of the plugin whose tests are running.
 pub(super) fn file(name: &str) -> PathBuf {
     std::env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from).unwrap_or_default().join(name)
 }
 
-/// How the plugin says its texts in a language, or what is wrong in its file. In English it may have none.
 fn phrases(language: &str) -> Result<Phrases, String> {
     let name = format!("texts/{language}.json");
     match std::fs::read(file(&name)) {

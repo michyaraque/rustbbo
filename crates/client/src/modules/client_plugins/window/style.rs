@@ -37,7 +37,6 @@ pub const STYLE: &str = "
 .plate { position: absolute; left: 7px; top: -31px; width: 24px; height: 24px; --color: #a9c9d700; }
 ";
 
-/// What changes of `STYLE` beside the room, where everything is like the information of a user.
 pub const CARD_STYLE: &str = "
 .words { font-size: 9px; color: #ffffff; }
 .note { font-size: 9px; color: #c8c8c8; }

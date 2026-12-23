@@ -27,7 +27,6 @@ fn put(part: &Path, bytes: &[u8]) -> io::Result<()> {
     file.sync_all()
 }
 
-/// Writes a file whole or not at all: whoever reads it finds what it had before or what it has now, and never a part.
 pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let name = path.file_name().ok_or(io::ErrorKind::InvalidFilename)?;
     let part = path.with_file_name(format!(".{}.{}{PART}", name.to_string_lossy(), std::process::id()));
@@ -36,7 +35,6 @@ pub fn replace(path: &Path, bytes: &[u8]) -> io::Result<()> {
     })
 }
 
-/// Whether a file is what `replace` leaves when the program is closed in the middle of it.
 pub fn is_part(name: &str) -> bool {
     name.starts_with('.') && name.ends_with(PART)
 }

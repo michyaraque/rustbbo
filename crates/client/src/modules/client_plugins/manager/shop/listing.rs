@@ -11,14 +11,12 @@ use super::super::record::Wants;
 
 const COMMENT: &str = "plugins ";
 
-/// Whether this client can run a plugin of the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fit {
     Fits,
     NeedsAnotherClient,
 }
 
-/// A plugin of the list.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Offer {
     pub about: About,
@@ -26,7 +24,6 @@ pub struct Offer {
     pub file: String,
     pub size: usize,
     pub sha256: String,
-    /// The day this version was published.
     pub published: Option<Date>,
     pub icon: Option<Vec<u8>>,
     pub pictures: Vec<ListedPicture>,
@@ -39,7 +36,6 @@ pub struct Listing {
     pub offers: Vec<Offer>,
 }
 
-/// Whether a picture of the list is the one with this number of a plugin.
 fn is_of(picture: &ListedPicture, id: &str, number: usize) -> bool {
     picture.file == picture_name(id, number) && (1..=LARGEST_PICTURE).contains(&picture.size)
 }
@@ -84,12 +80,10 @@ impl Offer {
     }
 }
 
-/// The number of the list, which grows with every one that is published. It is in the signature.
 pub fn edition(comment: &str) -> Option<u64> {
     comment.strip_prefix(COMMENT)?.parse().ok()
 }
 
-/// Reads a list that is already trusted. What this client does not understand is left out.
 pub fn read(edition: u64, bytes: &[u8]) -> Option<Listing> {
     let index: Index<Value> = serde_json::from_slice(bytes).ok()?;
     let mut offers: Vec<Offer> = index.plugins.into_iter().filter_map(Offer::of).collect();
@@ -104,7 +98,6 @@ pub mod tests {
 
     use super::*;
 
-    /// `permissions` is what is inside of its table: `"walk":{}`.
     pub fn listed(id: &str, permissions: &str, bytes: &[u8]) -> String {
         let sha256: String = Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect();
         format!(

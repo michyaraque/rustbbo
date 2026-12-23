@@ -1,7 +1,6 @@
 use syn::parse::{Parse, ParseStream};
 use syn::{Attribute, Expr, Ident, LitStr, Token};
 
-/// What is written inside of the attribute of a place: `(first, second, name = value, if condition)`.
 #[derive(Default)]
 pub struct Options {
     pub values: Vec<Expr>,

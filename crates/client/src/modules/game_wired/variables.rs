@@ -207,7 +207,6 @@ pub enum Listener {
     Holder,
     HolderBubble,
     Editor,
-    /// Whoever only wants the list to be up to date.
     Reader,
 }
 
@@ -257,7 +256,6 @@ impl Synchronizer {
         }
     }
 
-    /// Whether nothing is on its way.
     pub fn is_settled(&self) -> bool {
         self.status == Status::Idle
     }

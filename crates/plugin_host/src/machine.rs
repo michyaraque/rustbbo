@@ -36,12 +36,10 @@ pub enum Fault {
     OtherVersion(u32),
     #[error("this client is older than the plugin, which uses something it does not have yet: update the client")]
     NeedsNewerClient,
-    /// It is damaged or it lies: the player would accept less than what it does.
     #[error("it uses {}, which its permissions do not say", listed(.0))]
     Undeclared(Vec<Permission>),
     #[error("it stopped: {0}")]
     Broken(String),
-    /// It did not end, and this is the method that was running.
     #[error("it stopped: {0} took too long. Look for a loop without a way out, or for too much work in one go")]
     TooSlow(String),
 }
@@ -67,7 +65,6 @@ struct Desk {
     explanation: String,
 }
 
-/// Compiles plugins. One is enough for all of them.
 pub struct Engine {
     engine: wasmi::Engine,
 }
@@ -80,7 +77,6 @@ impl Default for Engine {
     }
 }
 
-/// A plugin that is running. It only sees its own memory and what the client answers.
 pub struct Machine {
     store: Store<Desk>,
     memory: Memory,
@@ -99,7 +95,6 @@ fn listed(permissions: &[Permission]) -> String {
     permissions.iter().map(|permission| permission.name()).collect::<Vec<_>>().join(", ")
 }
 
-/// Which of both is older, the plugin or this client, and what has to be updated.
 fn explained(api: u32) -> String {
     let current = plugins::API;
     if api < current {
@@ -112,7 +107,6 @@ fn explained(api: u32) -> String {
     }
 }
 
-/// The `API` and the `ADDITIONS` it was built with.
 fn made_for(module: &Module) -> Option<[u32; 2]> {
     let mut sections = module.custom_sections();
     let section = sections.find(|section| section.name() == plugins::API_SECTION)?;
@@ -120,7 +114,6 @@ fn made_for(module: &Module) -> Option<[u32; 2]> {
     <[_; 2]>::try_from(numbers).ok().map(|numbers| numbers.map(u32::from_le_bytes))
 }
 
-/// The longest answer to a message. What is drawn becomes much larger once it is read.
 fn longest_answer<E>(input: &Input<E>) -> usize {
     match input {
         Input::Hear(_) | Input::Save => LONGEST_MESSAGE,
@@ -136,7 +129,6 @@ fn words_of(place: &Place) -> usize {
     }
 }
 
-/// Refuses a plugin with more methods, places or words than the client can show.
 fn check_description(description: &Description) -> Result<(), Fault> {
     let Description { heard, packets, actions } = description;
     let places: usize = actions.iter().map(|action| action.places.len().max(action.asked.len())).sum();
@@ -169,10 +161,6 @@ fn listen_to_explanation(mut caller: Caller<Desk>, at: u32, length: u32) {
 }
 
 impl Machine {
-    /// Starts a plugin and asks it what it does, without giving it access to anything.
-    ///
-    /// # Errors
-    /// When the program is not a plugin, is for another version or breaks while it describes itself.
     pub fn open(engine: &Engine, program: &[u8]) -> Result<Self, Fault> {
         let module = Module::new(&engine.engine, program).map_err(not_a_plugin)?;
         let additions = match made_for(&module) {
@@ -227,43 +215,27 @@ impl Machine {
         &self.description
     }
 
-    /// What it can do, taken from the functions its program imports and the events it hears: it has no way to do anything else.
     pub fn permissions(&self) -> &[Permission] {
         &self.permissions
     }
 
-    /// Refuses a plugin that uses something it does not declare.
-    ///
-    /// # Errors
-    /// When what it says of itself lacks a permission its program uses.
     pub fn agrees_with(&self, about: &About) -> Result<(), Fault> {
         let undeclared = about.undeclared(&self.permissions);
         if undeclared.is_empty() { Ok(()) } else { Err(Fault::Undeclared(undeclared)) }
     }
 
-    /// The `ADDITIONS` of the API it was built with: an older client cannot run it.
     pub fn additions(&self) -> u32 {
         self.additions
     }
 
-    /// How many bytes it is using.
     pub fn memory_size(&self) -> usize {
         self.memory.data_size(&self.store)
     }
 
-    /// Gives a message to the plugin and waits for its answer. `client` answers what the plugin asks meanwhile.
-    ///
-    /// # Errors
-    /// When the plugin breaks or takes too long. It cannot be used after that.
     pub fn ask(&mut self, input: &Input, client: &mut dyn FnMut(Call) -> Vec<u8>) -> Result<Output, Fault> {
         self.ask_while(input, &mut |call| Some(client(call)))
     }
 
-    /// The same, for a message whose event may be packed already and for a client that can stop answering: a call it gives nothing for
-    /// ends the message as one that takes too long.
-    ///
-    /// # Errors
-    /// The same.
     pub fn ask_while<E: Happening>(&mut self, input: &Input<E>, client: &mut dyn FnMut(Call) -> Option<Vec<u8>>) -> Result<Output, Fault> {
         let message = wire::encode(input);
         let too_slow = |machine: &Self| Fault::TooSlow(input.method(&machine.description.actions));

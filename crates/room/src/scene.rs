@@ -146,7 +146,6 @@ pub fn plane_shapes(geometry: &RoomGeometry, planes: &[PlaneData]) -> Vec<PlaneS
     shapes
 }
 
-/// The floor of one tile, over the plane it is a part of and under whatever stands on it.
 pub fn tile_shape(geometry: &RoomGeometry, (x, y): (i32, i32), height: f64) -> Option<PlaneShape> {
     let tile = PlaneData {
         kind: PlaneKind::Floor,

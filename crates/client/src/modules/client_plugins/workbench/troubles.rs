@@ -5,7 +5,6 @@ use plugin_host::{MISTAKES, Matter, Mistake};
 
 const PANIC: &str = "panicked at ";
 
-/// What the mistakes about something are called.
 fn title(matter: Matter, plugin: &str) -> String {
     match matter {
         Matter::Build => format!("{plugin} does not build"),
@@ -15,10 +14,8 @@ fn title(matter: Matter, plugin: &str) -> String {
     }
 }
 
-/// What does not build, by the name of the folder of each plugin.
 pub type Mistakes = BTreeMap<String, Vec<Mistake>>;
 
-/// Reads what does not build now in a folder of plugins.
 pub fn mistakes(folder: &Path) -> Mistakes {
     let entries = folder.read_dir().into_iter().flatten().flatten();
     let read = entries.filter_map(|entry| {
@@ -28,7 +25,6 @@ pub fn mistakes(folder: &Path) -> Mistakes {
     read.collect()
 }
 
-/// An error of a running plugin with its place first: `src/lib.rs, line 16: the kettle is there`.
 fn located(why: &str) -> String {
     let found = why.split_once(PANIC).and_then(|(_, panic)| {
         let (place, message) = panic.split_once('\n')?;
@@ -39,17 +35,14 @@ fn located(why: &str) -> String {
     found.unwrap_or_else(|| why.to_owned())
 }
 
-/// What is wrong now with the plugins of a folder. It stays until it is fixed.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Troubles {
     pub builds: Mistakes,
     failures: BTreeMap<String, String>,
-    /// What each plugin uses and does not say.
     lies: BTreeMap<String, String>,
 }
 
 impl Troubles {
-    /// A plugin could not be started, or stopped while it ran.
     pub fn fail(&mut self, plugin: &str, why: &str) {
         self.failures.insert(plugin.to_owned(), located(why));
     }
@@ -61,7 +54,6 @@ impl Troubles {
         };
     }
 
-    /// Whether `cargo plugin dev` says already what a plugin has to declare, which it does better: it knows the code.
     fn says_the_permissions(&self, plugin: &str) -> bool {
         self.builds.get(plugin).is_some_and(|mistakes| mistakes.iter().any(|mistake| mistake.matter == Matter::Permissions))
     }
@@ -70,7 +62,6 @@ impl Troubles {
         self.failures.remove(plugin);
     }
 
-    /// Each trouble with its title and what it says.
     pub fn told(&self) -> Vec<(String, String)> {
         let builds = self
             .builds

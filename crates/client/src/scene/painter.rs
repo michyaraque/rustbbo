@@ -54,7 +54,6 @@ pub struct Painter {
     lights: Vec<u8>,
     light: u8,
     dye: u32,
-    /// The first quad of the dye that is on. They are dyed together when it changes, so the usual ones cost nothing.
     dyed_from: usize,
     owner: Option<Owner>,
     owners: Option<Vec<Option<Owner>>>,
@@ -110,7 +109,6 @@ impl Painter {
         self.light = light;
     }
 
-    /// The colour of what is pushed from now on, until it is another one.
     pub fn set_dye(&mut self, dye: u32) {
         if self.dye != UNDYED {
             for (_, quad) in self.items[self.dyed_from..].iter_mut().filter(|(_, quad)| quad.blend != Blend::Add) {

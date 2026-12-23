@@ -6,7 +6,6 @@ use crate::engine::assets::{AssetStore, Decoded};
 
 const SIDE: u32 = 40;
 
-/// The pictures of the plugins that are loaded, by the name of their plugin.
 #[derive(Debug, Default)]
 pub struct Icons {
     kept: Vec<Icon>,
@@ -18,7 +17,6 @@ struct Icon {
     asset: Option<String>,
 }
 
-/// Makes a small picture as large as fits, with whole pixels.
 fn enlarged(image: &Rgba) -> Option<Rgba> {
     let times = (SIDE / image.width.max(image.height).max(1)) as usize;
     if times == 0 || image.width == 0 || image.height == 0 {
@@ -35,7 +33,6 @@ fn enlarged(image: &Rgba) -> Option<Rgba> {
 }
 
 impl Icons {
-    /// The name of the picture of a plugin for the views.
     pub fn of(&self, id: &str) -> &str {
         self.kept.iter().find(|icon| icon.id == id).and_then(|icon| icon.asset.as_deref()).unwrap_or(PLUGINS_ICON)
     }

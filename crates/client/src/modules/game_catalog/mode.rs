@@ -341,7 +341,6 @@ impl Catalog {
         self.confirm_asked(ctx);
     }
 
-    /// Asks whether to buy what somebody else than the player chose.
     fn confirm_asked(&mut self, ctx: &mut Ctx) {
         let (Some(asked), Some(page)) = (self.asked_purchase.take(), self.page.as_ref()) else { return };
         if let Some(index) = page.offers.iter().position(|offer| offer.id == asked) {

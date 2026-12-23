@@ -1,5 +1,3 @@
-//! What a plugin keeps: the time that is left and what was saved by another version of it.
-
 use plugins::prelude::*;
 use plugins::testing::Client;
 

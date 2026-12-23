@@ -22,7 +22,6 @@ pub(super) struct Pending {
     deadline: f64,
 }
 
-/// A line that is said without going through the chat box.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Speech {
     pub kind: mode::Kind,

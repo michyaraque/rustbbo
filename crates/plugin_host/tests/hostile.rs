@@ -25,7 +25,6 @@ fn place(at: usize, length: usize) -> i64 {
     ((at as i64) << 32) | length as i64
 }
 
-/// Builds a program written as text and says for which version it is.
 fn built(text: &str, api: u32) -> Vec<u8> {
     built_with(text, api, plugins::ADDITIONS)
 }
@@ -40,12 +39,10 @@ fn built_with(text: &str, api: u32, additions: u32) -> Vec<u8> {
     program
 }
 
-/// A program written by hand: it describes itself well the first time and does `evil` from then on.
 fn program(imports: &str, call: &[u8], evil: &str) -> Vec<u8> {
     program_with(imports, "", call, evil)
 }
 
-/// One that only says what it is.
 fn describing(description: &Description) -> Vec<u8> {
     program_of(description, "", "", &[], "(i64.const 0)")
 }
@@ -257,7 +254,6 @@ fn a_plugin_of_another_version_says_what_to_update() {
     assert!(newer.starts_with("this client is older") && newer.contains("update the client"), "{newer}");
 }
 
-/// A program that asks for more memory first: everything after its call is zeros, which are letters too.
 fn with_long_words(words: usize, evil: &str) -> (Vec<u8>, usize) {
     let call = say(&"\0".repeat(words));
     let imports = r#"(import "client" "speak" (func $speak (param i32 i32) (result i32)))"#;

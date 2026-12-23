@@ -4,17 +4,11 @@ use syn::{FnArg, Ident, ItemTrait, Pat, ReturnType, TraitItem, Type, parse_quote
 
 use crate::names::{docs, pascal, take};
 
-/// Marks an order that can be given each time a window is drawn, because giving it again changes nothing: it is about how the
-/// client looks, or asks for something to show. The others need somebody to do something.
 const WHILE_DRAWING: &str = "while_drawing";
 
-/// How whoever writes a plugin gives an argument.
 enum Taken {
-    /// As it is written in the table.
     AsWritten,
-    /// Anything that can be written: a text, a `format!(…)`, a number…
     Text,
-    /// A `Tile` or its two numbers: `(4, 7)`.
     Tile,
 }
 
@@ -159,12 +153,10 @@ pub fn expand(handle: &Ident, mut item: ItemTrait) -> syn::Result<TokenStream> {
                 #(#shapes;)*
             }
 
-            /// How a plugin writes it.
             pub fn written(&self) -> String {
                 match self { #(#written),* }
             }
 
-            /// How its answer reads.
             pub fn told(&self, reply: &[u8]) -> Option<String> {
                 match self { #(#told),* }
             }

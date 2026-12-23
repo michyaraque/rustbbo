@@ -5,16 +5,13 @@ use plugins::permission::Permission;
 
 use super::places;
 
-/// The command that opens the plugins: nobody else can have it, so the player can always turn them off.
 pub const OWN: &str = "plugins";
 
-/// Whether the player is writing the command that opens the plugins, which no plugin can erase.
 pub fn begins_the_own_command(written: &str) -> bool {
     let words = written.to_lowercase();
     words.strip_prefix(':').is_some_and(|begun| OWN.starts_with(begun.trim_end()))
 }
 
-/// How far a plugin gets: what the player let it do.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Reach {
     pub permissions: Vec<Permission>,
@@ -26,18 +23,15 @@ impl Reach {
         self.permissions.contains(&permission)
     }
 
-    /// Whether it gets at least as far as another one.
     fn covers(&self, other: &Self) -> bool {
         other.permissions.iter().all(|&permission| self.has(permission)) && other.hosts.iter().all(|host| self.hosts.contains(host))
     }
 }
 
-/// What a command of the client takes when it is a plugin who writes it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Needed {
     Nothing,
     Only(Permission),
-    /// Only the player writes it.
     ThePlayer,
 }
 
@@ -57,7 +51,6 @@ fn needed(command: &str) -> Needed {
     }
 }
 
-/// Who answers each command of the plugins, for all of them to see.
 #[derive(Debug, Clone, Default)]
 pub struct Commands(Rc<RefCell<Vec<(String, Reach)>>>);
 
@@ -66,7 +59,6 @@ impl Commands {
         self.0.replace(commands.into_iter().collect());
     }
 
-    /// Whether a plugin can write a line in the name of the player: a command never gives it more than what it can do by itself.
     pub fn admit(&self, line: &str, own: &Reach) -> bool {
         let Some((command, _)) = places::command(line) else { return true };
         let is_needed_met = match needed(&command) {

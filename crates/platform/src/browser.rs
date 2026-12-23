@@ -14,7 +14,6 @@ pub fn open(url: &str) {
     }
 }
 
-/// Shows a folder in the file manager of the system. A file is never opened: it could be a program.
 pub fn show_folder(folder: &Path) {
     if folder.is_dir() {
         crate::imp::browser::show_folder(folder);

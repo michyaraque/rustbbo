@@ -46,7 +46,6 @@ pub enum Step {
     Did(Outcome),
 }
 
-/// A window of a plugin on the screen.
 pub struct PluginWindow {
     pub plugin: String,
     pub action: usize,
@@ -92,7 +91,6 @@ impl PluginWindow {
         Self::shaped(ctx, plugin.cover(), (action, shape(plugin, action)?), widgets, at)
     }
 
-    /// One with nothing drawn in it yet.
     fn blank(ctx: &mut Ctx, plugin: &Cover, action: usize, Shape { title, size, is_resizable }: Shape) -> Self {
         Self {
             plugin: plugin.about().id.clone(),
@@ -109,7 +107,6 @@ impl PluginWindow {
         }
     }
 
-    /// A window that is not of any method of a plugin.
     pub fn shaped(ctx: &mut Ctx, plugin: &Cover, (action, shape): (usize, Shape), widgets: Vec<Widget>, at: Option<Rect>) -> Option<Self> {
         let Shape { title, mut size, is_resizable } = shape;
         if let Some(at) = at.filter(|_| is_resizable) {
@@ -127,7 +124,6 @@ impl PluginWindow {
         Some(window)
     }
 
-    /// A panel beside the room, which has no frame and cannot be moved.
     pub fn card(
         ctx: &mut Ctx,
         plugin: &Cover,
@@ -179,7 +175,6 @@ impl PluginWindow {
         self.board.leave(ctx);
     }
 
-    /// Where it is, to open it there the next time.
     pub fn place(&self) -> Rect {
         let (x, y) = self.frame.window.origin;
         Rect::new(x, y, self.size.0, self.size.1)

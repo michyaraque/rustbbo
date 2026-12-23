@@ -7,7 +7,6 @@ use crate::build::{self, TARGET, cargo};
 use crate::diagnostics::{self, Told};
 use crate::project::Project;
 
-/// What makes a build for trying a plugin short: nothing is built twice, and small code is also quick to load.
 const FAST: [&str; 5] = [
     "profile.dev.package.\"*\".opt-level=\"s\"",
     "profile.dev.opt-level=\"s\"",
@@ -16,13 +15,11 @@ const FAST: [&str; 5] = [
     "profile.dev.strip=true",
 ];
 
-/// What came out of a build.
 pub enum Built {
     Program(Vec<u8>),
     Mistakes(Vec<Mistake>),
 }
 
-/// Makes sure that Rust can build plugins, and fetches what it lacks the first time.
 pub fn prepare(project: &Project) -> Result<(), Trouble> {
     let library = build::rustc(project).args(["--print", "target-libdir", "--target", TARGET]).output();
     let folder = library.map(|output| PathBuf::from(String::from_utf8_lossy(&output.stdout).trim())).unwrap_or_default();
@@ -39,7 +36,6 @@ pub fn prepare(project: &Project) -> Result<(), Trouble> {
     }
 }
 
-/// Builds a plugin to try it, shows what cargo says in the terminal and gives the errors apart.
 pub fn fast(project: &Project) -> Result<Built, Trouble> {
     let mut command = cargo(project);
     command.args(["build", "--target", TARGET, "--message-format"]);

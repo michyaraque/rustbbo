@@ -18,7 +18,6 @@ use crate::widgets::slider;
 pub const FRAME: &str = "plugin_window";
 pub const BODY: &str = "plugin_body";
 const SCROLL: &str = "plugin_scroll";
-/// The picture of the plugin in the title of each of its windows, so that none looks like one of the client.
 pub const OWNER: &str = "plugin_owner";
 
 const SWITCH_WIDTH: i32 = 38;
@@ -41,7 +40,6 @@ impl Measures<'_> {
         element("ui-border", "tall skin-15").holding([label, element("div", "line").holding([control])])
     }
 
-    /// What is a part of something larger has no name of its own, so a click on it is a click on the whole.
     fn touchable(&self, element: Element, id: u32) -> Element {
         if self.is_part { element } else { named(element, Name::Widget(id)) }
     }
@@ -187,7 +185,6 @@ impl Measures<'_> {
         line.holding([region])
     }
 
-    /// A row or a column that is clicked as one thing, in a box that says so.
     fn whole(&mut self, widget: &Widget, width: i32) -> Element {
         let was_part = std::mem::replace(&mut self.is_part, true);
         let inside = self.held(widget.kind.inside(), &widget.kind, width - WHOLE_PADDING);
@@ -263,14 +260,12 @@ impl Measures<'_> {
         drawn
     }
 
-    /// The widgets one below another, without a frame around them.
     pub fn body(&mut self, widgets: &[Widget], width: i32) -> Vec<Element> {
         let body = wide(element("div", "stack").with("id", BODY), width);
         let body = body.holding(self.all(widgets, width)).with("theme", "classic").with("params", "");
         vec![body, style(STYLE)]
     }
 
-    /// The widgets in a box with a title, for the panels beside the room.
     pub fn card(&mut self, title: &str, widgets: &[Widget], width: i32) -> Vec<Element> {
         let inside = self.all(widgets, width - CARD_PADDING);
         let inside = element("div", "stack").with("id", BODY).holding(inside);
@@ -281,13 +276,11 @@ impl Measures<'_> {
         vec![card, style(STYLE), style(CARD_STYLE)]
     }
 
-    /// A window around the widgets, with the icon of its plugin in the title. With a height, what does not fit scrolls.
     pub fn window(&mut self, title: &str, size: (i32, Option<i32>), widgets: &[Widget]) -> Vec<Element> {
         let owner = element("canvas", "owner").with("id", OWNER).with("params", "");
         self.framed(title, size, widgets, vec![element("ui-border", "plate skin-15"), owner])
     }
 
-    /// A question of a plugin. It needs no icon: its title is the name of the plugin.
     pub fn question(&mut self, title: &str, width: i32, widgets: &[Widget]) -> Vec<Element> {
         self.framed(title, (width, None), widgets, Vec::new())
     }
@@ -312,7 +305,6 @@ impl Measures<'_> {
     }
 }
 
-/// What scrolls in a window. When the window has only tabs, each one scrolls on its own.
 pub fn scroll_name(widgets: &[Widget]) -> String {
     match widgets {
         [Widget { kind: Kind::Tabs { chosen, .. }, .. }] => format!("{SCROLL}_{chosen}"),

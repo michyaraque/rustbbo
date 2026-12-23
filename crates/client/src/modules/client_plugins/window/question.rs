@@ -16,7 +16,6 @@ const YES: u32 = 3;
 const OTHERS: u32 = 10;
 const LONGEST: u32 = 200;
 
-/// What happens when the user says yes.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Purpose {
     Write { action: usize, given: Argument },
@@ -26,7 +25,6 @@ pub enum Purpose {
     Tell { number: i32, question: String, writes: Writes },
 }
 
-/// Whether a question is answered with a text besides yes or no.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Writes {
     Nothing,
@@ -39,7 +37,6 @@ pub enum Answer {
     Yes(Box<Purpose>),
 }
 
-/// A window that asks something in the name of a plugin.
 pub struct Asker {
     pub plugin: String,
     purpose: Purpose,
@@ -112,7 +109,6 @@ impl Asker {
         }
     }
 
-    /// What to tell the plugin when it was the one that asked.
     pub fn told(&self, answer: &Answer) -> Option<(i32, Answered)> {
         let Purpose::Tell { number, question, .. } = &self.purpose else { return None };
         let is_yes = matches!(answer, Answer::Yes(_));

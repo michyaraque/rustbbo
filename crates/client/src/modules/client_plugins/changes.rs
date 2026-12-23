@@ -11,7 +11,6 @@ const LONGEST_NAME: usize = 100;
 const SMALLEST: u32 = 50;
 const LARGEST: u32 = 400;
 
-/// Something a plugin changes in the chat while it runs.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ChatChange {
     Size(u32),
@@ -20,7 +19,6 @@ pub enum ChatChange {
     QuietUser { name: String, is_quiet: bool },
 }
 
-/// What one plugin has changed in the chat. It goes away with the plugin.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ChatChanges {
     scale: Option<f64>,
@@ -62,7 +60,6 @@ impl ChatChanges {
     }
 }
 
-/// Leaves in the client what all the plugins want together: the last one wins.
 pub fn settle<'a>(state: &mut State, all: impl Iterator<Item = &'a ChatChanges>) {
     let (mut scale, mut ink) = (None, None);
     for changes in all {

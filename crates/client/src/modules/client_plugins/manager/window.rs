@@ -57,20 +57,17 @@ fn caption(root: &mut Node, name: &str, text: &str) {
     }
 }
 
-/// The window itself: its banner, its pages on the left and the list where a page is written.
 pub struct ManagerWindow {
     pub window: Window,
     pages: i32,
     settings: Option<Settings>,
 }
 
-/// What a plugin draws in its page.
 struct Settings {
     body: Node,
     revision: u32,
 }
 
-/// The banner of a page.
 pub struct Heading<'a> {
     pub icon: &'a str,
     pub title: &'a str,
@@ -122,7 +119,6 @@ impl ManagerWindow {
         self.window.arrange();
     }
 
-    /// Goes to the top of a page. The one of a plugin stays under the page it was opened from.
     pub fn turn(&mut self, page: &Page, list: &Page) {
         self.settings = None;
         let chosen = if *list == Page::Discover { Click::Discover } else { Click::Installed };

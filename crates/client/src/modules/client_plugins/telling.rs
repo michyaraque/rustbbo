@@ -1,5 +1,3 @@
-//! What the plugins are told and what they leave of it.
-
 use std::borrow::Cow;
 
 use plugins::events::{Event as Heard, EventKind, UserMoved};
@@ -76,7 +74,6 @@ impl Plugins {
         !heard.is_cancelled()
     }
 
-    /// Tells what already happened once the client itself knows it.
     pub(super) fn tell_happened(&mut self, ctx: &mut Ctx) {
         let furni = self.happenings.furni(ctx.state);
         let mut happened = std::mem::take(&mut self.happened).into_iter().chain(furni).peekable();
@@ -102,14 +99,12 @@ impl Plugins {
         }
     }
 
-    /// Keeps an answer of the hotel for those who asked for it, and says whether the client sees it too.
     pub(super) fn admits_answer(&mut self, ctx: &mut Ctx, answer: &translate::answers::Answer, body: &[u8]) -> bool {
         let Some((about, event)) = (answer.read)(body) else { return true };
         let is_asked = self.answer(ctx, about, &event);
         !(is_asked && answer.opens_window)
     }
 
-    /// Gives an answer of the hotel to the plugins that asked for it.
     pub(super) fn answer(&mut self, ctx: &mut Ctx, about: i32, event: &Heard) -> bool {
         let asked = self.answers.arrived(event.kind(), about, ctx.time());
         for id in &asked {
@@ -120,7 +115,6 @@ impl Plugins {
         !asked.is_empty()
     }
 
-    /// Gives the variables of the wired to those who asked for them, once none is on its way.
     pub(super) fn answer_variables(&mut self, ctx: &mut Ctx) {
         if self.answers.is_waited(EventKind::WiredVariables)
             && let Some(event) = translate::wired::settled(ctx.state)

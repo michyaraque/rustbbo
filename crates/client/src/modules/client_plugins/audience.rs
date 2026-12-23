@@ -3,7 +3,6 @@ use plugins::events::EventKind;
 
 use super::running::Running;
 
-/// The events some plugin listens to, to know at once that nobody hears one.
 #[derive(Debug, Default)]
 pub struct Audience(AHashSet<EventKind>);
 

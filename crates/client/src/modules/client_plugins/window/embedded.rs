@@ -8,7 +8,6 @@ use crate::additions::Bitmap;
 use crate::host::{Ctx, Event, Frame};
 use crate::modules::client_plugins::cover::Cover;
 
-/// A view of a plugin inside a window of the client, which draws its node and says what is touched.
 pub struct Embedded {
     pub plugin: String,
     pub action: usize,
@@ -50,7 +49,6 @@ impl Embedded {
         self.board.agree(ctx);
     }
 
-    /// What the window has to draw, and a number that grows each time it changes.
     pub fn node(&mut self, ctx: &Ctx) -> Option<(&Node, u32)> {
         if self.board.turns_field(ctx) {
             self.revision += 1;

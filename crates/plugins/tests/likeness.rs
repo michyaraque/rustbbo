@@ -1,5 +1,3 @@
-//! The pretend client behaves as the real one.
-
 use std::process::Command;
 
 use plugins::prelude::*;

@@ -1,5 +1,3 @@
-//! The pages of the reference.
-
 use std::collections::{BTreeMap, BTreeSet};
 
 use plugins::api::{Area, Entry};
@@ -13,7 +11,6 @@ use crate::source::{Method, Row, Source, Thing};
 use crate::tables::{Sheet, code, link, needs};
 
 const MESSAGES: [&str; 2] = ["Incoming", "Outgoing"];
-/// What draws and what is drawn on, in the order it is read.
 const INTERFACE: [&str; 16] = [
     "Ui",
     "Response",
@@ -32,7 +29,6 @@ const INTERFACE: [&str; 16] = [
     "Shown",
     "Anchor",
 ];
-/// The files with things that are in other pages, or that only the client reads.
 const ELSEWHERE: [&str; 15] = [
     "actions", "arrange", "choice", "controls", "fields", "fixed", "given", "mod", "number", "overlay", "response", "settings", "view",
     "widget", "windows",
@@ -171,7 +167,6 @@ fn describe(sheet: &mut Sheet, name: &str, thing: &Thing, level: usize) {
     }
 }
 
-/// The traits whose methods several things share.
 const SHARED: [&str; 2] = ["InRoom", "Painted"];
 
 fn things(source: &Source) -> Page {

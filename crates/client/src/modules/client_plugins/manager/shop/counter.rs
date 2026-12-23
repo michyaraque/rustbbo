@@ -17,11 +17,9 @@ const NOT_FOUND: u16 = 404;
 const PART: &str = ".part";
 const ABANDONED: Duration = Duration::from_secs(60 * 60);
 
-/// Why something was not done, for the player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Problem {
     Network,
-    /// There is no list yet.
     NotOpen,
     NotSigned,
     Older,
@@ -39,7 +37,6 @@ impl From<TransferError> for Problem {
     }
 }
 
-/// A plugin that is whole and beside its place, waiting for its name.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Fetched {
     pub id: String,
@@ -48,10 +45,6 @@ pub struct Fetched {
 }
 
 impl Fetched {
-    /// Leaves a plugin beside the others with a name the client does not load.
-    ///
-    /// # Errors
-    /// When it cannot be written.
     pub fn keep(id: &str, wants: Wants, bytes: &[u8], folder: &Path) -> Result<Self, Problem> {
         let part = folder.join(format!("{id}.{EXTENSION}.{}{PART}", std::process::id()));
         let fetched = Self { id: id.to_owned(), wants, part };
@@ -64,10 +57,6 @@ impl Fetched {
         Ok(fetched)
     }
 
-    /// Puts it in its place in one go.
-    ///
-    /// # Errors
-    /// When the file cannot be written there. What was downloaded is deleted.
     pub fn place(&self, path: &Path) -> Result<(), Problem> {
         fs::rename(&self.part, path).map_err(|e| {
             log::warn!("plugin {} is not installed: {e}", self.id);
@@ -85,10 +74,6 @@ fn missing_list(error: TransferError) -> Problem {
     if matches!(error, TransferError::Status(NOT_FOUND)) { Problem::NotOpen } else { error.into() }
 }
 
-/// Gets the list. It counts when it is signed and is not older than the last one seen.
-///
-/// # Errors
-/// When it does not arrive or cannot be trusted.
 pub fn look(source: &Source, seen: u64) -> Result<Listing, Problem> {
     let transfer = Transfer::new(source.reach);
     let go_on = |_| Progress::Continue;
@@ -103,7 +88,6 @@ pub fn look(source: &Source, seen: u64) -> Result<Listing, Problem> {
     listing::read(edition, &list).ok_or(Problem::Damaged)
 }
 
-/// Whether a program is the plugin the player was shown and wants nothing else.
 fn is_offered(offer: &Offer, id: &str, wants: &Wants) -> bool {
     id == offer.about.id && wants.beyond(&offer.wants()).is_empty()
 }
@@ -113,7 +97,6 @@ fn damaged(error: impl std::fmt::Display) -> Problem {
     Problem::Damaged
 }
 
-/// Checks that the bytes are the plugin of the list and nothing else.
 fn inspect(offer: &Offer, bytes: &[u8]) -> Result<(), Problem> {
     if bytes.len() != offer.size || !signature::has_hash(bytes, &offer.sha256) {
         return Err(Problem::Damaged);
@@ -124,7 +107,6 @@ fn inspect(offer: &Offer, bytes: &[u8]) -> Result<(), Problem> {
     if is_offered(offer, &package.about.id, &wants) { Ok(()) } else { Err(Problem::Damaged) }
 }
 
-/// Deletes what other downloads left half done.
 fn sweep(folder: &Path) {
     for entry in folder.read_dir().into_iter().flatten().flatten() {
         let is_download = |name: &str| name.ends_with(PART) && name.contains(&format!(".{EXTENSION}."));
@@ -136,20 +118,12 @@ fn sweep(folder: &Path) {
     }
 }
 
-/// Downloads a plugin of the list and leaves it beside the others with a name the client does not load.
-///
-/// # Errors
-/// When it does not arrive, is not the one of the list or cannot be written.
 pub fn fetch(source: &Source, offer: &Offer, folder: &Path) -> Result<Fetched, Problem> {
     let bytes = Transfer::new(source.reach).fetch(&source.file(&offer.file), offer.size, |_| Progress::Continue)?;
     inspect(offer, &bytes)?;
     Fetched::keep(&offer.about.id, offer.wants(), &bytes, folder)
 }
 
-/// Opens a picture that is inside of the file of a plugin.
-///
-/// # Errors
-/// When the file is not there any more or has another one.
 pub fn packed_picture(file: &Path, picture: &PackedPicture) -> Result<Rgba, Problem> {
     let bytes = fs::read(file).map_err(damaged)?;
     let png = Package::picture(&bytes, &picture.name).map_err(damaged)?;
@@ -159,10 +133,6 @@ pub fn packed_picture(file: &Path, picture: &PackedPicture) -> Result<Rgba, Prob
     decode_png_premultiplied(&png).map_err(damaged)
 }
 
-/// Downloads a picture of the list and opens it, once it is known to be that one and not too large.
-///
-/// # Errors
-/// When it does not arrive or is not the one of the list.
 pub fn picture(source: &Source, picture: &ListedPicture) -> Result<Rgba, Problem> {
     let bytes = Transfer::new(source.reach).fetch(&source.file(&picture.file), picture.size, |_| Progress::Continue)?;
     let is_listed = bytes.len() == picture.size && signature::has_hash(&bytes, &picture.sha256);

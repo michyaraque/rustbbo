@@ -58,7 +58,6 @@ thread_local! {
     static DEPTH: Cell<u32> = const { Cell::new(0) };
 }
 
-/// Reads the widgets that are inside another one. A message with too many levels is refused instead of filling the stack.
 fn shallow<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<Widget>, D::Error> {
     let depth = DEPTH.get();
     if depth >= DEEPEST {

@@ -2,7 +2,6 @@ use platform::update::Reach;
 
 use crate::releases::OFFICIAL;
 
-/// The key that signs the list. The list is closed while it is empty.
 pub const CATALOGUE_PUBLIC_KEY: &str = "RWRvvxfxix2vj+H/Xn5CVRp5ZHx9L+oofhl9Kage/gGkiAkfYdDoSb3i";
 pub const LARGEST_LIST: usize = 4 << 20;
 
@@ -25,7 +24,6 @@ pub struct Source {
 }
 
 impl Source {
-    /// The official list of the plugins built for this client, or one of this same machine that somebody tests with its own key.
     pub fn of_arguments(variables: &[String]) -> Self {
         let given = |name: &str| variables.iter().find_map(|line| line.strip_prefix(name));
         match given(TEST_SOURCE).filter(|url| Reach::Loopback.allows(url)) {

@@ -17,23 +17,19 @@ use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
-/// The side of the pictures of furni and badges.
 pub const ICON: i32 = 40;
 const DISABLED: u8 = 128;
-/// What goes in the title of the windows of a plugin without an icon.
 const ANYBODY: &str = "pursearea_settings_icon";
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Subject<'t> {
     Image(Cow<'t, str>),
-    /// The icon of the plugin itself, small.
     Owner,
     Avatar { figure: Cow<'t, str>, facing: Direction, is_head: bool },
     Furni(Cow<'t, str>),
     Badge(Cow<'t, str>),
 }
 
-/// The room an avatar takes, whole or only its head.
 pub fn avatar_size(is_head: bool) -> (i32, i32) {
     if is_head { HEAD } else { AVATAR }
 }
@@ -45,7 +41,6 @@ struct Picture {
     quads: Vec<Quad>,
 }
 
-/// Draws the pictures of a view: the images of the plugin, avatars, furni and badges.
 #[derive(Default)]
 pub struct Painter {
     badges: AHashSet<Box<str>>,
@@ -56,7 +51,6 @@ pub struct Painter {
 const MOST_BADGES: usize = 1_000;
 
 impl Painter {
-    /// Whether the picture of a badge can be asked for: a view cannot ask the hotel for new ones without end.
     fn may_get(&mut self, code: &str) -> bool {
         self.badges.contains(code) || (is_badge(code) && self.badges.len() < MOST_BADGES && self.badges.insert(code.into()))
     }

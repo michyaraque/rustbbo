@@ -61,7 +61,6 @@ impl BackgroundRate {
         }
     }
 
-    /// The slowest of this and so many.
     pub fn at_most(self, fps: u32) -> Self {
         match self {
             Self::Unchanged => Self::Fps(fps),

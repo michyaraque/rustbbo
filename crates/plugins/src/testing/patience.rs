@@ -4,7 +4,6 @@ use std::thread;
 use std::time::Duration;
 
 const TICK: Duration = Duration::from_millis(100);
-/// It counts its own ticks, and not the clock, so that a debugger that stops the tests does not end its patience.
 const MOST_TICKS: u32 = 50;
 const FAILED: i32 = 101;
 

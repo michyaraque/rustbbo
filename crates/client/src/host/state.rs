@@ -121,7 +121,6 @@ pub struct Boot {
 pub enum Exit {
     Quit,
     Login,
-    /// Something it was asked for could not be done.
     Failed,
 }
 

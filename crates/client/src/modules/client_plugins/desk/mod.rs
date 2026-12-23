@@ -72,7 +72,6 @@ pub enum Wish {
         kind: EventKind,
         about: i32,
     },
-    /// The next event of this kind is the work of the plugin: nobody is told, so it does not answer itself for ever.
     Untold(EventKind),
     Listen,
     Visit {
@@ -88,7 +87,6 @@ pub struct Desk<'a, 'c> {
     pub wishes: Vec<Wish>,
 }
 
-/// The first letters of a text, so many at most.
 fn short(text: &str, most: usize) -> String {
     text.chars().take(most).collect()
 }
@@ -98,12 +96,10 @@ impl<'a, 'c> Desk<'a, 'c> {
         Self { ctx, package, phrases, kept, wishes: Vec::new() }
     }
 
-    /// The plugin waits for an answer of the hotel, which is an event only it hears.
     fn await_answer(&mut self, kind: EventKind, about: i32) {
         self.wishes.push(Wish::Wait { kind, about });
     }
 
-    /// Sends a message that only has a number.
     fn send_number(&mut self, name: &'static str, number: i32) {
         self.ctx.send(name, |w| {
             w.int(number);

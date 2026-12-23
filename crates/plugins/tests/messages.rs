@@ -1,7 +1,3 @@
-//! Plugins with a mistake on purpose: the error has to be on its line and say what to write.
-//!
-//! In each file of `messages/`, `//~ words` goes at the end of the line of the mistake.
-
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -62,7 +58,6 @@ struct Told {
     rendered: String,
 }
 
-/// What an error says, without the lines of the plugin it shows: those have the words that are looked for.
 fn said(message: &Value) -> String {
     let texts = |of: &Value, key: &str| -> Vec<String> {
         of.as_array().into_iter().flatten().filter_map(|one| Some(one[key].as_str()?.to_owned())).collect()

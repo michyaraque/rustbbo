@@ -1,8 +1,3 @@
-//! Compiles every Rust example of the guide and runs the tests they have.
-//!
-//! Each page becomes a module with the same path and the same lines, where only the examples are left. That is why the
-//! compiler names the page and the line of the document that is wrong.
-
 use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::Path;
@@ -32,7 +27,6 @@ plugins = { path = '{plugins}' }
 [workspace]
 "#;
 
-/// How an example is written, which says what has to be around it.
 #[derive(Debug, PartialEq, Eq)]
 enum Shape {
     /// A whole plugin, or a part of one that stands on its own.
@@ -67,7 +61,6 @@ fn around(shape: &Shape) -> (&'static str, &'static str) {
     }
 }
 
-/// The page with its examples and nothing else, each one in its line, and the files it shows by their path.
 fn compiled(page: &Page) -> (String, BTreeMap<String, String>) {
     let (mut code, mut files) = (String::new(), BTreeMap::new());
     let mut lines = page.text.lines().enumerate();

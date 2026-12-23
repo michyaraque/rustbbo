@@ -40,7 +40,6 @@ impl Watched {
         self.seen.keys().map(PathBuf::as_path)
     }
 
-    /// Reads a file again the next time, as if it were new.
     pub fn forget(&mut self, path: &Path) {
         self.seen.remove(path);
     }
@@ -63,7 +62,6 @@ fn beside(path: &Path, file: &str) -> PathBuf {
     if path.is_dir() { path.join(file) } else { path.with_extension(file) }
 }
 
-/// What a plugin has saved: its settings, where the player left its windows and its own files.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Saved {
     pub settings: Option<String>,
@@ -87,7 +85,6 @@ pub fn settings(path: &Path) -> PathBuf {
     beside(path, SETTINGS)
 }
 
-/// The file that remembers the windows of a plugin, by the name of their method, and what it says.
 pub fn windows(path: &Path, windows: &BTreeMap<String, Rect>) -> (PathBuf, Vec<u8>) {
     let places: BTreeMap<&String, [i32; 4]> = windows.iter().map(|(name, at)| (name, [at.x, at.y, at.w, at.h])).collect();
     (beside(path, WINDOWS), serde_json::to_vec(&places).unwrap_or_default())
@@ -97,12 +94,10 @@ pub fn data_folder(path: &Path) -> PathBuf {
     beside(path, DATA)
 }
 
-/// Where a plugin goes when it is installed.
 pub fn packed(folder: &Path, id: &str) -> PathBuf {
     folder.join(format!("{id}.{EXTENSION}"))
 }
 
-/// Deletes the file of a plugin and everything it had saved beside it.
 pub fn delete(path: &Path) -> std::io::Result<()> {
     std::fs::remove_file(path)?;
     let gone = |result: std::io::Result<()>| result.or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(e) });
@@ -112,7 +107,6 @@ pub fn delete(path: &Path) -> std::io::Result<()> {
     gone(std::fs::remove_dir_all(data_folder(path)))
 }
 
-/// The bytes of the settings and the files a plugin has saved.
 pub fn saved_size(path: &Path) -> u64 {
     let files = data_folder(path).read_dir().into_iter().flatten().flatten().map(|entry| entry.path());
     files

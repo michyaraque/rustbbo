@@ -12,14 +12,12 @@ const SPACE: i32 = 4;
 const ICON: i32 = 20;
 const ICON_ROOM: i32 = ICON + SPACE;
 
-/// The list of the tabs beside the page, when they do not all fit.
 pub const ASIDE_LIST: &str = "plugin_tabs";
 const ASIDE_LINE: i32 = 32;
 const ASIDE_PADDING: i32 = 6;
 const ASIDE_WIDTH: (i32, i32) = (104, 176);
 const LEAST_PAGE: i32 = 280;
 
-/// The tabs that are all a window has.
 pub struct Tabs<'a> {
     pub id: u32,
     pub heads: &'a [TabHead],
@@ -58,7 +56,6 @@ impl Measures<'_> {
         if tip.is_empty() { region } else { region.with("title", tip.as_str()) }
     }
 
-    /// The tabs in as many lines as they need.
     pub fn strip(&mut self, id: u32, heads: &[TabHead], chosen: u32, width: i32) -> Vec<Element> {
         let columns = self.columns(heads, width);
         let room = (width + SPACE) / columns as i32 - SPACE;
@@ -90,7 +87,6 @@ impl Measures<'_> {
         }
     }
 
-    /// How wide the column of the tabs is, when it is better than a strip: they do not fit in one line and the page has room.
     fn aside(&mut self, heads: &[TabHead], width: i32) -> Option<i32> {
         let column = (self.widest(heads) + 2 * ASIDE_PADDING).clamp(ASIDE_WIDTH.0, ASIDE_WIDTH.1);
         let is_aside = self.columns(heads, width) < heads.len() && width - column - GAP >= LEAST_PAGE;
@@ -125,7 +121,6 @@ impl Measures<'_> {
         }
     }
 
-    /// The inside of a window that has only tabs. They stay in their place while the page scrolls.
     pub fn tabbed(&mut self, widgets: &[Widget], tabs: &Tabs, width: i32, height: Option<i32>) -> Vec<Element> {
         if let Some(column) = self.aside(tabs.heads, width) {
             let page = width - column - GAP;

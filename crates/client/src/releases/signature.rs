@@ -4,7 +4,6 @@ use sha2::{Digest, Sha256};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SignatureMismatchError;
 
-/// What the signature says about the bytes, which is signed with them.
 pub fn comment(key: &str, bytes: &[u8], signature: &[u8]) -> Result<String, SignatureMismatchError> {
     let check = || {
         let key = PublicKey::from_base64(key).ok()?;

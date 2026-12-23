@@ -3,7 +3,6 @@ use proto::messages::{INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, WiredObjectIn
 
 const HIDDEN: [i64; 2] = [i32::MAX as i64, i32::MIN as i64];
 
-/// What has a value. The furni of the walls have their number below zero.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ValueOwner {
     Room,
@@ -21,7 +20,6 @@ impl ValueOwner {
     }
 }
 
-/// Who told a value: the effect drawn with it, by its number, or an inspection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Effect(i32),
@@ -35,7 +33,6 @@ pub struct KnownValue {
     source: Source,
 }
 
-/// The values of the variables that the hotel has told in this room.
 #[derive(Debug, Default)]
 pub struct WiredValues(AHashMap<ValueOwner, Vec<KnownValue>>);
 
@@ -80,7 +77,6 @@ impl WiredValues {
         self.0.clear();
     }
 
-    /// Each variable once, in the order it was told.
     pub fn of(&self, owner: ValueOwner) -> impl Iterator<Item = &KnownValue> {
         let known = self.0.get(&owner).map_or(&[][..], Vec::as_slice);
         known

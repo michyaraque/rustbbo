@@ -5,11 +5,9 @@ use super::record::Record;
 use crate::engine::keybinds::{self, Chord, Shortcuts};
 use crate::modules::client_plugins::places;
 
-/// A key of a plugin: the one its author chose, or the one the player put in its place.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Bound {
     pub action: usize,
-    /// How the choice of the player is remembered.
     pub slot: String,
     pub shortcut: Shortcut,
     pub is_changed: bool,
@@ -44,7 +42,6 @@ pub fn bound(actions: &[Action], record: Option<&Record>) -> Vec<Bound> {
     found
 }
 
-/// Whether the client already does something with a key.
 pub fn is_of_the_client(shortcuts: &Shortcuts, shortcut: Shortcut) -> bool {
     let chords = keybinds::Shortcut::ALL.iter().filter_map(|&own| shortcuts.chord(own));
     chords.map(Chord::keys).any(|(key, mods)| places::shortcut(key, mods, false) == Some(shortcut))

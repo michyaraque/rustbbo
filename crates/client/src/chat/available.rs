@@ -51,7 +51,6 @@ fn selectable(styles: impl Iterator<Item = (i32, StyleFlags)>, viewer: &Viewer) 
     out
 }
 
-/// The bubble styles the player can speak with.
 pub fn own_styles(state: &State) -> Vec<i32> {
     let Some(boot) = state.boot.as_ref() else { return Vec::new() };
     let me = state.me.as_ref();

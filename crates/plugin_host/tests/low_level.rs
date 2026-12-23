@@ -32,7 +32,6 @@ fn open() -> Machine {
     Machine::open(&Engine::default(), program()).expect("it works")
 }
 
-/// Runs an action and gives the calls it makes. Whatever it asks for is answered with a yes, and the time does not pass.
 fn act(machine: &mut Machine, name: &str) -> Vec<Call> {
     let action = machine.description().actions.iter().position(|action| action.name == name).expect("an action");
     let mut calls = Vec::new();

@@ -4,10 +4,8 @@ const FARTHEST: usize = 2;
 const EVENTS: &str = include_str!("../../plugins/src/events/mod.rs");
 const EVENT: &str = "    fn ";
 
-/// The attributes of Rust that look like some of ours.
 const OF_RUST: [&str; 8] = ["allow", "cfg", "cold", "deny", "doc", "expect", "test", "warn"];
 
-/// How many letters have to change to write one word like another.
 pub fn distance(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     let mut row: Vec<usize> = (0..=b.len()).collect();
@@ -22,18 +20,15 @@ pub fn distance(a: &str, b: &str) -> usize {
     row[b.len()]
 }
 
-/// The known name that was meant, when one is written almost like it.
 pub fn meant<'n>(wanted: &str, names: impl IntoIterator<Item = &'n str>) -> Option<&'n str> {
     names.into_iter().map(|name| (distance(name, wanted), name)).filter(|(far, _)| *far <= FARTHEST).min().map(|(_, name)| name)
 }
 
-/// Every event a plugin can write, taken from their table.
 pub fn events() -> impl Iterator<Item = &'static str> {
     let table = EVENTS.split_once("pub trait Events").map_or("", |(_, table)| table);
     table.lines().filter_map(|line| line.strip_prefix(EVENT)?.split('(').next())
 }
 
-/// What an event receives, such as `&mut Walk`, taken from their table.
 pub fn received(event: &str) -> Option<syn::TypeReference> {
     let table = EVENTS.split_once("pub trait Events")?.1;
     let line = table.lines().find_map(|line| line.strip_prefix(EVENT)?.strip_prefix(event)?.strip_prefix("(&mut self, "))?;
@@ -41,7 +36,6 @@ pub fn received(event: &str) -> Option<syn::TypeReference> {
     syn::parse_str(kind).ok()
 }
 
-/// Finds an attribute that is written almost like one of ours, which Rust would only say that it does not know.
 pub fn check(attributes: &[Attribute], known: &[&'static str]) -> syn::Result<()> {
     for attribute in attributes {
         let Some(name) = attribute.path().get_ident().map(ToString::to_string) else { continue };

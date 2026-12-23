@@ -14,23 +14,18 @@ use crate::windows::panel::{Drag, clicked, is_close};
 const VIEW: &str = "plugin_picture";
 const WHOLE: &str = "whole";
 const STAGE: (u32, u32) = (420, 250);
-/// What the window around a whole picture takes, with some room up to the sides of the screen.
 const AROUND: (i32, i32) = (40, 80);
 const FRAME: (i32, i32) = (6, 40);
 
 type Arriving = Receiver<Result<Rgba, Problem>>;
 
-/// Where a picture of a plugin is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Print {
-    /// In the list, to download it.
     Listed(ListedPicture),
-    /// Inside of the file of the plugin.
     Packed { path: PathBuf, picture: PackedPicture },
 }
 
 impl Print {
-    /// Those of the list and, when it has none of this plugin, those of its file.
     fn all(shop: &Shop, shelf: &Shelf, plugin: &str) -> Vec<Self> {
         let listed = shop.offer(plugin).map(|offer| offer.pictures.as_slice()).unwrap_or_default();
         if !listed.is_empty() {
@@ -48,7 +43,6 @@ impl Print {
         }
     }
 
-    /// Gets it away from the frame, so many whole times smaller.
     fn get(&self, shop: &Shop, times: u32) -> Arriving {
         match self {
             Self::Listed(picture) => shop.picture(picture, times),
@@ -69,22 +63,17 @@ struct Shown {
     look: Look,
 }
 
-/// How the page draws the picture that is chosen.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stage {
-    /// The room for the largest of them, so that the page does not move from one to another.
     pub height: u32,
     pub size: (u32, u32),
-    /// The name of the picture for the views, once it is here.
     pub asset: Option<String>,
     pub is_lost: bool,
-    /// Whether it is smaller here than it really is.
     pub is_reduced: bool,
     pub at: usize,
     pub count: usize,
 }
 
-/// The pictures of the plugin whose page is open. Each one is downloaded when it is seen, and all of them go away with the page.
 #[derive(Default)]
 pub struct Gallery {
     plugin: String,
@@ -93,7 +82,6 @@ pub struct Gallery {
     viewer: Option<Viewer>,
 }
 
-/// A picture at its size, in a window of its own.
 struct Viewer {
     window: Window,
     drag: Drag,
@@ -101,7 +89,6 @@ struct Viewer {
     arriving: Option<Arriving>,
 }
 
-/// How many whole times smaller a picture has to be to fit.
 fn times(picture: &Print, room: (u32, u32)) -> u32 {
     let (width, height) = picture.sides();
     width.div_ceil(room.0.max(1)).max(height.div_ceil(room.1.max(1))).max(1)
@@ -117,7 +104,6 @@ impl Gallery {
         format!("plugin_picture/{}/{at}", self.plugin)
     }
 
-    /// Shows the pictures of the plugin whose page is open, or of none.
     pub fn turn_to(&mut self, assets: &mut AssetStore, (shop, shelf): (&Shop, &Shelf), plugin: Option<&str>) {
         let pictures = plugin.map(|id| Print::all(shop, shelf, id)).unwrap_or_default();
         if plugin.unwrap_or_default() == self.plugin && self.shown.iter().map(|shown| &shown.picture).eq(&pictures) {
@@ -128,7 +114,6 @@ impl Gallery {
         self.shown = pictures.into_iter().map(|picture| Shown { picture, look: Look::Unseen }).collect();
     }
 
-    /// Asks for the picture that is seen, and says whether there is something new to draw.
     pub fn follow(&mut self, assets: &mut AssetStore, shop: &Shop) -> bool {
         self.viewer.take_if(|viewer| !viewer.follow(assets));
         let arrived = (0..self.shown.len()).filter(|&at| self.receive(assets, at)).count();
@@ -175,7 +160,6 @@ impl Gallery {
         self.at = self.at.checked_sub(1).unwrap_or(self.shown.len().saturating_sub(1));
     }
 
-    /// Lets go of every picture.
     pub fn clear(&mut self, assets: &mut AssetStore) {
         self.close_viewer(assets);
         for (at, shown) in self.shown.iter().enumerate() {
@@ -186,7 +170,6 @@ impl Gallery {
         *self = Self::default();
     }
 
-    /// Opens the chosen picture at its size, or as large as the screen lets it be.
     pub fn enlarge(&mut self, ctx: &mut Ctx, shop: &Shop, title: &str) {
         self.close_viewer(&mut ctx.state.assets);
         let Some(shown) = self.shown.get(self.at) else { return };
@@ -206,7 +189,6 @@ impl Gallery {
         self.viewer.as_mut().map(|viewer| &mut viewer.window)
     }
 
-    /// Whether an event was for the window of the whole picture.
     pub fn takes(&mut self, ctx: &mut Ctx, event: &Event) -> bool {
         let Some(viewer) = &mut self.viewer else { return false };
         let (window, drag) = (&mut viewer.window, &mut viewer.drag);
@@ -244,7 +226,6 @@ impl Viewer {
         Some(Self { window, drag: Drag::default(), asset, arriving: Some(picture.get(shop, times)) })
     }
 
-    /// Shows the picture when it is here, and says whether there is something to show or to wait for.
     fn follow(&mut self, assets: &mut AssetStore) -> bool {
         match self.arriving.as_ref().and_then(|arriving| arriving.try_recv().ok()) {
             Some(Ok(image)) => {

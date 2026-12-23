@@ -9,15 +9,12 @@ use super::my_room::{read_bans, read_rights};
 use super::pets::{read_care, read_orders};
 use crate::modules::client_plugins::people::{count, group_entry, look};
 
-/// What an answer is about when there is only one: it is yours.
 pub const MINE: i32 = 0;
 
-/// Something the hotel only sends when somebody asks for it.
 pub struct Answer {
     pub name: &'static str,
     pub kind: EventKind,
     pub read: fn(&[u8]) -> Option<(i32, Event)>,
-    /// The client would open a window with it, so it does not see what a plugin asked for.
     pub opens_window: bool,
 }
 

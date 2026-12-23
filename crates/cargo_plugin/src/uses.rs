@@ -1,5 +1,3 @@
-//! Which lines of a plugin ask for each permission. Its program says which ones it uses, and this only finds where.
-
 use std::path::Path;
 use std::str::FromStr;
 
@@ -11,21 +9,16 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
 use crate::source::{files, inside, is_mark, name_of};
 
-/// What a method can receive that is looked for by its name.
 const GIVEN: [(&str, &[Permission]); 2] = [("User", &[Permission::Users]), ("Friend", &[Permission::Friends])];
 
-/// How sure it is that a line asks for a permission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Certainty {
     Sure,
-    /// The method has the name of one that needs it, and could be of something else.
     Likely,
 }
 
-/// Something of the code that needs a permission.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Use {
-    /// How it is written, such as `Me.walk`.
     pub what: String,
     pub file: String,
     pub line: u32,
@@ -33,7 +26,6 @@ pub struct Use {
     certainty: Certainty,
 }
 
-/// Everything in the code of a plugin that needs a permission.
 #[derive(Debug, Default)]
 pub struct Uses(Vec<Use>);
 
@@ -50,7 +42,6 @@ fn is_word(token: Option<&TokenTree>, word: &str) -> bool {
     name_of(token).is_some_and(|name| name == word)
 }
 
-/// The tokens after `#[cfg(test)]` and what it is over.
 fn after_tests(tokens: &[TokenTree]) -> Option<&[TokenTree]> {
     let attribute = inside(tokens.get(1), Delimiter::Bracket).filter(|_| is_mark(tokens.first(), '#'))?;
     let argument = inside(attribute.get(1), Delimiter::Parenthesis)?;
@@ -75,7 +66,6 @@ impl Reader<'_> {
         }
     }
 
-    /// A method that is called: `Me.walk(…)`, `user.respect()` or `Users.named("Pip")?.respect()`.
     fn call(&mut self, before: Option<&TokenTree>, tokens: &[TokenTree]) {
         let Some(method) =
             tokens.get(1).filter(|_| is_mark(tokens.first(), '.') && inside(tokens.get(2), Delimiter::Parenthesis).is_some())
@@ -101,7 +91,6 @@ impl Reader<'_> {
         }
     }
 
-    /// A method of an action that receives somebody: `fn greet(&mut self, user: User)`.
     fn receiver(&mut self, tokens: &[TokenTree]) {
         let (Some(name), Some(arguments)) = (tokens.get(1), inside(tokens.get(2), Delimiter::Parenthesis)) else { return };
         for (kind, needs) in GIVEN {
@@ -143,7 +132,6 @@ impl Uses {
         Reader { file, uses: &mut self.0 }.read(&tokens.into_iter().collect::<Vec<_>>());
     }
 
-    /// Reads all the code of a plugin.
     pub fn of(project: &Path) -> Self {
         let mut uses = Self::default();
         for (file, code) in files(project) {
@@ -152,7 +140,6 @@ impl Uses {
         uses
     }
 
-    /// The first line that asks for a permission.
     pub fn first(&self, permission: Permission) -> Option<&Use> {
         self.0.iter().filter(|found| found.needs.contains(&permission)).min_by_key(|found| found.certainty)
     }

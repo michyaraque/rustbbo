@@ -4,7 +4,6 @@ use plugins::phrases::Phrases;
 use super::images::Images;
 use super::labels::labels;
 
-/// What a window of a plugin needs to be shown: its name, its pictures, its views and its translations.
 pub struct Cover {
     package: Package,
     images: Images,
@@ -22,7 +21,6 @@ impl Cover {
         &self.package.about
     }
 
-    /// How it is called in the language of the hotel.
     pub fn name(&self) -> &str {
         self.package.about.name_in(self.language)
     }

@@ -30,16 +30,13 @@ pub enum Page {
     Plugin(String),
 }
 
-/// What is shown and which switches are on.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Content {
     pub elements: Vec<Element>,
     pub on: Vec<String>,
-    /// The option of the menu of categories that is chosen.
     pub category: usize,
 }
 
-/// Everything a page is written from.
 pub struct Sight<'a> {
     pub shelf: &'a Shelf,
     pub shop: &'a Shop,
@@ -51,7 +48,6 @@ pub struct Sight<'a> {
     pub search: &'a str,
     pub category: Option<Category>,
     pub stage: Option<Stage>,
-    /// The plugin that has been downloaded and is about to start.
     pub starting: Option<&'a str>,
     pub binding: Option<(&'a str, &'a str)>,
     pub problem: Option<(&'a str, Problem)>,
@@ -84,7 +80,6 @@ impl<'a> Sight<'a> {
         self.about(id).map_or(id, |about| about.name_in(self.language))
     }
 
-    /// Who made it, or that it does not say so.
     pub fn author(&self, about: &About) -> (String, Mood) {
         if about.authors.is_empty() {
             return (self.texts.no_author.into(), Mood::Worry);
@@ -113,7 +108,6 @@ impl<'a> Sight<'a> {
         }
     }
 
-    /// The name, the author and the line that says what it does, as every list writes them.
     fn introduction(&self, about: &About) -> Words {
         let (author, mood) = self.author(about);
         Words::titled(about.name_in(self.language)).note(&author, mood).detail(told(&about.description, self.language))
@@ -130,7 +124,6 @@ impl<'a> Sight<'a> {
         self.problem.filter(|(about, _)| *about == id).map(|(_, why)| self::problem(self.texts, why))
     }
 
-    /// What the player should know about a plugin that is installed, when there is something.
     fn note(&self, installed: &Installed) -> (String, Mood) {
         let texts = self.texts;
         if let Some(problem) = installed.id().and_then(|id| self.problem_of(id)) {
@@ -144,7 +137,6 @@ impl<'a> Sight<'a> {
         }
     }
 
-    /// What can be done now with a plugin that is installed.
     fn controls(&self, installed: &Installed, summary: &Summary) -> Vec<Element> {
         let id = &summary.about.id;
         let remove = || (!installed.is_folder()).then(|| parts::button(&Click::Remove(id.clone()), self.texts.remove, Push::Other));
@@ -160,7 +152,6 @@ impl<'a> Sight<'a> {
         self.update_button(installed).into_iter().chain(state).collect()
     }
 
-    /// Takes away a file that is of no use. It goes by its name, since another file may have the same plugin.
     fn discard_button(&self, installed: &Installed) -> Vec<Element> {
         let file = installed.path.file_name().filter(|_| !installed.is_folder()).map(|file| file.to_string_lossy().into_owned());
         file.map(|file| parts::button(&Click::Discard(file), self.texts.remove, Push::Other)).into_iter().collect()
@@ -203,7 +194,6 @@ impl<'a> Sight<'a> {
         self.shelf.is_for_developers().then(button).into_iter().collect()
     }
 
-    /// Everything a plugin asks for, and which of it is new. Our words go first, whatever its author says.
     pub fn asks(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Ask> {
         let web = (!wants.hosts.is_empty() && !wants.permissions.contains(&Permission::Web)).then_some(Permission::Web);
         let ask = |permission: Permission| {

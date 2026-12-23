@@ -5,7 +5,6 @@ use super::RoomView;
 use crate::scene::dressing::PaintedTile;
 use crate::scene::painter::{Owner, Painter};
 
-/// Paints the floor of some tiles, under what stands on them. It is not in the pictures of the room.
 pub(super) fn paint(view: &RoomView, tiles: &[PaintedTile], painter: &mut Painter, white: render::TexRect, center: [f32; 2]) {
     for PaintedTile { at, color, opacity } in tiles {
         let Some(height) = view.room_tile_height(at.0, at.1) else { continue };

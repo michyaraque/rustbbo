@@ -1,5 +1,3 @@
-//! The permissions each method needs, for `cargo plugin check` to say which line of a plugin asks for one.
-
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
@@ -22,7 +20,6 @@ pub fn path() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src/needs.rs")
 }
 
-/// The trait of an area is the area: `MeHost` is written `Me`.
 fn owner(name: &str) -> &str {
     name.strip_suffix("Host").unwrap_or(name)
 }

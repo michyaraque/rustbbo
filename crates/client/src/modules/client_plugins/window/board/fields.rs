@@ -1,5 +1,3 @@
-//! The fields of a view where the user writes.
-
 use plugins::ui::{Change, Kind, PartValue, Touch, Widget};
 use ui::layout::Node;
 
@@ -42,7 +40,6 @@ impl Board {
         self.fields.get(self.seat.index(focus.field)?).copied()
     }
 
-    /// Whether the keyboard has gone to another field since the last time, so that they have to be written again.
     pub fn turns_field(&mut self, ctx: &Ctx) -> bool {
         let focused = self.focused(ctx);
         std::mem::replace(&mut self.marked, focused) != focused
@@ -71,7 +68,6 @@ impl Board {
         }
     }
 
-    /// The text of the field that is being written, when it has changed.
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Touch> {
         let id = self.focused(ctx)?;
         let text = &ctx.state.focus.as_ref()?.text;
@@ -82,7 +78,6 @@ impl Board {
         Some(Touch { id, change: Change::Text(text.clone()) })
     }
 
-    /// Writes in the field what the plugin left in its value, when it is not what the user wrote.
     pub fn agree(&mut self, ctx: &mut Ctx) {
         let Some(id) = self.focused(ctx) else { return };
         let Some(field) = fields(&self.widgets).into_iter().find(|field| field.id == id) else { return };

@@ -2,7 +2,6 @@ use plugins::phrases::LANGUAGES;
 
 use crate::Trouble;
 
-/// The hotel that speaks a language, as the client calls it.
 pub fn hotel(language: &str) -> Result<&'static str, Trouble> {
     Ok(match language {
         "en" => "com",

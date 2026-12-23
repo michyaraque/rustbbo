@@ -23,13 +23,10 @@ pub fn single_line(text: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
-/// What happens with the spaces between two words when the second one goes to the next line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Spaces {
-    /// They are part of the text: the ones that do not fit begin the next line, like in the reference.
     #[default]
     Kept,
-    /// They stay at the end of the line, even when they do not fit.
     Hanging,
 }
 

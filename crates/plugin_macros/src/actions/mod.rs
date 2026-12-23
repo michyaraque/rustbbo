@@ -12,7 +12,6 @@ use crate::names::{docs, take};
 use crate::spelling;
 
 const PLACES: [&str; 10] = ["key", "command", "menu", "toolbar", "every", "window", "tab", "settings", "panel", "overlay"];
-/// What the user is asked before a method runs.
 const QUESTIONS: [&str; 2] = ["confirm", "ask"];
 const VIEWS: [&str; 4] = ["window", "tab", "settings", "panel"];
 const OVERLAY: &str = "overlay";
@@ -27,17 +26,14 @@ fn question(function: &mut ImplItemFn, name: &str) -> syn::Result<LitStr> {
         .map(|text| text.unwrap_or_else(|| LitStr::new("", function.sig.ident.span())))
 }
 
-/// The arguments of a method, without `self`.
 fn arguments(function: &ImplItemFn) -> impl Iterator<Item = &PatType> {
     function.sig.inputs.iter().filter_map(|input| if let FnArg::Typed(typed) = input { Some(typed) } else { None })
 }
 
-/// Each argument after the first ones, read from what was given. An error about one points to its type.
 fn taken(function: &ImplItemFn, after: usize) -> impl Iterator<Item = TokenStream> + '_ {
     arguments(function).map(|typed| &typed.ty).skip(after).map(|kind| quote_spanned!(kind.span()=> given.take::<#kind>()?))
 }
 
-/// The arguments of a method with `#[ask("…")]`: the last one can be what the user writes.
 fn asked(function: &ImplItemFn) -> Vec<TokenStream> {
     let mut taken: Vec<TokenStream> = taken(function, 0).collect();
     if let (Some(last), Some(FnArg::Typed(typed))) = (taken.last_mut(), function.sig.inputs.last()) {
@@ -47,7 +43,6 @@ fn asked(function: &ImplItemFn) -> Vec<TokenStream> {
     taken
 }
 
-/// What each argument after the first ones asks for, for the client to explain it.
 fn parameters(function: &ImplItemFn, after: usize) -> syn::Result<TokenStream> {
     let names = argument_names(function)?.into_iter().skip(after).map(|name| quote!(#name).to_string());
     let parameters = names.zip(arguments(function).map(|typed| &typed.ty).skip(after)).map(|(name, kind)| {
@@ -60,7 +55,6 @@ fn parameters(function: &ImplItemFn, after: usize) -> syn::Result<TokenStream> {
     Ok(quote!(#(#parameters),*))
 }
 
-/// The names of the arguments, where one that is not looked at is `_`.
 fn argument_names(function: &ImplItemFn) -> syn::Result<Vec<Pat>> {
     arguments(function)
         .map(|typed| match typed.pat.as_ref() {
@@ -82,7 +76,6 @@ fn mentions(tokens: TokenStream, name: &Ident) -> bool {
     })
 }
 
-/// Counts what a condition looks at as looked at by the method, which receives it too.
 fn count_as_used(function: &mut ImplItemFn, spots: &[Spot]) {
     let names =
         arguments(function).filter_map(|typed| if let Pat::Ident(name) = typed.pat.as_ref() { Some(name.ident.clone()) } else { None });
@@ -91,7 +84,6 @@ fn count_as_used(function: &mut ImplItemFn, spots: &[Spot]) {
     function.block.stmts.splice(0..0, used);
 }
 
-/// An event among the actions would never run. It is told from another method with its name by what it receives.
 fn refuse_event(owner: &str, function: &ImplItemFn) -> syn::Result<()> {
     let name = function.sig.ident.to_string();
     let Some(event) = spelling::received(&name) else { return Ok(()) };

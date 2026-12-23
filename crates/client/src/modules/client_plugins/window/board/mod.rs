@@ -27,14 +27,12 @@ use crate::windows::{WindowPainter, disable_section, drop_list, lists, panel};
 
 const BUTTONS: [&str; 2] = ["button", "button_thick"];
 
-/// What the user did with a view.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
     Touched(Touch),
     Asked { question: String, touch: Touch },
 }
 
-/// Where the nodes of a view are on the screen, whatever window they are in.
 pub trait Places {
     fn rect_of(&self, name: &str) -> Option<Rect>;
     fn node_of(&self, name: &str) -> Option<&Node>;
@@ -56,7 +54,6 @@ struct Sliding {
     knob: i32,
 }
 
-/// The widgets of a view of a plugin: what they show and what the user does with them.
 pub struct Board {
     seat: Seat,
     widgets: Vec<Widget>,
@@ -66,7 +63,6 @@ pub struct Board {
     popup: Option<Popup>,
     sliding: Option<Sliding>,
     typed: String,
-    /// The field that is drawn as the one with the keyboard.
     marked: Option<u32>,
 }
 
@@ -172,7 +168,6 @@ impl Board {
         }
     }
 
-    /// The title of what has a field for a password always says which plugin asks for it.
     fn title(&self, plugin: &Cover, title: &str) -> String {
         let name = plugin.name();
         let is_told = title.contains(name) || !asks_for_a_password(&self.widgets, |file| plugin.package().view(file));
@@ -243,7 +238,6 @@ impl Board {
         }
     }
 
-    /// Gives to a new drawing of the view what the old one had: how far each list was scrolled.
     pub fn keep_scroll(old: &mut Node, new: &mut Node, widgets: &Board) {
         let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
         visit(&widgets.widgets, &mut |widget| {
@@ -276,7 +270,6 @@ impl Board {
         (new != *value).then_some(Outcome::Touched(Touch { id: *id, change: Change::Number(new) }))
     }
 
-    /// The user presses the mouse over this part of the view.
     pub fn press(&mut self, places: &dyn Places, path: &[String], x: i32) -> Option<Outcome> {
         let Some(Name::Slide(id)) = Name::touched(path) else { return None };
         if !self.find(id)?.is_enabled {
@@ -289,7 +282,6 @@ impl Board {
         self.slide(x)
     }
 
-    /// Follows what does not depend on the window the view is in: sliders, open menus and the keyboard.
     pub fn follow(&mut self, ctx: &mut Ctx, event: &Event) -> Option<Outcome> {
         match *event {
             Event::Hover { x, y } => {
@@ -338,7 +330,6 @@ impl Board {
         self.popup = Some(Popup::Menu { id, window });
     }
 
-    /// The user clicks this part of the view.
     pub fn click(&mut self, ctx: &mut Ctx, places: &dyn Places, path: &[String]) -> Option<Outcome> {
         let clicked = |id| Touch { id, change: Change::Clicked };
         match Name::touched(path)? {

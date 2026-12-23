@@ -9,7 +9,6 @@ use crate::program::Program;
 const PLUGIN: &str = "[package.metadata.plugin";
 const HOSTS: &str = "hosts";
 
-/// The names between the brackets of `hosts = [ … ]`, wherever it is in some lines.
 fn hosts_in(section: &str) -> Option<Vec<String>> {
     let is_alone = |before: &str| !before.ends_with(|letter: char| letter.is_alphanumeric() || matches!(letter, '_' | '-' | '"'));
     let written = section.match_indices(HOSTS).filter(|(at, _)| is_alone(&section[..*at]));
@@ -19,7 +18,6 @@ fn hosts_in(section: &str) -> Option<Vec<String>> {
     Some(list.split('"').skip(1).step_by(2).map(str::to_owned).collect())
 }
 
-/// The hosts of the permission `web` in the `Cargo.toml` of the plugin, or nothing when it is not the one of a plugin.
 fn declared(manifest: &str) -> Option<Vec<String>> {
     let lines: Vec<&str> = manifest.lines().filter(|line| !line.trim_start().starts_with('#')).collect();
     let text = lines.join("\n");
@@ -37,7 +35,6 @@ impl World {
     }
 }
 
-/// Answer the pages the plugin asked for with `Web`.
 impl<P: Program> Client<P> {
     /// A page the plugin asked for answers this: `client.page_answers("https://example.com/prices", "[1, 2]")`.
     #[track_caller]

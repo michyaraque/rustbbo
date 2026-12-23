@@ -60,7 +60,6 @@ impl<H: Host> Default for Bus<H> {
     }
 }
 
-/// How much was waiting in the bus at some point, to look at what came after or take it back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mark {
     events: usize,
@@ -80,7 +79,6 @@ impl<H: Host> Bus<H> {
         self.outbox.messages.len().saturating_sub(mark.messages)
     }
 
-    /// The bytes of the messages that came after some point.
     pub fn bytes_since(&self, mark: Mark) -> usize {
         self.outbox.messages.iter().skip(mark.messages).map(|(_, range)| range.len()).sum()
     }

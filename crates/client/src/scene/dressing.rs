@@ -70,7 +70,6 @@ pub struct Light {
     pub brightness: u8,
 }
 
-/// Where a ghost is.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Place {
     Floor(DVec3),
@@ -92,7 +91,6 @@ impl Ghost {
     }
 }
 
-/// A tile whose floor has a colour of its own.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PaintedTile {
     pub at: (i32, i32),

@@ -1,5 +1,3 @@
-//! Views written to fill the memory or the time of whoever reads them.
-
 use std::time::{Duration, Instant};
 
 use markup::components::{Templates, resolve};
@@ -7,7 +5,6 @@ use markup::{css, html};
 
 const LONGEST_WAIT: Duration = Duration::from_secs(1);
 
-/// A chain of components where each one uses the next one several times.
 fn chain(links: usize, inside: impl Fn(usize) -> String, first: &str) -> String {
     let templates: String = (0..links).map(|n| format!("<template id=\"t{n}\"><div>{}</div></template>", inside(n + 1))).collect();
     format!("{templates}{first}<template id=\"t{links}\"><p>${{a}}</p></template>")

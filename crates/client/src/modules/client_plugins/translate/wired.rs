@@ -30,7 +30,6 @@ fn owner_told(owner: ValueOwner) -> WiredOwner {
     }
 }
 
-/// A value as a plugin sees it, or nothing when the wired hides it.
 pub fn value_of(state: &State, variable: &str, value: i64) -> Option<WiredValue> {
     if is_hidden(value) {
         return None;
@@ -56,12 +55,10 @@ pub fn variables_of(state: &State) -> Vec<WiredVariable> {
     told.collect()
 }
 
-/// The variables, once none of them is on its way.
 pub fn settled(state: &State) -> Option<Event> {
     state.wired_variables.is_settled().then(|| WiredVariables { variables: variables_of(state) }.into())
 }
 
-/// The values somebody asked for.
 pub fn answer(state: &State, name: &str, body: &[u8]) -> Option<(i32, Event)> {
     if name != INSPECTION {
         return None;
@@ -95,7 +92,6 @@ fn read(name: &str, r: &mut Reader, mut found: impl FnMut(ValueOwner, &str, Opti
     Ok(())
 }
 
-/// Tells which values are another one after a message that arrives. The client still has the ones before.
 pub fn follow(state: &State, name: &str, body: &[u8], told: &mut Vec<Event>, audience: &Audience) {
     if !matches!(name, EFFECTS | EFFECTS_GONE | INSPECTION) || !audience.hears(EventKind::WiredValue) {
         return;

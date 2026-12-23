@@ -107,7 +107,6 @@ impl<T: Write + ?Sized> Write for &T {
     }
 }
 
-/// A list: how many there are and each one.
 impl<T: Read> Read for Vec<T> {
     fn read(fields: &mut Fields) -> Option<Self> {
         let count = usize::try_from(i32::read(fields)?).ok().filter(|count| *count <= fields.body.len())?;

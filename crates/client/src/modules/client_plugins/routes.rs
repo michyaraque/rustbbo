@@ -4,7 +4,6 @@ use plugins::packets::{Incoming, Outgoing, PacketName};
 
 use super::running::Running;
 
-/// The messages some plugin has named, so that the others are not even looked at.
 #[derive(Default)]
 pub struct Routes {
     received: AHashMap<&'static str, Incoming>,

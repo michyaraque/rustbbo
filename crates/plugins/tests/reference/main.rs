@@ -1,5 +1,3 @@
-//! Writes `docs/plugins/reference.md` and its pages, and `src/needs.rs`, from the code, and fails when they are out of date.
-
 mod book;
 mod expand;
 mod needs;

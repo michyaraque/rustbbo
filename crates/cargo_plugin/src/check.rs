@@ -18,9 +18,7 @@ use crate::uses::Uses;
 use crate::{Trouble, build};
 
 const LARGEST_ICON: usize = 64 << 10;
-/// The room of an icon in the windows of the client. A larger one is not shown.
 const ICON_SIDE: u32 = 40;
-/// Where a part that changes begins in an address.
 const HOLES: char = '{';
 
 fn places(actions: &[Action]) -> impl Iterator<Item = (&Action, &Place)> {
@@ -78,13 +76,11 @@ fn about_itself(package: &Package) -> Vec<String> {
     wrong
 }
 
-/// Everything wrong with a packed plugin.
 pub fn mistakes(package: &Package, machine: &Machine) -> Vec<String> {
     let actions = &machine.description().actions;
     [about_itself(package), repeated(actions), unexplained(actions), misplaced(actions)].concat()
 }
 
-/// Says what the compiler and clippy find in the code. What they only advise is a note, and what is wrong is shown whole.
 fn lints(project: &Project) -> Result<Verdict, Trouble> {
     let mut cargo = build::cargo(project);
     cargo.args(["clippy", "--quiet", "--no-deps", "--target", build::TARGET, "--message-format"]).arg(diagnostics::format());
@@ -104,7 +100,6 @@ fn lints(project: &Project) -> Result<Verdict, Trouble> {
     Ok(if status.success() { verdict } else { Verdict::Wrong })
 }
 
-/// The addresses in the code that will never be asked for.
 fn addresses(project: &Project, source: &Source) -> Vec<Mistake> {
     let refused = source.addresses.iter().filter_map(|Text { text, file, line }| {
         let changes = text.split(HOLES).next().unwrap_or_default();
@@ -116,7 +111,6 @@ fn addresses(project: &Project, source: &Source) -> Vec<Mistake> {
     refused.collect()
 }
 
-/// The hosts the code names, as far as they can be known without running it.
 fn named_hosts(source: &Source) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for Text { text, .. } in &source.addresses {
@@ -132,18 +126,15 @@ fn named_hosts(source: &Source) -> Vec<String> {
     found
 }
 
-/// The hosts that are declared and no text of the code names.
 fn idle_hosts(project: &Project, source: &Source) -> Vec<String> {
     let idle = project.about.hosts().iter().filter(|host| !source.known.iter().any(|text| text.contains(host.as_str())));
     idle.map(|host| format!("nothing in the code names {host}: take it out of the hosts of web if it is not asked for")).collect()
 }
 
-/// What a program uses against what its `Cargo.toml` says.
 fn agreement(project: &Project, machine: &Machine, source: &Source) -> Agreement {
     project.declared.compare(&project.about.permissions, machine.permissions(), &Uses::of(&project.folder), &named_hosts(source))
 }
 
-/// What is wrong in a plugin and what may be, once it is built. What is declared and not used yet is only a doubt while it is written.
 pub fn findings(project: &Project, program: &[u8]) -> Findings {
     let source = Source::of(&project.folder);
     let mut findings = Findings { wrong: project.declared.flaws.clone(), doubts: Vec::new() };
@@ -158,14 +149,12 @@ pub fn findings(project: &Project, program: &[u8]) -> Findings {
     findings
 }
 
-/// What is known without building it.
 fn in_files(project: &Project, source: &Source) -> Findings {
     let mut findings = texts::check(&project.folder, source);
     findings.wrong.extend(addresses(project, source));
     findings
 }
 
-/// Lists every text without a translation, as the lines to paste in the file of its language.
 pub fn untranslated(project: &Project) -> Result<(), Trouble> {
     for (file, lines) in texts::untranslated(&project.folder, &Source::of(&project.folder)) {
         if lines.is_empty() {
@@ -177,7 +166,6 @@ pub fn untranslated(project: &Project) -> Result<(), Trouble> {
     Ok(())
 }
 
-/// The windows that no place and no line of the code opens.
 fn closed(actions: &[Action], source: &Source) -> Vec<String> {
     let alone = actions.iter().filter(|action| matches!(*action.places, [Place::Window { .. }]));
     let forgotten = alone.filter(|action| !source.known.contains(&action.name.to_uppercase().replace('_', " ")));
@@ -191,7 +179,6 @@ fn closed(actions: &[Action], source: &Source) -> Vec<String> {
     told.collect()
 }
 
-/// Runs the tests of a plugin, with what is passed on to them, in this computer, with the pretend client: all of them, or those with this in their name.
 pub fn tests(project: &Project, name: Option<&str>, passed_on: &[String]) -> Result<(), Trouble> {
     let mut cargo = build::cargo(project);
     cargo.args(["test", "--quiet"]).args(name);
@@ -202,14 +189,12 @@ pub fn tests(project: &Project, name: Option<&str>, passed_on: &[String]) -> Res
     if status.success() { Ok(()) } else { Err(Trouble::Plain("its tests did not run, or one does not pass: it is explained above".into())) }
 }
 
-/// Whether the code of a plugin can be shared as it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
     Right,
     Wrong,
 }
 
-/// Says something that does not have to be fixed.
 fn note(doubt: &impl Display) {
     println!("  note: {doubt}");
 }

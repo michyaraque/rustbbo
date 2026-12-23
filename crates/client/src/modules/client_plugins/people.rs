@@ -7,9 +7,7 @@ use crate::host::State;
 use crate::modules::game_avatar::{Unit, own_unit};
 
 const FEMALE: &str = "f";
-/// How the texts of the client with the names of the things for the hand begin.
 pub const HAND_ITEM_NAME: &str = "handitem";
-/// The same for the effects.
 pub const EFFECT_NAME: &str = "fx_";
 const EMPTY_HAND: u32 = 999_999;
 
@@ -17,12 +15,10 @@ pub fn look(figure: &str, gender: &str) -> Look {
     Look { figure: figure.to_owned(), gender: if gender.eq_ignore_ascii_case(FEMALE) { Gender::Female } else { Gender::Male } }
 }
 
-/// A text of the hotel in its language.
 pub fn text(state: &State, key: &str) -> Option<String> {
     state.boot.as_ref()?.gamedata.texts.get(key)
 }
 
-/// The letter of the gender in the messages.
 pub fn gender_code(gender: Gender) -> &'static str {
     if gender == Gender::Female { "F" } else { "M" }
 }
@@ -111,7 +107,6 @@ pub fn rights(level: i32) -> RoomRights {
     }
 }
 
-/// A user as a message tells of them, with what the client knows besides.
 pub fn user_from(state: &State, info: &messages::RoomUnit, unit: Option<&Unit>) -> User {
     let friend = state.friends.get(&info.web_id);
     User {

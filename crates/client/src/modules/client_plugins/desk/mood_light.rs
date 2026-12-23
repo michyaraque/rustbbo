@@ -10,7 +10,6 @@ use crate::modules::game_room::color::{Dimmer, dimmer};
 const PLACES: u32 = 3;
 
 impl Desk<'_, '_> {
-    /// The dimmer of the room, when the player may use it.
     fn own_dimmer(&self) -> Option<Dimmer> {
         dimmer(self.ctx.state).filter(|_| controls_room(self.ctx.state))
     }

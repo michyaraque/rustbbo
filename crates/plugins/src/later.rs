@@ -10,7 +10,6 @@ use crate::program::Part;
 
 const SECOND: Duration = Duration::from_secs(1);
 
-/// The wake that only draws again what shows the time of a timer.
 const TICK: u32 = 0;
 
 enum Then<P> {
@@ -28,7 +27,6 @@ impl<P> Default for Waiting<P> {
     }
 }
 
-/// When a wait ends.
 #[derive(Debug, Clone, Copy)]
 enum End {
     At(Duration),
@@ -59,7 +57,6 @@ fn change(number: u32, wait: Wait) {
     WAITS.with_borrow_mut(|waits| waits.insert(number, wait));
 }
 
-/// Takes out what does not wait any more. It is dropped outside, because it can have timers of its own that stop with it.
 fn stopped<P: Part>() -> Vec<Then<P>> {
     P::waiting().with_borrow_mut(|Waiting(waiting)| {
         let is_over = |number: &u32| !is_waiting(*number);
@@ -99,7 +96,6 @@ fn begin_again(number: u32) {
     change(number, Wait { end: End::At(Clock.open_for() + wait.whole), is_resumed: false, ..wait });
 }
 
-/// The wake that nobody waits for: what shows a time is drawn again after it.
 pub(crate) fn tick(number: u32) {
     if number == TICK {
         NEXT_TICK.set(None);
@@ -169,7 +165,6 @@ pub(crate) fn progress(number: u32) -> f32 {
     whole.map_or(0.0, |whole| 1.0 - left.div_duration_f32(whole))
 }
 
-/// Asks the client to come back when the seconds of this time change.
 fn tick_with(left: Duration, now: Duration) {
     let fraction = Duration::from_nanos(u64::from(left.subsec_nanos()));
     let wait = if fraction.is_zero() { SECOND } else { fraction };

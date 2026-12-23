@@ -145,7 +145,6 @@ impl DemoRoom {
         })
     }
 
-    /// Alma answers when she is spoken to. It says whether the hotel understood a line that is a command.
     pub fn reply(&mut self, text: &str, out: &mut impl Sink) -> Result<Understood, String> {
         if text.trim() == MARKUP_COMMAND {
             out.send("Chat", |w| {
@@ -173,7 +172,6 @@ impl DemoRoom {
     }
 }
 
-/// Whether the demo hotel knows what a line asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Understood {
     Yes,

@@ -1,5 +1,3 @@
-//! A plugin that somebody gave to the player in a file, which they drop on the client.
-
 use std::path::Path;
 
 use plugin_host::{EXTENSION, Engine, Package};
@@ -10,30 +8,22 @@ use super::shop::{Fetched, Problem};
 use super::summary::Summary;
 use crate::modules::client_plugins::opened::Opened;
 
-/// Why a file is of no use.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Useless {
     Trouble(Trouble),
-    /// It is right, and it cannot be kept.
     Problem(Problem),
 }
 
-/// One that is read and waits beside the others until the player answers.
 #[derive(Debug)]
 pub struct Handed {
     pub summary: Summary,
     pub file: Fetched,
 }
 
-/// Whether a file may be a plugin, by its name.
 pub fn is_plugin(path: &Path) -> bool {
     path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case(EXTENSION))
 }
 
-/// Reads a plugin and leaves a copy in the folder of the client that does not run yet. Its words are in this language.
-///
-/// # Errors
-/// When it is not a plugin, is not for this client or cannot be kept.
 pub fn take(path: &Path, folder: &Path, language: &str) -> Result<Handed, Useless> {
     let damaged = |error: &dyn std::fmt::Display| {
         log::info!("{} is not added: {error}", path.display());

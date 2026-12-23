@@ -13,7 +13,6 @@ const LABEL_SIZE: &str = "11";
 const LABEL_ROOM: i32 = 92;
 const ICONS: [&str; 2] = ["icon", "icon_vip"];
 
-/// Whose menu it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuOwner {
     Unit(i32),
@@ -21,14 +20,12 @@ pub enum MenuOwner {
     Friend(i32),
 }
 
-/// The menu of a friend that somebody asked for, and what was clicked.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FriendMenu {
     pub friend: i32,
     pub beside: ui::skin::Rect,
 }
 
-/// The entries added to the menu that is open.
 #[derive(Debug, Default)]
 pub struct MenuAdditions {
     owner: Option<MenuOwner>,
@@ -44,7 +41,6 @@ fn is_underlined(item: &Node) -> bool {
     item.find(LABEL).is_some_and(|label| label.var("underline") == Some("true"))
 }
 
-/// A label cut to what the buttons of a menu can show.
 pub fn menu_label(ui: &UiContent, text: &mut TextCache, label: String) -> String {
     let mut node = Node { kind: "text".into(), caption: label, ..Node::default() };
     node.vars.insert("text_style".into(), LABEL_STYLE.into());
@@ -57,7 +53,6 @@ impl MenuAdditions {
         (self.owner, self.labels) = (Some(owner), labels);
     }
 
-    /// Takes the entries away and says whose menu had them.
     pub fn clear(&mut self) -> Option<MenuOwner> {
         std::mem::take(self).owner
     }
@@ -66,7 +61,6 @@ impl MenuAdditions {
         if self.owner == Some(owner) { &self.labels } else { &[] }
     }
 
-    /// Puts the entries at the top of a list of buttons, made like the others of the list.
     pub fn write(&self, owner: MenuOwner, list: &mut Node) {
         Self::remove(list);
         let plain = || list.children.iter().filter(|item| is_plain(item));

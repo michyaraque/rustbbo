@@ -16,28 +16,23 @@ use super::workbench::{self, Mistakes};
 
 const LONGEST_GOODBYE: Duration = Duration::from_secs(5);
 
-/// A plugin that is new in the folder, or has changed.
 pub struct Arrival {
     pub path: PathBuf,
     pub plugin: Result<Opened, Unopened>,
     pub saved: Saved,
 }
 
-/// What the disk has told since the last time.
 pub enum News {
     Gone(PathBuf),
     Arrived(Box<Arrival>),
-    /// The folder has been looked at whole: how much each plugin has saved.
     Looked {
         sizes: BTreeMap<PathBuf, u64>,
-        /// What does not build, by the folder of its plugin. Only for those who write plugins.
         mistakes: Mistakes,
     },
     Placed {
         fetched: Fetched,
         result: Result<(), Problem>,
     },
-    /// A file the player dropped has been read.
     Handed(Result<Box<Handed>, Useless>),
     Deleted {
         path: PathBuf,
@@ -56,7 +51,6 @@ enum Job {
     Finish(Sender<()>),
 }
 
-/// Where the files of the plugins are written, one after another and never in a frame.
 #[derive(Clone, Default)]
 pub struct Disk {
     jobs: Option<Sender<Job>>,
@@ -79,7 +73,6 @@ impl Disk {
         }
     }
 
-    /// Writes a file, or deletes it when there are no bytes. Without somebody to do it later, it is done at once.
     pub fn write(&self, path: PathBuf, bytes: Option<Vec<u8>>) {
         match &self.jobs {
             Some(_) => self.give(Job::Write { path, bytes }),
@@ -156,7 +149,6 @@ impl Worker {
     }
 }
 
-/// The folder of the plugins, looked after away from the frame. What is asked of it is done in order.
 #[derive(Default)]
 pub struct Files {
     disk: Disk,
@@ -177,7 +169,6 @@ impl Files {
         &self.disk
     }
 
-    /// Looks for changes in the folder, unless it is already doing it.
     pub fn look(&mut self) {
         if !self.is_looking {
             self.is_looking = true;
@@ -185,7 +176,6 @@ impl Files {
         }
     }
 
-    /// Reads a plugin again as if it had just arrived.
     pub fn read_again(&self, path: PathBuf) {
         self.disk.give(Job::Again(path));
     }
@@ -194,8 +184,6 @@ impl Files {
         self.disk.give(Job::Place { fetched, path });
     }
 
-    /// Reads the file of a plugin that is not in the folder, after the folder itself: to know whether it takes the place of
-    /// another one. What it says of itself is in this language.
     pub fn take(&self, file: PathBuf, language: &'static str) {
         self.disk.give(Job::Take { file, language });
     }
@@ -204,7 +192,6 @@ impl Files {
         self.disk.give(Job::Delete(path));
     }
 
-    /// Opens the folder in the file manager of the system.
     pub fn show(&self) {
         self.disk.give(Job::Show);
     }
@@ -217,7 +204,6 @@ impl Files {
         Some(news)
     }
 
-    /// Waits until everything is written, before the client closes.
     pub fn finish(&self) {
         let (done, finished) = bounded(1);
         self.disk.give(Job::Finish(done));

@@ -14,14 +14,12 @@ use super::running::Running;
 use super::window::PluginWindow;
 use crate::host::Ctx;
 
-/// A window that was open when its plugin was loaded again.
 struct Reopened {
     name: String,
     at: Rect,
     given: Argument,
 }
 
-/// The same window, as the new version draws it.
 struct Drawn {
     action: usize,
     at: Rect,
@@ -41,8 +39,6 @@ pub fn name_of(path: &Path) -> String {
 }
 
 impl Plugins {
-    /// Puts what its author has just built in the place of the version that is running, with its settings and its windows. That one
-    /// goes on when the new one breaks while it starts or while it draws the windows that were open.
     pub(super) fn renew(&mut self, ctx: &mut Ctx, path: &Path, plugin: Result<Opened, Unopened>) {
         let Some(before) = self.running.iter().position(|plugin| plugin.path() == path) else { return };
         let tried = plugin.map_err(|e| e.to_string()).and_then(|opened| self.try_out(ctx, before, opened));
@@ -81,7 +77,6 @@ impl Plugins {
         Ok(Tried { plugin, summary, windows, lie })
     }
 
-    /// The windows a plugin has open, to open them again in their place.
     fn reopened(&self, index: usize) -> Vec<Reopened> {
         let plugin = &self.running[index];
         let own = self.interface.windows.iter().filter(|window| window.plugin == plugin.about().id && window.panel.is_none());

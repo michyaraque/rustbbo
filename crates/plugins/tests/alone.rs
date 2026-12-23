@@ -1,6 +1,3 @@
-//! A program with one plugin, as almost all of them: its timers know which one it is, and its tests describe the room and use its
-//! window with little to write.
-
 use plugins::prelude::*;
 use plugins::testing::Client;
 

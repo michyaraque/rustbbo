@@ -11,7 +11,6 @@ use crate::modules::game_furni::widget::OwnedItem;
 const NORTH: i32 = 0;
 
 impl Desk<'_, '_> {
-    /// Reads a part of the inventory, asking the hotel for it the first time.
     fn owned<T: Default>(&mut self, part: Belongings, read: impl FnOnce(&Inventory, &State) -> T) -> T {
         let now = self.ctx.time();
         let mut records = self.kept.records.borrow_mut();

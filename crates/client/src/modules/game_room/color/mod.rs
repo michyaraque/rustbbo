@@ -17,7 +17,6 @@ use crate::scene::room_tint::{DimmerEvent, RoomTint};
 const BACKGROUND_COLOR_LOGIC: &str = "furniture_background_color";
 const DIMMER_LOGIC: &str = "furniture_roomdimmer";
 
-/// The dimmer of the room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dimmer {
     pub id: i32,

@@ -26,8 +26,6 @@ fn wrong(words: &Words, word: &str, wanted: Asks) -> Option<String> {
     Some(filled(written, &[word]))
 }
 
-/// What the player is told when an action did not run, in their language: what is wrong and what to write. Nothing when it is not in
-/// their hands.
 pub fn told(language: &str, action: &Action, missing: &Missing, given: &Argument, phrases: &Phrases) -> Option<String> {
     let words = words(language);
     let usage = action.usage(|name| phrases.say(name)).map(|usage| filled(words.write, &[&usage]));

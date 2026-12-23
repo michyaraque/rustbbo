@@ -76,7 +76,6 @@ fn over(before: Option<Paint>, last: Paint) -> Option<Paint> {
     Some(before.map_or(last, |before| before.over(last)))
 }
 
-/// How the things that fit are seen after what every plugin painted. Cleaning them only undoes what the same plugin did.
 fn mixed<'a>(plugins: impl Iterator<Item = &'a [Layer]>, fits: impl Fn(&Things) -> bool) -> Option<Paint> {
     let own = plugins.filter_map(|layers| {
         layers.iter().filter(|layer| fits(&layer.things)).fold(None, |before, layer| match layer.is_bare {
@@ -157,13 +156,11 @@ pub struct Scenery {
 }
 
 impl Scenery {
-    /// A plugin stopped or its room was left: the room is turned back when it is still as the plugin left it.
     fn is_left_turned(&mut self, now: Option<bool>, is_mirrored: bool) -> bool {
         let before = std::mem::replace(&mut self.turned_from, now);
         now.is_none() && before.is_some_and(|before| before != is_mirrored)
     }
 
-    /// Another room begins as it is.
     pub fn leave_room(&mut self) {
         self.turned_from = None;
     }

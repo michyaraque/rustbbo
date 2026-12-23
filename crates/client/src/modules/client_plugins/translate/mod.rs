@@ -19,7 +19,6 @@ use proto::wire::Writer;
 
 use crate::host::State;
 
-/// How a packet or a message of the protocol is told to the plugins, and written again when one changes it.
 pub struct Translation {
     pub name: &'static str,
     pub kind: EventKind,
@@ -52,7 +51,6 @@ pub fn sent(name: &str) -> Option<&'static Translation> {
 }
 
 impl Translation {
-    /// What a plugin only knows, or can only stop: there is nothing to write.
     const fn told(name: &'static str, kind: EventKind, read: fn(&State, &[u8]) -> Option<Event>) -> Self {
         Self { name, kind, read, write: |_, _| None }
     }

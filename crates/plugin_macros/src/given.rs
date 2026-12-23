@@ -1,18 +1,12 @@
-//! What each place can give to the method under it.
-
 use syn::{Attribute, Expr, FnArg, GenericArgument, Pat, PathArguments, Signature, Type};
 
-/// What each menu and panel gives.
 const THINGS: [(&str, &str); 6] =
     [("User", "User"), ("Me", "User"), ("Bot", "Bot"), ("Pet", "Pet"), ("Furni", "Furni"), ("Friend", "Friend")];
 
-/// What needs that somebody writes it.
 const WRITTEN: [&str; 11] = ["Bot", "Pet", "FurniClass", "Friend", "Tile", "Color", "i32", "u8", "u32", "u64", "f32"];
 
-/// What takes every word that is left of a command.
 const REST: [&str; 5] = ["String", "Bot", "Pet", "Furni", "FurniClass"];
 
-/// The places that give nothing.
 const EMPTY: [&str; 3] = ["key", "toolbar", "every"];
 
 struct Wanted<'a> {
@@ -64,7 +58,6 @@ impl<'a> Wanted<'a> {
     }
 }
 
-/// The choice of a menu or of a panel, such as `User` in `#[menu(Menu::User, "…")]`.
 fn chosen(attribute: &Attribute) -> Option<String> {
     let first = attribute.parse_args_with(|input: syn::parse::ParseStream| {
         let first = input.parse::<Expr>()?;
@@ -74,7 +67,6 @@ fn chosen(attribute: &Attribute) -> Option<String> {
     path.path.segments.last().map(|choice| choice.ident.to_string())
 }
 
-/// Refuses what would compile and never run: an argument that no place, or one of them, can give.
 pub fn check(method: &Signature, places: &[(&str, Attribute)], is_asked: bool) -> syn::Result<()> {
     let is_drawn = places.iter().any(|(kind, _)| matches!(*kind, "window" | "tab" | "settings" | "panel"));
     let wanted: Vec<Wanted> = method.inputs.iter().filter_map(Wanted::of).skip(usize::from(is_drawn)).collect();

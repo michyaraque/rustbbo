@@ -4,7 +4,6 @@ use super::{Change, Choice, Direction, Image, Kind, Named, Number, Response, Tex
 use crate::color::Color;
 use crate::objects::Look;
 
-/// The choice of a menu that is no choice.
 const NONE: &str = "None";
 
 impl Ui<'_> {

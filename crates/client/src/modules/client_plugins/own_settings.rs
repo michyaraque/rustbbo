@@ -9,7 +9,6 @@ use crate::host::{Ctx, Event, Frame};
 const WIDTH: i32 = 474;
 
 impl Plugins {
-    /// Follows the page of the plugin that is open in the manager, whose settings are drawn by the plugin itself.
     pub(super) fn settle_own_settings(&mut self, ctx: &mut Ctx) {
         let wanted = self.manager.open_plugin().and_then(|id| {
             let index = self.index_of(id).filter(|&index| self.running[index].is_well())?;
@@ -27,7 +26,6 @@ impl Plugins {
         self.touch(ctx, View::Inside(Seat::OwnSettings), None);
     }
 
-    /// Gives the plugin what the player does over its own settings, and says whether it was there.
     pub(super) fn touches_own_settings(&mut self, ctx: &mut Ctx, event: &Event) -> bool {
         let Some((name, at)) = self.manager.touched_settings(ctx, event) else { return false };
         let view = self.interface.own_settings.as_mut();

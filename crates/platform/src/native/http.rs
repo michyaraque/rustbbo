@@ -48,7 +48,6 @@ fn inside_v6(address: Ipv6Addr) -> Option<Ipv4Addr> {
     address.to_ipv4_mapped().or(is_translated.then_some(Ipv4Addr::new(a, b, c, d)))
 }
 
-/// Whether an address is of the internet, and not of this computer or of the network where it is.
 fn is_public(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(address) => is_public_v4(address),
@@ -65,7 +64,6 @@ fn is_public(address: IpAddr) -> bool {
     }
 }
 
-/// Finds only hosts of the internet: the name of a stranger can lead to the network of the player.
 #[derive(Debug, Default)]
 struct PublicResolver(DefaultResolver);
 
@@ -81,7 +79,6 @@ impl Resolver for PublicResolver {
     }
 }
 
-/// Asks for pages without saying anything about the user nor following them to another place.
 #[derive(Debug, Clone)]
 pub struct Stranger {
     agent: ureq::Agent,

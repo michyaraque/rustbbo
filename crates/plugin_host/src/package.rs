@@ -9,21 +9,14 @@ use zip::ZipArchive;
 use crate::about::{About, AboutError, Texts};
 use crate::picture::{LARGEST_PICTURE, MOST_PICTURES, picture_size};
 
-/// How the file of a plugin ends.
 pub const EXTENSION: &str = "plugin";
-/// The file of a package with what the plugin says of itself.
 pub const ABOUT: &str = "plugin.json";
-/// The file of a package with the program.
 pub const PROGRAM: &str = "plugin.wasm";
-/// The folders of a package with everything else.
 pub const FOLDERS: [&str; 3] = ["images", "texts", "views"];
-/// Where the pictures of its page are, when it was packed to be shared by hand.
 pub const PICTURES: &str = "pictures/";
 const LARGEST: u64 = 32 << 20;
 const MOST_FILES: usize = 2_000;
-/// What the names and the places of so many files take in a package.
 const LARGEST_LIST: usize = 1 << 20;
-/// The largest file of a plugin, dropped by the player or of the shop: the plugin itself and the pictures of its page.
 pub const LARGEST_FILE: usize = LARGEST as usize + MOST_PICTURES * LARGEST_PICTURE + LARGEST_LIST;
 
 #[derive(Debug, thiserror::Error)]
@@ -42,17 +35,14 @@ pub enum PackageError {
     TooLarge,
 }
 
-/// Everything of a plugin, in one file or in one folder with the same things inside.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Package {
     pub about: About,
     pub program: Vec<u8>,
-    /// The pictures of its page. They are not kept: `picture` reads one again when it is seen.
     pub pictures: Vec<PackedPicture>,
     files: BTreeMap<String, Vec<u8>>,
 }
 
-/// A picture inside of a package.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct PackedPicture {
     pub name: String,
@@ -69,7 +59,6 @@ fn is_wanted(name: &str) -> bool {
     }
 }
 
-/// Reads a picture, up to the largest one there can be.
 fn picture(from: impl Read) -> io::Result<Vec<u8>> {
     let mut png = Vec::new();
     from.take(LARGEST_PICTURE as u64 + 1).read_to_end(&mut png)?;
@@ -96,7 +85,6 @@ impl Contents {
         if self.files.len() > MOST_FILES { Err(PackageError::TooLarge) } else { Ok(()) }
     }
 
-    /// Measures a picture of the page. One that is wrong or too many is left out: the plugin works without it.
     fn measure(&mut self, name: String, from: impl Read) -> Result<(), PackageError> {
         let Some(left) = self.pictures_left.checked_sub(1) else { return Ok(()) };
         self.pictures_left = left;
@@ -116,25 +104,16 @@ impl Contents {
 }
 
 impl Package {
-    /// One with nothing inside but who it is.
     pub fn empty(about: About) -> Self {
         Self { about, program: Vec::new(), pictures: Vec::new(), files: BTreeMap::new() }
     }
 
-    /// The bytes of a package file. One that is too large is not read whole.
-    ///
-    /// # Errors
-    /// When it cannot be read or is too large.
     pub fn bytes_of(path: &Path) -> Result<Vec<u8>, PackageError> {
         let mut bytes = Vec::new();
         File::open(path)?.take(LARGEST_FILE as u64 + 1).read_to_end(&mut bytes)?;
         if bytes.len() > LARGEST_FILE { Err(PackageError::TooLarge) } else { Ok(bytes) }
     }
 
-    /// Reads a package file. Nothing is written to the disk.
-    ///
-    /// # Errors
-    /// When it is not a package, is too large or something is missing.
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, PackageError> {
         if bytes.len() > LARGEST_FILE {
             return Err(PackageError::TooLarge);
@@ -153,18 +132,10 @@ impl Package {
         contents.package()
     }
 
-    /// Reads a picture of a package file again, by its name.
-    ///
-    /// # Errors
-    /// When the file is not a package or does not have it.
     pub fn picture(bytes: &[u8], name: &str) -> Result<Vec<u8>, PackageError> {
         Ok(picture(ZipArchive::new(Cursor::new(bytes))?.by_name(name)?)?)
     }
 
-    /// Reads the folder of a plugin that is being written, once it is built.
-    ///
-    /// # Errors
-    /// When a file cannot be read, it is too large or something is missing.
     pub fn from_folder(folder: &Path) -> Result<Self, PackageError> {
         let mut contents = Contents::new();
         for name in [ABOUT, PROGRAM] {
@@ -188,13 +159,10 @@ impl Package {
         self.files.get(&format!("images/{file}")).map(Vec::as_slice)
     }
 
-    /// Every image, by its file name.
     pub fn images(&self) -> impl Iterator<Item = (&str, &[u8])> {
         self.files.iter().filter_map(|(name, bytes)| Some((name.strip_prefix("images/")?, bytes.as_slice())))
     }
 
-    /// The translations of a language: the text as it is written in the plugin, and how it is said. What is wrong in the file is
-    /// left out.
     pub fn texts(&self, language: &str) -> Texts {
         let file = self.files.get(&format!("texts/{language}.json"));
         file.map(|bytes| phrases::read(bytes).texts).unwrap_or_default()

@@ -1,5 +1,3 @@
-//! The elements every view of a plugin is made of.
-
 use markup::html::Element;
 
 use super::names::Name;
@@ -20,7 +18,6 @@ pub fn wide(element: Element, width: i32) -> Element {
     element.with("style", format!("width: {width}px"))
 }
 
-/// The label of a control, which takes what the control leaves.
 pub fn name_of(label: &str) -> Element {
     element("p", "name share skin-3 weight-bold wrap").saying(label)
 }

@@ -5,7 +5,6 @@ use plugins::files::{LARGEST, is_name, refusal};
 
 use crate::modules::client_plugins::disk::Disk;
 
-/// The files of a plugin, inside its own folder. They are written a moment after they change.
 pub struct Storage {
     folder: PathBuf,
     files: BTreeMap<String, Vec<u8>>,
@@ -13,7 +12,6 @@ pub struct Storage {
     disk: Disk,
 }
 
-/// Reads the files a plugin had saved. It is not done in a frame.
 pub fn read(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut left = LARGEST as u64;
     let entries = folder.read_dir().into_iter().flatten().flatten();
@@ -32,7 +30,6 @@ impl Storage {
         Self { folder, files, changed: BTreeSet::new(), disk }
     }
 
-    /// Leaves nothing to be written and gives everything it had.
     pub fn take(&mut self) -> BTreeMap<String, Vec<u8>> {
         self.save();
         std::mem::take(&mut self.files)
@@ -50,8 +47,6 @@ impl Storage {
         self.files.keys().cloned().collect()
     }
 
-    /// # Errors
-    /// Why it cannot be written, for whoever writes the plugin.
     pub fn write(&mut self, name: &str, bytes: &[u8]) -> Result<(), String> {
         let files = &mut self.files;
         if let Some(why) = refusal(files, name, bytes.len()) {

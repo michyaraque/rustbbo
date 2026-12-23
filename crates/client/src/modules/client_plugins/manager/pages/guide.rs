@@ -12,10 +12,8 @@ use super::Sight;
 use crate::content::localization::Params;
 use crate::modules::game_chat::commands::KNOWN;
 
-/// What goes between two ways to do the same.
 const WAYS: &str = " · ";
 
-/// What to do to find an action in a menu.
 fn in_menu(texts: &Texts, menu: Menu) -> &'static str {
     match menu {
         Menu::Me => texts.menu_me,
@@ -36,7 +34,6 @@ fn in_panel(texts: &Texts, panel: Panel) -> &'static str {
 }
 
 impl<'a> Sight<'a> {
-    /// Who else uses a key: the client or other plugins that are on.
     pub(super) fn other_holder(&self, id: &str, shortcut: Shortcut) -> Option<String> {
         if keys::is_of_the_client(self.shortcuts, shortcut) {
             return Some(self.texts.also_client.into());
@@ -66,7 +63,6 @@ impl<'a> Sight<'a> {
         self.texts.also_plugin.fill_param("name", name)
     }
 
-    /// What to do in a place, in a sentence of its own. Nothing for what is not reached from a place.
     fn sentence(&self, place: &Place) -> Option<String> {
         let texts = self.texts;
         let named = |text: &str, name: &str| Some(text.fill_param("name", name));
@@ -80,7 +76,6 @@ impl<'a> Sight<'a> {
         }
     }
 
-    /// The same in few words, for one that goes with others.
     fn short(&self, place: &Place) -> Option<String> {
         match place {
             Place::Command(name) => Some(format!(":{name}")),
@@ -89,7 +84,6 @@ impl<'a> Sight<'a> {
         }
     }
 
-    /// The buttons to change a key: the one with the key, and the one that brings the first one back.
     fn key(&self, id: &str, bound: &Bound) -> Vec<Element> {
         let texts = self.texts;
         let is_waiting = self.binding == Some((id, bound.slot.as_str()));
@@ -100,7 +94,6 @@ impl<'a> Sight<'a> {
         first.into_iter().chain([parts::key(&Click::Key { id: id.into(), slot: bound.slot.clone() }, label, look)]).collect()
     }
 
-    /// Something a plugin does, with all the ways to do it: its window, its keys and its places.
     fn entry(&self, id: &str, action: (usize, &Action), keys: &[&Bound], condition: Condition) -> Option<Element> {
         let ((index, action), texts) = (action, self.texts);
         let window = action.places.iter().find_map(|place| if let Place::Window { title, .. } = place { Some(title) } else { None });
@@ -109,7 +102,6 @@ impl<'a> Sight<'a> {
         let mut ways: Vec<String> = keys.iter().map(pressed).chain(places().filter_map(|place| self.sentence(place))).collect();
         let words = match (window, ways.as_slice()) {
             (None, []) => return None,
-            // A window without a way of its own is opened by another one, which knows what it has to be about.
             (Some(_), []) if !self.shelf.is_for_developers() => return None,
             (None, [only]) => Words::titled(only).detail(&action.help),
             _ => {
@@ -131,7 +123,6 @@ impl<'a> Sight<'a> {
         Some(parts::row(words, keys.chain(open.map(|click| parts::button(&click, texts.open, Push::Main))).collect()))
     }
 
-    /// What the player does to use a plugin, one thing in each row. The windows go first.
     pub(super) fn guide(&self, id: &str, installed: &Installed, summary: &Summary) -> Vec<Element> {
         let bound = installed.shortcuts(self.shelf.record(id));
         let condition = self.shelf.condition(installed);

@@ -3,13 +3,11 @@ use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use platform::task;
 
-/// What somebody writes in the terminal that opened the client.
 pub struct Terminal(Receiver<String>);
 
 pub enum Written {
     Nothing,
     Line(String),
-    /// The terminal is gone, and the client goes with it.
     Gone,
 }
 

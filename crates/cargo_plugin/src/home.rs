@@ -4,7 +4,6 @@ use crate::Trouble;
 
 const OWN: &str = "CARGO_PLUGIN_HOME";
 
-/// Where the tool remembers things between two runs: a folder inside the one of cargo.
 pub fn folder() -> Result<PathBuf, Trouble> {
     let set = |variable: &str| std::env::var_os(variable).filter(|value| !value.is_empty()).map(PathBuf::from);
     let cargo = || set("CARGO_HOME").or_else(|| std::env::home_dir().map(|home| home.join(".cargo")));

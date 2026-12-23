@@ -4,10 +4,8 @@ use crate::host::{Ctx, Event};
 
 const MESSAGES: Limit = Limit { each_second: 10.0, most: 30.0 };
 const ORDERS: Limit = Limit { each_second: 100.0, most: 300.0 };
-/// Windows of the client in the middle of the screen that wait for an answer.
 const INTERRUPTIONS: Limit = Limit { each_second: 0.1, most: 3.0 };
 
-/// The bytes one call can send to the hotel.
 const LONGEST_MESSAGE: usize = 32 << 10;
 
 struct Limit {
@@ -43,14 +41,12 @@ impl Bucket {
     }
 }
 
-/// How much a plugin can send to the hotel and ask of the client: plenty for a person, nothing for a flood.
 pub struct Allowance {
     messages: Bucket,
     orders: Bucket,
     interruptions: Bucket,
 }
 
-/// What became of what a plugin has just asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Charge {
     Allowed,
@@ -87,17 +83,14 @@ fn interrupts(event: &Event) -> bool {
 }
 
 impl Allowance {
-    /// The player has just used the plugin: it can answer with a window.
     pub fn welcome(&mut self) {
         self.interruptions.left = self.interruptions.limit.most;
     }
 
-    /// Whether it can put one more window before the player now.
     pub fn may_interrupt(&mut self, now: f64) -> bool {
         self.interruptions.take(now, 1)
     }
 
-    /// Takes back what a plugin has just asked for when it is too much.
     pub fn charge(&mut self, ctx: &mut Ctx, since: Mark, id: &str) -> Charge {
         let events = ctx.bus.events_since(since);
         let local = events.iter().filter(|event| stays_in_the_client(event)).count();

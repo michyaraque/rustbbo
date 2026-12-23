@@ -5,7 +5,6 @@ use proto::wire::Reader;
 
 use crate::modules::client_plugins::people::count;
 
-/// The number of each order in the messages and in the texts of the hotel.
 const ORDERS: &[(i32, PetOrder)] = &[
     (0, PetOrder::Free),
     (1, PetOrder::Sit),

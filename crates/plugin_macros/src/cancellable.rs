@@ -22,7 +22,6 @@ pub fn expand(mut item: ItemStruct) -> syn::Result<TokenStream> {
                 Self { #(#kept,)* cancelled: false }
             }
 
-            /// Stops it: it does not happen, and the plugins after this one do not hear of it.
             pub fn cancel(&mut self) {
                 self.cancelled = true;
             }

@@ -1,5 +1,3 @@
-//! What a method with `#[ask]` or `#[confirm]` receives, and when the player is asked.
-
 use std::collections::BTreeMap;
 
 use plugins::prelude::*;

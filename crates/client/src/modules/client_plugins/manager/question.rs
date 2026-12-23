@@ -17,16 +17,12 @@ use crate::windows::lists;
 use crate::windows::panel::{self, Drag, clicked, has, is_close};
 
 const VIEW: &str = "plugin_question";
-/// What is said under the name of the plugin, which moves when it does not fit in the screen.
 const BODY: &str = "plugin_asks";
 const LIST: &str = "asks";
 const MARGIN: i32 = 20;
-/// The least that is seen of what a plugin asks for.
 const LEAST: i32 = 80;
-/// How many of the versions the player does not have are told in the question. The rest are in the page of the plugin.
 const MOST_NEWS: usize = 3;
 
-/// What the player has to answer before something is done, with everything the plugin wanted when it was asked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
     Install {
@@ -38,7 +34,6 @@ pub enum Asked {
         wants: Wants,
     },
     Remove(String),
-    /// Whether to add the plugin of the file that was dropped.
     Add,
 }
 
@@ -48,7 +43,6 @@ pub enum Answer {
     No,
 }
 
-/// The words of a question.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Words {
     headline: String,
@@ -59,7 +53,6 @@ pub struct Words {
     yes: &'static str,
 }
 
-/// What is new in a version, in the words of its author.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct News {
     title: String,
@@ -67,7 +60,6 @@ struct News {
 }
 
 impl Words {
-    /// Those about a plugin that comes in a file: everything it can do is said, also when there is another version of it here.
     pub fn handed(sight: &Sight, summary: &Summary) -> Self {
         let (texts, about, wants) = (sight.texts, &summary.about, summary.wants());
         let name = about.name_in(sight.language);
@@ -86,7 +78,6 @@ impl Words {
     }
 }
 
-/// Which version the player has, which one comes and what is new in it.
 #[derive(Default)]
 struct Renewal {
     versions: String,
@@ -177,7 +168,6 @@ impl Asked {
 }
 
 impl Words {
-    /// What goes under the name: what has to be decided first, and at the end what its author tells.
     fn body(&self) -> Vec<Element> {
         let mut body: Vec<Element> = self.detail.split("\n\n").map(parts::paragraph).collect();
         if !self.asks.is_empty() {
@@ -188,7 +178,6 @@ impl Words {
     }
 }
 
-/// Puts what is asked in its list and makes the window as tall as it needs, up to the screen.
 fn seat(window: &mut Window, body: Node, desktop: (i32, i32)) {
     let Some(before) = window.root.find(LIST).map(|list| list.rect.h) else { return };
     let (width, height) = (window.root.rect.w, window.root.rect.h);

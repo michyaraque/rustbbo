@@ -83,7 +83,6 @@ fn door_mode(wanted: Door, known: DoorMode) -> DoorMode {
     }
 }
 
-/// One of the numbers its window offers.
 fn visitors(wanted: i32, known: i32, has_club: bool) -> i32 {
     if wanted == known {
         return known;
@@ -92,7 +91,6 @@ fn visitors(wanted: i32, known: i32, has_club: bool) -> i32 {
     options.into_iter().min_by_key(|option| (i64::from(*option) - i64::from(wanted)).abs()).unwrap_or(known)
 }
 
-/// What the window of the settings would send with these. What a plugin does not see stays as it was.
 pub fn saved(known: &RoomSettingsData, wanted: &RoomSettings, has_club: bool) -> SaveRoomSettings {
     let door = door_mode(wanted.door, known.door);
     let tags = wanted.tags.iter().map(|tag| tag.trim_start_matches(TAG_MARK)).filter(|tag| !tag.is_empty());
@@ -138,7 +136,6 @@ pub fn moods(found: &RoomDimmerPresets) -> Moods {
     Moods { is_on: found.is_on, chosen: count(found.selected), all: all.collect() }
 }
 
-/// The light as the window of the dimmer sends it. Nothing when it keeps none in that place.
 pub fn preset(mood: Mood, places: u32) -> Option<DimmerPreset> {
     let id = i32::try_from(mood.place).ok().filter(|_| (1..=places).contains(&mood.place))?;
     Some(DimmerPreset {

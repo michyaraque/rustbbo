@@ -20,7 +20,6 @@ const FEWEST_LETTERS: usize = 2;
 const MOST_FURNI: usize = 200;
 const HELP: &str = "Click something to copy it. Furni are found by their name.";
 
-/// The window for those who write plugins, with everything the API has.
 #[derive(Default)]
 pub struct Catalogue {
     view: Option<CatalogueWindow>,
@@ -32,7 +31,6 @@ pub struct Catalogue {
     drag: panel::Drag,
 }
 
-/// Where something that is shown comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Found {
     Api { group: usize, item: usize },
@@ -54,7 +52,6 @@ fn furni_named(state: &State, words: &str) -> Vec<(Match, Item)> {
     found.into_iter().take(MOST_FURNI).map(|(rank, kind)| (rank, items::furni(kind))).collect()
 }
 
-/// What has the words, the closest first: things of the API and the furni that were found.
 fn matching(groups: &[Group], furni: &[Match], words: &str) -> Vec<Found> {
     let mut query = Query::new(words);
     let mut found: Vec<_> = furni.iter().enumerate().map(|(index, rank)| (*rank, Found::Furni(index))).collect();
@@ -104,7 +101,6 @@ impl Catalogue {
         }
     }
 
-    /// Finds what is shown: the group that is chosen, or everything with the words.
     fn write(&mut self, state: &State) {
         let is_searching = !self.search.trim().is_empty();
         let (ranks, furni): (Vec<_>, Vec<_>) = furni_named(state, &self.search).into_iter().unzip();

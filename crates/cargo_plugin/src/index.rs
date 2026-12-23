@@ -14,7 +14,6 @@ use crate::Trouble;
 const LARGEST_ICON: usize = 4 << 10;
 const NEWS_IN_THE_LIST: usize = 3;
 
-/// What is remembered of the list that was published before.
 #[derive(Default, Deserialize)]
 struct Before {
     plugins: Vec<Published>,
@@ -28,7 +27,6 @@ struct Published {
     published: Option<String>,
 }
 
-/// The day each version was published: the one it had in the list before, or today.
 struct Calendar {
     known: BTreeMap<(String, String), String>,
     today: String,
@@ -67,7 +65,6 @@ fn pictures(folder: &Path, id: &str) -> Result<Vec<ListedPicture>, Trouble> {
     Ok(found)
 }
 
-/// The list only tells the last versions, so that it stays small.
 fn shortened(mut about: About) -> About {
     let latest: Vec<String> = about.latest_news().iter().take(NEWS_IN_THE_LIST).map(|(version, _)| (*version).to_owned()).collect();
     about.news.retain(|version, _| latest.contains(version));
@@ -109,8 +106,6 @@ fn before(path: Option<&Path>) -> Result<Before, Trouble> {
     serde_json::from_slice(&bytes).map_err(|e| Trouble::Plain(format!("{}: {e}", path.display())))
 }
 
-/// Writes the list of the plugins packed in a folder. The client trusts it by its signature, and each plugin and picture by its hash in
-/// it. The list that was published before keeps the day of the versions that have not changed.
 pub fn write(folder: &Path, published: Option<&Path>) -> Result<(), Trouble> {
     let mut files: Vec<String> = folder
         .read_dir()

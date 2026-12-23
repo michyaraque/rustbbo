@@ -12,7 +12,6 @@ use crate::modules::client_plugins::bubbles;
 use crate::modules::client_plugins::desk::sounds;
 use crate::modules::game_sound::Cue;
 
-/// What can be seen or heard of something before using it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Preview {
     None,
@@ -21,7 +20,6 @@ pub enum Preview {
     Furni(Box<str>),
 }
 
-/// Something of the API: what is copied, and what it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {
     pub code: String,
@@ -36,7 +34,6 @@ pub struct Group {
     pub items: Vec<Item>,
 }
 
-/// What the client can show of a choice. An enum that can be seen or heard is one line here.
 fn preview(list: &Choices, index: usize) -> Preview {
     let shown = match list.name {
         "Sound" => Sound::ALL.get(index).and_then(|&sound| sounds::cue(sound)).map(Preview::Sound),
@@ -77,12 +74,10 @@ fn events() -> Group {
     Group { name: "Events", items: items.collect() }
 }
 
-/// Everything the API has. It is written nowhere else: it comes from its own tables.
 pub fn groups() -> Vec<Group> {
     [calls(), events()].into_iter().chain(ENUMS.iter().map(group)).collect()
 }
 
-/// A furni as the API finds it: by the code that is the same in every hotel.
 pub fn furni(kind: &FurniType) -> Item {
     Item {
         code: format!("FurniClass::named({:?})", &*kind.classname),

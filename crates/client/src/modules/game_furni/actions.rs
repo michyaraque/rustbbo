@@ -64,7 +64,6 @@ pub fn is_unlocked(state: &State, furni_id: i32) -> bool {
     is_in_state(state, furni_id, FRIEND_FURNI_UNLOCKED)
 }
 
-/// Whether the settings of the room are for the player to change: it is theirs, or they are of the staff.
 pub fn controls_whole_room(state: &State) -> bool {
     let is_staff = state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR);
     is_staff || state.room.as_ref().is_some_and(|room| room.rights.owner)

@@ -14,7 +14,6 @@ fn wrong(attribute: &Attribute, example: &str) -> syn::Error {
     syn::Error::new_spanned(attribute, format!("write it as `{example}`"))
 }
 
-/// One of the places of a method.
 pub struct Spot {
     pub place: TokenStream,
     pub condition: Option<Expr>,
@@ -23,13 +22,11 @@ pub struct Spot {
 }
 
 impl Spot {
-    /// Whether the client has to ask how it is now.
     pub fn is_asked(&self) -> bool {
         self.condition.is_some() || self.count.is_some() || self.active.is_some()
     }
 }
 
-/// The enum of the first value of a place, with one of its choices.
 fn listed(kind: &str) -> Option<(&'static str, &'static str)> {
     Some(match kind {
         "key" => ("Key", "Key::F6"),

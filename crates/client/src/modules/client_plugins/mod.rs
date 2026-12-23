@@ -86,11 +86,9 @@ use crate::engine::browser;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 
 const NAME: &str = "client_plugins";
-/// The name of the frame of every window of a plugin.
 pub const WINDOW: &str = window::FRAME;
 const LOOK_AGAIN: f64 = 0.5;
 const MOST_WISHES: usize = 64;
-/// A click that was on its way when a window appears under it does not accept it.
 const SURPRISE: f64 = 0.6;
 
 #[derive(Default)]
@@ -114,7 +112,6 @@ pub struct Plugins {
     shelf: Shelf,
     shop: Shop,
     manager: Manager,
-    /// The plugin of a file the player has dropped, until they answer.
     handed: Option<Handed>,
     frames: u32,
     measured: f64,
@@ -130,14 +127,11 @@ pub struct Plugins {
     pace: Pace,
 }
 
-/// Whether there is something to do in every frame.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum Pace {
     #[default]
     Awake,
-    /// The last plugin has just gone: one more frame takes away what it left.
     Settling,
-    /// Without plugins nor windows of theirs, a frame only looks for news.
     Resting,
 }
 
@@ -151,7 +145,6 @@ impl ModuleDef<Client> for Plugins {
 }
 
 impl Plugins {
-    /// Opens the window that was asked for when the client was opened, once there is a room and a plugin that has it.
     fn show_wanted(&mut self, ctx: &mut Ctx) {
         let is_ready = !self.running.is_empty() && ctx.state.room.as_ref().is_some_and(|room| room.is_ready());
         let Some(wanted) = ctx.state.settings.shown_view.take_if(|_| is_ready) else { return };
@@ -174,7 +167,6 @@ impl Plugins {
         }
     }
 
-    /// Opens the tabs that were asked for, one after another, once there is a window to look for them in.
     fn show_wanted_tab(&mut self, ctx: &mut Ctx) {
         let settings = &mut ctx.state.settings;
         if settings.shown_tabs.is_empty() || settings.shown_view.is_some() {
@@ -226,14 +218,12 @@ impl Plugins {
         };
     }
 
-    /// Learns what has changed while it was resting, which is no news for a plugin that starts now.
     fn catch_up(&mut self, ctx: &Ctx) {
         self.happenings.follow_room(ctx.state, ctx.time(), &mut Vec::new());
         self.pages.follow(&ctx.state.ui.roll);
         (self.frames, self.measured) = (0, ctx.time());
     }
 
-    /// Asks for the collections once it is known in which wallet they are.
     fn ask_collections(&mut self, ctx: &mut Ctx) {
         let Some(wallet) = self.records.borrow_mut().collectibles.as_mut().and_then(Collectibles::next_wallet) else { return };
         if !wallet.is_empty() {

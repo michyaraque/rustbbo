@@ -83,7 +83,6 @@ struct Options {
     is_cropped: bool,
     redraw: Redraw,
     seconds: f32,
-    /// How long after the last thing the picture is taken, instead of at the end of the seconds.
     after: Option<f32>,
     size: (u32, u32),
     walk: Option<(i32, i32)>,
@@ -99,7 +98,6 @@ struct Options {
 
 const SNAPSHOT_SIZE: (u32, u32) = (1100, 720);
 const CLICK_INTERVAL: f32 = 0.6;
-/// How macOS numbers a program it opens.
 const OF_THE_SYSTEM: &str = "-psn_";
 
 fn options() -> Result<Options, String> {
@@ -212,7 +210,6 @@ fn options() -> Result<Options, String> {
     Ok(o)
 }
 
-/// The part of a picture where a window is.
 fn cropped(rgba: &[u8], (width, height): (u32, u32), window: Rect) -> (Vec<u8>, (u32, u32)) {
     let clamp = |at: i32, most: u32| at.clamp(0, most as i32) as usize;
     let (left, right) = (clamp(window.x, width), clamp(window.x + window.w, width));
@@ -391,7 +388,6 @@ fn snapshot(o: Options) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Writes something in the terminal that opened the program, and not in the log.
 fn print(text: &str) {
     platform::console::join();
     let _ = writeln!(std::io::stdout(), "{text}");

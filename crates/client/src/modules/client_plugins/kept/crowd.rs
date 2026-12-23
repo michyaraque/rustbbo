@@ -4,14 +4,12 @@ use plugins::objects::User;
 
 const MOST_KNOWN: usize = 1_000;
 
-/// The users a plugin already knows, so that a step of theirs does not tell again who they are.
 #[derive(Default)]
 pub struct Crowd {
     known: AHashMap<i32, User>,
 }
 
 impl Crowd {
-    /// The next step tells again who everybody is: the numbers of the users are other ones in another room.
     pub fn forget(&mut self) {
         self.known.clear();
     }

@@ -1,4 +1,3 @@
-/// A list that arrives in several messages.
 pub struct Fragments<T>(Vec<Option<Vec<T>>>);
 
 impl<T> Default for Fragments<T> {
@@ -8,7 +7,6 @@ impl<T> Default for Fragments<T> {
 }
 
 impl<T> Fragments<T> {
-    /// The whole list, when this was the part that was missing.
     pub fn add(&mut self, total: i32, index: i32, items: Vec<T>) -> Option<Vec<T>> {
         const MOST: usize = 1_000;
         let total = usize::try_from(total).unwrap_or_default().clamp(1, MOST);

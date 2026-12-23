@@ -10,7 +10,6 @@ const TALLEST: u32 = 2_000;
 const MOST_SPACE: u32 = 400;
 const MOST_LINES: u32 = 100;
 
-/// What a view can still show.
 struct Room {
     widgets: usize,
     views: usize,
@@ -24,12 +23,10 @@ fn finite(number: &mut f64) {
     }
 }
 
-/// Leaves out what a view cannot show, so that a plugin that asks for too much does not stop the client.
 pub fn tidy(widgets: &mut Vec<Widget>) {
     trim(widgets, &mut Room { widgets: MOST_WIDGETS, views: MOST_VIEWS, options: MOST_OPTIONS_TOGETHER, letters: MOST_LETTERS });
 }
 
-/// Cuts a text where a letter ends.
 pub fn shorten(text: &mut String, most: usize) {
     if text.len() > most {
         text.truncate(text.floor_char_boundary(most));

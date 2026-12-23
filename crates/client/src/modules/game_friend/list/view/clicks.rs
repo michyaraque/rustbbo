@@ -34,7 +34,6 @@ fn id_after(name: &str, prefix: &str) -> Option<i32> {
     name.strip_prefix(prefix)?.parse().ok()
 }
 
-/// The friend whose row it is.
 pub fn friend_at(path: &[String]) -> Option<i32> {
     path.iter().rev().find_map(|name| id_after(name, "friend_"))
 }

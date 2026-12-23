@@ -22,11 +22,8 @@ const LITTLE: Duration = Duration::from_micros(150);
 const MUCH: Duration = Duration::from_micros(1500);
 const KILOBYTE: u64 = 1024;
 
-/// Which versions the player is told about.
 enum Since<'a> {
-    /// Only the one that is shown.
     Only(&'a str),
-    /// Every one after the one the player has.
     After(Version),
 }
 
@@ -137,7 +134,6 @@ impl Sight<'_> {
         vec![parts::section(self.texts.can_do), parts::asks(&asks)]
     }
 
-    /// Where its author wants to take the player. The whole address is asked about before it is opened.
     fn page_of_author(&self, about: &About) -> Vec<Element> {
         let Some(page) = &about.page else { return Vec::new() };
         let words = Words::titled(&about.authors.join(", ")).detail(page.strip_prefix(SCHEME).unwrap_or(page));
@@ -146,7 +142,6 @@ impl Sight<'_> {
     }
 }
 
-/// Leaves room for the settings of a plugin inside its page: it draws them itself.
 fn own_settings(plugin: &Running, texts: &Texts) -> Vec<Element> {
     if !plugin.actions().iter().any(|action| action.places.contains(&Place::Settings)) {
         return Vec::new();

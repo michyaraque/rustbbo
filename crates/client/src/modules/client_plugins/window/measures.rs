@@ -12,18 +12,15 @@ pub const LEAST_LABEL: i32 = 70;
 pub const MENU_WIDTH: i32 = 166;
 pub const SLIDER_WIDTH: i32 = 140 + 44 + GAP;
 
-/// What has to be known from outside to give each widget its room.
 pub struct Measures<'a> {
     pub ui: &'a UiContent,
     pub text: &'a mut TextCache,
     pub picture: &'a dyn Fn(&str) -> Option<(i32, i32)>,
     pub view: &'a dyn Fn(u32) -> Option<(i32, i32)>,
-    /// Whether what is drawn now is clicked as a part of what is around it.
     pub is_part: bool,
     pub ground: Ground,
 }
 
-/// Whether a widget fills the line where it is, instead of taking only what it needs.
 pub fn is_flexible(kind: &Kind) -> bool {
     !matches!(
         kind,
@@ -50,12 +47,10 @@ impl Measures<'_> {
         text.lines().map(|line| self.width_of(line, if look.is_small { "11" } else { "12" }, look.is_bold) + 6).max().unwrap_or_default()
     }
 
-    /// The widest word of a text: with less room it would be cut.
     fn word_room(&mut self, text: &str, look: &TextLook) -> i32 {
         text.split_whitespace().map(|word| self.text_room(word, look)).max().unwrap_or_default()
     }
 
-    /// The least room a widget can have.
     pub fn least(&mut self, widget: &Widget) -> i32 {
         match &widget.kind {
             Kind::Button { label, .. } => self.button_width(label),
@@ -73,7 +68,6 @@ impl Measures<'_> {
         }
     }
 
-    /// A title cut to its room.
     pub fn shortened(&mut self, label: &str, size: &str, width: i32) -> String {
         let words = Ground::Window.words(label, size, true);
         if text_width(self.ui, self.text, &words) <= width {
@@ -82,7 +76,6 @@ impl Measures<'_> {
         text_within(self.ui, self.text, &words, width)
     }
 
-    /// The room a widget takes in a row when there is enough, or nothing when it fills whatever there is.
     pub fn wanted(&mut self, widget: &Widget) -> Option<i32> {
         match &widget.kind {
             Kind::Text { text, look } => Some(self.text_room(text, look)),

@@ -24,7 +24,6 @@ use self::purse::Purse;
 use self::trade::Trade;
 use crate::host::State;
 
-/// What the hotel has said about the things plugins ask for. Only what some plugin can see is written down.
 #[derive(Default)]
 pub struct Records {
     pub online: Option<i32>,
@@ -36,11 +35,9 @@ pub struct Records {
     pub progress: Option<Progress>,
     pub favourites: Vec<i32>,
     pub can_like: bool,
-    /// The settings a plugin asked for, to save them with what it does not see.
     pub room_settings: Option<RoomSettingsData>,
 }
 
-/// A number for what is asked, to know its answer.
 pub fn about(asked: &impl Hash) -> i32 {
     let mut hasher = DefaultHasher::new();
     asked.hash(&mut hasher);
@@ -56,7 +53,6 @@ fn keep<T: Default>(record: &mut Option<T>, is_needed: bool) {
 }
 
 impl Records {
-    /// Forgets what no plugin can see any more.
     pub fn watch(&mut self, is_needed: impl Fn(Permission) -> bool) {
         keep(&mut self.inventory, is_needed(Permission::Inventory));
         keep(&mut self.collectibles, is_needed(Permission::Inventory));
@@ -66,14 +62,12 @@ impl Records {
         keep(&mut self.progress, is_needed(Permission::Progress));
     }
 
-    /// Writes down a message that arrives and what it means.
     pub fn hear(&mut self, state: &State, name: &str, body: &[u8], happened: &mut Vec<Event>) {
         if let Err(e) = self.write_down(state, name, body, happened) {
             log::warn!("{name} is not told to the plugins: {e}");
         }
     }
 
-    /// Writes down what is asked to the hotel, for the answers that do not say it.
     pub fn sent(&mut self, name: &str, body: &[u8]) {
         self.can_like &= name != "RateFlat";
         if let Some(market) = &mut self.market
@@ -83,7 +77,6 @@ impl Records {
         }
     }
 
-    /// What a message answers and about what, when it is one of those plugins ask for.
     pub fn answer(&mut self, state: &State, name: &str, body: &[u8]) -> Option<(i32, Event)> {
         let reader = || Reader::new(body);
         let found = match name {

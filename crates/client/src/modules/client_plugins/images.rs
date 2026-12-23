@@ -9,25 +9,19 @@ use crate::engine::assets::{AssetStore, Decoded};
 const MOST_PIXELS: i64 = 32 << 20;
 const LARGEST: u32 = 2048;
 const LONGEST_BADGE: usize = 100;
-/// The side of the icon in the title of a window.
 pub const OWNER_SIDE: u32 = 20;
-/// How opaque a point of an icon is to count as seen, and one of how many has to be.
 const SEEN: u8 = 100;
 const LEAST_SEEN: usize = 8;
 
-/// An image as it is known before it is opened.
 #[derive(Debug)]
 struct Known {
     size: (i32, i32),
-    /// Its name among the images of the client.
     key: String,
 }
 
-/// The images of a plugin: their size is known at once and they only take memory of the card while they are shown.
 #[derive(Debug, Default)]
 pub struct Images {
     known: BTreeMap<String, Known>,
-    /// The name of its small icon among the images of the client, when it can be seen.
     owner: Option<String>,
 }
 
@@ -37,7 +31,6 @@ fn size_of(png: &[u8]) -> Option<(i32, i32)> {
     is_sane.then_some((width as i32, height as i32))
 }
 
-/// Whether it can be the code of a badge, which becomes part of an address of the hotel.
 pub fn is_badge(code: &str) -> bool {
     !code.is_empty() && code.len() <= LONGEST_BADGE && code.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
 }
@@ -46,7 +39,6 @@ fn key(plugin: &str, file: &str) -> String {
     format!("plugin/{plugin}/{file}")
 }
 
-/// Puts an image of a plugin among those of the client, when it is not there yet, and gives its key.
 pub fn load(assets: &mut AssetStore, package: &Package, file: &str) -> Option<String> {
     let key = key(&package.about.id, file);
     if !assets.contains(&key) {
@@ -58,7 +50,6 @@ pub fn load(assets: &mut AssetStore, package: &Package, file: &str) -> Option<St
     Some(key)
 }
 
-/// The icon of a plugin as it goes in the title of its windows. Nothing when there is hardly anything to see in it.
 fn small_icon(package: &Package) -> Option<Rgba> {
     let png = package.image(package.about.icon.as_deref()?)?;
     size_of(png)?;
@@ -97,7 +88,6 @@ impl Images {
         self.known.get(file).map(|image| image.key.as_str())
     }
 
-    /// The image on the card, where it stays while it is asked for in every frame. Nothing until it is there.
     pub fn texture(&self, assets: &mut AssetStore, package: &Package, file: &str) -> Option<TexRect> {
         let key = self.key(file)?;
         if let Some(image) = assets.peek_image(key) {
@@ -107,7 +97,6 @@ impl Images {
         assets.peek_image(key)
     }
 
-    /// The small icon of the plugin, or nothing when it has none that can be seen.
     pub fn owner(&self, assets: &mut AssetStore, package: &Package) -> Option<TexRect> {
         let key = self.owner.as_deref()?;
         if !assets.contains(key) {

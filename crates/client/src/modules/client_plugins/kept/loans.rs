@@ -1,7 +1,6 @@
 use crate::host::{Ctx, Event};
 use crate::modules::game_sound::{SoundRequest, VolumeKind};
 
-/// What a plugin has put in the place of something the player chose, who gets it back when the plugin stops.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Loans {
     bubble: Option<i32>,
@@ -19,7 +18,6 @@ impl Loans {
         ctx.emit(Event::Sound(SoundRequest::Lend(kind, level)));
     }
 
-    /// Gives everything back, or leaves what another plugin wants. What the player has chosen since then stays.
     pub fn give_back<'a>(self, ctx: &mut Ctx, others: impl Iterator<Item = &'a Self> + Clone) {
         if self.bubble.is_some() {
             let lent = &mut ctx.state.chat_style.lent;

@@ -12,7 +12,6 @@ const TITLE: &str = "furni_name";
 const USE: &str = "use";
 const BORDER: &str = "border";
 
-/// The menu of a friend, over the friend list and the friend bar. It only opens when something was added to it.
 #[derive(Default)]
 pub struct FriendMenus {
     asked: Option<FriendMenu>,
@@ -23,14 +22,12 @@ impl ModuleDef<Client> for FriendMenus {
     const MANIFEST: Manifest = Manifest::new(NAME).describe("Menu of a friend with what was added to it").autoload(37).layer(118);
 }
 
-/// Under what was clicked, or over it when there is no room, and always inside the screen.
 fn place(beside: Rect, (width, height): (i32, i32), (screen_width, screen_height): (i32, i32)) -> (i32, i32) {
     let below = beside.y + beside.h;
     let y = if below + height <= screen_height { below } else { beside.y - height };
     (beside.x.min(screen_width - width).max(0), y.max(0))
 }
 
-/// It is never minimized, so it does not keep the room of that button.
 fn cut_minimize(window: &mut Window) {
     let height = window.root.find(MINIMIZE).map_or(0, |minimize| minimize.rect.h);
     window.root.rect.h -= height;

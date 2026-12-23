@@ -4,7 +4,6 @@ use serde::de::value::{Error, U32Deserializer};
 use serde::de::{DeserializeSeed, Deserializer, EnumAccess, IntoDeserializer, MapAccess, SeqAccess, VariantAccess, Visitor};
 use serde::forward_to_deserialize_any;
 
-/// A choice of an enum: what it has inside, and whether everything inside has been seen.
 #[derive(Debug, Clone, Default)]
 struct Variant {
     inside: String,
@@ -67,7 +66,6 @@ impl Reader<'_> {
     }
 }
 
-/// The fields of a struct or the parts of a tuple, in order.
 struct Parts<'a> {
     reader: Reader<'a>,
     names: Option<&'static [&'static str]>,

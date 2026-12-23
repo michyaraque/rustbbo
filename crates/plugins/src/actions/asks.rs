@@ -91,7 +91,6 @@ impl Argument {
     }
 }
 
-/// How an argument is called for whoever writes it. One the method does not look at has the name of what it is.
 fn spoken(name: &str, asks: Asks) -> String {
     let name = name.trim_matches('_').replace('_', " ");
     if name.is_empty() { asks.name().to_lowercase() } else { name }

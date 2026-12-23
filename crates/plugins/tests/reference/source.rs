@@ -1,5 +1,3 @@
-//! What the sources of the API say: its types, their fields and methods, and the permission each one needs.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -11,7 +9,6 @@ use syn::{Attribute, Expr, FnArg, ImplItem, Item, ReturnType, Signature, TraitIt
 
 use crate::expand::Macros;
 
-/// The files that only the client and the macros use.
 const INTERNAL: [&str; 15] = [
     "catalogue",
     "choices",
@@ -32,7 +29,6 @@ const INTERNAL: [&str; 15] = [
 
 const ACTIONS: &str = "actions";
 const TESTING: &str = "testing";
-/// What the compiler needs to know of a widget and whoever writes a plugin does not.
 const LENT: [&str; 11] = [
     "'u ",
     "<'_, P>",
@@ -131,7 +127,6 @@ pub fn signature(signature: &Signature) -> String {
     format!("{}({}){reply}", signature.ident, given.join(", "))
 }
 
-/// A call takes more than its table says: `#[calls]` widens its texts and its tiles.
 fn as_called(code: &str) -> String {
     code.replace(": &str", ": impl ToString").replace(": Tile", ": impl Into<Tile>")
 }
@@ -146,7 +141,6 @@ fn type_name(kind: &Type) -> Option<(String, Option<String>)> {
     Some((last.ident.to_string(), only.map(|segment| segment.ident.to_string())))
 }
 
-/// The methods a body calls on `self` and on the areas of the client.
 #[derive(Default)]
 struct Calls(Vec<(Option<String>, String)>);
 
@@ -183,7 +177,6 @@ fn fields(fields: &syn::Fields) -> Vec<Row> {
     rows.collect()
 }
 
-/// The lines over a place begin with how it is written: `#[key(Key::F6)]`.
 fn place(variant: &syn::Variant) -> Row {
     let help = help(&variant.attrs);
     let start = format!("`#[{}", variant.ident.to_string().to_lowercase());

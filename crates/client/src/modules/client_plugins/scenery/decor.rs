@@ -4,7 +4,6 @@ use crate::scene::dressing::{Light, Visibility};
 
 const MOST_PAINTS: usize = 2000;
 const MOST_GHOSTS: usize = 200;
-/// The longest name, look or code that can be painted: the client keeps them all.
 const LONGEST_WORDS: usize = 500;
 
 fn words_of(things: &Things) -> usize {
@@ -23,16 +22,13 @@ pub struct GhostFurni {
     pub state: i32,
 }
 
-/// What a plugin has painted on some things, over what it had painted before.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layer {
     pub things: Things,
     pub paint: Paint,
-    /// Whether what is under it does not count: these things were cleaned.
     pub is_bare: bool,
 }
 
-/// How a plugin wants the room to be seen. It goes away with the plugin.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Decor {
     pub(super) paints: Vec<Layer>,
@@ -43,7 +39,6 @@ pub struct Decor {
     pub(super) ghosts: Vec<GhostFurni>,
     pub(super) followed: Option<i32>,
     pub(super) has_own_size: bool,
-    /// Whether the room was seen as in a mirror before the plugin turned it.
     pub(super) turned_from: Option<bool>,
     pub(super) revision: u64,
 }
@@ -65,7 +60,6 @@ impl Decor {
         self.cover(Layer { things: things.clone(), paint: under.over(paint), is_bare });
     }
 
-    /// Puts a layer over the others, in the place of the one these things had.
     fn cover(&mut self, layer: Layer) {
         if self.paints.last() == Some(&layer) {
             return;
@@ -77,7 +71,6 @@ impl Decor {
         self.revision += 1;
     }
 
-    /// Takes away what was painted on these things. One user or one furni is also free of what was painted on others with it.
     pub fn clean(&mut self, things: &Things) {
         let is_alone = matches!(things, Things::One(_) | Things::OneFurni(_));
         if is_alone && self.paints.iter().any(|layer| layer.things != *things) {
@@ -88,7 +81,6 @@ impl Decor {
         self.revision += u64::from(self.paints.len() != count);
     }
 
-    /// How much the client has to look at because of it.
     pub fn weight(&self) -> usize {
         self.paints.len() + self.ghosts.len()
     }
@@ -123,12 +115,10 @@ impl Decor {
         Self::change(&mut self.followed, index, &mut self.revision);
     }
 
-    /// The plugin has given the room a size that is none of the usual ones.
     pub fn resize(&mut self) {
         Self::change(&mut self.has_own_size, true, &mut self.revision);
     }
 
-    /// The plugin turns the room, which was mirrored or not until now.
     pub fn turn(&mut self, was_mirrored: bool) {
         let before = self.turned_from.unwrap_or(was_mirrored);
         Self::change(&mut self.turned_from, Some(before), &mut self.revision);

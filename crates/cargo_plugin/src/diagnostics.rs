@@ -1,5 +1,3 @@
-//! What cargo says while it builds, read line by line.
-
 use std::io::{BufRead, BufReader, IsTerminal};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
@@ -10,15 +8,11 @@ use serde::Deserialize;
 use crate::Trouble;
 
 const OUR_WAY: &str = "write #[saved] over your struct instead of what serde has: it needs nothing in Cargo.toml";
-/// What the compiler says of a button that is not asked anything, and how it is written.
 const NOT_ASKED: &str = "expected `bool`, found `Response";
 const ASKED: &str = "ask it what the player did, with `.clicked()` or `.changed()`: `if ui.button(\"Go\").clicked() {`";
-/// How the name of an advice of clippy begins. What Rust itself warns about has no such name.
 const ADVICE: &str = "clippy::";
-/// How the hint that only leads to the page of an advice begins.
 const LINK: &str = "for further information visit";
 
-/// A line of cargo.
 #[derive(Deserialize)]
 #[serde(tag = "reason", rename_all = "kebab-case")]
 pub enum Told {
@@ -32,7 +26,6 @@ pub enum Told {
     Other,
 }
 
-/// Something the compiler or clippy found.
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub struct Diagnostic {
@@ -68,7 +61,6 @@ struct Hint {
     spans: Vec<Change>,
 }
 
-/// A place of the code and what to write there instead.
 #[derive(Deserialize)]
 struct Change {
     suggested_replacement: Option<String>,
@@ -97,17 +89,13 @@ struct Span {
     label: Option<String>,
 }
 
-/// What has to be done about what was found.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Finding {
-    /// It does not build, or it is surely a mistake.
     Wrong,
-    /// It works, and it could be written in a better way.
     Advice(Mistake),
 }
 
 impl Diagnostic {
-    /// Whether it is about serde, which the plugin does not have and does not need.
     fn wants_serde(&self) -> bool {
         let is_missing =
             ["unresolved import", "cannot find", "unlinked crate", "can't find crate"].iter().any(|why| self.message.contains(why));
@@ -115,7 +103,6 @@ impl Diagnostic {
         is_missing && names.iter().any(|name| self.message.contains(name))
     }
 
-    /// What to write in a plugin, when the compiler does not know it.
     fn our_way(&self) -> Option<&'static str> {
         if self.wants_serde() {
             return Some(OUR_WAY);
@@ -132,12 +119,10 @@ impl Diagnostic {
         Some(Mistake { message, file: span.file_name.replace('\\', "/"), line: span.line_start, matter: Matter::Build })
     }
 
-    /// What does not let it build.
     pub fn mistake(&self) -> Option<Mistake> {
         self.located().filter(|_| self.level == Level::Error)
     }
 
-    /// What it means for a plugin that is about to be shared. What only counts how many there were is nothing.
     pub fn finding(&self) -> Option<Finding> {
         let is_advice = self.code.as_ref().is_some_and(|code| code.code.starts_with(ADVICE));
         match self.level {
@@ -148,7 +133,6 @@ impl Diagnostic {
         }
     }
 
-    /// Shows it in the terminal as the compiler writes it.
     pub fn show(&self) {
         eprint!("{}", self.rendered.as_deref().unwrap_or_default());
         if let Some(way) = self.our_way() {
@@ -157,12 +141,10 @@ impl Diagnostic {
     }
 }
 
-/// How cargo has to be asked for its messages, with colours when somebody reads them in a terminal.
 pub fn format() -> &'static str {
     if std::io::stderr().is_terminal() { "json-diagnostic-rendered-ansi" } else { "json" }
 }
 
-/// Runs cargo and gives each thing it says, and how it ended.
 pub fn follow(mut cargo: Command, mut each: impl FnMut(Told)) -> Result<ExitStatus, Trouble> {
     let mut running = cargo.stdout(Stdio::piped()).spawn().map_err(Trouble::file(Path::new("cargo")))?;
     let output = running.stdout.take().map(BufReader::new);

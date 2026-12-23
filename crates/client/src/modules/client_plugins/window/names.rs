@@ -1,6 +1,5 @@
 use std::fmt;
 
-/// The name of a node that shows a widget of a plugin, by the number the plugin gave to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Name {
     Widget(u32),

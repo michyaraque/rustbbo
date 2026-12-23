@@ -1,5 +1,3 @@
-//! What a plugin leaves on the disk: its settings, its files and where its windows are.
-
 use plugins::actions::Action;
 use plugins::message::{Input, Output};
 use ui::skin::Rect;
@@ -8,7 +6,6 @@ use super::Running;
 use crate::host::Ctx;
 use crate::modules::client_plugins::store::{self, Saved};
 
-/// A setting that changes again and again is only saved once.
 const SAVE_AFTER: f64 = 1.0;
 
 impl Running {
@@ -31,17 +28,14 @@ impl Running {
         self.saved = Some(text);
     }
 
-    /// What it had saved, for the one that takes its place: it may not be on the disk yet.
     pub fn take_saved(&mut self) -> Saved {
         Saved { settings: self.saved.take(), windows: std::mem::take(&mut self.windows), files: self.kept.storage.take() }
     }
 
-    /// The same, for another version that is going to be tried while this one goes on.
     pub fn saved(&self) -> Saved {
         Saved { settings: self.saved.clone(), windows: self.windows.clone(), files: self.kept.storage.files().clone() }
     }
 
-    /// Where the player left the window of an action.
     pub fn window_place(&self, action: usize) -> Option<Rect> {
         self.windows.get(&self.action(action)?.path()).copied()
     }

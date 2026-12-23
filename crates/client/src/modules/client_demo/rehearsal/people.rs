@@ -65,18 +65,14 @@ impl Person {
     }
 }
 
-/// What a cue has after the name of somebody.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Rest {
     Nothing,
-    /// Something more: one word alone is this and not a name.
     Something,
 }
 
-/// Those who come and go in the demo room when they are asked. Alma and Ruth are always there.
 pub struct People {
     here: Vec<Person>,
-    /// Those who have left, to be the same ones when they come back.
     gone: Vec<Person>,
     entered: i32,
 }
@@ -106,8 +102,6 @@ impl People {
         self.here.iter().position(|person| person.name.eq_ignore_ascii_case(name))
     }
 
-    /// Who the words are about, and what is left of them. Somebody who is not there comes in first, and it is the last one who
-    /// came when nobody is named.
     fn named<'w>(&mut self, out: &mut impl Sink, room: &DemoRoom, words: &'w str, rest: Rest) -> Result<(&mut Person, &'w str), String> {
         let (first, others) = first_word(words);
         if let Some(at) = self.find(first) {
@@ -122,7 +116,6 @@ impl People {
         Ok((person, if is_named { others } else { words }))
     }
 
-    /// The player goes to another room, where only Alma and Ruth are.
     pub fn move_on(&mut self) {
         let Self { here, gone, entered } = std::mem::take(self);
         *self = Self { gone: gone.into_iter().chain(here).collect(), entered, ..Self::default() };

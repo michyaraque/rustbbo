@@ -121,7 +121,6 @@ impl DemoTrading {
         Ok(true)
     }
 
-    /// The other one closes the trade.
     pub fn leave(&mut self, out: &mut impl Sink) -> Result<(), String> {
         if !std::mem::take(&mut self.open) {
             return Ok(());

@@ -69,10 +69,8 @@ use crate::wire;
 
 const FIRST_THING: i32 = 1_000;
 const MOST_ECHOES: u32 = 50;
-/// How many times the screen is drawn at most while a test waits.
 const MOST_DRAWINGS: u32 = 240;
 
-/// What runs when the user answers a question.
 enum Purpose {
     Tell(String),
     Write { action: usize, given: Argument },

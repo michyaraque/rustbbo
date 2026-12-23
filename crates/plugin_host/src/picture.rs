@@ -1,8 +1,5 @@
-/// How many pictures of a plugin the shop shows.
 pub const MOST_PICTURES: usize = 4;
-/// The bytes of the largest picture.
 pub const LARGEST_PICTURE: usize = 1 << 20;
-/// The longest side of a picture.
 const LONGEST_SIDE: u32 = 1280;
 
 const SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
@@ -19,16 +16,11 @@ pub enum PictureError {
     TooLarge,
 }
 
-/// The size of a PNG, read from its header without opening it.
 pub fn png_size(png: &[u8]) -> Option<(u32, u32)> {
     let side = |at: std::ops::Range<usize>| png.get(at).and_then(|bytes| bytes.try_into().ok()).map(u32::from_be_bytes);
     side(WIDTH).zip(side(HEIGHT)).filter(|_| png.starts_with(SIGNATURE))
 }
 
-/// The size of a picture of the shop, read before it is opened.
-///
-/// # Errors
-/// When it is not a PNG or it is too large.
 pub fn picture_size(png: &[u8]) -> Result<(u32, u32), PictureError> {
     if png.len() > LARGEST_PICTURE {
         return Err(PictureError::TooHeavy);

@@ -47,7 +47,6 @@ pub struct ChatStyleState {
     pub preferred: i32,
     pub font_mode: i32,
     pub chosen: Option<i32>,
-    /// The one that is used for a while instead, until the player chooses.
     pub lent: Option<i32>,
     pub nft: Vec<i32>,
     pub purchasable: Vec<i32>,

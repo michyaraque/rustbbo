@@ -1,5 +1,3 @@
-//! What the code of a plugin says, read without building it.
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::str::FromStr;
@@ -9,10 +7,8 @@ use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
 const CODE: &str = "src";
 const EXTENSION: &str = "rs";
-/// The file or the folder with the tests of a module, whose texts nobody reads.
 const TESTS: &str = "tests";
 
-/// The methods of a window, of a view and of what is drawn over the room whose texts the player reads.
 const SHOWN: [&str; 20] = [
     "button",
     "choice",
@@ -36,7 +32,6 @@ const SHOWN: [&str; 20] = [
     "toggle",
 ];
 
-/// The calls whose texts the player reads.
 const TOLD: [(&str, &[&str]); 4] = [
     ("Hotel", &["translate"]),
     ("Chat", &["notice", "notice_with"]),
@@ -44,14 +39,12 @@ const TOLD: [(&str, &[&str]); 4] = [
     ("Windows", &["confirm", "ask"]),
 ];
 
-/// The places and the questions, whose texts the player reads.
 const PLACES: [&str; 8] = ["ask", "confirm", "label", "menu", "panel", "tab", "toolbar", "window"];
 const TOOLBAR: &str = "toolbar";
 const COMMAND: &str = "command";
 const WEB: &str = "Web";
 const ASKED: [&str; 3] = ["ask", "send", "send_json"];
 
-/// A text of the code and where it is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Text {
     pub text: String,
@@ -59,18 +52,13 @@ pub struct Text {
     pub line: u32,
 }
 
-/// What the code of a plugin says.
 #[derive(Debug, Default)]
 pub struct Source {
-    /// Every text between quotes, with `{}` where it changes, and every name as it is shown.
     pub known: BTreeSet<String>,
-    /// The texts the player reads, once each one.
     pub shown: Vec<Text>,
-    /// The addresses it asks for.
     pub addresses: Vec<Text>,
 }
 
-/// A text of `format!` as it is translated: whatever changes is `{}`.
 pub fn plain(written: &str) -> String {
     let mut plain = String::with_capacity(written.len());
     let mut letters = written.chars().peekable();
@@ -90,7 +78,6 @@ pub fn plain(written: &str) -> String {
     plain
 }
 
-/// The text of a literal, when it is one.
 fn text_of(token: &TokenTree) -> Option<String> {
     let TokenTree::Literal(literal) = token else { return None };
     syn::parse_str::<syn::LitStr>(&literal.to_string()).ok().map(|text| text.value())
@@ -111,7 +98,6 @@ pub fn inside(token: Option<&TokenTree>, delimiter: Delimiter) -> Option<Vec<Tok
     }
 }
 
-/// What a text is and what surrounds it, to know who reads it.
 struct Reader<'s> {
     file: &'s str,
     source: &'s mut Source,
@@ -123,7 +109,6 @@ impl Reader<'_> {
         Text { text, file: self.file.to_owned(), line: token.span().start().line.try_into().unwrap_or(1) }
     }
 
-    /// The texts that are the value of an argument, without looking inside of its closures.
     fn values(&self, tokens: &[TokenTree]) -> Vec<Text> {
         if tokens.iter().any(|token| is_mark(Some(token), '|')) {
             let before = tokens.iter().take_while(|token| !is_mark(Some(token), '|'));
@@ -151,7 +136,6 @@ impl Reader<'_> {
         found
     }
 
-    /// The first address among some arguments, with the constants it is made of.
     fn address(&self, tokens: &[TokenTree]) -> Option<Text> {
         tokens.iter().find_map(|token| match token {
             TokenTree::Group(group) => self.address(&group.stream().into_iter().collect::<Vec<_>>()),
@@ -191,7 +175,6 @@ impl Reader<'_> {
         }
     }
 
-    /// The names of the arguments of a method, which the player reads when they write its command badly.
     fn arguments(&self, tokens: &[TokenTree]) -> Vec<Text> {
         let at = tokens.iter().position(|token| name_of(Some(token)).is_some_and(|name| name == "fn"));
         let Some(arguments) = at.and_then(|at| inside(tokens.get(at + 2), Delimiter::Parenthesis)) else { return Vec::new() };
@@ -202,7 +185,6 @@ impl Reader<'_> {
         written.map(|argument| self.text(&argument[0], argument[0].to_string().trim_matches('_').replace('_', " "))).collect()
     }
 
-    /// The attributes that begin here: how many tokens they take, and whether what follows is only for the tests.
     fn attributes(&mut self, tokens: &[TokenTree]) -> (usize, bool) {
         let (mut taken, mut is_test, mut is_command) = (0, false, false);
         let mut help: Option<Text> = None;
@@ -320,7 +302,6 @@ fn add_files(folder: &Path, name: &str, found: &mut Vec<(String, String)>) {
     }
 }
 
-/// Every file with code of a plugin and what it says, without its tests.
 pub fn files(project: &Path) -> Vec<(String, String)> {
     let mut found = Vec::new();
     add_files(&project.join(CODE), CODE, &mut found);
@@ -328,7 +309,6 @@ pub fn files(project: &Path) -> Vec<(String, String)> {
 }
 
 impl Source {
-    /// Reads one file. One that cannot be read says nothing: the compiler explains why.
     fn add(&mut self, code: &str, file: &str) {
         let Ok(tokens) = TokenStream::from_str(code) else { return };
         let tokens: Vec<TokenTree> = tokens.into_iter().collect();
@@ -337,7 +317,6 @@ impl Source {
         reader.read(&tokens);
     }
 
-    /// Reads all the code of a plugin.
     pub fn of(project: &Path) -> Self {
         let mut source = Self::default();
         for (file, code) in files(project) {

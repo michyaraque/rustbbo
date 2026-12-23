@@ -64,7 +64,6 @@ fn bounds(shapes: &[PlaneShape]) -> [f32; 4] {
     b
 }
 
-/// A place on a wall and the direction of what hangs there.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WallPlace {
     pub point: DVec3,
@@ -534,8 +533,6 @@ impl RoomView {
         self.wall_spot_at(point, direction)
     }
 
-    /// The middle of the wall behind a tile: the one on the left for what looks at 90 degrees, the one on the right for what looks
-    /// at 180, and the nearest one for anything else.
     pub fn wall_behind(&self, (x, y): (i32, i32), degrees: i32) -> Option<WallPlace> {
         let is_floor = |x: i32, y: i32| self.room_tile_height(x, y).is_some();
         let (left, right) = ((0..=x).rev().take_while(|&x| is_floor(x, y)).last(), (0..=y).rev().take_while(|&y| is_floor(x, y)).last());

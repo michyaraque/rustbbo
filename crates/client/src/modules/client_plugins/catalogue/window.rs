@@ -53,7 +53,6 @@ fn caption(root: &mut Node, name: &str, text: impl Into<String>) {
     }
 }
 
-/// The image of a preview: its name for the views and where it comes from.
 fn picture(state: &State, preview: &Preview) -> Option<String> {
     let boot = state.boot.as_ref()?;
     match preview {
@@ -128,7 +127,6 @@ impl CatalogueWindow {
         self.window.arrange();
     }
 
-    /// Starts a list of this many things from its top.
     pub fn show_count(&mut self, count: usize) {
         self.rows.set_heights(std::iter::repeat_n(ITEM_HEIGHT, count));
         if let Some(list) = lists::items_mut(&mut self.window.root, ITEMS) {
@@ -136,7 +134,6 @@ impl CatalogueWindow {
         }
     }
 
-    /// Writes the rows that can be seen.
     pub fn refresh<'a>(&mut self, state: &mut State, item: impl Fn(usize) -> Option<&'a Item>) {
         let Some(list) = lists::items_mut(&mut self.window.root, ITEMS) else { return };
         let (template, asked) = (&self.item, &mut self.asked);

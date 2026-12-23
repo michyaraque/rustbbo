@@ -1,5 +1,3 @@
-//! What a plugin saves is what it reads later, in a field, as the key of a map and inside of anything else.
-
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Debug;
 
@@ -19,7 +17,6 @@ fn is_kept<T: Setting + Default + PartialEq + Debug>(value: &T) {
     assert_eq!(again(value), *value);
 }
 
-/// Every place where a value can be, except the key of a map.
 fn is_kept_everywhere<T: Setting + Clone + PartialEq + Debug>(values: impl IntoIterator<Item = T>) {
     let values: Vec<T> = values.into_iter().collect();
     for value in &values {

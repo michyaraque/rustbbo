@@ -10,7 +10,6 @@ use plugins::limits::{LONGEST_ADDRESS, MOST_TIMERS, SHORTEST_WAIT};
 const MOST_AT_ONCE: usize = 4;
 const LARGEST_ANSWER: u64 = 2 << 20;
 const LARGEST_QUESTION: usize = 256 << 10;
-/// How many answers wait to be told, those of the pages that are never asked too.
 const MOST_ANSWERS: usize = 64;
 
 struct Timer {
@@ -19,7 +18,6 @@ struct Timer {
     period: Option<f64>,
 }
 
-/// What a plugin is waiting for: the time to pass or a page to answer.
 pub struct Errands {
     timers: Vec<Timer>,
     on_their_way: usize,
@@ -66,10 +64,6 @@ impl Errands {
         let _ = self.sender.send(WebPage { address: address.to_owned(), answer });
     }
 
-    /// Asks for a page. When it cannot be done the plugin is told in the same way as when the page does not answer.
-    ///
-    /// # Errors
-    /// Why it cannot be asked, for whoever writes the plugin.
     pub fn ask(&mut self, address: &str, sent: Option<&str>, hosts: &[String]) -> Result<(), String> {
         let is_large = sent.is_some_and(|sent| sent.len() > LARGEST_QUESTION);
         let trouble = refusal(address, hosts)
@@ -91,7 +85,6 @@ impl Errands {
         Ok(())
     }
 
-    /// The timers whose time has come.
     pub fn due(&mut self, now: f64) -> Vec<u32> {
         let mut ready = Vec::new();
         self.timers.retain_mut(|timer| {
@@ -107,7 +100,6 @@ impl Errands {
         ready
     }
 
-    /// The pages that have answered.
     pub fn pages(&mut self) -> Vec<WebPage> {
         let pages: Vec<WebPage> = self.answers.try_iter().collect();
         self.on_their_way = self.on_their_way.saturating_sub(pages.len());

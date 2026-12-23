@@ -7,7 +7,6 @@ const FIELDS: usize = 32;
 static NAMES: LazyLock<Vec<String>> = LazyLock::new(|| (0..SEATS * FIELDS).map(|number| format!("field_{number}")).collect());
 static TAKEN: AtomicU64 = AtomicU64::new(0);
 
-/// The names a board can give to the fields that are being written, which no other board has meanwhile.
 #[derive(Debug)]
 pub struct Seat(Option<usize>);
 

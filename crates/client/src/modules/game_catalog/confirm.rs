@@ -49,7 +49,6 @@ pub struct Confirmation {
     pub pending: bool,
     pub gift: bool,
     pub raffle: Option<Raffle>,
-    /// When it can be accepted. One that opens by itself waits, so that a click meant for something else does not buy.
     pub ready_at: f64,
 }
 

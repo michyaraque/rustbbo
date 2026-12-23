@@ -19,14 +19,12 @@ const TAB_WIDTH: i32 = 458;
 const CARD_GAP: i32 = 4;
 const ACTION_BITS: u32 = 16;
 
-/// The entries of the menu that is open and who put each one.
 #[derive(Default)]
 pub struct OpenMenu {
     given: Option<Argument>,
     entries: Vec<(String, usize)>,
 }
 
-/// Something of a plugin that is always in its place while its condition is true.
 struct Spot {
     plugin: usize,
     action: usize,
@@ -89,7 +87,6 @@ impl Plugins {
         self.running[spot.plugin].action(spot.action)?.places.get(spot.place).cloned()
     }
 
-    /// Puts every icon, page and panel in its place, or takes it away when its condition is false.
     pub(super) fn settle_fixtures(&mut self, ctx: &mut Ctx) {
         self.settle_icons(ctx);
         self.settle_tabs(ctx);
@@ -117,7 +114,6 @@ impl Plugins {
         ctx.state.additions.toolbar.set(icons);
     }
 
-    /// Keeps in memory the icons of the bottom bar, which the client draws by itself.
     pub(super) fn keep_icons(&self, ctx: &mut Ctx) {
         for index in 0..ctx.state.additions.toolbar.icons().len() {
             let (plugin, action) = numbered(ctx.state.additions.toolbar.icons()[index].id);
@@ -144,7 +140,6 @@ impl Plugins {
         self.turn_tab(ctx);
     }
 
-    /// Follows the page that is open in the window of the client.
     pub(super) fn turn_tab(&mut self, ctx: &mut Ctx) {
         let wanted = ctx.state.additions.settings.shown().map(|tab| numbered(tab.id));
         let current = self.interface.tab.as_ref().and_then(|tab| Some((self.index_of(&tab.plugin)?, tab.action)));
@@ -158,7 +153,6 @@ impl Plugins {
         self.touch(ctx, View::Inside(Seat::SettingsTab), None);
     }
 
-    /// The panels of the plugins, by the name of their method.
     pub(super) fn panels(&self) -> impl Iterator<Item = (&str, Panel)> {
         let actions = self.running.iter().flat_map(Running::actions);
         actions.flat_map(|action| {
@@ -169,8 +163,6 @@ impl Plugins {
         })
     }
 
-    /// Selects somebody or something of the room, so that a panel has what to be about. It says whether there is a panel with this
-    /// name.
     pub(super) fn select_for_panel(&self, ctx: &mut Ctx, name: &str) -> bool {
         let Some((_, at)) = self.panels().find(|(known, _)| name.is_empty() || *known == name) else { return false };
         let state = &*ctx.state;
@@ -238,7 +230,6 @@ impl Plugins {
         self.overlays.paint_floor(&mut ctx.state.dressing.painted_floor);
     }
 
-    /// Puts the panels one above another beside the information of what is selected, and the others in the right column.
     pub(super) fn place_cards(&mut self, ctx: &mut Ctx) {
         let (width, height) = ctx.state.screen.size();
         let left = Extensions::left(ctx.state.screen.width);
@@ -295,7 +286,6 @@ impl Plugins {
         }
     }
 
-    /// The entries of a menu and their labels, when there is any.
     fn offered(&mut self, ctx: &mut Ctx, menu: Menu, given: Argument) -> Option<(OpenMenu, Vec<String>)> {
         let (mut entries, mut labels) = (Vec::new(), Vec::new());
         for spot in self.spots(|place| matches!(place, Place::Menu { at, .. } if *at == menu)) {

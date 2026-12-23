@@ -97,12 +97,10 @@ impl Extensions {
         self.listing = listing;
     }
 
-    /// Takes the whole column away, or gives it back.
     pub fn set_hidden(&mut self, is_hidden: bool) {
         self.is_hidden = is_hidden;
     }
 
-    /// Where the information of what is selected begins. What would be under it is not shown meanwhile, except the purse.
     pub fn set_floor(&mut self, floor: Option<i32>) {
         self.floor = floor;
     }
@@ -116,7 +114,6 @@ impl Extensions {
         MARGIN + if raised { PURSE_OFFSET } else { 0 }
     }
 
-    /// The whole column, with the top and the height of each one.
     fn placed(&self) -> impl Iterator<Item = (Extension, i32, i32)> {
         self.listed().scan(self.first_top(), |next, &(id, height)| {
             let top = *next;

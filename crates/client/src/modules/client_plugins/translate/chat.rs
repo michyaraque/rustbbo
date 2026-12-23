@@ -42,7 +42,6 @@ pub fn speaker(kind: UnitKind) -> Speaker {
     }
 }
 
-/// Who says a line that has just arrived.
 pub fn speaker_of(state: &State, body: &[u8]) -> Option<(Speaker, String)> {
     let index = Reader::new(body).int().ok()?;
     let info = &state.units.get(index)?.info;
@@ -66,7 +65,6 @@ pub fn read_line(state: &State, voice: Voice, body: &[u8]) -> Option<Line> {
     ))
 }
 
-/// Writes a line with its changes and keeps the rest of the message as it came.
 pub fn write_line(body: &[u8], before: &Line, after: &Line) -> Option<Vec<u8>> {
     if (&before.text, before.bubble) == (&after.text, after.bubble) {
         return None;
@@ -88,7 +86,6 @@ pub fn dress(line: &Line) -> LineDress {
     }
 }
 
-/// What is about to be said, unless the client itself says it to the room to get something done.
 pub fn read_speech(voice: Voice, body: &[u8]) -> Option<Speech> {
     let mut r = Reader::new(body);
     let (text, style) = (r.string().ok()?, r.int().ok()?);
@@ -102,7 +99,6 @@ pub fn read_speech(voice: Voice, body: &[u8]) -> Option<Speech> {
     Some(Speech::new(text, voice, to, bubble(style)))
 }
 
-/// The message and the body of something that is said, taking from the first one what did not change.
 pub fn write_speech(body: &[u8], before: &Speech, after: &Speech) -> Option<(&'static str, Vec<u8>)> {
     let mut r = Reader::new(body);
     r.str().ok()?;

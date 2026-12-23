@@ -1,5 +1,3 @@
-//! What makes a plugin run, and what it asks for while it does.
-
 use plugins::actions::{Argument, Replies};
 
 use super::desk::Wish;
@@ -8,7 +6,6 @@ use super::running::{Cause, Running};
 use super::{MOST_WISHES, Plugins, SURPRISE, manager, reach};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
 
-/// How many answers of the hotel one plugin can wait for.
 const MOST_WAITED: usize = 200;
 const LEAVING: &str = "${catalog.alert.external.link.title}";
 
@@ -76,7 +73,6 @@ impl Plugins {
         self.interface.outdate();
     }
 
-    /// Asks before taking the player to a page, saying whose it is and the whole address.
     pub(super) fn visit(&mut self, ctx: &mut Ctx, who: &str, address: String) {
         if self.visit.is_some() {
             return;
