@@ -43,6 +43,9 @@ Write the plugin in English. Put the other languages in `texts/`, one file for e
 The code does not change. `ui.toggle("Stand still", …)` shows "Quedarme quieto" in the Spanish hotel. A text without a
 translation stays as you wrote it.
 
+The letters of the hotel have other drawings, such as a club, in the place of `«`, `»`, `„`, `“` and `”`. Write `"` instead, which in
+these files is `\"`.
+
 `{}` is whatever changes. `ui.text(format!("{} people in the room", 12))` is found too.
 
 The name of the file is the language: `en`, `es`, `pt`, `de`, `fr`, `it`, `nl`, `fi` or `tr`.

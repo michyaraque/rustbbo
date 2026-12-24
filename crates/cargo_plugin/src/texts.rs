@@ -13,6 +13,7 @@ const SAMPLE: &str = include_str!("../template/texts/es.json");
 const FIRST: &str = "es.json";
 const VIEWS: &str = "views";
 const MOST_NAMED: usize = 4;
+const DRAWN_AS_OTHERS: [char; 5] = ['«', '»', '„', '“', '”'];
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Findings {
@@ -126,6 +127,10 @@ impl Checked<'_> {
         } else if holes(said) > holes(&plain(key)) {
             let message = format!("the translation of \"{key}\" has {} times {HOLE}, and the text {}", holes(said), holes(key));
             self.findings.wrong.push(finding(file, line, message));
+        }
+        if let Some(mark) = said.chars().find(|mark| DRAWN_AS_OTHERS.contains(mark)) {
+            let message = format!("the letters of the hotel have another drawing in the place of {mark}. Write \\\" instead");
+            self.findings.doubts.push(finding(file, line, message));
         }
     }
 
@@ -315,6 +320,13 @@ mod tests {
         assert!(wrong[0].starts_with("texts/es.json, line 1: this file is not good JSON"), "{wrong:?}");
         assert!(wrong[1].starts_with("texts/xx.json, line 1: no hotel has this language"), "{wrong:?}");
         assert_eq!((wrong.len(), doubts.len()), (2, 0));
+    }
+
+    #[test]
+    fn a_mark_the_hotel_draws_as_something_else_is_told() {
+        let (wrong, doubts) = told(&[("es.json", r#"{ "Stop": "«Parar»", "{} people": "{} personas", "Stand still": "Quieto", "Go on": "Seguir" }"#)]);
+        assert_eq!((wrong.len(), doubts.len()), (0, 1), "{wrong:?} {doubts:?}");
+        assert!(doubts[0].contains("in the place of «"), "{doubts:?}");
     }
 
     #[test]
