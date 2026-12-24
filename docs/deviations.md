@@ -1,0 +1,709 @@
+# Deviations
+
+The client is a 1:1 port of the original HTML5 client, called the reference here. This page lists, one by one, what it
+does differently on purpose. Anything that differs and is not here is a mistake.
+
+A deviation comes from the user asking for it, or from the reference giving a bad experience (rules 17 and 23 of
+`CLAUDE.md`). It is the smallest change that does the job, and the hotel only receives messages the reference could send.
+
+Each entry says:
+
+- **Here**: what this client does.
+- **Reference**: what the original does.
+- **Option**: how the player changes it, when they can.
+- **Code**: where it lives, when the name helps to find it.
+
+To add one, write its entry in the area it belongs to, in the same commit as the change.
+
+- [Windows](#windows)
+- [Texts and pictures](#texts-and-pictures)
+- [Login, start and exit](#login-start-and-exit)
+- [Settings, updates and the program](#settings-updates-and-the-program)
+- [Hotel view and first steps](#hotel-view-and-first-steps)
+- [Bars, purse and toolbar](#bars-purse-and-toolbar)
+- [Room](#room)
+- [Avatars and menus](#avatars-and-menus)
+- [Furni](#furni)
+- [Chat](#chat)
+- [Navigator](#navigator)
+- [Shop and warehouse](#shop-and-warehouse)
+- [Inventory and trading](#inventory-and-trading)
+- [Collectibles](#collectibles)
+- [Friends, groups and profiles](#friends-groups-and-profiles)
+- [Quests, competitions and games](#quests-competitions-and-games)
+- [Moderation](#moderation)
+- [Wired](#wired)
+- [Plugins](#plugins)
+- [Under test](#under-test)
+
+## Windows
+
+### Windows are always inside the game
+
+- **Here**: a window that can be dragged is kept whole inside the game when it opens, when it is dragged and when the
+  game changes size. Minimising the client leaves the windows where they were.
+- **Reference**: windows can end outside the screen.
+- **Code**: `WindowPainter::window`, `Window::keep_inside`.
+
+### Windows that open centred
+
+These windows open in the centre the first time instead of at a fixed place:
+
+| Window | Reference |
+|---|---|
+| Achievements, daily tasks | at the top (20 px), and at the position of the layout |
+| Shop | `DEFAULT_VIEW_LOCATION_LARGE` (100, 5) |
+| Wired creator tools | (36, 35) |
+| Inventory | (120, 150) |
+| Navigator, keeping its saved height and left pane | the saved x and y, or (1, 1) |
+| Avatar editor | `DEFAULT_LOCATION` (100, 30) |
+| Room password | the position of the layout |
+
+### The cards of the plugins can be opened
+
+- **Here**: a card of the plugin window has an arrow, gets lighter under the pointer and shows the hand.
+- **Reference**: it has no plugins.
+
+### Escape closes the top window
+
+- **Here**: Escape cancels the focused field, then a furni being placed, then presses the close button of the highest
+  window that has one.
+- **Reference**: Escape only works inside some fields and lists.
+- **Option**: Settings, Controls.
+- **Code**: `engine::keybinds`.
+
+### The resize corner shows a hand
+
+- **Here**: the corner that resizes a window shows the hand.
+- **Reference**: it shows the arrow.
+
+### Windows are HTML and CSS that travel with the client
+
+- **Here**: layouts, composite controls, skins and the element table are converted from the XML of the reference and
+  shipped with the client. Only the images are assets. `cargo run -p client --bin layout_views` checks them against the
+  reference.
+- **Reference**: the XML is read from the bundles of the hotel.
+
+## Texts and pictures
+
+### The interface keeps its size with any system scale
+
+- **Here**: with 125, 150 or 175 % the interface has the size of the reference, but only the pixels between two are
+  blended. The first window grows with the scale.
+- **Reference**: it draws at resolution 1 and the browser smooths the whole picture.
+- **Option**: Settings, Graphics, interface size.
+- **Code**: `render::stretch`.
+
+### A line never begins with a space
+
+- **Here**: the spaces that do not fit at the end of a line are not drawn. What is typed in a field keeps them.
+- **Reference**: they go to the next line, which is drawn out of place (`wrapParagraph`).
+- **Code**: `ui::wrap::Spaces`.
+
+### Texts that other languages cut or overlap
+
+- **Here**: the room tools and the items of the progression and me menus are as wide as their longest text. The
+  earnings title of the purse and the title of the group panel stay clear of the edge and the icon. The edit link of the
+  room event grows with its text. The earnings labels wrap onto two lines. The gift text of the club center and the
+  premium tip of the reward track wrap before their button.
+- **Reference**: the widths are fixed, so these texts are cut or overlap.
+
+### Drop menus end with an ellipsis
+
+- **Here**: a chosen text that does not fit ends with an ellipsis before the arrow.
+- **Reference**: it runs under the arrow.
+
+### A double click selects a whole `$(name)`
+
+- **Here**: from the dollar to the bracket.
+- **Reference**: the selection stops at brackets, dots and underscores.
+
+### Waiting pictures fade in
+
+- **Here**: a picture that was waiting behind a placeholder fades in over 250 ms when it arrives.
+- **Reference**: it appears at once.
+- **Code**: `Placeholders::arrived`.
+
+### Pictures in help pages
+
+- **Here**: the blank lines that make room for a picture stay beside it when it is wider than the window.
+- **Reference**: they move below it and leave a large gap.
+
+### Searches forgive typos
+
+- **Here**: accents, case, word order and spaces do not matter, and a word may be misspelt: one letter from four letters
+  on, two from eight. Misspelt matches only appear when nothing matches better. It covers the inventory, the shop, the
+  warehouse and your own and private marketplace offers. For the public marketplace, which the hotel searches, the text
+  is corrected before the only request goes out, and the box shows what was searched.
+- **Reference**: it looks for the exact text.
+- **Code**: `client::search`.
+
+## Login, start and exit
+
+### The login screen
+
+- **Here**: a centred card with the logo, a title, the field, a wide green Play button and a link that closes the
+  client. It starts in the language of the computer until the player has chosen a hotel, with the field focused, and its
+  prompt is `login.login_code.title`, which every hotel translates.
+- **Reference**: a layout at the top left with a red Cancel and a green Play button, that starts in English with
+  `connection.login.code.prompt`, which only exists in English.
+
+### The login code can be pasted as it comes
+
+- **Here**: surrounding spaces, percent-encoded characters and a trailing part with dots are accepted. The first three
+  parts between dots give the hotel and the code.
+- **Reference**: it refuses anything but three or four parts (`SsoTokenView.validateToken`).
+
+### Login links open the client
+
+- **Here**: a green button under the login card makes this client the program of the login links of the website. If the
+  login screen is already open, the link types the code there and enters. The program that had the links before is
+  remembered to give them back. Tried on Windows and Linux; on macOS it has only been compiled.
+- **Reference**: it has no such button.
+- **Code**: `platform::deeplink`.
+
+### The loading screen
+
+- **Here**: our own design, which stays until the hotel view has all its pictures or a room is entered. It never shows
+  the address of the server or the names of the messages: while connecting it reads `Connecting to game`.
+- **Reference**: it goes away when the room engine and the core are running.
+
+### The title of the window
+
+- **Here**: `Rustbbo <HOTEL>`, and `Rustbbo <HOTEL> | <name>` once the user is known.
+- **Reference**: the same idea with its own product name (`SessionDataManager.updateDocumentTitle`).
+
+### The disconnection alert
+
+- **Here**: a short title, then what happened with the name and code of the reason, and a button that goes back to the
+  login. When banned or with an incompatible version the button stays Ok.
+- **Reference**: the whole sentence is in the title, where it is cut, and again in the text. Ok only closes the alert.
+
+### The exit dialog
+
+- **Here**: the logout button asks whether to close the client or go back to the login screen.
+- **Reference**: the logout button restarts the client.
+- **Code**: `client_exit`.
+
+## Settings, updates and the program
+
+### One window for every setting
+
+- **Here**: a single window with pages, with its texts in the nine hotel languages.
+- **Reference**: a dropdown that opens several panels.
+- **Code**: `game_settings`.
+
+### Editable shortcuts
+
+- **Here**: the keys of the client can be changed.
+- **Reference**: its keys are fixed.
+- **Option**: Settings, Controls.
+- **Code**: `engine::keybinds`.
+
+### Updates
+
+- **Here**: the client looks for a newer version when it starts and shows a notice that can be ignored. It asks before
+  downloading, always asks before installing, and checks the signature of the package. If the first start of the new
+  version ends badly, it offers to go back. It sends nothing about the user.
+- **Reference**: a web page does not need it.
+- **Option**: Settings, Updates.
+- **Code**: `client_update`, `docs/updates.md`.
+
+### Choosing the graphics card
+
+- **Here**: a graphics card is preferred over drawing with the processor, the next one is tried when one fails, and
+  drawing with the processor is limited to 30 pictures per second when the limit is Monitor, which the player is told
+  once.
+- **Reference**: the browser decides.
+- **Option**: Settings, Graphics, graphics engine.
+- **Code**: `docs/graphics.md`.
+
+### The performance panel
+
+- **Here**: a panel of our own at the top left, hidden at first, shown with `:debug`. The command is never sent to the
+  hotel.
+- **Reference**: it has none like it.
+- **Option**: Settings, Graphics, performance panel.
+- **Code**: `client_stats`.
+
+### The licences window
+
+- **Here**: it lists the libraries this client uses (`tools/licenses.py`).
+- **Reference**: it lists its own.
+
+## Hotel view and first steps
+
+### Promotions without texts
+
+- **Here**: when the hotel has not published a text, it is left out, and the button to the shop says
+  `generic.go_to_shop`.
+- **Reference**: it shows the internal names of the texts, or an empty button.
+
+### The button of the safety quiz
+
+- **Here**: it opens the booklet. In slot 2 the promotion overlaps the right column and the button still does nothing.
+- **Reference**: the promotion goes past the end of its slot, so the button receives no clicks.
+
+### Choosing a name and a room
+
+- **Here**: it waits until the hotel accepts the name, never sends the prompt as if it were the name, centres the first
+  rooms and shows the name of a room whose picture is missing.
+- **Reference**: it goes on without waiting, an untouched field sends the prompt, and a missing picture stops the step.
+
+### Phone verification
+
+- **Here**: every answer that is not a success is explained and unlocks the field.
+- **Reference**: some answers, such as a wrong code, are ignored and the field stays blocked.
+
+### Talent track
+
+- **Here**: the texts left as placeholders ("Level title", "TASK NAME") are hidden, the picture of the level is loaded
+  and the window stays inside the screen.
+- **Reference**: the placeholders stay on the screen.
+
+## Bars, purse and toolbar
+
+### The chat input goes down into the bottom bar
+
+- **Here**: it does so whenever it fits between the icons and the friends, and leaves the centre only as much as it
+  needs.
+- **Reference**: it also asks for 100 free px beside the icons and for the exact centre, and otherwise stays above the
+  bar (`RoomChatInputView.updatePosition`).
+
+### Buttons of the purse
+
+- **Here**: help and settings open their windows and logout opens the exit dialog.
+- **Reference**: logout restarts the client and settings opens the dropdown.
+
+### The right column in a low window
+
+- **Here**: the boxes that would cover the information of the selected user, furni or pet are hidden until it is closed.
+- **Reference**: they are drawn over it.
+
+### Help bubbles point at their target
+
+- **Here**: they point at the friend bar, the me menu, the purse, the room tools and the chat when they name them. The
+  one of `ROOM_HISTORY_FORWARD_BUTTON` points at the forward button.
+- **Reference**: every name that is not an icon of the toolbar leads to a hidden picture (`BottomBarLeft.geIcon`), and
+  the forward one points at the back button.
+
+### The help button of the chat
+
+- **Here**: the help page opens just above the chat input, aligned with its left edge.
+- **Reference**: it opens at (22, 40).
+
+### Visited rooms
+
+- **Here**: long names end with three dots, all begin at the left edge, and only the latest that fit above the toolbar
+  are listed.
+- **Reference**: long names leave the panel and keep their leading blanks.
+
+### The name of the room stays
+
+- **Here**: in the rooms of others, the room tools keep the name of the room and its owner over the zoom.
+- **Reference**: it is only shown for a few seconds on entering.
+- **Code**: `game_room::tools::title`.
+
+## Room
+
+### Framing the room
+
+- **Here**: the camera frames the floor of the main group of tiles, so tiles far away, towers and stretched walls do not
+  move it. Tiles that touch on the screen are one island, and islands of at least half of the largest are framed with it
+  when they fit. The floor rests a little under the middle, up to 3 units, and over the chat input. An avatar on a far
+  island is followed, and the room is framed again when it comes back.
+- **Reference**: it frames the rectangle of every floor and wall, and in a room that does not fit it only moves half of
+  the way up or down.
+- **Code**: `game_room::framing`, `game_room::camera`.
+
+### The camera belongs to the player once they move it
+
+- **Here**: after dragging or zooming, nothing moves the room by itself. Until then the room is framed again when what is
+  framed changes, also with the follow option off, such as when a wired brings the avatar from the hall.
+- **Reference**: it goes on following the avatar.
+- **Option**: Settings, Room, camera follow.
+
+### Placing something ignores the information windows
+
+- **Here**: while a furni, a pet or a bot is being placed or moved, clicks go through the infostand to the room, except
+  on its buttons.
+- **Reference**: they always go through, also when nothing is being placed.
+- **Code**: `Window::lets_clicks_through`.
+
+### The queue window
+
+- **Here**: it closes when the room is entered.
+- **Reference**: it stays open when entering the same room again.
+
+### The word filter of the room
+
+- **Here**: the words belong to their room and hovering has its own colour.
+- **Reference**: the words of the last room are still there, and hovering looks like a selection until a word is
+  selected.
+
+### Editing the sticky notes
+
+- **Here**: the editor opens beside the clicked note.
+- **Reference**: it opens at (100, 100).
+
+### Saving pictures tells what happened
+
+- **Here**: a notice tells when a photo of the camera or a `:screenshot` is saved, or why it could not be. The file of
+  `:screenshot` is named by its date only.
+- **Reference**: it says nothing, and adds the name of the room to the file.
+
+## Avatars and menus
+
+### Users blocked before they come
+
+- **Here**: a blocked user who enters the room is hidden.
+- **Reference**: only the ones blocked while in the room are.
+
+### Arrows in the menus
+
+- **Here**: the avatar and pet menus show the arrows of the entries that open another list and of the one that goes back.
+- **Reference**: it places them and hides them again by mistake (`ButtonMenuView.showButton`).
+
+### Colours of the figures
+
+- **Here**: they are read from the XML of the figure data.
+- **Reference**: it reads the JSON, where the colours that look like numbers lose digits, and paints five of them wrong.
+  Two are of hair: 1354, a blue that comes out almost black, and 1052, a green that comes out blue.
+
+### Who got the seed
+
+- **Here**: the result of breeding names the winner.
+- **Reference**: it names the wrong one and leaves a mark without its text.
+
+## Furni
+
+### Icons of furni without one
+
+- **Here**: a furni whose library has no icon, such as the room backgrounds, shows the icon file of the hotel.
+- **Reference**: the cell is blank.
+
+### Wrapped presents
+
+- **Here**: they show their own box and ribbon in the inventory, in trades, under the pointer and when they fly to the
+  inventory.
+- **Reference**: the cell is blank and an empty picture flies.
+
+### Badge displays
+
+- **Here**: they show their badge in the inventory preview and in the infostand, and change when their data changes.
+- **Reference**: neither shows it, and the first badge stays.
+
+### Rotating a wall item
+
+- **Here**: the rotate buttons depend only on the furni that is shown.
+- **Reference**: they can stay disabled because of the furni shown before.
+
+### The warehouse line of the infostand
+
+- **Here**: it always opens the Builders Club warehouse on that furni: at the page of its offer, else at a search of its
+  name, else at the first page. It never closes the warehouse.
+- **Reference**: it only looks for the offer of the shop, so it often does nothing, and hides an open warehouse.
+
+### New furni data
+
+- **Here**: it is loaded as soon as the hotel publishes the catalogue.
+- **Reference**: it is loaded the next time the shop opens.
+
+### Values of branded furni
+
+- **Here**: a value keeps every `=` it has.
+- **Reference**: it is cut.
+
+### Labels in a zoomed out room
+
+- **Here**: the bubble of a label keeps its size.
+- **Reference**: it is scaled by 0.5.
+
+## Chat
+
+### Translator
+
+- **Here**: the settings have a translator that works on the computer of the player, with the models of Firefox. It translates what is received, what is sent or both. Models are only downloaded after accepting,
+  for each pair of languages. A translated bubble has a small globe that goes back and forth between the translation and
+  the original. Commands are never translated.
+- **Reference**: it has none.
+- **Option**: Settings, Chat, Translation. Off by default.
+- **Code**: `game_chat::translate`.
+
+### The chat history is over the menus
+
+- **Here**: it is drawn over the room tools and the menus of the room, and what it covers takes no clicks.
+- **Reference**: it is under them.
+- **Code**: `ui` `Context::Tray`.
+
+### Tab completes commands
+
+- **Here**: Tab completes the `:` commands.
+- **Reference**: Tab does nothing with them.
+
+### Words for whispering, shouting and speaking
+
+- **Here**: they also work in lower case behind a colon where the hotel names them without one (`:susurrar`). `x` as the
+  name of a whisper is the selected user with every form of the word.
+- **Reference**: only the exact word of the hotel works (`Susurrar`).
+
+### Typing bubble of a whisper
+
+- **Here**: it appears once there are words after the name.
+- **Reference**: it appears from the word for whispering on, and never when that word begins with a colon.
+
+## Navigator
+
+### Look of the categories
+
+- **Here**: white backgrounds have corners of 2 px, and open categories have 5 px more under their last row.
+- **Reference**: square corners and no extra space.
+
+### The list makes room for its scroll bar
+
+- **Here**: categories and rooms get narrower when the scroll bar appears.
+- **Reference**: they keep their width and are cut.
+
+### Rooms without an event
+
+- **Here**: in the lists of events they show their own name.
+- **Reference**: the name is blank (`RoomEntryElementFactory`).
+
+### Icons of the group in the room popup
+
+- **Here**: they appear when they arrive.
+- **Reference**: they are missing if they arrive after the popup.
+
+### Links of a report
+
+- **Here**: only one converted room follows a link.
+- **Reference**: the link is kept and followed again with later answers.
+
+## Shop and warehouse
+
+### Shop and warehouse at the same time
+
+- **Here**: they are separate windows, each with its own page, search, selection and palette. The one under the pointer
+  takes the input.
+- **Reference**: opening one hides the other (`toggleCatalog`).
+
+### Pages the hotel does not answer
+
+- **Here**: they are asked for again after 5 seconds, and then less and less often, while the window is open.
+- **Reference**: only opening the window again asks for them.
+
+### Dragging from the shop
+
+- **Here**: the item is placed only after Buy is pressed and if it is the one that was bought. Dragging from the preview
+  asks too, wallpaper, floor and landscape are applied, and a refused purchase removes the ghost at once.
+- **Reference**: these cases can place something else, do nothing or leave the ghost.
+
+### The avatar preview
+
+- **Here**: it is zoomed only at 1x and 2x, moving in whole pixels, follows a change of the own figure at once and goes
+  straight to its place.
+- **Reference**: it scales by fractions, waits until the product is chosen again and slides 10 px per frame.
+
+### Points of a page
+
+- **Here**: the balance is shown for whichever currency the page uses.
+- **Reference**: only for one of them.
+
+## Inventory and trading
+
+### Furni by room
+
+- **Here**: the tab is always shown, and says that the rooms could not be loaded when nobody answers in 20 s.
+- **Reference**: it is hidden unless the hotel sends `enable_furni_by_room_fetching`, and stays loading without an
+  answer.
+
+### Pages of the grids
+
+- **Here**: buttons of 22x18 with colours for hover and current page, arrows, numbers from 1 and, past nine pages, only
+  the first, the last and those around the current one.
+- **Reference**: every page from 0 as a bare number of 8 px, and one empty page after a full one.
+
+### Searches and filters
+
+- **Here**: a new one starts at the first page.
+- **Reference**: it stays in the page it was.
+
+### Menus as wide as their text
+
+- **Here**: they take the width they need and the search field gives it.
+- **Reference**: the text is cut at fixed widths.
+
+### Counters of the tabs
+
+- **Here**: the title of a tab makes room for its counter.
+- **Reference**: the counter covers it.
+
+### Names in the scam warning
+
+- **Here**: they are sorted.
+- **Reference**: they come in any order.
+
+## Collectibles
+
+### A button that asks again
+
+- **Here**: a button under the emeralds asks again, once a minute at most, for what the reference asks for once per
+  session, so what is bought on the website appears without restarting. A notification says what is new, only after
+  pressing it.
+- **Reference**: it needs a restart.
+- **Code**: `game_collectibles::reload`.
+
+### New collectibles in the me menu
+
+- **Here**: they are counted there, and opening their window resets the count.
+- **Reference**: the tab that counts them only exists while trading.
+
+## Friends, groups and profiles
+
+### Heads stand on their face
+
+- **Here**: the heads of the relationships of a profile and of the members of a group rest on the face, whatever the
+  hair or the hat measures.
+- **Reference**: the whole picture is aligned by its bottom, which hides the face under long hair.
+- **Code**: `profile_view::head_rect`.
+
+### The game notice of a friend
+
+- **Here**: a click on it opens the games.
+- **Reference**: it does nothing.
+
+### Notifications that grow with their text
+
+- **Here**: a bubble takes its whole height in the pile.
+- **Reference**: it keeps the height of its layout, so the next bubble covers the text.
+
+## Quests, competitions and games
+
+### Name of a quest
+
+- **Here**: one that does not fit drops the label before it, then uses a smaller letter, and only then is cut with an
+  ellipsis.
+- **Reference**: it runs past both edges.
+
+### The bar of the room competition
+
+- **Here**: it hides the slots that are not used and its timer stops with a new answer.
+- **Reference**: old slots stay, and the old timer closes the new answer.
+
+### The seasonal calendar
+
+- **Here**: it opens only when asked for or on the first login of the day.
+- **Reference**: any answer of the hotel with the quests opens it.
+
+### Snow War
+
+- **Here**: record holders that are not known are hidden and furni that are not in the furni data are skipped.
+- **Reference**: they leave a placeholder, and the arena never ends loading.
+
+## Moderation
+
+### The start panel and reported messages
+
+- **Here**: the panel has no close button, and the messages stay inside their list.
+- **Reference**: the button does nothing and the messages leave the list.
+
+## Wired
+
+### The safety warning
+
+- **Here**: its button works from the start. The dialog to stop seeing it keeps its countdown.
+- **Reference**: the button counts down 5 seconds first.
+- **Option**: Settings, Room, wired warning.
+
+### Lists of groups
+
+- **Here**: they show twelve rows with a scroll bar and a search field, and move with their window.
+- **Reference**: they list every group down to the end of the screen and stay behind when the window moves.
+- **Code**: `game_wired::search_menu`.
+
+### Searching variables in the inspector
+
+- **Here**: a field filters them by name or value, forgives typos, marks what matches and is kept when another furni or
+  user is inspected. Ctrl+F goes to it and Escape empties it. The names have 72 % of the table and are cut in the middle.
+- **Reference**: there is no search, and the names have 65 %.
+- **Code**: `game_wired::menu::search`.
+
+### Leaderboards in the room
+
+- **Here**: the variable leaderboard and the high score table stay under the chat bubbles, keep their size at every zoom
+  and turn with a mirrored room.
+- **Reference**: they are over the chat, shrink with the zoom and go a whole screen away in a mirrored room.
+
+### Conditions of the context menu
+
+- **Here**: they open without the advanced mode.
+- **Reference**: without it their button does nothing.
+
+### Pick icons of the coloured Volter styles
+
+- **Here**: they use the ones of the Volter style.
+- **Reference**: the pictures they ask for do not exist.
+
+### The scene window in narrow windows
+
+- **Here**: it rests above the chat input when the bar moves up.
+- **Reference**: it covers it.
+
+## Plugins
+
+The reference has no plugins, so everything about them is ours (`docs/plugins.md`). These parts change something it has:
+
+### The button of the plugins
+
+- **Here**: the settings button under the logout one gives its left half to a green one that opens the plugins, except on
+  the web.
+- **Reference**: the settings button takes the whole width.
+
+### Entries and lights of a plugin
+
+- **Here**: a plugin can add entries to the menu of a friend and turn on a light under the icons of the bottom bar.
+- **Reference**: it has neither.
+
+### Zoom between two sizes
+
+- **Here**: a plugin can ask for a room zoom between two whole sizes. Only then does it happen.
+- **Reference**: its zoom has fixed steps.
+
+### The sound of a private message
+
+- **Here**: the confirmation of your own does not ring, and neither do the ones a plugin sends.
+- **Reference**: the confirmation rings.
+
+### Colour of the bottom bar
+
+- **Here**: the colour a plugin gives keeps the light edges of the original.
+- **Reference**: its colour cannot be changed.
+
+### Windows without their conditions
+
+- **Here**: a plugin can let the list of users, the list of furni, the floor editor, the camera and the wired menu open
+  always. The conditions come back when it stops. The hotel still accepts or refuses what is done in them.
+- **Reference**: they open with rights in the room, or while the room allows them.
+- **Code**: `UnlockedWindows`, `Page::unlock`.
+
+### An avatar that walks before the hotel says so
+
+- **Here**: a plugin can show a user, a bot or a pet on its way without waiting for the hotel. It goes two tiles ahead at
+  most, takes the way of the hotel when it is another one, and goes back after 1 s without an answer. Only the player sees
+  it and the hotel receives the same. Without a plugin, everybody walks as in the reference.
+- **Reference**: an avatar moves when the answer of the hotel arrives.
+- **Code**: `game_avatar::ahead`, `game_walk::ground`, `walk_ahead` and `way_to` of the plugin library.
+
+### What a plugin paints
+
+- **Here**: it goes back when the plugin stops. Painted tiles lie under what stands on them and are not in photos, and
+  its marks go above the open menu of the client. Its windows have its icon in the title.
+- **Reference**: it has none.
+
+## Under test
+
+### The hotel is not told about the focus
+
+- **Here**: `ClientFocusLost` and `ClientFocusGained` are not sent unless `client.tells.focus=true`. With them a crowded
+  room stopped after coming back from another window. The cause is not proved.
+- **Reference**: it sends both.
