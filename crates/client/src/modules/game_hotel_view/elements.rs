@@ -15,6 +15,7 @@ use crate::session::club::CENTER_LINK;
 const ROOM_CATEGORY: &str = "landing.view.roomcategory";
 const COMPETITION_CATEGORY: &str = "landing.view.community.roomcategory";
 const REWARD_BADGE: &str = "rewardbadge";
+const TO_THE_SHOP: &str = "generic.go_to_shop";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
@@ -76,6 +77,20 @@ impl Kind {
             _ => return None,
         })
     }
+
+    fn is_made_of_words(self) -> bool {
+        !matches!(
+            self,
+            Self::Spacing
+                | Self::Timer
+                | Self::GoalTimer
+                | Self::GoalScore
+                | Self::Image
+                | Self::CrowdMeter
+                | Self::CrowdInfo
+                | Self::DailyQuest
+        )
+    }
 }
 
 pub struct Element {
@@ -88,6 +103,7 @@ pub struct Element {
 pub enum Outcome {
     Built(Box<Element>),
     Broken(String),
+    Wordless,
     Stop,
 }
 
@@ -183,12 +199,21 @@ fn is_floating(kind: Kind, params: &[&str], wide: bool) -> bool {
     }
 }
 
+fn words(kind: Kind, key: &str, lacks: impl Fn(&str) -> bool) -> Option<&str> {
+    let spare = (kind == Kind::CatalogButton).then_some(TO_THE_SHOP);
+    [Some(key), spare].into_iter().flatten().find(|key| !lacks(key))
+}
+
 pub fn build(kit: &mut Kit, entry: &str, wide: bool, pane: i32) -> Outcome {
-    let params: Vec<&str> = entry.split(',').collect();
+    let mut params: Vec<&str> = entry.split(',').collect();
     let name = arg(&params, 0);
     let Some(kind) = Kind::of(name) else {
         return if name == REWARD_BADGE { Outcome::Broken(name.to_string()) } else { Outcome::Stop };
     };
+    if kind.is_made_of_words() && params.len() > 1 {
+        let Some(words) = words(kind, params[1], |key| kit.lacks(key)) else { return Outcome::Wordless };
+        params[1] = words;
+    }
     let floating = is_floating(kind, &params, wide);
     let live = match kind {
         Kind::Caption => fixed(text(kit, kit.layouts().caption.root.clone(), &params)),
@@ -226,4 +251,19 @@ pub fn build(kit: &mut Kit, entry: &str, wide: bool, pane: i32) -> Outcome {
     };
     let Some(live) = live else { return Outcome::Stop };
     Outcome::Built(Box::new(Element { kind: name.to_string(), floating, first: true, live }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_the_hotel_has_not_written_is_left_out_and_the_shop_is_still_reached() {
+        let lacks = |key: &str| !["written", TO_THE_SHOP].contains(&key);
+        assert_eq!(words(Kind::Caption, "written", lacks), Some("written"));
+        assert_eq!(words(Kind::CatalogButton, "written", lacks), Some("written"));
+        assert_eq!(words(Kind::CatalogButton, "missing", lacks), Some(TO_THE_SHOP));
+        assert_eq!((words(Kind::Caption, "missing", lacks), words(Kind::Link, "missing", lacks)), (None, None));
+        assert_eq!(words(Kind::CatalogButton, "missing", |_| true), None);
+    }
 }

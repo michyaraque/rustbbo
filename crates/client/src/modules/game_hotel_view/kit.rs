@@ -95,6 +95,10 @@ impl<'a> Kit<'a> {
         self.texts.get(key).unwrap_or_default()
     }
 
+    pub fn lacks(&self, key: &str) -> bool {
+        !key.is_empty() && self.texts.get(key).is_none()
+    }
+
     pub fn text_with(&self, key: &str, params: &[(&str, &str)]) -> String {
         params.iter().fold(self.localize(key), |text, (name, value)| fill(&text, name, value))
     }

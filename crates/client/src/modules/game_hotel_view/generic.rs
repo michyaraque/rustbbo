@@ -52,6 +52,7 @@ fn configure_column(kit: &mut Kit, root: &mut Node, slot: usize, code: &str) -> 
                 elements.push(*element);
             }
             Outcome::Broken(name) => return Err(name),
+            Outcome::Wordless => {}
             Outcome::Stop => break,
         }
     }
