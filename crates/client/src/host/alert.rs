@@ -19,6 +19,7 @@ pub enum AlertKind {
     ConfirmThen(ConfirmAction),
     ConfirmLabelled { action: ConfirmAction, ok: String, cancel: Option<String> },
     AlertThen(ConfirmAction),
+    AlertLabelled { action: ConfirmAction, ok: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,4 +86,5 @@ pub enum ConfirmAction {
     TransferCollectibles,
     OpenLootBox(i32),
     VisitPage,
+    Reconnect,
 }

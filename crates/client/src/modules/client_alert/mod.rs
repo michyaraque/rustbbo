@@ -71,16 +71,19 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
         summary.caption = text(&alert.summary);
     }
-    if matches!(alert.kind, AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_))
+    if matches!(alert.kind, AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) | AlertKind::AlertLabelled { .. })
         && let Some(list) = root.find_mut(BUTTON_LIST)
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
-    if let AlertKind::ConfirmLabelled { ok, cancel, .. } = &alert.kind {
-        for (name, label) in [(OK_BUTTON, Some(ok)), (CANCEL_BUTTON, cancel.as_ref())] {
-            if let (Some(button), Some(label)) = (root.find_mut(name), label) {
-                button.set_caption(&text(label));
-            }
+    let (ok, cancel) = match &alert.kind {
+        AlertKind::ConfirmLabelled { ok, cancel, .. } => (Some(ok), cancel.as_ref()),
+        AlertKind::AlertLabelled { ok, .. } => (Some(ok), None),
+        _ => (None, None),
+    };
+    for (name, label) in [(OK_BUTTON, ok), (CANCEL_BUTTON, cancel)] {
+        if let (Some(button), Some(label)) = (root.find_mut(name), label) {
+            button.set_caption(&text(label));
         }
     }
     let mut window =
@@ -109,12 +112,17 @@ impl Module<Client> for Alerts {
                 let texts = &boot.gamedata.texts;
                 let text = |t: &str| localize(t, |k| texts.get(k));
                 let on_ok = match alert.kind {
-                    AlertKind::ConfirmThen(action) | AlertKind::AlertThen(action) | AlertKind::ConfirmLabelled { action, .. } => Some(action),
+                    AlertKind::ConfirmThen(action)
+                    | AlertKind::AlertThen(action)
+                    | AlertKind::AlertLabelled { action, .. }
+                    | AlertKind::ConfirmLabelled { action, .. } => Some(action),
                     AlertKind::Notice(ref notice) => notice.on_close,
                     _ => None,
                 };
                 let (window, simple) = match &alert.kind {
-                    AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) => (build(&ui.alert.root, alert, text), false),
+                    AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) | AlertKind::AlertLabelled { .. } => {
+                        (build(&ui.alert.root, alert, text), false)
+                    }
                     AlertKind::Confirm | AlertKind::ConfirmThen(_) | AlertKind::ConfirmLabelled { .. } => (build(&ui.confirm.root, alert, text), false),
                     AlertKind::Simple { subtitle } => {
                         let notice = Notice { subtitle: text(subtitle), ..Notice::default() };
