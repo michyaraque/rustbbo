@@ -15,6 +15,8 @@ use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 use super::{Env, disable, set_visible};
 
 const SEARCH_ROOM: &str = "variable_values_container";
+const TABLE_ROOM: &str = "variable_values_table_container";
+const SEARCH_GAP: i32 = 9;
 const PICKER_CONTAINER: &str = "var_picker_container";
 pub const VALUE_INPUT: &str = "value_input";
 
@@ -188,6 +190,10 @@ impl InspectionTab {
         let field = state.views.root(search::VIEW, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &[]);
         if let Some((room, field)) = node.find_mut(SEARCH_ROOM).zip(field) {
             room.children.push(field);
+            if let Some(table) = room.find_mut(TABLE_ROOM) {
+                table.rect.y += SEARCH_GAP;
+                table.resize(table.rect.w, table.rect.h - SEARCH_GAP);
+            }
         }
     }
 
@@ -386,10 +392,10 @@ impl InspectionTab {
             Phase::Nothing => {
                 self.table.clear();
                 self.search.forget_rows();
-                disable(node, "variable_values_table_container", true);
+                disable(node, TABLE_ROOM, true);
             }
             Phase::Displaying => {
-                disable(node, "variable_values_table_container", false);
+                disable(node, TABLE_ROOM, false);
                 let Some(data) = self.data.as_ref() else { return };
                 let mut list: Vec<WiredVariable> = data.values.iter().filter_map(|(id, _)| self.variables.get(id).cloned()).collect();
                 vars::sort(&mut list);
