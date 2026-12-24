@@ -14,7 +14,7 @@ pub const FURNI: &[(&str, i32, i32, f64, i32, &str)] =
 
 const FULL_VOLUME: i32 = 100;
 const CHAT_STYLE: i32 = 1;
-const ROOM_TOOLS_OPEN: i32 = 2;
+const ALL_OPEN: i32 = 3;
 const MS_PER_BAR: i32 = 1995;
 const JUKEBOX_SLOTS: usize = 8;
 const JUKEBOX: (&str, i32, i32) = ("jukebox*1", 9, 5);
@@ -127,7 +127,7 @@ impl DemoMusic {
         match name {
             "GetSoundSettings" => out.send("AccountPreferences", |w| {
                 w.int(FULL_VOLUME).int(FULL_VOLUME).int(FULL_VOLUME);
-                w.bool(false).bool(false).bool(false).int(ROOM_TOOLS_OPEN).int(CHAT_STYLE);
+                w.bool(false).bool(false).bool(false).int(ALL_OPEN).int(CHAT_STYLE);
                 w.bool(false).bool(false).bool(false).int(0).bool(false);
             }),
             "GetNowPlaying" => out.send("NowPlaying", |w| self.now_playing().write(w)),

@@ -6,7 +6,7 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::games::CheckGameDirectoryStatus;
-use proto::messages::{Friend, FriendActivity, FriendChange, FriendNotification, GetExtendedProfileByName, parse_friend_fragment, parse_friend_update};
+use proto::messages::{Friend, FriendActivity, FriendChange, FriendNotification, GetExtendedProfileByName, parse_account_preferences, parse_friend_fragment, parse_friend_update};
 use proto::wire::Reader;
 use render::Quad;
 use ui::layout::Node;
@@ -17,6 +17,7 @@ use crate::additions::{AdditionUse, FriendMenu};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::imaging::still::{Outcome, Settled};
+use crate::modules::game_settings::UiFlag;
 use crate::widgets::counter;
 use crate::widgets::spotlight::Source;
 use crate::windows::{WindowPainter, autosize};
@@ -54,6 +55,7 @@ pub struct FriendBarModule {
     viewed: Option<i32>,
     has_opened: bool,
     last_event: i32,
+    is_collapsed: bool,
 }
 
 impl ModuleDef<Client> for FriendBarModule {
@@ -61,7 +63,7 @@ impl ModuleDef<Client> for FriendBarModule {
         .describe("Online friends along the bottom bar")
         .deps(&["client_toolbar"])
         .autoload(35)
-        .packets(&["FriendListFragment", "FriendListUpdate", "FriendNotification", "FindFriendsProcessResult"])
+        .packets(&["FriendListFragment", "FriendListUpdate", "FriendNotification", "FindFriendsProcessResult", "AccountPreferences"])
         .layer(96);
 }
 
@@ -111,6 +113,23 @@ fn follow_link(ctx: &mut Ctx, link: &str) {
 }
 
 impl FriendBarModule {
+    fn show_collapsed(&mut self, is_collapsed: bool) {
+        self.is_collapsed = is_collapsed;
+        if let Some(bar) = self.bar.as_mut().filter(|bar| bar.collapsed != is_collapsed) {
+            (bar.collapsed, bar.selected) = (is_collapsed, None);
+            self.dirty = true;
+        }
+    }
+
+    fn collapse(&mut self, ctx: &mut Ctx, is_collapsed: bool) {
+        self.show_collapsed(is_collapsed);
+        if let Some(flags) = ctx.state.preferences.set_flag(UiFlag::FriendBarOpen, !is_collapsed) {
+            ctx.send("SetUIFlags", |w| {
+                w.int(flags);
+            });
+        }
+    }
+
     fn apply(&mut self, ctx: &mut Ctx, change: FriendChange) {
         match change {
             FriendChange::Removed(id) => {
@@ -207,8 +226,8 @@ impl FriendBarModule {
             return self.open_games(ctx, id);
         }
         match path.last().map(String::as_str) {
-            Some("collapse_left") => bar.collapsed = false,
-            Some("collapse_right") => bar.collapsed = true,
+            Some("collapse_left") => return self.collapse(ctx, false),
+            Some("collapse_right") => return self.collapse(ctx, true),
             Some("button_left_page") => bar.start = bar.start.saturating_sub(1),
             Some("button_right_page") => bar.start += 1,
             Some(ALL_FRIENDS) => ctx.emit(Event::FriendList(FriendListAction::Toggle)),
@@ -338,6 +357,11 @@ impl Module<Client> for FriendBarModule {
                     self.notify(ctx, notification);
                 }
             }
+            "AccountPreferences" => {
+                if let Ok(preferences) = parse_account_preferences(r) {
+                    self.show_collapsed(preferences.ui_flags & UiFlag::FriendBarOpen as i32 == 0);
+                }
+            }
             "FindFriendsProcessResult" => {
                 if let Ok(success) = r.bool() {
                     find_friends_answer(ctx, success);
@@ -381,14 +405,17 @@ impl Module<Client> for FriendBarModule {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         self.follow_selection(ctx);
+        let is_collapsed = self.is_collapsed;
         let bar = self.bar.get_or_insert_with(|| {
-            FriendBar::new(Templates {
+            let mut bar = FriendBar::new(Templates {
                 bar: ui.friend_bar.root.clone(),
                 friend: ui.friend_tab.root.clone(),
                 find: ui.find_tab.root.clone(),
                 controls: ui.friend_controls.root.clone(),
                 facebook: ui.friend_facebook.root.clone(),
-            })
+            });
+            bar.collapsed = is_collapsed;
+            bar
         });
         let (screen_w, screen_h) = ctx.state.screen.size();
         let width = screen_w - ctx.state.hud.toolbar_right;
@@ -431,5 +458,37 @@ impl Module<Client> for FriendBarModule {
             .with_bitmaps(&slots)
             .window(&mut bar.window, &mut state.ui);
         state.spotlight.offer(Source::FriendBar, &bar.window);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use framework::Bus;
+    use proto::wire::Writer;
+
+    use super::*;
+    use crate::engine::Engine;
+
+    #[test]
+    fn it_opens_as_the_player_left_it_and_tells_the_hotel_when_it_changes() {
+        let preferences = |ui_flags: i32| {
+            let mut out = Vec::new();
+            let mut w = Writer::begin(&mut out, 0);
+            w.int(100).int(100).int(100).bool(false).bool(false).bool(false).int(ui_flags).int(0);
+            w.bool(false).bool(false).bool(false).int(0).bool(false);
+            w.finish();
+            out[6..].to_vec()
+        };
+        let mut engine = Engine::new(Default::default(), |_| {});
+        let mut bus = Bus::<Client>::default();
+        let ctx = &mut Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
+        let mut module = FriendBarModule::default();
+        for (flags, is_collapsed) in [(3, false), (2, true), (1, false)] {
+            module.packet(ctx, "AccountPreferences", &mut Reader::new(&preferences(flags)));
+            assert_eq!(module.is_collapsed, is_collapsed, "{flags}");
+        }
+        module.collapse(ctx, false);
+        module.collapse(ctx, true);
+        assert!(module.is_collapsed && !ctx.state.preferences.has_flag(UiFlag::FriendBarOpen));
     }
 }
