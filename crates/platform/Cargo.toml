@@ -16,13 +16,15 @@ arboard = { version = "3.7.0", default-features = false }
 flate2 = "1.1.11"
 futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
 pollster = "1.0.3"
+rustls-native-certs = "0.8.5"
 sys-locale = "0.3.2"
 sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
 tar = { version = "0.4.47", default-features = false }
 tokio = { version = "1.54.2", features = ["rt", "macros", "sync", "net", "time"] }
-tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
+tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-native-roots", "rustls-tls-webpki-roots"] }
 tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 ureq = "3.6.0"
+webpki-root-certs = "1.0.12"
 zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(windows)'.dependencies]

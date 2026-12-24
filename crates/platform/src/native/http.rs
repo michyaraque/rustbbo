@@ -6,6 +6,7 @@ use ureq::http::Uri;
 use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver};
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
+use super::trust::authorities;
 use crate::exchange::RequestError;
 
 const MAX_BODY: u64 = 64 << 20;
@@ -86,8 +87,13 @@ pub struct Stranger {
 
 impl Default for Stranger {
     fn default() -> Self {
-        let config =
-            ureq::Agent::config_builder().timeout_global(Some(STRANGER_TIMEOUT)).https_only(true).max_redirects(0).user_agent("").build();
+        let config = ureq::Agent::config_builder()
+            .tls_config(authorities())
+            .timeout_global(Some(STRANGER_TIMEOUT))
+            .https_only(true)
+            .max_redirects(0)
+            .user_agent("")
+            .build();
         Self { agent: ureq::Agent::with_parts(config, DefaultConnector::default(), PublicResolver::default()) }
     }
 }
@@ -112,6 +118,7 @@ impl Default for Client {
 impl Client {
     pub fn new() -> Self {
         let agent = ureq::Agent::config_builder()
+            .tls_config(authorities())
             .timeout_global(Some(TIMEOUT))
             .user_agent(USER_AGENT)
             .max_idle_connections(KEPT_CONNECTIONS)

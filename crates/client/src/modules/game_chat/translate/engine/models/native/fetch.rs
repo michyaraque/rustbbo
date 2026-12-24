@@ -15,6 +15,7 @@ pub struct ModelFetch {
 impl ModelFetch {
     pub fn new() -> Self {
         let agent = ureq::Agent::config_builder()
+            .tls_config(platform::http::authorities())
             .timeout_connect(Some(CONNECT_TIMEOUT))
             .timeout_recv_response(Some(RESPONSE_TIMEOUT))
             .build()

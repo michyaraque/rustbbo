@@ -14,6 +14,7 @@ pub mod socket;
 mod standing;
 pub mod storage;
 pub mod task;
+pub mod trust;
 pub mod update;
 pub mod usage;
 mod vitals;
