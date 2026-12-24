@@ -64,6 +64,8 @@ chat = { en = "To start when somebody says that there is tea" }
 | `page` | a button to your page or your code. The player sees the address and accepts before it opens | `https` only |
 | `pictures/` | the pictures of its page, in the order of their names, which have only letters, numbers, `-` and `_` | 4 PNG, of 1 MB and 1280 pixels a side |
 
+[Writing the texts of the interface](../writing.md) helps with the description, the settings and the notices of your plugin.
+
 `cargo plugin shot --to pictures/window.png` takes a picture. The day of each version is written when it is published.
 
 You do not write how it is used: its page says it from your windows, keys, commands and menus, with the `///` line of each
