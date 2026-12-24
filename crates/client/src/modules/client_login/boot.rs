@@ -68,7 +68,7 @@ async fn boot(
     fonts?;
     let gamedata = gamedata?;
     laps.lap("fonts and gamedata");
-    let protocol = Protocol::built_in();
+    let protocol = Protocol::of_hotel(hotel);
     report(Progress::Step(STEPS[2]));
     let content = ClientContent::load(http, client_assets, &gamedata, views).await?;
     log::info!("protocol {} and gamedata ready", protocol.hello.release);
@@ -98,17 +98,5 @@ async fn embedded_localizations(http: &Http, client_assets: &str, environment: &
             Ok(text) => gamedata.texts.fill_missing(&text),
             Err(e) => log::warn!("{name} unavailable: {e}"),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_built_in_protocol_is_the_reference_release() {
-        let protocol = Protocol::built_in();
-        assert!(protocol.hello.release.starts_with(proto::protocol::BUILT_IN_RELEASE));
-        assert!(protocol.composer_id("ClientHello").is_some());
     }
 }

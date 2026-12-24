@@ -74,12 +74,19 @@ fn unique_ids(messages: &BTreeMap<String, u16>) -> Result<(), ProtocolError> {
     if messages.values().all(|id| ids.insert(*id)) { Ok(()) } else { Err(ProtocolError::Field("message id")) }
 }
 
-pub const BUILT_IN_RELEASE: &str = "145";
-const BUILT_IN: &str = include_str!("../protocols/145.json");
+include!(concat!(env!("OUT_DIR"), "/protocols.rs"));
+
+const MAIN_HOTEL: &str = "com";
+
+fn listed<'a>(list: &[(&str, &'a str)], name: &str) -> Option<&'a str> {
+    list.iter().find(|(listed, _)| *listed == name).map(|(_, value)| *value)
+}
 
 impl Protocol {
-    pub fn built_in() -> Self {
-        Self::from_json(BUILT_IN).expect("built-in protocol")
+    pub fn of_hotel(hotel: &str) -> Self {
+        let release = listed(HOTELS, hotel).or_else(|| listed(HOTELS, MAIN_HOTEL));
+        let file = release.and_then(|release| listed(PROTOCOLS, release)).expect("every hotel has its protocol");
+        Self::from_json(file).expect("the protocol of the hotel is valid")
     }
 
     pub fn from_json(text: &str) -> Result<Self, ProtocolError> {
@@ -177,6 +184,16 @@ mod tests {
         assert!(Protocol::from_json(&file("", r#""Ping":2977"#).replace(r#""major":1"#, r#""major":2"#)).is_err());
         assert!(Protocol::from_json(&file("", r#""Ping":2977"#).replace(r#""format":2"#, r#""format":3"#)).is_err());
         assert!(Protocol::from_json(&file("", r#""Ping":2977"#).replace(r#""format":2"#, r#""format":2,"extra":0"#)).is_err());
+    }
+
+    #[test]
+    fn every_hotel_speaks_the_release_it_runs() {
+        for (hotel, release) in HOTELS {
+            let protocol = Protocol::of_hotel(hotel);
+            assert_eq!(protocol.hello.release.split('_').next(), Some(*release), "{hotel}");
+            assert!(protocol.composer_id("ClientHello").is_some() && protocol.exchange_enabled(), "{hotel}");
+        }
+        assert_eq!(Protocol::of_hotel("nowhere").hello.release, Protocol::of_hotel(MAIN_HOTEL).hello.release);
     }
 
     #[test]

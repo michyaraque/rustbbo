@@ -251,7 +251,7 @@ mod tests {
 
     #[test]
     fn every_handled_message_exists() {
-        let protocol = Protocol::built_in();
+        let protocol = Protocol::of_hotel("com");
         for name in HANDLED {
             assert!(protocol.composer_id(name).is_some(), "{name}");
         }

@@ -57,7 +57,7 @@ mod tests {
     use super::*;
 
     fn is_known(name: &str) -> (bool, bool) {
-        let protocol = Protocol::built_in();
+        let protocol = Protocol::of_hotel("com");
         (protocol.event_id(name).is_some(), protocol.composer_id(name).is_some())
     }
 

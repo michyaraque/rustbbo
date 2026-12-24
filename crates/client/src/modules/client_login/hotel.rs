@@ -120,6 +120,16 @@ mod tests {
     }
 
     #[test]
+    fn every_hotel_has_its_own_protocol() {
+        let known = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../proto/protocols/versions.json")).unwrap();
+        let versions: serde_json::Value = serde_json::from_str(&known).unwrap();
+        for hotel in HOTELS {
+            let release = proto::protocol::Protocol::of_hotel(hotel).hello.release;
+            assert_eq!(Some(release.as_str()), versions["releases"][versions["hotels"][hotel].as_str().unwrap()].as_str(), "{hotel}");
+        }
+    }
+
+    #[test]
     fn tickets() {
         let t = parse_ticket("hhbr.0123456789abcdef-xyz.v4").unwrap();
         assert_eq!(t.hotel.as_deref(), Some("com.br"));
