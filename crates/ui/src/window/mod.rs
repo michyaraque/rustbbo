@@ -175,6 +175,7 @@ pub struct Window {
     pub origin: (i32, i32),
     pub anchored: bool,
     pub visible: bool,
+    pub lets_clicks_through: bool,
     pub context: Context,
     id: WindowId,
     lift: Option<LiftDrag>,
@@ -186,6 +187,17 @@ pub struct Window {
     worded: Option<(Print, u32)>,
 }
 
+fn claim_parts(node: &Node, at: (i32, i32), frame: &mut Frame) {
+    for child in node.children.iter().filter(|child| child.visible) {
+        let rect = Rect::new(at.0 + child.rect.x, at.1 + child.rect.y, child.rect.w, child.rect.h);
+        if target::processes_input(child) {
+            frame.claim_rect(rect, Pointer::Hand);
+        } else {
+            claim_parts(child, (rect.x, rect.y), frame);
+        }
+    }
+}
+
 impl Window {
     pub fn new(root: Node) -> Self {
         Self {
@@ -193,6 +205,7 @@ impl Window {
             origin: (0, 0),
             anchored: false,
             visible: true,
+            lets_clicks_through: false,
             context: Context::default(),
             id: WindowId::next(),
             lift: None,
@@ -458,6 +471,10 @@ impl Window {
             frame.claim_window(self.id, self.context, self.bounds(), pointer, quads);
             if let Some(button) = self.close_button() {
                 frame.closable(self.id, button);
+            }
+            if self.lets_clicks_through {
+                frame.open_to_the_room(self.id);
+                claim_parts(&self.root, (self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y), frame);
             }
         }
     }

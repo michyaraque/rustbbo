@@ -330,6 +330,7 @@ impl PetStand {
             (BAR_SLOTS[2], energy),
             (BAR_SLOTS[3], wellbeing),
         ];
+        window.lets_clicks_through = state.placing.is_some();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(window, &mut state.ui);

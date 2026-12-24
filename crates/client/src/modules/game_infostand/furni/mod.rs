@@ -141,7 +141,11 @@ impl FurniStand {
                 }
             }
             Event::Click { x, y } => {
-                let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
+                let Some(window) = &self.window else { return };
+                if window.lets_clicks_through && !ctx.state.over_ui(x, y) {
+                    return;
+                }
+                let Some(path) = window.hit(x as i32, y as i32) else { return };
                 if path.iter().any(|p| p == OWNER_REGION) {
                     open_owner(ctx, self.offers, self.kind);
                     return;
@@ -272,6 +276,7 @@ impl FurniStand {
             }
         }
         state.hud.infostand = Some(place(window, &state.screen));
+        window.lets_clicks_through = state.placing.is_some();
         if let Some(image) = window.rect_of(IMAGE).filter(|_| !self.quads.is_empty()) {
             let (dx, dy) = ((image.x + image.w / 2) as f32, (image.y + image.h / 2) as f32);
             let clip = render::Clip::Rect { x: image.x as f32, y: image.y as f32, w: image.w as f32, h: image.h as f32 };

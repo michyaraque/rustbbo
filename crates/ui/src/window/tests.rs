@@ -28,6 +28,31 @@ fn viewport_lists_scroll_within_their_content() {
 }
 
 #[test]
+fn a_window_that_lets_clicks_through_keeps_only_its_buttons() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.origin = (300, 400);
+    let (button, gap) = ((310, 415), (310, 590));
+    let covered = |w: &Window| {
+        let mut frame = Frame::default();
+        frame.begin();
+        w.claim(&mut frame, 0..0);
+        frame.end();
+        (frame.covers(button.0, button.1), frame.covers(gap.0, gap.1))
+    };
+    assert_eq!(covered(&w), (true, true));
+    w.lets_clicks_through = true;
+    assert_eq!(covered(&w), (true, false));
+    let hidden = Window { origin: w.origin, ..Window::new(Layout::parse(XML, |_| None).unwrap().root) };
+    let mut frame = Frame::default();
+    frame.begin();
+    w.claim(&mut frame, 0..0);
+    frame.end();
+    frame.aim(gap.0, gap.1);
+    assert!(w.contains(gap.0, gap.1) && !hidden.contains(gap.0, gap.1), "only the room is behind it");
+    frame.unaim();
+}
+
+#[test]
 fn a_list_that_shrinks_keeps_its_items_in_sight() {
     for kind in ["itemlist_vertical", "itemgrid_vertical"] {
         let item = |name: &str| Node { name: name.into(), rect: Rect::new(0, 0, 50, 15), ..Node::default() };

@@ -62,6 +62,7 @@ struct Claim {
     rect: Rect,
     pointer: Option<Pointer>,
     window: Option<Stacked>,
+    is_open: bool,
 }
 
 impl Claim {
@@ -296,7 +297,7 @@ impl Frame {
     }
 
     pub fn covers(&self, x: i32, y: i32) -> bool {
-        self.claims.iter().any(|c| c.rect.contains(x, y))
+        self.claims.iter().any(|c| !c.is_open && c.rect.contains(x, y))
     }
 
     pub fn under_window(&self, x: i32, y: i32) -> bool {
@@ -327,7 +328,7 @@ impl Frame {
     }
 
     pub fn claim_rect(&mut self, rect: Rect, pointer: Pointer) {
-        self.claims.push(Claim { rect, pointer: Some(pointer), window: None });
+        self.claims.push(Claim { rect, pointer: Some(pointer), window: None, is_open: false });
     }
 
     pub fn claim_window(&mut self, id: WindowId, context: Context, rect: Rect, pointer: Option<Pointer>, quads: Range<usize>) {
@@ -335,7 +336,13 @@ impl Frame {
             let stamp = self.tick();
             self.raised.push((stamp, id));
         }
-        self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads, close: None }) });
+        self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads, close: None }), is_open: false });
+    }
+
+    pub fn open_to_the_room(&mut self, id: WindowId) {
+        if let Some(claim) = self.claims.iter_mut().rev().find(|c| c.window.as_ref().is_some_and(|w| w.id == id)) {
+            claim.is_open = true;
+        }
     }
 
     pub fn claimed_in(&self, context: Context) -> impl Iterator<Item = Rect> + '_ {
