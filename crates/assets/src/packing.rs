@@ -3,6 +3,9 @@ use ahash::AHashMap;
 use crate::image::Rgba;
 use crate::library::Library;
 
+const HALF_SIZE: &str = "32";
+const SIZE_FROM_THE_END: usize = 3;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 struct Rect {
     x: u16,
@@ -68,12 +71,23 @@ impl Packing {
     }
 }
 
+fn rects(library: &Library) -> Vec<Rect> {
+    library.assets.values().map(|f| Rect { x: f.x, y: f.y, w: f.w, h: f.h }).filter(|r| r.w > 0 && r.h > 0).collect()
+}
+
+fn is_half_size(name: &str) -> bool {
+    name.rsplit('_').nth(SIZE_FROM_THE_END) == Some(HALF_SIZE)
+}
+
 pub fn fit_sheet(library: &mut Library, sheet: Rgba, max: u32) -> (Rgba, Option<Packing>) {
     if sheet.width <= max && sheet.height <= max {
         return (sheet, None);
     }
-    let rects = library.assets.values().map(|f| Rect { x: f.x, y: f.y, w: f.w, h: f.h }).filter(|r| r.w > 0 && r.h > 0).collect();
-    let Some(packing) = Packing::plan(rects, max) else { return (sheet, None) };
+    let packing = Packing::plan(rects(library), max).or_else(|| {
+        library.assets.retain(|name, _| !is_half_size(name));
+        Packing::plan(rects(library), max)
+    });
+    let Some(packing) = packing else { return (sheet, None) };
     packing.remap(library);
     (packing.apply(&sheet), Some(packing))
 }
@@ -118,6 +132,18 @@ mod tests {
         let strip = Rgba { width: 64, height: 48 * 51, pixels: vec![0; 64 * 48 * 51 * 4] };
         let (sheet, _) = fit_sheet(&mut library, strip, 2046);
         assert_eq!((sheet.width, sheet.height), (31 * 64, 2 * 51));
+    }
+
+    #[test]
+    fn a_background_that_leaves_no_room_for_its_half_size_goes_without_it() {
+        let mut library = Library::from_parts("sky", br#"{"name":"sky","assets":{}}"#, None).unwrap();
+        let frames = [("sky_64_b_0_0", frame(0, 0, 16, 14)), ("sky_32_b_0_0", frame(0, 14, 8, 7)), ("sky_icon_a", frame(8, 14, 3, 3))];
+        library.assets.extend(frames.map(|(name, frame)| (name.into(), frame)));
+        let (sheet, packing) = fit_sheet(&mut library, Rgba { width: 16, height: 21, pixels: vec![9; 16 * 21 * 4] }, 20);
+        assert!(packing.is_some());
+        assert_eq!((sheet.width, sheet.height), (19, 14));
+        assert_eq!(library.assets.len(), 2);
+        assert!(!library.assets.contains_key("sky_32_b_0_0"));
     }
 
     #[test]
