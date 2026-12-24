@@ -154,9 +154,10 @@ impl BottomBar {
         let border = self.border.root.rect;
         self.border.origin = (-BORDER_OVERHANG - border.x, height - (border.h - BORDER_SINK) - border.y);
         self.border.resize(width + 2 * BORDER_OVERHANG, border.h);
-        let bar_width = self.width();
+        let line = self.bar.root.find(LINE).map_or(0, |line| line.rect.w);
+        let taken = self.area() + line;
         let bar = self.bar.root.rect;
-        self.bar.resize(bar_width, bar.h);
+        self.bar.resize(taken, bar.h);
         self.bar.origin = (-bar.x, height - bar.h - bar.y);
     }
 }
@@ -259,5 +260,23 @@ mod tests {
         bar.set_additions(&[addition(1, true), addition(2, false)], &Node::default());
         let lights = |name: &str| bar.bar.root.find(name).map(|icon| icon.children.iter().filter(|child| &*child.kind == "shape").count());
         assert_eq!((lights("ADDITION_1"), lights("ADDITION_2")), (Some(1), Some(0)));
+    }
+
+    #[test]
+    fn the_bar_never_covers_the_chat_beside_it() {
+        let html = HTML.replace("GAMES", "CAMERA");
+        let features = Features { builders_club: true, games: false, stories: false, camera: true };
+        let mut bar = BottomBar::new(crate::views::fixture(&html), crate::views::fixture(&html), features);
+        let addition = |id| ToolbarAddition { id, image: String::new(), tip: String::new(), count: 0, is_active: false };
+        for additions in [vec![], vec![addition(1)], vec![addition(1), addition(2)]] {
+            bar.set_additions(&additions, &Node::default());
+            bar.set_state(BarState::Room);
+            bar.place(1920, 900);
+            let last = additions.last().map_or("CAMERA".to_owned(), |last| format!("{ADDITION}{}", last.id));
+            let icon = bar.bar.rect_of(&last).unwrap();
+            assert!(bar.bar.contains(icon.x + icon.w - 1, icon.y + 1), "{last} can be clicked");
+            let line = bar.bar.rect_of(LINE).unwrap();
+            assert_eq!(bar.bar.bounds().w, line.x + line.w, "nothing is taken past the line after the icons");
+        }
     }
 }

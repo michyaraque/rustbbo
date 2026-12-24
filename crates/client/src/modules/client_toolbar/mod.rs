@@ -225,7 +225,7 @@ impl Module<Client> for Toolbar {
             (Some(_), true) => Listing::Cinematic,
             (Some(_), false) => Listing::Room,
         });
-        state.hud.toolbar_right = bar.bar.bounds().x + bar.bar.bounds().w;
+        state.hud.toolbar_right = bar.width();
         state.hud.toolbar_area = bar.area();
         let placed = (bar.bar.root.print(), bar.bar.origin);
         if self.placed != Some(placed) {
