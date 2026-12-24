@@ -1,9 +1,12 @@
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use futures_util::{SinkExt, StreamExt};
+use tokio::net::TcpStream;
 use tokio::sync::mpsc;
-use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::ClientRequestBuilder;
+use tokio_tungstenite::tungstenite::handshake::client::Response;
 use tokio_tungstenite::tungstenite::http::Uri;
+use tokio_tungstenite::tungstenite::{Error, Message};
+use tokio_tungstenite::{MaybeTlsStream, WebSocketStream};
 
 use crate::exchange::{Endpoint, NetEvent};
 
@@ -35,13 +38,20 @@ impl Transport {
     }
 }
 
+type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
+
+async fn open(request: ClientRequestBuilder) -> Result<(Socket, Response), Error> {
+    let disable_nagle = true;
+    tokio_tungstenite::connect_async_with_config(request, None, disable_nagle).await
+}
+
 async fn run(endpoint: Endpoint, mut out: mpsc::UnboundedReceiver<Vec<u8>>, events: Sender<NetEvent>) -> Result<(), String> {
     let uri: Uri = endpoint.url.parse().map_err(|e| format!("bad url: {e}"))?;
     let mut request = ClientRequestBuilder::new(uri).with_sub_protocol(endpoint.subprotocol.clone());
     if let Some(origin) = &endpoint.origin {
         request = request.with_header("Origin", origin.clone());
     }
-    let (socket, response) = tokio_tungstenite::connect_async(request).await.map_err(|e| format!("connect: {e}"))?;
+    let (socket, response) = open(request).await.map_err(|e| format!("connect: {e}"))?;
     let agreed = response.headers().get("sec-websocket-protocol").and_then(|v| v.to_str().ok());
     if agreed != Some(endpoint.subprotocol.as_str()) {
         let mut socket = socket;
@@ -83,7 +93,7 @@ mod tests {
     use std::time::Duration;
 
     use tokio::net::TcpListener;
-    use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
+    use tokio_tungstenite::tungstenite::handshake::server::{Request, Response as Accepted};
     use tokio_tungstenite::tungstenite::protocol::CloseFrame;
     use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 
@@ -101,7 +111,7 @@ mod tests {
                 let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
                 port_tx.send(listener.local_addr().unwrap().port()).unwrap();
                 let (stream, _) = listener.accept().await.unwrap();
-                let socket = tokio_tungstenite::accept_hdr_async(stream, |_: &Request, mut response: Response| {
+                let socket = tokio_tungstenite::accept_hdr_async(stream, |_: &Request, mut response: Accepted| {
                     response.headers_mut().insert("Sec-WebSocket-Protocol", "test".parse().unwrap());
                     Ok(response)
                 })
@@ -149,6 +159,17 @@ mod tests {
             NetEvent::Closed(reason) => assert_eq!(reason, "server closed: bye"),
             other => panic!("unexpected event: {other:?}"),
         }
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn a_message_is_sent_without_waiting_for_the_one_before() {
+        let (port, server) = spawn_server(async |_| {});
+        let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let request = ClientRequestBuilder::new(endpoint(port).url.parse().unwrap()).with_sub_protocol("test");
+        let (socket, _) = runtime.block_on(open(request)).unwrap();
+        let MaybeTlsStream::Plain(stream) = socket.get_ref() else { panic!("a plain connection") };
+        assert!(stream.nodelay().unwrap());
         server.join().unwrap();
     }
 
