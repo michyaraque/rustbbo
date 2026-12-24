@@ -1,7 +1,7 @@
 use jiff::civil::Date;
 use platform::update::Version;
 use plugin_host::{
-    About, EXTENSION, Index, LARGEST_FILE, LARGEST_PICTURE, LIST_FORMAT, Listed, ListedPicture, MOST_PICTURES, picture_name,
+    About, EXTENSION, Index, LARGEST_FILE, LARGEST_PICTURE, LIST_FORMAT, Listed, ListedPicture, MOST_PICTURES, is_picture_of,
 };
 use plugins::permission::Permission;
 use serde::Deserialize;
@@ -36,8 +36,8 @@ pub struct Listing {
     pub offers: Vec<Offer>,
 }
 
-fn is_of(picture: &ListedPicture, id: &str, number: usize) -> bool {
-    picture.file == picture_name(id, number) && (1..=LARGEST_PICTURE).contains(&picture.size)
+fn is_of(picture: &ListedPicture, id: &str) -> bool {
+    is_picture_of(&picture.file, id) && (1..=LARGEST_PICTURE).contains(&picture.size)
 }
 
 fn bytes_of(hex: &str) -> Option<Vec<u8>> {
@@ -65,9 +65,8 @@ impl Offer {
             Permission::ALL.iter().copied().filter(|permission| about.permissions.contains_key(permission.name())).collect();
         let is_ahead = additions > plugins::ADDITIONS;
         let is_understood = api == plugins::API && !is_ahead && known.len() == about.permissions.len();
-        let own = pictures.into_iter().take(MOST_PICTURES).enumerate();
         Some(Self {
-            pictures: own.filter(|(at, picture)| is_of(picture, &about.id, at + 1)).map(|(_, picture)| picture).collect(),
+            pictures: pictures.into_iter().filter(|picture| is_of(picture, &about.id)).take(MOST_PICTURES).collect(),
             about,
             permissions: known,
             file,
@@ -94,6 +93,7 @@ pub fn read(edition: u64, bytes: &[u8]) -> Option<Listing> {
 
 #[cfg(test)]
 pub mod tests {
+    use plugin_host::picture_path;
     use sha2::{Digest, Sha256};
 
     use super::*;
@@ -164,12 +164,11 @@ pub mod tests {
             let plugin = listed("night-light", "", b"x").replace("\"permissions\"", &more);
             read(1, &index(&[plugin])).expect("a list").offers.remove(0)
         };
-        let offer = more("2001-09-09", &[picture("night-light.1.png"), picture("bell.1.png"), picture("night-light.3.png")]);
+        let path = |id: &str, name: &str| picture_path("0123456789abcdef0123456789abcdef01234567", id, name);
+        let [own, other, last] = [path("night-light", "1.png"), path("bell", "1.png"), path("night-light", "2.png")];
+        let offer = more("2001-09-09", &[picture(&own), picture(&other), picture("night-light.1.png"), picture(&last)]);
         assert_eq!(offer.published, Some(jiff::civil::date(2001, 9, 9)));
-        assert_eq!(
-            offer.pictures.iter().map(|picture| picture.file.as_str()).collect::<Vec<_>>(),
-            ["night-light.1.png", "night-light.3.png"]
-        );
+        assert_eq!(offer.pictures.iter().map(|picture| picture.file.as_str()).collect::<Vec<_>>(), [own, last]);
         assert_eq!(more("yesterday", &[]).published, None);
     }
 

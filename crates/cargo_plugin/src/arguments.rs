@@ -53,13 +53,17 @@ pub const ORDERS: [Order; 7] = [
         name: "pack",
         given: "",
         help: "build the file that is shared, with everything inside",
-        options: &[("--to <folder>", "leave it in the folder of a list, with its pictures beside it")],
+        options: &[("--to <folder>", "leave it in the folder of a list, without its pictures")],
     },
     Order {
         name: "index",
         given: "<folder>",
         help: "write the list of the plugins packed in a folder",
-        options: &[("--before <index.json>", "the list that is published, to keep the day of the versions that have not changed")],
+        options: &[
+            ("--from <folder>", "the folder with the code of the plugins, to list their pictures"),
+            ("--at <commit>", "the commit of that folder, where the shop takes the pictures from"),
+            ("--before <index.json>", "the list that is published, to keep the day of the versions that have not changed"),
+        ],
     },
 ];
 

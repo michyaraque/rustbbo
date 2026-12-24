@@ -96,9 +96,11 @@ fn run(order: &Order, mut arguments: Arguments) -> Result<(), Trouble> {
         }
         _ => {
             let before = arguments.option("--before")?.map(PathBuf::from);
+            let from = arguments.option("--from")?.map(PathBuf::from);
+            let gallery = from.zip(arguments.option("--at")?).map(|(folder, commit)| index::Gallery { folder, commit });
             let folder = needed(arguments.next(), "say which folder has the packed plugins")?;
             arguments.end()?;
-            index::write(Path::new(&folder), before.as_deref())
+            index::write(Path::new(&folder), gallery.as_ref(), before.as_deref())
         }
     }
 }

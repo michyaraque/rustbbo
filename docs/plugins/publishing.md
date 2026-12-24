@@ -62,7 +62,7 @@ chat = { en = "To start when somebody says that there is tea" }
 | `details` | "More about it", by language. An empty line begins a paragraph, and a line with `- ` is one of a list | 2000 letters |
 | `news` | "New in version…", by language. Somebody who skipped versions reads the last three they missed | 500 letters each |
 | `page` | a button to your page or your code. The player sees the address and accepts before it opens | `https` only |
-| `pictures/` | the pictures of its page, in the order of their names | 4 PNG, of 1 MB and 1280 pixels a side |
+| `pictures/` | the pictures of its page, in the order of their names, which have only letters, numbers, `-` and `_` | 4 PNG, of 1 MB and 1280 pixels a side |
 
 `cargo plugin shot --to pictures/window.png` takes a picture. The day of each version is written when it is published.
 

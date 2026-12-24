@@ -1,15 +1,17 @@
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use plugin_host::{
-    About, EXTENSION, Engine, Index, LIST, LIST_FORMAT, Listed, ListedPicture, MOST_PICTURES, Machine, Package, picture_name, picture_size,
+    About, EXTENSION, Engine, Index, LIST, LIST_FORMAT, Listed, ListedPicture, MOST_PICTURES, Machine, PICTURES, Package, is_picture_name,
+    is_picture_of, picture_path, picture_size,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::Trouble;
+use crate::files::own_files;
 
 const LARGEST_ICON: usize = 4 << 10;
 const NEWS_IN_THE_LIST: usize = 3;
@@ -51,18 +53,27 @@ fn hash(bytes: &[u8]) -> String {
     hex(&Sha256::digest(bytes))
 }
 
-fn pictures(folder: &Path, id: &str) -> Result<Vec<ListedPicture>, Trouble> {
-    let mut found = Vec::new();
-    for file in (1..=MOST_PICTURES).map(|number| picture_name(id, number)) {
-        let path = folder.join(&file);
-        if !path.is_file() {
-            break;
-        }
-        let bytes = std::fs::read(&path).map_err(Trouble::file(&path))?;
-        let (width, height) = picture_size(&bytes).map_err(|e| Trouble::Plain(format!("{file}: {e}")))?;
-        found.push(ListedPicture { file, size: bytes.len(), sha256: hash(&bytes), width, height });
+pub struct Gallery {
+    pub folder: PathBuf,
+    pub commit: String,
+}
+
+impl Gallery {
+    fn pictures(&self, id: &str) -> Result<Vec<ListedPicture>, Trouble> {
+        let listed = |path: PathBuf| {
+            let trouble = |what: &dyn std::fmt::Display| Trouble::Plain(format!("{}: {what}", path.display()));
+            let name = path.file_name().and_then(|name| name.to_str()).filter(|name| is_picture_name(name));
+            let name = name.ok_or_else(|| trouble(&"call it with letters, numbers, - and _, and .png at the end"))?;
+            let file = picture_path(&self.commit, id, name);
+            if !is_picture_of(&file, id) {
+                return Err(trouble(&format!("{} is not the whole name of a commit", self.commit)));
+            }
+            let bytes = std::fs::read(&path).map_err(Trouble::file(&path))?;
+            let (width, height) = picture_size(&bytes).map_err(|e| trouble(&e))?;
+            Ok(ListedPicture { file, size: bytes.len(), sha256: hash(&bytes), width, height })
+        };
+        own_files(&self.folder.join(id).join(PICTURES))?.into_iter().take(MOST_PICTURES).map(listed).collect()
     }
-    Ok(found)
 }
 
 fn shortened(mut about: About) -> About {
@@ -71,7 +82,7 @@ fn shortened(mut about: About) -> About {
     about
 }
 
-fn listed(engine: &Engine, folder: &Path, file: &str, calendar: &Calendar) -> Result<Listed, Trouble> {
+fn listed(engine: &Engine, folder: &Path, file: &str, (calendar, gallery): (&Calendar, Option<&Gallery>)) -> Result<Listed, Trouble> {
     let path = folder.join(file);
     let bytes = std::fs::read(&path).map_err(Trouble::file(&path))?;
     let package = Package::from_bytes(&bytes)?;
@@ -95,7 +106,7 @@ fn listed(engine: &Engine, folder: &Path, file: &str, calendar: &Calendar) -> Re
         sha256: hash(&bytes),
         published: Some(calendar.day(&package.about)),
         picture,
-        pictures: pictures(folder, &package.about.id)?,
+        pictures: gallery.map(|gallery| gallery.pictures(&package.about.id)).transpose()?.unwrap_or_default(),
         about: shortened(package.about),
     })
 }
@@ -106,7 +117,7 @@ fn before(path: Option<&Path>) -> Result<Before, Trouble> {
     serde_json::from_slice(&bytes).map_err(|e| Trouble::Plain(format!("{}: {e}", path.display())))
 }
 
-pub fn write(folder: &Path, published: Option<&Path>) -> Result<(), Trouble> {
+pub fn write(folder: &Path, gallery: Option<&Gallery>, published: Option<&Path>) -> Result<(), Trouble> {
     let mut files: Vec<String> = folder
         .read_dir()
         .map_err(Trouble::file(folder))?
@@ -118,7 +129,7 @@ pub fn write(folder: &Path, published: Option<&Path>) -> Result<(), Trouble> {
     let today = Timestamp::now().to_zoned_datetime(TimeZone::UTC).date().to_string();
     let calendar = Calendar::new(before(published)?, today);
     let engine = Engine::default();
-    let plugins: Vec<Listed> = files.iter().map(|file| listed(&engine, folder, file, &calendar)).collect::<Result<_, _>>()?;
+    let plugins: Vec<Listed> = files.iter().map(|file| listed(&engine, folder, file, (&calendar, gallery))).collect::<Result<_, _>>()?;
     let count = plugins.len();
     let text = serde_json::to_string(&Index { format: LIST_FORMAT, plugins }).map_err(|e| Trouble::Plain(e.to_string()))?;
     let path = folder.join(LIST);
@@ -175,8 +186,28 @@ mod tests {
         let about = br#"{"id":"night-light","version":"1.0.0","name":{"en":"Night light"}}"#.to_vec();
         let package = build::zipped(&[("plugin.json".to_owned(), about), ("plugin.wasm".to_owned(), vec![1])]).expect("a package");
         std::fs::write(folder.join("night-light.plugin"), package).expect("a plugin");
-        let error = write(&folder, None).err().map(|e| e.to_string()).unwrap_or_default();
+        let error = write(&folder, None, None).err().map(|e| e.to_string()).unwrap_or_default();
         assert!(error.contains("who made it"), "{error}");
+        std::fs::remove_dir_all(&folder).expect("the folder of the test");
+    }
+
+    #[test]
+    fn the_pictures_are_listed_where_they_are_in_the_repository() {
+        let folder = std::env::temp_dir().join(format!("plugin-gallery-{}", std::process::id()));
+        let pictures = folder.join("night-light").join(PICTURES);
+        std::fs::create_dir_all(&pictures).expect("a folder");
+        let png = include_bytes!("../template/images/icon.png");
+        for name in ["2-room.png", "1-window.png"] {
+            std::fs::write(pictures.join(name), png).expect("a picture");
+        }
+        let gallery = Gallery { folder: folder.clone(), commit: "0123456789abcdef0123456789abcdef01234567".into() };
+        let found = gallery.pictures("night-light").expect("the pictures");
+        let expected = ["1-window.png", "2-room.png"].map(|name| picture_path(&gallery.commit, "night-light", name));
+        assert_eq!(found.iter().map(|picture| picture.file.as_str()).collect::<Vec<_>>(), expected);
+        assert!(Gallery { folder: folder.clone(), commit: "main".into() }.pictures("night-light").is_err());
+        assert!(gallery.pictures("bell").expect("no pictures").is_empty());
+        std::fs::write(pictures.join("my room.png"), png).expect("a picture");
+        assert!(gallery.pictures("night-light").is_err_and(|e| e.to_string().contains("letters, numbers")));
         std::fs::remove_dir_all(&folder).expect("the folder of the test");
     }
 }

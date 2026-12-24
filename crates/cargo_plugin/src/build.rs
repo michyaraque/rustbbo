@@ -2,7 +2,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use plugin_host::{ABOUT, EXTENSION, FOLDERS, MOST_PICTURES, PICTURES, PROGRAM, picture_name};
+use plugin_host::{ABOUT, EXTENSION, FOLDERS, PICTURES, PROGRAM};
 use serde::Deserialize;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
@@ -102,19 +102,10 @@ pub fn pack_alone(project: &Project, folder: &Path) -> Result<PathBuf, Trouble> 
 pub fn pack_for_a_list(project: &Project, folder: &Path) -> Result<PathBuf, Trouble> {
     let bytes = zipped(&contents(project, program(project)?)?)?;
     plugin_host::Package::from_bytes(&bytes)?;
-    let id = &project.about.id;
-    let write = |name: String, bytes: &[u8]| {
-        let path = folder.join(name);
-        files::write(&path, bytes).map(|()| path)
-    };
-    let pictures = project.pictures()?;
-    for number in 1..=MOST_PICTURES {
-        match pictures.get(number - 1) {
-            Some(picture) => drop(write(picture_name(id, number), picture)?),
-            None => drop(std::fs::remove_file(folder.join(picture_name(id, number)))),
-        }
-    }
-    write(format!("{id}.{EXTENSION}"), &bytes)
+    project.pictures()?;
+    let path = folder.join(format!("{}.{EXTENSION}", project.about.id));
+    files::write(&path, &bytes)?;
+    Ok(path)
 }
 
 #[cfg(test)]

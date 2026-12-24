@@ -6,6 +6,8 @@ pub const CATALOGUE_PUBLIC_KEY: &str = "RWRvvxfxix2vj+H/Xn5CVRp5ZHx9L+oofhl9Kage
 pub const LARGEST_LIST: usize = 4 << 20;
 
 const FILES: &str = "https://github.com/michyaraque/rustbbo-plugins/releases/download/catalogue-";
+const CODE: &str = "https://raw.githubusercontent.com/michyaraque/rustbbo-plugins";
+const CODE_HOSTS: [&str; 1] = ["raw.githubusercontent.com"];
 const TEST_SOURCE: &str = "client.plugins.url=";
 const TEST_KEY: &str = "client.plugins.key=";
 
@@ -20,7 +22,9 @@ pub struct Source {
     pub origin: Origin,
     pub key: String,
     pub reach: Reach,
+    pub picture_reach: Reach,
     files: String,
+    code: String,
 }
 
 impl Source {
@@ -31,13 +35,17 @@ impl Source {
                 origin: Origin::Tests,
                 key: given(TEST_KEY).unwrap_or_default().into(),
                 reach: Reach::Loopback,
+                picture_reach: Reach::Loopback,
                 files: url.trim_end_matches('/').into(),
+                code: url.trim_end_matches('/').into(),
             },
             None => Self {
                 origin: Origin::Official,
                 key: CATALOGUE_PUBLIC_KEY.into(),
                 reach: OFFICIAL,
+                picture_reach: Reach::Hosts(&CODE_HOSTS),
                 files: format!("{FILES}{}", plugins::API),
+                code: CODE.into(),
             },
         }
     }
@@ -48,6 +56,10 @@ impl Source {
 
     pub fn file(&self, name: &str) -> String {
         format!("{}/{name}", self.files)
+    }
+
+    pub fn picture(&self, path: &str) -> String {
+        format!("{}/{path}", self.code)
     }
 }
 
@@ -62,6 +74,7 @@ mod tests {
         let source = Source::of_arguments(&["client.plugins.key=other".into()]);
         assert_eq!((source.origin, source.key.as_str()), (Origin::Official, CATALOGUE_PUBLIC_KEY));
         assert!(source.reach.allows(&source.file(LIST)));
+        assert!(source.picture_reach.allows(&source.picture("a.png")) && !source.reach.allows(&source.picture("a.png")));
         assert!(CATALOGUE_PUBLIC_KEY.is_empty() || minisign_verify::PublicKey::from_base64(CATALOGUE_PUBLIC_KEY).is_ok());
     }
 

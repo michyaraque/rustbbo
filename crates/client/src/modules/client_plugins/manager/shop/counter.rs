@@ -134,7 +134,7 @@ pub fn packed_picture(file: &Path, picture: &PackedPicture) -> Result<Rgba, Prob
 }
 
 pub fn picture(source: &Source, picture: &ListedPicture) -> Result<Rgba, Problem> {
-    let bytes = Transfer::new(source.reach).fetch(&source.file(&picture.file), picture.size, |_| Progress::Continue)?;
+    let bytes = Transfer::new(source.picture_reach).fetch(&source.picture(&picture.file), picture.size, |_| Progress::Continue)?;
     let is_listed = bytes.len() == picture.size && signature::has_hash(&bytes, &picture.sha256);
     if !is_listed || picture_size(&bytes) != Ok((picture.width, picture.height)) {
         return Err(Problem::Damaged);

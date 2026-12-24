@@ -9,7 +9,7 @@ mod picture;
 mod reason;
 
 pub use about::{About, AboutError, Category, Texts, check_author, is_id, is_page, told};
-pub use list::{Index, LIST, LIST_FORMAT, Listed, ListedPicture, picture_name};
+pub use list::{Index, LIST, LIST_FORMAT, Listed, ListedPicture, is_picture_name, is_picture_of, picture_path};
 pub use machine::{Engine, Fault, Machine};
 pub use mistake::{MISTAKES, Matter, Mistake};
 pub use package::{ABOUT, EXTENSION, FOLDERS, LARGEST_FILE, PICTURES, PROGRAM, Package, PackageError, PackedPicture};
