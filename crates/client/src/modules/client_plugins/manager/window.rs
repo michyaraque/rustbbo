@@ -15,6 +15,7 @@ use crate::windows::lists;
 const VIEW: &str = "plugins_window";
 const PAGE: &str = "plugin_page";
 const ROWS: &str = "rows";
+const CARD_BACK: &str = "card_back";
 const TIP: &str = "tip";
 const PAGE_TEMPLATE: &str = "page_template";
 const PAGE_SELECTED: &str = "page_selected";
@@ -160,6 +161,12 @@ impl ManagerWindow {
         for name in &content.on {
             if let Some(switch) = page.find_mut(name) {
                 switch.state = Look::Selected;
+            }
+        }
+        for card in &mut page.children {
+            let height = card.rect.h;
+            if let Some(back) = card.children.iter_mut().find(|child| &*child.name == CARD_BACK) {
+                back.rect.h = height;
             }
         }
         if let Some(menu) = page.find_mut(&Click::Categories.name()) {
