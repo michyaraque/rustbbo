@@ -279,7 +279,31 @@ impl Welcome {
 ```
 
 `PANEL` is the name of the method in capitals. A window that does not open is in
-[When something fails](problems.md#my-window-does-not-open). The windows of the client are in `Page`: `Page::Inventory.open()`.
+[When something fails](problems.md#my-window-does-not-open). The windows of the client are in the next section.
+
+## The windows of the client
+
+They are in `Page`: `Page::Inventory.open()`, `Page::Catalog.close()` and `Page::Navigator.is_open()`.
+
+A few only open under some conditions: the list of furni needs rights in the room, for example. `unlock` lets one open always,
+also with the commands and the buttons of the client, while your plugin is on:
+
+```rust
+#[plugin]
+struct Lists;
+
+#[events]
+impl Events for Lists {
+    fn started(&mut self) {
+        Page::UserList.unlock();
+        Page::FurniList.unlock();
+    }
+}
+```
+
+With it, `:chooser` and `:furni` work in every room. `lock` gives the conditions back, and so does stopping the plugin. They are
+`UserList`, `FurniList`, `FloorEditor`, `Camera` and `WiredMenu`. The hotel has its own rules: it may send nothing to show in the
+window, or refuse what is done in it.
 
 ## A window about one of many
 

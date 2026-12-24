@@ -3,6 +3,7 @@ const EFFECT_SWIM: u32 = 29;
 const EFFECT_SPLASH_DARK: u32 = 184;
 const EFFECT_SWIM_DARK: u32 = 185;
 const EFFECT_SPLASH_MS: f64 = 500.0;
+pub(super) const EFFECT_RIDE: u32 = 77;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct UnitEffect {

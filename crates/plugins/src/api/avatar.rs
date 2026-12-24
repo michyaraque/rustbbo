@@ -1,4 +1,4 @@
-use crate::objects::{Effect, HandItem};
+use crate::objects::{Effect, HandItem, Tile};
 use crate::room::Spot;
 
 /// The avatars of the room, by their place in it: `user.index`.
@@ -20,4 +20,10 @@ pub trait AvatarHost {
     /// Clicks a user, bot or pet. `user.click()` does the same.
     #[needs(Click)]
     fn click(&mut self, index: i32);
+
+    /// The tiles a user, bot or pet would step on to get to one. `user.way_to(tile)` does the same.
+    fn way_to(&mut self, index: i32, tile: Tile) -> Vec<Tile>;
+
+    /// Shows a user, bot or pet walking before the hotel says so. `user.walk_ahead(&way)` does the same.
+    fn walk_ahead(&mut self, index: i32, way: &[Tile]);
 }

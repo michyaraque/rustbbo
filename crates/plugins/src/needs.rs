@@ -54,6 +54,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Furni", "click", &[Permission::Click]),
     ("Furni", "move_to", &[Permission::Furni]),
     ("Furni", "pick_up", &[Permission::Furni]),
+    ("Furni", "set_wired_value", &[Permission::Wired]),
     ("Furni", "turn", &[Permission::Furni]),
     ("Furni", "use_it", &[Permission::Furni]),
     ("Furni", "walk_to", &[Permission::Walk]),
@@ -180,6 +181,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("User", "mute", &[Permission::Moderate]),
     ("User", "respect", &[Permission::Interact]),
     ("User", "set_relationship", &[Permission::Friends]),
+    ("User", "set_wired_value", &[Permission::Wired]),
     ("User", "stop_ignoring", &[Permission::Interact]),
     ("User", "take_rights", &[Permission::Moderate]),
     ("User", "trade", &[Permission::Interact]),
@@ -203,4 +205,5 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Web", "ask", &[Permission::Web]),
     ("Web", "send", &[Permission::Web]),
     ("Web", "send_json", &[Permission::Web]),
+    ("Wired", "set_value", &[Permission::Wired]),
 ];

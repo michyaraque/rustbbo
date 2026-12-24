@@ -18,7 +18,7 @@ use crate::keys::Modifier;
 use crate::limits::{LONGEST_MOTTO, LONGEST_SPEECH, MOST_CALLS, MOST_TIMERS, SHORTEST_WAIT};
 use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
-use crate::room::{Bot, Furni, FurniClass, FurniId, Held, Pet, RoomInfo, Spot, Target};
+use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
 
@@ -198,6 +198,11 @@ fn is_of(class: &FurniClass, wanted: &str) -> bool {
     is_called(&class.name, wanted) || is_called(&class.code, wanted)
 }
 
+fn straight(from: Tile, to: Tile) -> Vec<Tile> {
+    let next = |at: &Tile| Tile { x: at.x + (to.x - at.x).signum(), y: at.y + (to.y - at.y).signum() };
+    std::iter::successors(Some(from), |at| (*at != to).then(|| next(at))).skip(1).collect()
+}
+
 impl World {
     pub fn me(&mut self) -> &mut User {
         let at = self.users.iter().position(|user| user.is_me).expect("you are always in the room of a test");
@@ -370,6 +375,13 @@ impl World {
             Call::MoodLight(MoodLightCall::IsOn {}) => wire::encode(&None::<bool>),
             Call::Room(RoomCall::CanLike {}) => wire::encode(&false),
             Call::Room(RoomCall::Pets {}) => wire::encode(&self.room_pets),
+            Call::Room(RoomCall::FloorHeight { .. }) => wire::encode(&Some(0.0f32)),
+            Call::Wired(WiredCall::CanEdit {}) => wire::encode(&self.room.is_mine()),
+            Call::Furniture(FurnitureCall::Shape { .. }) => {
+                wire::encode(&Some(FurniShape { height: 1.0, directions: vec![Direction::North, Direction::East] }))
+            }
+            Call::Room(RoomCall::Way { from, to }) => wire::encode(&straight(*from, *to)),
+            Call::Avatar(AvatarCall::WayTo { index, tile }) => wire::encode(&straight(self.spots.get(index).unwrap_or(&DOOR).tile, *tile)),
             Call::Room(RoomCall::Height { .. }) => wire::encode(&Some(0.0f32)),
             Call::Room(RoomCall::Tiles {}) => {
                 wire::encode(&(0..self.room.length).flat_map(|y| (0..self.room.width).map(move |x| Tile { x, y })).collect::<Vec<_>>())

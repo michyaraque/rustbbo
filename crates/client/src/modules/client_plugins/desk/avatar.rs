@@ -8,10 +8,17 @@ use super::things::numbered_texts;
 use crate::engine::pick::Target;
 use crate::host::Event;
 use crate::modules::client_plugins::people::{EFFECT_NAME, HAND_ITEM_NAME};
-use crate::modules::game_avatar::{POSTURE_WALK, Unit, own_unit};
+use crate::modules::game_avatar::{POSTURE_WALK, Unit, WayAhead, own_unit};
 use crate::modules::game_room::click::Touched;
+use crate::modules::game_walk;
+
+const MOST_TILES: usize = 256;
+const MOST_WAYS: usize = 64;
 
 pub fn tile_of(unit: &Unit) -> Tile {
+    if unit.is_ahead() {
+        return unit.told_tile().into();
+    }
     let at = unit.motion.position();
     Tile { x: at.x.round() as i32, y: at.y.round() as i32 }
 }
@@ -63,6 +70,19 @@ impl AvatarHost for Desk<'_, '_> {
     fn click(&mut self, index: i32) {
         if self.can_touch(Target::Unit(index)) {
             self.ctx.emit(Event::Touch(Touched::Object(Target::Unit(index))));
+        }
+    }
+
+    fn way_to(&mut self, index: i32, tile: Tile) -> Vec<Tile> {
+        game_walk::way_of(self.ctx.state, index, (tile.x, tile.y)).into_iter().map(Tile::from).collect()
+    }
+
+    fn walk_ahead(&mut self, index: i32, way: &[Tile]) {
+        let tiles = way.iter().take(MOST_TILES).map(|tile| (tile.x, tile.y)).collect();
+        let ways = &mut self.ctx.state.units.ways_ahead;
+        ways.retain(|way| way.index != index);
+        if ways.len() < MOST_WAYS {
+            ways.push(WayAhead { index, tiles });
         }
     }
 }

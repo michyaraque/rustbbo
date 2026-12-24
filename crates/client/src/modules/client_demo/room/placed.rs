@@ -1,8 +1,16 @@
-use proto::wire::Writer;
+use proto::messages::{MovePoint, WiredFurniMove, WiredMovements};
+use proto::wire::{Reader, Writer};
 
 use super::{DemoRoom, Sink};
+use crate::modules::game_wired::variables::TARGET_FURNI;
 
 const STACK_STEP: f64 = 0.5;
+const ALTITUDE: &str = "-123";
+const ROTATION: &str = "-122";
+const HUNDREDTHS: f64 = 100.0;
+const SLIDE_MS: i32 = 200;
+const NORTH: i32 = 0;
+const EAST: i32 = 2;
 
 #[derive(Clone)]
 pub struct Furni {
@@ -126,6 +134,35 @@ impl DemoRoom {
         self.furni[i] = moved;
         let f = &self.furni[i];
         out.send("ObjectUpdate", |w| Self::object(w, i, f))
+    }
+
+    pub fn top(&self, x: i32, y: i32) -> f64 {
+        self.furni.iter().filter(|furni| furni.covers(x, y)).map(|furni| furni.z + furni.height).fold(self.floor(x, y), f64::max)
+    }
+
+    pub fn obey_the_wired(&mut self, out: &mut impl Sink, r: &mut Reader) -> Result<(), String> {
+        let (Ok(TARGET_FURNI), Ok(id), Ok(variable), Ok(value)) = (r.int(), r.int(), r.string(), r.int()) else { return Ok(()) };
+        let i = Self::index(id);
+        let Some((x, y)) = self.furni.get(i).map(|furni| (furni.x, furni.y)) else { return Ok(()) };
+        let top = self.top(x, y);
+        let furni = &mut self.furni[i];
+        let source = MovePoint { x, y, z: furni.z };
+        match variable.as_str() {
+            ALTITUDE => furni.z = f64::from(value) / HUNDREDTHS,
+            ROTATION => (furni.dir, furni.z) = (if value == 0 { NORTH } else { EAST }, top),
+            _ => return Ok(()),
+        }
+        let moved = WiredFurniMove {
+            source,
+            target: MovePoint { z: furni.z, ..source },
+            furni_id: id,
+            animation_time: SLIDE_MS,
+            rotation: furni.dir,
+            overshooting_distance: None,
+            curve_strength: None,
+        };
+        let moves = WiredMovements { furni_moves: vec![moved], ..WiredMovements::default() };
+        out.send("WiredMovements", |w| moves.write(w))
     }
 
     pub fn pickup(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {

@@ -84,6 +84,7 @@ use crate::additions::adopt_pictures;
 use crate::chat::dress::LineDress;
 use crate::engine::browser;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
+use crate::modules::game_walk;
 
 const NAME: &str = "client_plugins";
 pub const WINDOW: &str = window::FRAME;
@@ -345,6 +346,10 @@ impl Module<Client> for Plugins {
     }
 
     fn admits_message(&mut self, ctx: &mut Ctx, name: &'static str, body: &mut Cow<[u8]>) -> bool {
-        self.admit_message(ctx, name, body)
+        let is_admitted = self.admit_message(ctx, name, body);
+        if name == game_walk::MESSAGE {
+            game_walk::keep_ways_of(ctx.state, is_admitted.then_some(&**body));
+        }
+        is_admitted
     }
 }

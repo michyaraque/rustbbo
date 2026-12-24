@@ -1,6 +1,7 @@
+use assets::gamedata::base_class;
 use plugins::api::{FurnitureHost, RoomHost, Vote};
 use plugins::objects::Tile;
-use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, Pet, Photo, RoomInfo};
+use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Pet, Photo, RoomInfo};
 
 use super::Desk;
 use super::clock::date_of;
@@ -13,6 +14,7 @@ use crate::modules::game_furni::moving::FurniMove;
 use crate::modules::game_navigator::open_room;
 use crate::modules::game_room::click::Touched;
 use crate::modules::game_room::picked_at;
+use crate::modules::game_walk;
 use proto::messages;
 
 const MOST_FOUND: usize = 100;
@@ -105,6 +107,14 @@ impl RoomHost for Desk<'_, '_> {
 
     fn pets(&mut self) -> Vec<Pet> {
         everybody(self.ctx.state, pet_of)
+    }
+
+    fn floor_height(&mut self, Tile { x, y }: Tile) -> Option<f32> {
+        self.ctx.state.room.as_ref()?.room_tile_height(x, y).map(|height| height as f32)
+    }
+
+    fn way(&mut self, from: Tile, to: Tile) -> Vec<Tile> {
+        game_walk::way(self.ctx.state, (from.x, from.y), (to.x, to.y)).into_iter().map(Tile::from).collect()
     }
 }
 
@@ -222,6 +232,15 @@ impl FurnitureHost for Desk<'_, '_> {
         if self.can_touch(object_of(id)) {
             self.ctx.emit(Event::Touch(Touched::Object(object_of(id))));
         }
+    }
+
+    fn shape(&mut self, code: &str) -> Option<FurniShape> {
+        let state = &*self.ctx.state;
+        let furnidata = &state.boot.as_ref()?.gamedata.furnidata;
+        let kind = furnidata.find_floor(code).or_else(|| furnidata.find_wall(code))?;
+        let model = state.assets.peek(base_class(code)).and_then(|loaded| loaded.library.furni.as_ref());
+        let directions = model.map(|model| model.directions.iter().map(|&degrees| Direction::of_degrees(degrees.into())).collect());
+        Some(FurniShape { height: kind.height as f32, directions: directions.unwrap_or_default() })
     }
 
     fn move_to(&mut self, id: FurniId, tile: Tile, direction: Direction) {

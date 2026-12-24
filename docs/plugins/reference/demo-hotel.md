@@ -28,7 +28,7 @@ What the demo hotel does when it is asked, in the terminal of `cargo plugin dev`
 | `dress Pip` | Somebody changes their look and their motto | [user_changed](events.md#user_changed) |
 | `rename Pip Leo` | Somebody changes their name | [user_renamed](events.md#user_renamed) |
 | `respect Pip` | Somebody receives respect | [user_respected](events.md#user_respected) |
-| `furni throne` | A furni appears in the room | [furni_added](events.md#furni_added) |
+| `furni throne` | A furni appears in the room. With a tile behind, on top of what is there: `furni throne 4 7` | [furni_added](events.md#furni_added) |
 | `change` | The last furni changes its state | [furni_changed](events.md#furni_changed) |
 | `remove` | The last furni goes away | [furni_removed](events.md#furni_removed) |
 | `online Alma` | A friend comes to the hotel | [friend_online](events.md#friend_online) |

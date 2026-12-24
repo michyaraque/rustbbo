@@ -209,3 +209,9 @@ Read and change everything the client and the hotel say to each other, private m
 Calls: [`Packets.send`](calls.md#packets), [`Packets.block`](calls.md#packets), [`Packets.unblock`](calls.md#packets).
 
 Events: [packet_in](events.md#packet_in), [packet_out](events.md#packet_out).
+
+## wired
+
+Change the values of the wired of the rooms where you may. That can also move and turn their furni and users.
+
+Calls: [`Wired.set_value`](calls.md#wired).

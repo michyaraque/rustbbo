@@ -31,7 +31,7 @@ fn positive(v: f32) -> i32 {
     (v as i32).max(1)
 }
 
-fn oriented((w, l): (i32, i32), degrees: i32) -> (i32, i32) {
+pub fn oriented((w, l): (i32, i32), degrees: i32) -> (i32, i32) {
     match (degrees + 45).rem_euclid(360) / 90 {
         1 | 3 => (l, w),
         _ => (w, l),

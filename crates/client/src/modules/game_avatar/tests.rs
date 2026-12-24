@@ -3,7 +3,7 @@ use proto::messages::UnitKind;
 use proto::wire::{Reader, Writer};
 use room::motion::Move;
 
-use super::Units;
+use super::{Unit, Units};
 
 fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
     let mut out = Vec::new();
@@ -16,6 +16,15 @@ fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
 fn feed(units: &mut Units, name: &str, now_ms: f64, f: impl FnOnce(&mut Writer)) {
     let b = body(f);
     units.handle(name, &mut Reader::new(&b), now_ms, &mut Default::default(), None).unwrap();
+}
+
+pub(super) fn standing_unit() -> Unit {
+    let mut units = Units::default();
+    feed(&mut units, "Users", 0.0, |w| {
+        w.int(1).int(77).str("Rex").str("").str("0 2 ffffff").int(5).int(0).int(0).str("0.0").int(2).int(2);
+        w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+    });
+    units.map.remove(&5).unwrap()
 }
 
 #[test]

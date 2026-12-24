@@ -494,6 +494,8 @@ A window of the client.
 |---|---|
 | `open()` | Opens it, or brings it to the front. |
 | `close()` | Closes it. |
+| `unlock()` | Lets it open always, also with the commands and the buttons of the client, until it is locked again or the plugin stops. These have conditions: `UserList`, `FurniList`, `FloorEditor`, `Camera` and `WiredMenu`. What is done in it is still for the hotel to accept. |
+| `lock()` | Gives it its conditions back. |
 | `is_open() -> bool` | Whether it is open now. |
 
 | Choice | What it is |

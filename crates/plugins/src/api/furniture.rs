@@ -1,5 +1,5 @@
 use crate::objects::Tile;
-use crate::room::{Direction, Furni, FurniClass, FurniId, Photo};
+use crate::room::{Direction, Furni, FurniClass, FurniId, FurniShape, Photo};
 
 /// The furni of the room.
 #[plugin_macros::calls(Furniture)]
@@ -53,4 +53,7 @@ pub trait FurnitureHost {
     /// Picks one up. `furni.pick_up()` does the same.
     #[needs(Furni)]
     fn pick_up(&mut self, id: FurniId);
+
+    /// How high a kind of furni is and where it can look, by its code. `class.shape()` does the same.
+    fn shape(&mut self, code: &str) -> Option<FurniShape>;
 }

@@ -153,6 +153,55 @@ impl Alone {
 }
 ```
 
+## Ways, and walking without waiting
+
+`user.way_to(tile)` says which tiles a user, a bot or a pet would step on to get somewhere, around the furni and the people.
+`Room.way(from, to)` is the one between any two tiles. They are empty when there is no way.
+
+```rust
+if let Some(me) = Me.user() {
+    let way = me.way_to((4, 7));
+    Chat.notice(format!("It is {} steps away", way.len()));
+}
+```
+
+`user.walk_ahead(&way)` shows somebody walking before the hotel says so. This one moves your avatar as soon as you click:
+
+```rust
+#[plugin]
+struct Hurry;
+
+#[events]
+impl Events for Hurry {
+    fn walk(&mut self, step: &mut Walk) {
+        if let Some(me) = Me.user() {
+            me.walk_ahead(&me.way_to(step.tile));
+        }
+    }
+}
+```
+
+Only you see it, and the hotel has the last word. It goes two tiles ahead at most, takes the way of the hotel when it is another
+one, and goes back when a second passes without an answer. In the event `walk`, nothing is shown if the walk is not sent.
+
+## The wired of the room
+
+`Wired.can_edit()` says whether the player may change the wired here. Where they may, a value of the room, a user or a furni is
+changed with its name, or with its number for the ones of the hotel, such as the altitude of a furni in hundredths of a tile:
+
+```rust
+if Wired.can_edit() {
+    furni.set_wired_value("points", 10);
+    furni.set_wired_value("-123", 150);
+}
+```
+
+It needs the permission `wired`. The names are known after `Wired.ask_variables()`. The hotel answers by changing the value or
+by moving the furni, which `wired_value` and `furni_moved` tell.
+
+To put things one over another, `Room.floor_height(tile)` is the height of the floor and `furni.class.shape()` how much each kind
+raises what is on it, and where it can look.
+
 ## Drawing over the room
 
 ```rust

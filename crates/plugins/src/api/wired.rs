@@ -99,6 +99,15 @@ pub trait WiredHost {
     /// event `wired_values`.
     #[while_drawing]
     fn ask_values(&mut self, owner: WiredOwner);
+
+    /// Whether you may change the wired of the room.
+    fn can_edit(&mut self) -> bool;
+
+    /// Changes what a variable is worth for the room, a user or a furni, where you may change the wired: one of the room, or one
+    /// of the hotel, such as the altitude of a furni. The variable is said by its name, once the client knows the variables
+    /// (`Wired.ask_variables()`), or by its number. `user.set_wired_value(…)` and `furni.set_wired_value(…)` do the same.
+    #[needs(Wired)]
+    fn set_value(&mut self, owner: WiredOwner, variable: &str, value: i32);
 }
 
 impl User {
@@ -112,6 +121,12 @@ impl User {
     pub fn ask_wired_values(&self) {
         Wired.ask_values(self.into());
     }
+
+    /// Changes one of the values of the wired it has: `Wired.set_value` tells more.
+    #[track_caller]
+    pub fn set_wired_value(&self, variable: impl ToString, value: i32) {
+        Wired.set_value(self.into(), variable, value);
+    }
 }
 
 impl Furni {
@@ -124,5 +139,11 @@ impl Furni {
     #[track_caller]
     pub fn ask_wired_values(&self) {
         Wired.ask_values(self.into());
+    }
+
+    /// Changes one of the values of the wired it has: `Wired.set_value` tells more.
+    #[track_caller]
+    pub fn set_wired_value(&self, variable: impl ToString, value: i32) {
+        Wired.set_value(self.into(), variable, value);
     }
 }

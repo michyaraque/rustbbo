@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [GroupEntry](#groupentry) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [GroupEntry](#groupentry) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -264,6 +264,7 @@ It also has the methods of [Painted](things.md#painted).
 |---|---|---|
 | `wired_values() -> Vec<WiredValue>` | The values of the wired it has, among those the client knows. |  |
 | `ask_wired_values()` | Asks the hotel for the values of the wired it has. They arrive at the event `wired_values`. |  |
+| `set_wired_value(variable: impl ToString, value: i32)` | Changes one of the values of the wired it has: `Wired.set_value` tells more. | [wired](permissions.md#wired) |
 | `photo() -> Option<Photo>` | The photo it shows. Nothing when it is not one, or when only the hotel knows what it has. |  |
 | `use_it()` | Uses it, like a double click: turns on a lamp, throws a dice, opens its window… | [furni](permissions.md#furni) |
 | `click()` | Clicks it once. | [click](permissions.md#click) |
@@ -297,6 +298,7 @@ It also has the methods of [Painted](things.md#painted).
 | `FurniClass::search(words: impl ToString) -> Vec<Self>` | The ones whose name has these words, 100 at most. |
 | `is_called(name: &str) -> bool` | Whether this is its name or its code, in capitals or not. |
 | `in_room() -> Vec<Furni>` | The furni of this kind that are in the room. |
+| `shape() -> Option<FurniShape>` | How high it is and where it can look. Nothing when it is not a kind of the hotel. |
 | `show_ghost(tile: impl Into<Tile>, direction: Direction, state: i32)` | Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave the room or when the plugin stops. One of the wall hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`. |
 
 ## FurniId
@@ -307,6 +309,15 @@ What tells a furni from the others of the room.
 |---|---|
 | `number: i32` | Its number. |
 | `on_wall: bool` | Whether it hangs on a wall. A furni of the floor can have the same number. |
+
+## FurniShape
+
+How a kind of furni is.
+
+| Field | What it is |
+|---|---|
+| `height: f32` | How much it raises what is put on it, in tiles. |
+| `directions: Vec<Direction>` | Where it can look, in the order in which it turns. It is empty until the client has its pictures, which it has when there is one in the room. |
 
 ## FurniValue
 
@@ -401,6 +412,8 @@ What a user, a bot and a pet of the room have in common.
 | `click()` | Clicks it once, like you would. | [click](permissions.md#click) |
 | `look_at()` | Turns your avatar to look at it. | [walk](permissions.md#walk) |
 | `follow()` | Makes the camera go with it. `Camera.stop_following()` leaves it. |  |
+| `way_to(tile: impl Into<Tile>) -> Vec<Tile>` | The tiles it would step on to get to one, from where its step ends when it is walking. It goes around the furni and the people, and is empty when there is no way. `Room.way(from, to)` is the one between two tiles. |  |
+| `walk_ahead(way: &[Tile])` | Shows it walking over these tiles before the hotel says so. Only you see it. It goes two tiles ahead at most, follows the hotel when it takes another way, and goes back when a second passes without an answer. |  |
 | `give_hand_item()` | Gives it what you have in your hand. A bot does not take anything. | [interact](permissions.md#interact) |
 
 ## Index
@@ -1023,6 +1036,7 @@ It also has the methods of [InRoom](things.md#inroom) and [Painted](things.md#pa
 | `take_rights()` | Takes their rights in your room away. | [moderate](permissions.md#moderate) |
 | `wired_values() -> Vec<WiredValue>` | The values of the wired they have, among those the client knows. |  |
 | `ask_wired_values()` | Asks the hotel for the values of the wired they have. They arrive at the event `wired_values`. |  |
+| `set_wired_value(variable: impl ToString, value: i32)` | Changes one of the values of the wired it has: `Wired.set_value` tells more. | [wired](permissions.md#wired) |
 
 ## WiredOwner
 

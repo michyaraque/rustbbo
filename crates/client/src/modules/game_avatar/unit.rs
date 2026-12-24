@@ -6,6 +6,7 @@ use glam::DVec3;
 use proto::messages::{RoomUnit, UnitKind};
 use room::motion::MovingObject;
 
+use super::ahead::{Ahead, Trust};
 use super::cadence::Cadence;
 use super::pet::PetUnit;
 use super::render::SpriteBounds;
@@ -37,6 +38,8 @@ pub struct Unit {
     pub(super) concealed: Option<Box<RoomUnit>>,
     pub game: Option<game::GameLook>,
     pub arrival: Arrival,
+    pub(super) ahead: Option<Ahead>,
+    pub(super) trust: Trust,
     pub(super) cadence: Cadence,
 }
 
@@ -64,6 +67,8 @@ impl Unit {
             concealed: None,
             game: None,
             arrival: Arrival::default(),
+            ahead: None,
+            trust: Trust::Full,
             cadence: Cadence::default(),
             info,
         }
@@ -77,10 +82,17 @@ struct Sought {
     index: Option<i32>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WayAhead {
+    pub index: i32,
+    pub tiles: Vec<(i32, i32)>,
+}
+
 #[derive(Default)]
 pub struct Units {
     pub map: AHashMap<i32, Unit>,
     pub moving: Option<moving::UnitMove>,
+    pub ways_ahead: Vec<WayAhead>,
     arrivals: u64,
     order: Arrivals,
     sought: Cell<Option<Sought>>,

@@ -1,9 +1,9 @@
 use crate::host::{Ctx, Event};
+use crate::modules::game_avatar::unit_effect::EFFECT_RIDE;
 
 const MAX_HAND_ITEM: u32 = 999_999;
 pub const MAX_SIGN: i32 = 17;
 const ROOM_CONTROLLER: i32 = 1;
-const EFFECT_RIDE: u32 = 77;
 const EFFECT_SHALLOW_WATER: u32 = 30;
 const EFFECT_DEEP_WATER: u32 = 29;
 const EFFECT_SWIMMING: u32 = 185;

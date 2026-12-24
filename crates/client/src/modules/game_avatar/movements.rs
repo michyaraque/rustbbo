@@ -42,7 +42,7 @@ pub(super) fn wired_movements(units: &mut Units, view: &RoomView, m: &WiredMovem
             overshoot: None,
             curve: mv.jump_power.map(f64::from),
         };
-        u.motion.move_to(point(mv.source), step, now);
+        u.follow_the_hotel(point(mv.source), step, now as f64);
         u.base_y = 0.0;
         set_move_posture(u, mv.move_type);
     }
@@ -61,7 +61,7 @@ pub(super) fn roller_slide(units: &mut Units, view: &RoomView, m: &SlideObjectBu
     let Some((slide, kind)) = m.avatar else { return };
     let Some(u) = units.map.get_mut(&slide.id) else { return };
     let point = |(x, y, z): (i32, i32, f64)| view.fixed_user_location(DVec3::new(x as f64, y as f64, z));
-    u.motion.move_to(point(slide.source), Move::to(Some(point(slide.target))), now);
+    u.follow_the_hotel(point(slide.source), Move::to(Some(point(slide.target))), now as f64);
     u.base_y = 0.0;
     u.can_stand_up = false;
     set_move_posture(u, kind);

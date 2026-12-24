@@ -63,6 +63,8 @@ fn build(placing: &PlacingUnit) -> Unit {
         .then(|| RoomPet { posture: placing.posture.clone().unwrap_or_default(), ..RoomPet::default() });
     let info = RoomUnit { pet, ..stand_in(PREVIEW_INDEX, placing.kind, &placing.figure, "") };
     Unit {
+        ahead: None,
+        trust: Default::default(),
         cadence: Default::default(),
         arrival: Default::default(),
         figure: if placing.kind == UnitKind::Pet { Vec::new() } else { parse_figure(&placing.figure) },

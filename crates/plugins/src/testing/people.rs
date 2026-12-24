@@ -7,8 +7,8 @@ use crate::api::{Club, Friend, FriendRequest, RoomRights};
 use crate::belongings::{Currency, OwnedBadge, OwnedFurni};
 use crate::bubbles::{Bubble, Voice};
 use crate::events::{
-    Cancel, Click, Danced, EnterRoom, Event, FurniAdded, FurniChanged, Line, Payment, PrivateMessage, RoomEntered, RoomLeft, Speech,
-    UseFurni, Walk,
+    Cancel, Click, Danced, EnterRoom, Event, FurniAdded, FurniChanged, FurniMoved, Line, Payment, PrivateMessage, RoomEntered, RoomLeft,
+    Speech, UseFurni, Walk,
 };
 use crate::objects::{Dance, Tile, User};
 use crate::program::Program;
@@ -307,6 +307,18 @@ impl<P: Program> Client<P> {
     pub fn use_furni(&mut self, class: &str) -> UseFurni {
         let Argument::Furni(furni) = class.given(self) else { panic!("{class} is not a furni") };
         self.happens(UseFurni::new(furni))
+    }
+
+    /// A furni of the room is in another place or looks somewhere else, and the plugin is told. Give it back with what changed:
+    /// `let mut lamp = client.room_has("lamp"); lamp.height = 2.0; client.furni_moves(lamp);`.
+    #[track_caller]
+    pub fn furni_moves(&mut self, furni: Furni) {
+        let from = {
+            let mut world = self.world();
+            let known = world.room_furni.iter_mut().find(|known| known.id == furni.id).expect("a furni of the room");
+            std::mem::replace(known, furni.clone()).tile
+        };
+        self.happens(FurniMoved { furni, from });
     }
 
     /// A furni appears in the room.

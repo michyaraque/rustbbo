@@ -66,6 +66,7 @@ pub struct State {
     pub badge_limits: crate::session::badges::PointLimits,
     pub hud: HudLayout,
     pub hidden_parts: super::HiddenParts,
+    pub unlocked_windows: super::UnlockedWindows,
     pub focus: Option<Focus>,
     pub loading: Loading,
     pub chat_style: ChatStyleState,

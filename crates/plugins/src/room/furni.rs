@@ -103,6 +103,16 @@ pub struct FurniClass {
     pub colors: Vec<Color>,
 }
 
+/// How a kind of furni is.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct FurniShape {
+    /// How much it raises what is put on it, in tiles.
+    pub height: f32,
+    /// Where it can look, in the order in which it turns. It is empty until the client has its pictures, which it has when there is
+    /// one in the room.
+    pub directions: Vec<Direction>,
+}
+
 impl FurniClass {
     /// The one with this name or this code, in capitals or not.
     pub fn named(name: impl ToString) -> Option<Self> {
@@ -122,6 +132,11 @@ impl FurniClass {
     /// The furni of this kind that are in the room.
     pub fn in_room(&self) -> Vec<Furni> {
         Furniture.of_class(&self.code)
+    }
+
+    /// How high it is and where it can look. Nothing when it is not a kind of the hotel.
+    pub fn shape(&self) -> Option<FurniShape> {
+        Furniture.shape(&self.code)
     }
 
     /// Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave

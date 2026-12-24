@@ -72,6 +72,18 @@ pub trait InRoom: Painted {
         Camera.follow(self.place());
     }
 
+    /// The tiles it would step on to get to one, from where its step ends when it is walking. It goes around the furni and the
+    /// people, and is empty when there is no way. `Room.way(from, to)` is the one between two tiles.
+    fn way_to(&self, tile: impl Into<Tile>) -> Vec<Tile> {
+        Avatar.way_to(self.place(), tile)
+    }
+
+    /// Shows it walking over these tiles before the hotel says so. Only you see it. It goes two tiles ahead at most, follows the
+    /// hotel when it takes another way, and goes back when a second passes without an answer.
+    fn walk_ahead(&self, way: &[Tile]) {
+        Avatar.walk_ahead(self.place(), way);
+    }
+
     /// Gives it what you have in your hand. A bot does not take anything.
     fn give_hand_item(&self) {
         Avatar.give_hand_item(self.place());

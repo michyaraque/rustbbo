@@ -109,6 +109,20 @@ impl Page {
         Windows.close_page(self);
     }
 
+    /// Lets it open always, also with the commands and the buttons of the client, until it is locked again or the plugin stops. These
+    /// have conditions: `UserList`, `FurniList`, `FloorEditor`, `Camera` and `WiredMenu`. What is done in it is still for the hotel
+    /// to accept.
+    #[track_caller]
+    pub fn unlock(self) {
+        Windows.unlock_page(self);
+    }
+
+    /// Gives it its conditions back.
+    #[track_caller]
+    pub fn lock(self) {
+        Windows.lock_page(self);
+    }
+
     /// Whether it is open now.
     pub fn is_open(self) -> bool {
         Windows.is_page_open(self)

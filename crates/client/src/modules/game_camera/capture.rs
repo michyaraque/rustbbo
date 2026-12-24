@@ -5,7 +5,7 @@ use super::finder::{Mode, ViewFinder};
 use super::slots::{Photo, Stored};
 use super::tracking::Tracked;
 use super::{ALERT_TITLE, AVAILABLE_EFFECTS, Camera, EFFECTS_ENABLED, TOO_MUCH, alert, effects, picture, tracking};
-use crate::host::{CameraOrigin, Ctx, Event};
+use crate::host::{CameraOrigin, Ctx, Event, LockedWindow};
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::scene::capture::Finder;
 
@@ -66,7 +66,7 @@ impl Camera {
         if ctx.state.room.is_none() {
             return;
         }
-        if self.blocked {
+        if self.blocked && !ctx.state.unlocked_windows.contains(LockedWindow::Camera) {
             return alert(ctx, "${camera.interface.title}", "${camera.alert.disabled_in_room}");
         }
         if cannot_photograph(ctx) {

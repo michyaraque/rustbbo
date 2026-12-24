@@ -17,6 +17,8 @@ The avatars of the room, by their place in it: `user.index`.
 | `Avatar.effects() -> Vec<Effect>` | Every effect that has a name. `Effect::all()` does the same. |  |
 | `Avatar.spot(index: i32) -> Option<Spot>` | Where a user, bot or pet is and where it looks. `user.spot()` does the same. |  |
 | `Avatar.click(index: i32)` | Clicks a user, bot or pet. `user.click()` does the same. | [click](permissions.md#click) |
+| `Avatar.way_to(index: i32, tile: impl Into<Tile>) -> Vec<Tile>` | The tiles a user, bot or pet would step on to get to one. `user.way_to(tile)` does the same. |  |
+| `Avatar.walk_ahead(index: i32, way: &[Tile])` | Shows a user, bot or pet walking before the hotel says so. `user.walk_ahead(&way)` does the same. |  |
 
 ## Camera
 
@@ -148,6 +150,7 @@ The furni of the room.
 | `Furniture.move_to(id: FurniId, tile: impl Into<Tile>, direction: Direction)` | Moves one to a tile. `furni.move_to(tile)` does the same. | [furni](permissions.md#furni) |
 | `Furniture.turn(id: FurniId)` | Turns one to its next direction. `furni.turn()` does the same. | [furni](permissions.md#furni) |
 | `Furniture.pick_up(id: FurniId)` | Picks one up. `furni.pick_up()` does the same. | [furni](permissions.md#furni) |
+| `Furniture.shape(code: impl ToString) -> Option<FurniShape>` | How high a kind of furni is and where it can look, by its code. `class.shape()` does the same. |  |
 
 ## Groups
 
@@ -390,6 +393,8 @@ The room where you are.
 | `Room.can_like() -> bool` | Whether you can still like the room: once for each one, and never yours. |  |
 | `Room.like()` | Likes the room, as the thumb of its tools does. | [interact](permissions.md#interact) |
 | `Room.vote(vote: Vote)` | Answers the question that is open in the room. `question.vote(Vote::Like)` does the same. | [interact](permissions.md#interact) |
+| `Room.way(from: impl Into<Tile>, to: impl Into<Tile>) -> Vec<Tile>` | The tiles somebody would step on to go from one to another, with the last one and without the first. It goes around the furni and the people, and is empty when there is no way. |  |
+| `Room.floor_height(tile: impl Into<Tile>) -> Option<f32>` | How high the floor of a tile is, without what is on it. Nothing where there is no floor. |  |
 
 ## Scenery
 
@@ -534,6 +539,8 @@ The windows and the questions.
 | `Windows.show(window: impl ToString, shown: bool)` | Shows or hides a window of the plugin, by its name. `Self::PANEL.open()` does the same. |  |
 | `Windows.confirm(question: impl ToString)` | Asks a question that is answered with yes or no. The answer arrives in the event `answered`. |  |
 | `Windows.ask(question: impl ToString, first: impl ToString)` | Asks the user to write something, with this text already there. It arrives in the event `answered`. |  |
+| `Windows.unlock_page(page: Page)` | Lets a window of the client open always. `Page::FurniList.unlock()` does the same. |  |
+| `Windows.lock_page(page: Page)` | Gives a window of the client its conditions back. `Page::FurniList.lock()` does the same. |  |
 
 ## Wired
 
@@ -548,3 +555,5 @@ The wired of the room.
 | `Wired.values(owner: WiredOwner) -> Vec<WiredValue>` | The values of the room, a user or a furni that the client knows: those it shows over them and those that were asked for. `user.wired_values()` and `furni.wired_values()` do the same. |  |
 | `Wired.ask_variables()` | Asks the hotel for the variables of the room, where you may see its wired. They arrive at the event `wired_variables`. |  |
 | `Wired.ask_values(owner: WiredOwner)` | Asks the hotel for all the values of the room, a user or a furni, where you may see its wired. They arrive at the event `wired_values`. |  |
+| `Wired.can_edit() -> bool` | Whether you may change the wired of the room. |  |
+| `Wired.set_value(owner: WiredOwner, variable: impl ToString, value: i32)` | Changes what a variable is worth for the room, a user or a furni, where you may change the wired: one of the room, or one of the hotel, such as the altitude of a furni. The variable is said by its name, once the client knows the variables (`Wired.ask_variables()`), or by its number. `user.set_wired_value(…)` and `furni.set_wired_value(…)` do the same. | [wired](permissions.md#wired) |

@@ -40,7 +40,7 @@ use self::env::notify;
 use self::view::View;
 use super::variables::SyncRequest;
 use crate::engine::pick::Target;
-use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, ToolbarIcon};
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, LockedWindow, ToolbarIcon};
 
 pub use self::env::{Env, disable, set_caption, set_visible};
 pub use self::link::MenuLink;
@@ -129,6 +129,10 @@ impl ModuleDef<Client> for WiredMenu {
 impl WiredMenu {
     fn enabled(env: &Env) -> bool {
         env.flag("wired.menu.enabled")
+    }
+
+    fn may_open(env: &Env) -> bool {
+        (Self::enabled(env) && env.read) || env.ctx.state.unlocked_windows.contains(LockedWindow::WiredMenu)
     }
 }
 

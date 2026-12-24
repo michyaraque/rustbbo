@@ -49,6 +49,7 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `click(on: impl Thing) -> Click` | You click on a user, a bot, a pet or a furni, by its name. If the plugin lets it, it is selected and the panels about it open. |
 | `click_tile(tile: impl Into<Tile>) -> Click` | You click on a tile of the floor. If the plugin lets it, nobody is selected any more and you are about to walk there. |
 | `use_furni(class: &str) -> UseFurni` | You are about to use a furni of the room, by the name of its kind. |
+| `furni_moves(furni: Furni)` | A furni of the room is in another place or looks somewhere else, and the plugin is told. Give it back with what changed: `let mut lamp = client.room_has("lamp"); lamp.height = 2.0; client.furni_moves(lamp);`. |
 | `furni_appears(class: &str) -> Furni` | A furni appears in the room. |
 | `furni_changes(class: &str, state: i32)` | A furni of the room changes its state. |
 | `enter_room(name: &str) -> EnterRoom` | You are about to go to another room. If the plugin lets it, you leave this one and enter that one, where there is nobody. The same name is always the same room, and the one you begin in is "Test room". |

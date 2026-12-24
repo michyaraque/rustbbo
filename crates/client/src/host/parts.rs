@@ -52,6 +52,36 @@ impl HiddenParts {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LockedWindow {
+    UserList,
+    FurniList,
+    FloorEditor,
+    Camera,
+    WiredMenu,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UnlockedWindows(u8);
+
+impl UnlockedWindows {
+    pub fn unlock(&mut self, window: LockedWindow) {
+        self.0 |= 1 << window as u8;
+    }
+
+    pub fn lock(&mut self, window: LockedWindow) {
+        self.0 &= !(1 << window as u8);
+    }
+
+    pub fn with(self, others: Self) -> Self {
+        Self(self.0 | others.0)
+    }
+
+    pub fn contains(self, window: LockedWindow) -> bool {
+        self.0 & (1 << window as u8) != 0
+    }
+}
+
 impl State {
     pub fn hide_parts(&mut self, hidden: HiddenParts) {
         self.hidden_parts = hidden;
@@ -76,5 +106,15 @@ mod tests {
         assert!(hidden.covers("game_infostand") && hidden.covers("client_toolbar") && !hidden.covers("game_room"));
         hidden.show(HudPart::Info);
         assert!(!hidden.covers("game_infostand") && hidden.with(HiddenParts::default()).contains(HudPart::Bar));
+    }
+
+    #[test]
+    fn a_window_is_unlocked_while_somebody_wants_it() {
+        let (mut first, mut second) = (UnlockedWindows::default(), UnlockedWindows::default());
+        first.unlock(LockedWindow::FurniList);
+        second.unlock(LockedWindow::FurniList);
+        first.lock(LockedWindow::FurniList);
+        assert!(first.with(second).contains(LockedWindow::FurniList) && !first.contains(LockedWindow::FurniList));
+        assert!(!second.contains(LockedWindow::UserList));
     }
 }

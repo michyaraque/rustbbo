@@ -7,6 +7,7 @@ use proto::messages::{
 use proto::wire::{Reader, WireResult};
 use room::motion::Move;
 
+use super::ahead::Heard;
 use super::movements::{roller_slide, wired_movements};
 use super::overhead::{self, leading_int};
 use super::{Avatars, POSTURE_DEFAULT, Unit, Units, carry, own_unit};
@@ -154,21 +155,24 @@ impl Units {
                     let lift = s.posture.as_ref().map_or(0.0, |p| p.1);
                     let here = DVec3::new(s.x as f64, s.y as f64, s.z + lift);
                     let target = s.target.map(|(tx, ty, tz)| DVec3::new(tx as f64, ty as f64, tz));
-                    if !s.keeps_place {
+                    let heard = u.hear(on_floor(here), target.map(on_floor), now_ms);
+                    if heard == Heard::New && !s.keeps_place {
                         let step = Move { curve: s.target.map(|_| f64::from(s.jumping_power)), ..Move::to(target.map(on_floor)) };
-                        u.motion.move_to(on_floor(here), step, now_ms as i64);
+                        u.follow_the_hotel(on_floor(here), step, now_ms);
                     }
-                    u.base_y = lift;
-                    u.body = s.body;
-                    u.head = s.head;
                     u.can_stand_up = s.sit_can_stand_up;
                     u.flat_control = flat_control(&s.actions);
                     if let Some(sign) = s.actions.iter().find(|(k, _)| k == "sign").map(|(_, v)| leading_int(v)) {
                         u.actions.set_sign(sign, now_ms);
                     }
+                    if heard == Heard::Known {
+                        continue;
+                    }
                     if let Some(pet) = &mut u.pet {
                         pet.apply_status(&s, now_ms);
                     }
+                    u.base_y = lift;
+                    (u.body, u.head) = (s.body, s.head);
                     match s.posture_update {
                         PostureUpdate::Set { ref posture, .. } => u.posture = Some(posture.clone()),
                         PostureUpdate::Default => u.posture = Some(POSTURE_DEFAULT.into()),

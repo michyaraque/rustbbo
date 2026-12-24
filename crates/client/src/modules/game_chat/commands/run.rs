@@ -2,7 +2,7 @@ use proto::messages::{Chat, IgnoreUser, KickUser, MuteUser, PeerUsersClassificat
 
 use super::{Caller, Command, Expression, Moderation, Restore, Special};
 use crate::engine::pick::Target;
-use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
+use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, LockedWindow, State};
 use crate::modules::game_chat::system::GENERIC_STYLE;
 use crate::modules::game_wired::menu::MenuLink;
 
@@ -52,6 +52,10 @@ fn express(ctx: &mut Ctx, expression: Expression) {
 
 fn is_staff(ctx: &Ctx) -> bool {
     ctx.state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR)
+}
+
+fn may_edit_the_floor(state: &State) -> bool {
+    state.controller_level() >= GUILD_ADMIN || state.unlocked_windows.contains(LockedWindow::FloorEditor)
 }
 
 fn is_owner(ctx: &Ctx) -> bool {
@@ -159,7 +163,7 @@ pub fn run(ctx: &mut Ctx, command: Command) {
         Command::Language(language) => ctx.emit(Event::ChangeLanguage(language)),
         Command::WiredReset => ctx.emit(Event::WiredEditorReset),
         Command::PlayTest => ctx.emit(Event::WiredMenu(MenuLink::SwitchPlayTest)),
-        Command::FloorPlanEditor if ctx.state.controller_level() >= GUILD_ADMIN => ctx.emit(Event::OpenFloorPlanEditor),
+        Command::FloorPlanEditor if may_edit_the_floor(ctx.state) => ctx.emit(Event::OpenFloorPlanEditor),
         Command::Camera => ctx.emit(Event::ClientLink(OPEN_CAMERA_LINK.into())),
         Command::Chooser(kind) => ctx.emit(Event::OpenChooser(kind)),
         Command::Visit(name) => ctx.send("VisitUser", |w| {

@@ -39,7 +39,6 @@ mod names;
 mod navigator;
 mod newcomers;
 mod notices;
-mod path;
 mod pets;
 mod presents;
 mod profiles;

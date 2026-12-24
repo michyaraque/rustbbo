@@ -23,8 +23,7 @@ enum Stride {
 }
 
 fn standing(unit: &Unit) -> Tile {
-    let at = unit.motion.destination().unwrap_or_else(|| unit.motion.position());
-    Tile { x: at.x.round() as i32, y: at.y.round() as i32 }
+    unit.told_tile().into()
 }
 
 fn is_resting(pose: Pose) -> bool {
@@ -38,7 +37,11 @@ fn strides_of(unit: &Unit, status: &UnitStatus) -> [Option<Stride>; 4] {
         Some((x, y, _)) => Some(Stride::Moved { from: here, to: Tile { x, y }, is_walking: true }),
         None => (was != here).then_some(Stride::Moved { from: was, to: here, is_walking: false }),
     };
-    let before = pose_of(unit);
+    let before = match pose_of(unit) {
+        _ if unit.is_ahead() && unit.is_told_to_walk() => Pose::Walk,
+        _ if unit.is_ahead() => Pose::Stand,
+        pose => pose,
+    };
     let pose = match &status.posture_update {
         PostureUpdate::Set { posture, .. } => pose_named(posture),
         PostureUpdate::Default => Pose::Stand,

@@ -31,7 +31,7 @@ pub use placement::{Insert, Placement, PlacingUnit};
 pub use screen::{MAX_ROOM_LEVEL, NORMAL_ROOM_LEVEL, ROOM_ZOOM_SCALES, Screen, Span};
 pub use settings::Settings;
 pub use state::{Boot, Exit, FurniFilters, State};
-pub use parts::{HiddenParts, HudPart};
+pub use parts::{HiddenParts, HudPart, LockedWindow, UnlockedWindows};
 pub use stats::{Adapter, Phase, Stats, TOP_MODULES};
 pub use toolbar::{HudLayout, ProgressionItem, ToolbarIcon};
 

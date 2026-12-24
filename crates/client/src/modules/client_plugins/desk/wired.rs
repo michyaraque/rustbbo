@@ -1,7 +1,7 @@
 use plugins::api::{FurniValue, WiredHost, WiredOwner, WiredValue, WiredVariable};
 use plugins::events::EventKind;
 use plugins::room::FurniId;
-use proto::messages::{INSPECTION_TYPE_FURNI, INSPECTION_TYPE_GLOBAL, INSPECTION_TYPE_USER};
+use proto::messages::{INSPECTION_TYPE_FURNI, INSPECTION_TYPE_GLOBAL, INSPECTION_TYPE_USER, VARIABLE_ACTION_SET_VALUE};
 
 use super::Desk;
 use crate::host::Event;
@@ -10,7 +10,7 @@ use crate::modules::client_plugins::translate::answers::MINE;
 use crate::modules::client_plugins::translate::wired::{owner_known, value_of, variables_of};
 use crate::modules::game_furni::actions::model_of;
 use crate::modules::game_wired::menu::MenuLink;
-use crate::modules::game_wired::variables::{self, Answer, Listener};
+use crate::modules::game_wired::variables::{self, Answer, Listener, TARGET_FURNI, TARGET_GLOBAL, TARGET_USER};
 use crate::wired::values::ValueOwner;
 
 const MILLISECONDS: f64 = 1000.0;
@@ -67,5 +67,28 @@ impl WiredHost for Desk<'_, '_> {
             w.int(kind).int(id);
         });
         self.await_answer(EventKind::WiredValues, about(&owner));
+    }
+
+    fn can_edit(&mut self) -> bool {
+        self.ctx.state.room.is_some() && self.ctx.state.wired_write()
+    }
+
+    fn set_value(&mut self, owner: WiredOwner, variable: &str, value: i32) {
+        if !self.can_edit() {
+            return;
+        }
+        let (target, id) = match owner_known(owner) {
+            ValueOwner::Furni(id) => (TARGET_FURNI, id),
+            ValueOwner::Unit(index) => (TARGET_USER, index),
+            ValueOwner::Room => (TARGET_GLOBAL, 0),
+        };
+        let named = self.ctx.state.wired_variables.sorted().iter().find(|known| known.target == target && known.name == variable);
+        let Some(variable) = named.map(|known| known.id.clone()).or_else(|| variable.parse::<i64>().ok().map(|number| number.to_string()))
+        else {
+            return;
+        };
+        self.ctx.send("WiredSetObjectVariableValue", |w| {
+            w.int(target).int(id).str(&variable).int(value).int(VARIABLE_ACTION_SET_VALUE);
+        });
     }
 }

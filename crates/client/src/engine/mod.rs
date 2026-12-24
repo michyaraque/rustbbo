@@ -113,6 +113,7 @@ impl Engine {
             social: Default::default(),
             hud: Default::default(),
             hidden_parts: Default::default(),
+            unlocked_windows: Default::default(),
             focus: None,
             loading: Default::default(),
             chat_style: Default::default(),

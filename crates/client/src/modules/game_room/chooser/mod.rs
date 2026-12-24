@@ -9,7 +9,7 @@ use proto::wire::Reader;
 pub use self::entries::Kind;
 use self::panel::{Click, Panel};
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Focus, Frame, State};
+use crate::host::{Client, Ctx, Event, Focus, Frame, LockedWindow, State};
 
 const NAME: &str = "game_room_chooser";
 const ROOM_CONTROLLER: i32 = 1;
@@ -32,7 +32,11 @@ impl ModuleDef<Client> for RoomChooser {
 }
 
 fn allowed(kind: Kind, state: &State) -> bool {
-    let controller = state.controller_level() >= ROOM_CONTROLLER;
+    let window = match kind {
+        Kind::Users => LockedWindow::UserList,
+        Kind::Furni => LockedWindow::FurniList,
+    };
+    let controller = state.controller_level() >= ROOM_CONTROLLER || state.unlocked_windows.contains(window);
     let Some(room) = state.room.as_ref() else { return false };
     match kind {
         Kind::Users => controller || !room.chooser_disabled,

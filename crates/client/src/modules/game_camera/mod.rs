@@ -28,7 +28,7 @@ use self::input::Part;
 use self::lab::PhotoLab;
 use self::purchase::PurchaseDialog;
 use self::slots::PhotoSlots;
-use crate::host::{Alert, AlertKind, CameraOrigin, Client, ConfirmAction, Ctx, Event, Frame, State, ToolbarIcon};
+use crate::host::{Alert, AlertKind, CameraOrigin, Client, ConfirmAction, Ctx, Event, Frame, LockedWindow, State, ToolbarIcon};
 use crate::imaging::canvas::Canvas;
 
 const NAME: &str = "game_camera";
@@ -120,7 +120,7 @@ impl Module<Client> for Camera {
             "ConfigurationItemStates" => {
                 if let Ok(items) = ConfigurationItemStates::parse(r) {
                     self.blocked = items.handitem_control_blocked;
-                    if self.blocked {
+                    if self.blocked && !ctx.state.unlocked_windows.contains(LockedWindow::Camera) {
                         self.hide(ctx);
                     }
                 }
@@ -192,7 +192,7 @@ impl Module<Client> for Camera {
             Event::Toolbar(ToolbarIcon::Camera) => self.toggle(ctx, CameraOrigin::Toolbar),
             Event::ToggleCamera(origin) => self.toggle(ctx, origin),
             Event::ClientLink(ref link) if link.split('/').take(2).eq(OPEN_LINK.split('/')) => {
-                if self.allowed {
+                if self.allowed || ctx.state.unlocked_windows.contains(LockedWindow::Camera) {
                     self.toggle(ctx, CameraOrigin::Chat);
                 }
             }

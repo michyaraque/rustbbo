@@ -1,5 +1,5 @@
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BinaryHeap, VecDeque};
 
 use ahash::AHashMap;
 
@@ -63,6 +63,33 @@ pub fn find(grid: &impl Grid, start: (i32, i32), goal: (i32, i32)) -> Option<Vec
     None
 }
 
+pub fn most_direct(grid: &impl Grid, start: (i32, i32), goal: (i32, i32)) -> Option<Vec<(i32, i32)>> {
+    if start == goal || !grid.walkable(goal.0, goal.1, goal) {
+        return None;
+    }
+    let mut left: AHashMap<(i32, i32), i32> = AHashMap::from([(goal, 0)]);
+    let mut open = VecDeque::from([goal]);
+    while let Some(at) = open.pop_front().filter(|_| !left.contains_key(&start)) {
+        for (dx, dy) in STEPS {
+            let before = (at.0 + dx, at.1 + dy);
+            if !left.contains_key(&before) && (before == start || grid.walkable(before.0, before.1, goal)) && passable(grid, before, at, goal) {
+                left.insert(before, left[&at] + 1);
+                open.push_back(before);
+            }
+        }
+    }
+    let mut path = Vec::with_capacity(usize::try_from(*left.get(&start)?).unwrap_or_default());
+    let mut at = start;
+    while at != goal {
+        let nearer = left[&at] - 1;
+        let away = |next: &(i32, i32)| (next.0 - goal.0).pow(2) + (next.1 - goal.1).pow(2);
+        let next = STEPS.map(|(dx, dy)| (at.0 + dx, at.1 + dy)).into_iter();
+        at = next.filter(|next| left.get(next) == Some(&nearer) && passable(grid, at, *next, goal)).min_by_key(away)?;
+        path.push(at);
+    }
+    Some(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -87,5 +114,15 @@ mod tests {
         assert_eq!(path, vec![(0, 0), (1, 0), (2, 0), (3, 0), (3, 1)]);
         assert!(find(&Map(vec!["0x0"]), (0, 0), (2, 0)).is_none());
         assert!(find(&Map(vec!["03"]), (0, 0), (1, 0)).is_none(), "too steep");
+    }
+
+    #[test]
+    fn the_most_direct_way_goes_diagonally_first() {
+        let open = Map(vec!["000000"; 6]);
+        assert_eq!(most_direct(&open, (0, 0), (4, 2)), Some(vec![(1, 1), (2, 2), (3, 2), (4, 2)]));
+        let wall = Map(vec!["0000", "0##0", "0000"]);
+        assert_eq!(most_direct(&wall, (0, 1), (3, 1)).map(|path| path.len()), Some(5));
+        assert_eq!(most_direct(&Map(vec!["0x0"]), (0, 0), (2, 0)), None);
+        assert_eq!(most_direct(&open, (2, 2), (2, 2)), None);
     }
 }

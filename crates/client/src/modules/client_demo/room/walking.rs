@@ -1,6 +1,6 @@
-use super::super::path::{Grid, find};
 use super::layout::FLOOR_SIT;
 use super::{DemoRoom, Sink};
+use crate::scene::path::{Grid, find};
 
 #[derive(Clone, Default)]
 pub(super) enum Posture {

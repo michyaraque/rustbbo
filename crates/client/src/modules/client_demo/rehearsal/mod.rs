@@ -59,7 +59,7 @@ cues! {
     Dress = "dress", "Pip", "Somebody changes their look and their motto";
     Rename = "rename", "Pip Leo", "Somebody changes their name";
     Respect = "respect", "Pip", "Somebody receives respect";
-    Furni = "furni", "throne", "A furni appears in the room";
+    Furni = "furni", "throne", "A furni appears in the room. With a tile behind, on top of what is there: `furni throne 4 7`";
     Change = "change", "", "The last furni changes its state";
     Remove = "remove", "", "The last furni goes away";
     Online = "online", "Alma", "A friend comes to the hotel";

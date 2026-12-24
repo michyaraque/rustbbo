@@ -63,6 +63,13 @@ pub trait RoomHost {
     /// Answers the question that is open in the room. `question.vote(Vote::Like)` does the same.
     #[needs(Interact)]
     fn vote(&mut self, vote: Vote);
+
+    /// The tiles somebody would step on to go from one to another, with the last one and without the first. It goes around the
+    /// furni and the people, and is empty when there is no way.
+    fn way(&mut self, from: Tile, to: Tile) -> Vec<Tile>;
+
+    /// How high the floor of a tile is, without what is on it. Nothing where there is no floor.
+    fn floor_height(&mut self, tile: Tile) -> Option<f32>;
 }
 
 impl Room {

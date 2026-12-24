@@ -114,4 +114,6 @@ permissions! {
     /// Read and change everything the client and the hotel say to each other, private messages too, and act in your name.
     /// It cannot sign in for you, see your account or spend your money.
     Packets = "packets",
+    /// Change the values of the wired of the rooms where you may. That can also move and turn their furni and users.
+    Wired = "wired",
 }

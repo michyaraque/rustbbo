@@ -155,6 +155,7 @@ pub const TEXTS: Texts = Texts {
         progress: "Vedere traguardi, missioni, compiti del giorno e premi",
         quests: "Iniziare e lasciare missioni a tuo nome",
         read_clipboard: "Leggere ciò che hai copiato, solo quando fai clic nella sua finestra",
+        wired: "Cambiare i valori dei wired nelle stanze dove puoi. Questo può anche spostare e girare furni e utenti",
         web: "Chiedere e inviare cose alle sue pagine internet",
         packets: "Leggere e cambiare tutto ciò che si dicono client e hotel, anche i messaggi privati, e agire a tuo nome",
         click: "Fare clic nella stanza al posto tuo",

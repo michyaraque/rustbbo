@@ -505,7 +505,12 @@ async fn serve(
                 }
                 n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
                 n if super::wired_contracts::DemoContracts::handles(n) => room.wired.contracts.reply(&mut out, n, &mut r)?,
-                n if DemoWiredMenu::handles(n) => wired_menu.reply(&mut out, n, &mut r)?,
+                n if DemoWiredMenu::handles(n) => {
+                    if n == "WiredSetObjectVariableValue" {
+                        room.obey_the_wired(&mut out, &mut r.clone())?;
+                    }
+                    wired_menu.reply(&mut out, n, &mut r)?;
+                }
                 _ => {}
             }
         }

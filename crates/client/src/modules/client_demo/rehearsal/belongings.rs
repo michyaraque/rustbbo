@@ -19,6 +19,13 @@ pub fn amount(words: &str) -> i32 {
     words.parse().unwrap_or(USUAL_AMOUNT)
 }
 
+fn placed(words: &str) -> (&str, Option<(i32, i32)>) {
+    let mut parts = words.rsplitn(3, ' ');
+    let (y, x, class) = (parts.next(), parts.next(), parts.next());
+    let tile = x.and_then(|x| x.parse().ok()).zip(y.and_then(|y| y.parse().ok()));
+    class.zip(tile).map_or((words, None), |(class, tile)| (class, Some(tile)))
+}
+
 pub fn lose(out: &mut impl Sink, room: &mut DemoRoom) -> Result<(), String> {
     let Some(lost) = room.stock.pop() else { return Ok(()) };
     out.send("FurniListRemove", |w| {
@@ -41,9 +48,10 @@ impl Rehearsal {
         furnidata.find_floor(class).ok_or_else(|| format!("no furni of the floor is called {class}"))
     }
 
-    pub(super) fn appear(&self, out: &mut impl Sink, room: &mut DemoRoom, class: &str) -> Result<(), String> {
-        let (kind, (x, y)) = (self.kind(class)?, Self::free_tile(room));
-        room.furni.push(Furni::of(kind, x, y, room.floor(x, y), EAST, "0"));
+    pub(super) fn appear(&self, out: &mut impl Sink, room: &mut DemoRoom, words: &str) -> Result<(), String> {
+        let (class, tile) = placed(words);
+        let (kind, (x, y)) = (self.kind(class)?, tile.unwrap_or_else(|| Self::free_tile(room)));
+        room.furni.push(Furni::of(kind, x, y, room.top(x, y), EAST, "0"));
         let last = room.furni.len() - 1;
         out.send("ObjectAdd", |w| {
             DemoRoom::object(w, last, &room.furni[last]);
@@ -61,5 +69,16 @@ impl Rehearsal {
         out.send("ActivityPointNotification", |w| {
             w.int(self.duckets).int(change).int(DUCKET);
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_furni_can_say_its_tile() {
+        assert_eq!((placed("throne"), placed("")), (("throne", None), ("", None)));
+        assert_eq!((placed("throne 4 7"), placed("throne 7")), (("throne", Some((4, 7))), ("throne 7", None)));
     }
 }

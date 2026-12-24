@@ -22,4 +22,10 @@ pub trait WindowsHost {
 
     /// Asks the user to write something, with this text already there. It arrives in the event `answered`.
     fn ask(&mut self, question: &str, first: &str);
+
+    /// Lets a window of the client open always. `Page::FurniList.unlock()` does the same.
+    fn unlock_page(&mut self, page: Page);
+
+    /// Gives a window of the client its conditions back. `Page::FurniList.lock()` does the same.
+    fn lock_page(&mut self, page: Page);
 }

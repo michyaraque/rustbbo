@@ -1,5 +1,6 @@
 mod actions;
 mod additions;
+mod ahead;
 pub mod avatar_effects;
 mod blocking;
 mod cadence;
@@ -39,7 +40,7 @@ pub use self::carry::CarriedItem;
 pub use self::render::SpriteBounds;
 use self::rotation::DragRotation;
 use self::unit::tile_of;
-pub use self::unit::{Unit, Units, own_unit};
+pub use self::unit::{Unit, Units, WayAhead, own_unit};
 pub use self::unit_effect::UnitEffect;
 use crate::host::{Client, Ctx, Event, Frame, HudPart};
 use crate::imaging::effect_library::EffectLibrary;
@@ -120,6 +121,7 @@ impl Module<Client> for Avatars {
         moving::sync(ctx.state);
         for u in ctx.state.units.map.values_mut() {
             u.motion.update(now_ms as i64);
+            u.walk_on(now_ms);
             u.effect.tick(now_ms);
             u.carry.take_if(|c| c.is_over(now_ms));
             u.habbicon.tick(now_ms);

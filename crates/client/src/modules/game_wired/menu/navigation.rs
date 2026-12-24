@@ -7,7 +7,7 @@ use crate::host::{Alert, AlertKind, Ctx, Event};
 impl WiredMenu {
     fn show(&mut self, ctx: &mut Ctx) {
         let mut env = menu_env!(self, ctx);
-        if !Self::enabled(&env) || !env.read {
+        if !Self::may_open(&env) {
             return;
         }
         if self.view.is_none() {
@@ -49,7 +49,7 @@ impl WiredMenu {
         }
         {
             let env = menu_env!(self, ctx);
-            if !Self::enabled(&env) || !env.read {
+            if !Self::may_open(&env) {
                 let alert = Alert {
                     kind: AlertKind::Alert,
                     title: "${wiredmenu.invalid_room.title}".into(),

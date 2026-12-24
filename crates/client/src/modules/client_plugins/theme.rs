@@ -1,8 +1,8 @@
 use plugins::color::Color;
-use plugins::windows::ScreenPart;
+use plugins::windows::{Page, ScreenPart};
 use ui::window::Look;
 
-use crate::host::{HiddenParts, HudPart, State};
+use crate::host::{HiddenParts, HudPart, LockedWindow, State, UnlockedWindows};
 
 const FULL: u8 = 100;
 const LEAST_WINDOW: u8 = 20;
@@ -18,6 +18,8 @@ pub enum ThemeChange {
     LimitFps(Option<u32>),
     Hide(ScreenPart),
     Show(ScreenPart),
+    Unlock(Page),
+    Lock(Page),
 }
 
 fn part_of(part: ScreenPart) -> HudPart {
@@ -31,6 +33,17 @@ fn part_of(part: ScreenPart) -> HudPart {
     }
 }
 
+fn locked(page: Page) -> Option<LockedWindow> {
+    Some(match page {
+        Page::UserList => LockedWindow::UserList,
+        Page::FurniList => LockedWindow::FurniList,
+        Page::FloorEditor => LockedWindow::FloorEditor,
+        Page::Camera => LockedWindow::Camera,
+        Page::WiredMenu => LockedWindow::WiredMenu,
+        _ => return None,
+    })
+}
+
 #[derive(Default)]
 pub struct Themes(Vec<(String, Looks)>);
 
@@ -40,6 +53,7 @@ struct Looks {
     header: Option<u32>,
     bar: Look,
     hidden: HiddenParts,
+    unlocked: UnlockedWindows,
     most_fps: Option<u32>,
 }
 
@@ -63,6 +77,8 @@ impl Themes {
             ThemeChange::LimitFps(fps) => looks.most_fps = fps.map(|fps| fps.max(SLOWEST)),
             ThemeChange::Hide(part) => looks.hidden.hide(part_of(part)),
             ThemeChange::Show(part) => looks.hidden.show(part_of(part)),
+            ThemeChange::Unlock(page) => locked(page).into_iter().for_each(|window| looks.unlocked.unlock(window)),
+            ThemeChange::Lock(page) => locked(page).into_iter().for_each(|window| looks.unlocked.lock(window)),
         }
         self.apply(state);
     }
@@ -79,6 +95,7 @@ impl Themes {
         let looks = self.looks();
         (state.ui.look, state.ui.header, state.additions.bar) = (looks.window, looks.header, looks.bar);
         state.screen.most_fps = looks.most_fps;
+        state.unlocked_windows = looks.unlocked;
         state.hide_parts(looks.hidden);
     }
 
@@ -88,6 +105,7 @@ impl Themes {
             header: above.header.or(below.header),
             bar: over(below.bar, above.bar),
             hidden: below.hidden.with(above.hidden),
+            unlocked: below.unlocked.with(above.unlocked),
             most_fps: below.most_fps.into_iter().chain(above.most_fps).min(),
         })
     }
@@ -124,5 +142,16 @@ mod tests {
         assert_eq!(paints.looks().most_fps, Some(15));
         paints.0.remove(1);
         assert_eq!(paints.looks().most_fps, Some(30));
+    }
+
+    #[test]
+    fn a_window_is_locked_again_when_its_plugin_goes() {
+        let mut engine = crate::engine::Engine::new(Default::default(), |_| {});
+        let (state, mut themes) = (&mut engine.state, Themes::default());
+        themes.add(state, "a", ThemeChange::Unlock(Page::FurniList));
+        themes.add(state, "a", ThemeChange::Unlock(Page::Inventory));
+        assert!(state.unlocked_windows.contains(LockedWindow::FurniList) && !state.unlocked_windows.contains(LockedWindow::UserList));
+        themes.forget(state, "a");
+        assert!(!state.unlocked_windows.contains(LockedWindow::FurniList));
     }
 }

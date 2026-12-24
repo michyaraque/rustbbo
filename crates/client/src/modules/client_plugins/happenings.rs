@@ -13,7 +13,7 @@ use super::audience::Audience;
 use super::desk::things::{furni_of, room_of};
 use super::desk::{snow_war_of, tile_of};
 use crate::host::State;
-use crate::modules::game_avatar::{POSTURE_WALK, own_unit};
+use crate::modules::game_avatar::{Unit, own_unit};
 
 const LONGEST_WAIT_FOR_A_NAME: f64 = 3.0;
 
@@ -190,7 +190,7 @@ impl Happenings {
     pub fn watch(&mut self, state: &State, told: &mut Vec<Heard>, audience: &Audience) {
         if audience.hears(EventKind::Arrived) {
             let me = own_unit(state).and_then(|index| state.units.get(index));
-            let is_walking = me.is_some_and(|unit| unit.posture.as_deref() == Some(POSTURE_WALK));
+            let is_walking = me.is_some_and(Unit::is_told_to_walk);
             if std::mem::replace(&mut self.is_walking, is_walking) && !is_walking {
                 told.extend(me.map(|unit| Arrived { tile: tile_of(unit) }.into()));
             }
