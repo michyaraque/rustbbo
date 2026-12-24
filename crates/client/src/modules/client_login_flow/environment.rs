@@ -49,9 +49,12 @@ impl Environments {
         self.list.get(self.selected)
     }
 
+    pub fn has(&self, id: &str) -> bool {
+        self.list.iter().any(|environment| environment.id == id)
+    }
+
     pub fn remember(&self, dir: Option<&Path>, id: &str) {
-        let listed = self.list.iter().any(|environment| environment.id == id);
-        if !listed || remembered(dir).as_deref() == Some(id) {
+        if !self.has(id) || remembered(dir).as_deref() == Some(id) {
             return;
         }
         storage::save(dir, FILE, id.to_string());
@@ -83,6 +86,7 @@ mod tests {
     fn environments_come_from_the_configuration() {
         let mut environments = Environments::new(&configuration(), "s2");
         assert_eq!((environments.selected_index(), environments.selected().map(|e| e.name.as_str())), (2, Some("Third")));
+        assert!(environments.has("en") && !environments.has("nowhere"));
         environments.follow("nowhere");
         assert_eq!(environments.selected().map(|e| e.id.as_str()), Some("en"));
         environments.select(9);

@@ -79,7 +79,7 @@ impl LoginFlow {
 
     fn login(&mut self, ctx: &mut Ctx) {
         let Some(screen) = self.screen.as_mut() else { return };
-        match token::validate(screen.view.text()) {
+        match token::validate(screen.view.text()).filter(|token| screen.environments.has(&token.environment)) {
             Some(token) => self.enter(ctx, token),
             None => screen.view.deactivate(),
         }

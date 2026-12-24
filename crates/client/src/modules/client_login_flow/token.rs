@@ -1,5 +1,7 @@
 use super::environment::normalized;
 
+const FIRST_LETTERS: &str = "hh";
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token {
     pub environment: String,
@@ -10,6 +12,7 @@ pub fn validate(text: &str) -> Option<Token> {
     let text = percent_decoded(text.trim());
     let mut parts = text.splitn(4, '.');
     let (environment, id, version) = (parts.next()?, parts.next()?, parts.next()?);
+    let environment = environment.rfind(FIRST_LETTERS).map_or(environment, |at| &environment[at..]);
     if environment.is_empty() || id.is_empty() || version.is_empty() {
         return None;
     }
@@ -49,6 +52,15 @@ mod tests {
         assert!(validate("").is_none());
         assert!(validate("hhes.abc").is_none());
         assert!(validate("hhes..V4").is_none());
+    }
+
+    #[test]
+    fn what_was_written_before_the_code_is_left_out() {
+        let expected = validate("hhes.abc.V4");
+        assert!(expected.is_some());
+        for written in ["code hhes.abc.V4", "enhhes.abc.V4", "hhhhes.abc.V4"] {
+            assert_eq!(validate(written), expected, "{written}");
+        }
     }
 
     #[test]
