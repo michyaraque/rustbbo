@@ -1,5 +1,6 @@
 use glam::{DVec2, DVec3};
-use super::camera::Scene;
+use super::camera::{self, Scene};
+use super::framing::{Extent, Islands, Tile};
 use super::openings::Window;
 use super::stacking::StackingBits;
 use proto::messages::{AreaHide, GuestRoom, HeightMap};
@@ -16,8 +17,6 @@ const LEGACY_SCALE: f64 = 64.0;
 const LEFT_WALL: i32 = 90;
 const RIGHT_WALL: i32 = 180;
 const WALL_MIDDLE: f64 = 1.8;
-const CAMERA_MARGIN_X: f32 = 0.25;
-const CAMERA_MARGIN_Y: f32 = 0.5;
 const FLOOR_TOLERANCE: f64 = 0.02;
 const NEIGHBOURS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 const LEGACY_SMALL_SCALE: f64 = 32.0;
@@ -46,22 +45,18 @@ pub struct RoomRights {
     pub granted_level: i32,
 }
 
-fn frame_axis(target: Option<f32>, (low, high): (f32, f32), margin: f32, visible: f32) -> f32 {
-    let (low, high) = (low - margin, high + margin);
-    match target {
-        Some(t) if high - low >= visible => t.clamp(low + visible / 2.0, high - visible / 2.0),
-        _ => (low + high) / 2.0,
-    }
+fn extent(s: &PlaneShape) -> Extent {
+    let corners =
+        [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]];
+    corners.into_iter().fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, p| {
+        [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])]
+    })
 }
 
-fn bounds(shapes: &[PlaneShape]) -> [f32; 4] {
-    let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-    for s in shapes {
-        for p in [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]] {
-            b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
-        }
-    }
-    b
+fn bounds(shapes: &[PlaneShape]) -> Extent {
+    shapes.iter().map(extent).fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, e| {
+        [b[0].min(e[0]), b[1].min(e[1]), b[2].max(e[2]), b[3].max(e[3])]
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,6 +95,8 @@ pub struct RoomView {
     walls_hidden: bool,
     concealed: Concealed,
     bounds: [f32; 4],
+    islands: Islands,
+    furnished: Vec<i16>,
     holes: Vec<FloorHole>,
     furni_holes: Vec<FloorHole>,
     highlight: Option<(Area, Highlight)>,
@@ -151,6 +148,8 @@ impl RoomView {
             walls_hidden: false,
             concealed: Concealed::default(),
             bounds: [0.0; 4],
+            islands: Islands::default(),
+            furnished: Vec::new(),
             legacy: None,
             holes: Vec::new(),
             furni_holes: Vec::new(),
@@ -291,6 +290,40 @@ impl RoomView {
     pub fn set_stack(&mut self, map: HeightMap) {
         self.stack_width = map.width;
         self.stack = map.heights;
+        self.furnished.clone_from(&self.stack);
+        self.group_tiles();
+    }
+
+    fn hides(&self, x: i32, y: i32) -> bool {
+        let covers = |hole: &&FloorHole| (hole.x..hole.x + hole.width).contains(&x) && (hole.y..hole.y + hole.height).contains(&y);
+        let mut holes = self.holes.iter().chain(&self.furni_holes);
+        let is_cut = holes.clone().filter(|hole| !hole.invert).any(|hole| covers(&hole));
+        let is_kept = holes.clone().filter(|hole| hole.invert).any(|hole| covers(&hole));
+        is_cut || (holes.any(|hole| hole.invert) && !is_kept)
+    }
+
+    fn tiles(&self) -> Vec<Tile> {
+        let Some(map) = &self.map else { return Vec::new() };
+        let at = (0..map.height as i32).flat_map(|y| (0..map.width as i32).map(move |x| (x, y)));
+        let tiles = at.filter_map(|(x, y)| {
+            let floor = map.get(x, y);
+            (floor >= 0).then_some(Tile { at: (x, y), floor })
+        });
+        let tiles: Vec<Tile> = tiles.collect();
+        let is_furnished = |tile: &Tile| {
+            let (x, y) = tile.at;
+            let raw = (x < self.stack_width).then(|| self.furnished.get((y * self.stack_width + x) as usize)).flatten();
+            raw.is_some_and(|&raw| self.stacking.height(raw) > f64::from(tile.floor))
+        };
+        let is_bare = |tile: &Tile| self.hides(tile.at.0, tile.at.1) && !is_furnished(tile);
+        let seen: Vec<Tile> = tiles.iter().copied().filter(|tile| !is_bare(tile)).collect();
+        if seen.is_empty() { tiles } else { seen }
+    }
+
+    fn group_tiles(&mut self) {
+        if self.surroundings == Surroundings::Hotel {
+            self.islands = Islands::of(&self.geometry, &self.tiles());
+        }
     }
 
     pub fn update_stack(&mut self, x: i32, y: i32, value: i16) {
@@ -405,6 +438,7 @@ impl RoomView {
         }
         self.shapes = plane_shapes(&self.geometry, &self.planes);
         self.bounds = bounds(&self.shapes);
+        self.group_tiles();
         if self.concealed != Concealed::default() {
             let Concealed { walls, ground } = self.concealed;
             self.planes.retain(|plane| {
@@ -428,21 +462,21 @@ impl RoomView {
     }
 
     pub fn framing(&self, visible: (f32, f32)) -> [f32; 2] {
-        let [left, top, right, bottom] = self.bounds;
-        if left > right {
+        let bounds = self.islands.frame(&self.geometry, visible, None).unwrap_or(self.bounds);
+        if bounds[0] > bounds[2] {
             return [0.0, 0.0];
         }
         let on_floor = |t: &DVec3| self.map.as_ref().is_some_and(|m| m.get(t.x as i32, t.y as i32) >= 0);
-        let target = self.camera_init.filter(on_floor).map(|t| self.geometry.screen_point(t)).map(|p| [p.x as f32, p.y as f32]);
-        let unit = self.geometry.scale() as f32;
-        let x = frame_axis(target.map(|t| t[0]), (left, right), unit * CAMERA_MARGIN_X, visible.0);
-        let y = frame_axis(target.map(|t| t[1]), (top, bottom), unit * CAMERA_MARGIN_Y, visible.1);
-        [x, y]
+        let target = self.camera_init.filter(on_floor).map(|at| self.geometry.screen_point(at));
+        let middle = DVec2::new(f64::from(bounds[0] + bounds[2]), f64::from(bounds[1] + bounds[3])) / 2.0;
+        let visible = (f64::from(visible.0), f64::from(visible.1));
+        camera::aim(self.geometry.scale(), bounds, visible, target.unwrap_or(middle)).at.as_vec2().to_array()
     }
 
     pub fn camera_scene(&self, target: DVec3, screen: (i32, i32)) -> Option<Scene<'_>> {
-        let tiles = self.whole()?.bounds();
-        (self.bounds[0] <= self.bounds[2]).then_some(Scene { geometry: &self.geometry, tiles, bounds: self.bounds, screen, target })
+        let seen = (screen.0 as f32, screen.1 as f32);
+        let bounds = self.islands.frame(&self.geometry, seen, Some(target)).unwrap_or(self.bounds);
+        (bounds[0] <= bounds[2]).then_some(Scene { geometry: &self.geometry, bounds, screen, target })
     }
 
     pub fn center_offset(&self) -> [f32; 2] {
@@ -610,14 +644,4 @@ mod tests {
         assert_eq!(view.fixed_user_location(glam::DVec3::new(1.0, 1.0, 0.4)).z, 0.4);
         assert_eq!(view.fixed_user_location(glam::DVec3::new(2.0, 1.0, 1.0)).z, 1.0);
     }
-
-    #[test]
-    fn rooms_that_fit_are_centred_and_larger_ones_focus_their_camera_point() {
-        assert_eq!(super::frame_axis(Some(900.0), (0.0, 100.0), 16.0, 800.0), 50.0);
-        assert_eq!(super::frame_axis(None, (0.0, 2000.0), 16.0, 800.0), 1000.0);
-        assert_eq!(super::frame_axis(Some(900.0), (0.0, 2000.0), 16.0, 800.0), 900.0);
-        assert_eq!(super::frame_axis(Some(-500.0), (0.0, 2000.0), 16.0, 800.0), 384.0);
-        assert_eq!(super::frame_axis(Some(5000.0), (0.0, 2000.0), 16.0, 800.0), 1616.0);
-    }
-
 }

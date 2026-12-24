@@ -7,6 +7,7 @@ pub mod doorbell;
 pub mod effects;
 pub mod event;
 mod events;
+mod framing;
 pub mod help_bubble;
 mod incoming;
 pub mod openings;

@@ -5,11 +5,14 @@ const FRAME_MS: f64 = 1000.0 / 60.0;
 const MOST_FRAMES: u32 = 6;
 const SPEED_DIVISOR: f64 = 12.0;
 const ARRIVAL: f64 = 8.0;
-const CENTRED_HEIGHT: f64 = 2.0;
 const SIDE_MARGIN: (f64, f64) = (0.2, 100.0);
 const TOP_MARGIN: (f64, f64) = (0.2, 150.0);
 const BOTTOM_MARGIN: (f64, f64) = (0.35, 150.0);
 const LEAST_AREA: f64 = 10.0;
+const SIDE_GAP: f64 = 0.25;
+const TOP_GAP: f64 = 0.5;
+const HEADROOM: f64 = 6.0;
+const BAR: f64 = 100.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Following {
@@ -19,7 +22,6 @@ pub enum Following {
 
 pub struct Scene<'a> {
     pub geometry: &'a RoomGeometry,
-    pub tiles: (i32, i32, i32, i32),
     pub bounds: [f32; 4],
     pub screen: (i32, i32),
     pub target: DVec3,
@@ -44,14 +46,16 @@ pub struct Camera {
     bounds: [f32; 4],
     followed: Option<DVec3>,
     settled: bool,
+    held: bool,
+    reframing: bool,
     rescaled: bool,
     limited: PerAxis,
     centred: PerAxis,
     clock: f64,
 }
 
-struct Aim {
-    at: DVec2,
+pub struct Aim {
+    pub at: DVec2,
     limited: PerAxis,
     centred: PerAxis,
 }
@@ -60,46 +64,42 @@ fn margin((share, most): (f64, f64), size: f64) -> f64 {
     (share * size).min(most)
 }
 
-fn aim(scene: &Scene) -> Aim {
-    let (min_x, min_y, max_x, max_y) = scene.tiles;
-    let middle = DVec2::new((f64::from(min_x + max_x) / 2.0 + 0.5).floor(), (f64::from(min_y + max_y) / 2.0 + 0.5).floor());
-    let wide = scene.geometry.scale() / std::f64::consts::SQRT_2;
-    let tall = wide / 2.0;
-    let (w, h) = (f64::from(scene.screen.0), f64::from(scene.screen.1));
-    let user = DVec2::new((scene.target.x + 0.5).floor(), (scene.target.y + 0.5).floor()) - middle;
-    let turn = DVec2::from_angle(std::f64::consts::FRAC_PI_4);
-    let mut at = turn.rotate(user);
-    at.y *= tall / wide;
-    let half = DVec2::new(w / 2.0 / wide - 1.0, h / 2.0 / tall - 1.0);
-    let origin = scene.geometry.screen_point(DVec3::new(middle.x, middle.y, CENTRED_HEIGHT));
-    let [left, top, right, bottom] = scene.bounds.map(f64::from);
-    let (left, right) =
-        ((left - origin.x - scene.geometry.scale() * 0.25) / wide, (right - origin.x + scene.geometry.scale() * 0.25) / wide);
-    let (top, bottom) = ((top - origin.y - scene.geometry.scale() * 0.5) / tall, (bottom - origin.y + scene.geometry.scale() * 0.5) / tall);
-    let mut height = scene.target.z.floor() + 1.0;
-    let (mut limited, mut centred) = (PerAxis::default(), PerAxis::default());
-    if ((right - left) * wide).round() < w {
-        height = CENTRED_HEIGHT;
-        at.x = (right + left) / 2.0;
-        centred.x = true;
+struct Axis {
+    at: f64,
+    is_limited: bool,
+    is_centred: bool,
+}
+
+fn follows(target: f64, (low, high): (f64, f64), side: f64) -> Axis {
+    let at = target.min(high - side / 2.0).max(low + side / 2.0);
+    Axis { at, is_limited: at != target, is_centred: false }
+}
+
+fn rests(at: f64) -> Axis {
+    Axis { at, is_limited: false, is_centred: true }
+}
+
+pub fn aim(scale: f64, floor: [f32; 4], (w, h): (f64, f64), target: DVec2) -> Aim {
+    let [left, top, right, bottom] = floor.map(f64::from);
+    let (side, above) = (scale * SIDE_GAP, scale / 2.0 * HEADROOM);
+    let x = if right - left + side * 2.0 < w { rests((left + right) / 2.0) } else { follows(target.x, (left - side, right + side), w) };
+    let y = if bottom - top + scale * TOP_GAP * 2.0 < h {
+        let lowered = (above / 2.0).min(h / 2.0 - BAR - (bottom - top) / 2.0).max(0.0);
+        rests((top + bottom) / 2.0 - lowered)
     } else {
-        limited.x = at.x > right - half.x || at.x.min(right - half.x) < left + half.x;
-        at.x = at.x.min(right - half.x).max(left + half.x);
+        follows(target.y, (top - above, bottom + BAR), h)
+    };
+    Aim {
+        at: DVec2::new(x.at, y.at).round(),
+        limited: PerAxis { x: x.is_limited, y: y.is_limited },
+        centred: PerAxis { x: x.is_centred, y: y.is_centred },
     }
-    if ((bottom - top) * tall).round() < h {
-        height = CENTRED_HEIGHT;
-        at.y = (bottom + top) / 2.0;
-        centred.y = true;
-    } else {
-        limited.y = at.y > bottom - half.y || at.y.min(bottom - half.y) < top + half.y;
-        at.y = at.y.min(bottom - half.y).max(top + half.y);
-        if limited.y {
-            at.y /= tall / wide;
-        }
-    }
-    let tile = DVec2::new(turn.x, -turn.y).rotate(at) + middle;
-    let snapped = DVec3::new((tile.x * 2.0 + 0.5).floor() / 2.0, (tile.y * 2.0 + 0.5).floor() / 2.0, height);
-    Aim { at: scene.geometry.screen_point(snapped), limited, centred }
+}
+
+fn aim_at_the_avatar(scene: &Scene) -> Aim {
+    let user = DVec3::new((scene.target.x + 0.5).floor(), (scene.target.y + 0.5).floor(), scene.target.z.floor() + 1.0);
+    let screen = (f64::from(scene.screen.0), f64::from(scene.screen.1));
+    aim(scene.geometry.scale(), scene.bounds, screen, scene.geometry.screen_point(user))
 }
 
 impl Camera {
@@ -109,12 +109,15 @@ impl Camera {
 
     pub fn reset(&mut self) {
         self.settled = false;
+        self.held = false;
     }
 
     pub fn released(&mut self, pan: [f32; 2], scale: f32) {
         if self.target.is_none() {
             self.centred = PerAxis::default();
         }
+        self.held = true;
+        self.reframing = false;
         self.place(pan, scale);
     }
 
@@ -156,6 +159,7 @@ impl Camera {
         if let Some(target) = self.target.take() {
             self.location = target;
         }
+        self.reframing = false;
     }
 
     fn advance(&mut self) {
@@ -201,12 +205,12 @@ impl Camera {
             return;
         }
         self.followed = Some(scene.target);
-        let Aim { at, limited, centred } = aim(scene);
+        let Aim { at, limited, centred } = aim_at_the_avatar(scene);
         let origin = *self.origin.get_or_insert(at);
-        let size = |[left, top, right, bottom]: [f32; 4]| (right - left, bottom - top);
-        let refit = self.screen != scene.screen || size(self.bounds) != size(scene.bounds);
+        let refit = self.screen != scene.screen || self.bounds != scene.bounds;
         if refit || self.leaves_the_middle(scene, pan) {
             self.limited = limited;
+            self.reframing |= refit && !self.held;
             self.head_for(at - origin);
         } else {
             self.limited = PerAxis { x: self.limited.x && limited.x, y: self.limited.y && limited.y };
@@ -214,7 +218,7 @@ impl Camera {
         self.centred = centred;
         self.rescaled |= self.scale != scene.geometry.scale();
         (self.screen, self.bounds, self.scale, self.settled) = (scene.screen, scene.bounds, scene.geometry.scale(), true);
-        if following == Following::On {
+        if following == Following::On || self.reframing {
             self.advance();
         }
     }
@@ -242,8 +246,8 @@ mod tests {
     fn scene(geometry: &RoomGeometry, size: i32, target: DVec3) -> Scene<'_> {
         let corner = |x: i32, y: i32| geometry.screen_point(DVec3::new(f64::from(x) - 0.5, f64::from(y) - 0.5, 0.0));
         let (top, right, bottom, left) = (corner(0, 0), corner(size, 0), corner(size, size), corner(0, size));
-        let bounds = [left.x as f32, top.y as f32 - 100.0, right.x as f32, bottom.y as f32];
-        Scene { geometry, tiles: (0, 0, size - 1, size - 1), bounds, screen: SCREEN, target }
+        let bounds = [left.x as f32, top.y as f32, right.x as f32, bottom.y as f32];
+        Scene { geometry, bounds, screen: SCREEN, target }
     }
 
     fn settle(camera: &mut Camera, scene: &Scene, pan: [f32; 2], following: Following) -> [f32; 2] {
@@ -277,6 +281,39 @@ mod tests {
     }
 
     #[test]
+    fn on_entering_a_large_room_the_avatar_is_in_the_middle() {
+        let room = RoomGeometry::new(RoomGeometry::ZOOMED_IN);
+        for (x, y) in [(30.0, 30.0), (20.0, 20.0), (42.0, 40.0), (22.0, 38.0), (40.0, 20.0)] {
+            let target = DVec3::new(x, y, 0.0);
+            let pan = Camera::default().follow(&scene(&room, 60, target), [0.0; 2], Following::On, FRAME);
+            let seen = seen_from_the_middle(&room, pan, target + DVec3::Z);
+            assert!(seen.length() < 2.0, "{x} {y}: {seen:?}");
+        }
+    }
+
+    #[test]
+    fn at_the_end_of_a_large_room_little_emptiness_is_seen() {
+        let room = RoomGeometry::new(RoomGeometry::ZOOMED_IN);
+        for (x, y) in [(0.0, 0.0), (59.0, 59.0), (0.0, 59.0), (59.0, 0.0)] {
+            let scene = scene(&room, 60, DVec3::new(x, y, 0.0));
+            let pan = Camera::default().follow(&scene, [0.0; 2], Following::On, FRAME);
+            let [left, top, right, bottom] = scene.bounds;
+            let empty = [left + pan[0] + 400.0, top + pan[1] + 300.0, 400.0 - right - pan[0], 300.0 - bottom - pan[1]];
+            let most = [17.0, 193.0, 17.0, 101.0];
+            assert!(empty.iter().zip(most).all(|(empty, most)| *empty < most), "{x} {y}: {empty:?}");
+        }
+    }
+
+    #[test]
+    fn the_floor_rests_under_the_middle_and_over_the_chat() {
+        let lowered =
+            |height: f32, screen: f64| -aim(64.0, [-300.0, -height / 2.0, 300.0, height / 2.0], (1300.0, screen), DVec2::ZERO).at.y;
+        assert_eq!(lowered(480.0, 1360.0), 96.0);
+        assert_eq!(lowered(480.0, 800.0), 60.0);
+        assert_eq!(lowered(700.0, 800.0), 0.0);
+    }
+
+    #[test]
     fn switched_off_it_never_moves_and_catches_up_when_switched_on() {
         let (room, mut camera) = (RoomGeometry::new(RoomGeometry::ZOOMED_IN), Camera::default());
         let start = settle(&mut camera, &scene(&room, 60, DVec3::new(30.0, 30.0, 0.0)), [0.0; 2], Following::Off);
@@ -285,6 +322,22 @@ mod tests {
         assert_eq!(start, still);
         let moved = settle(&mut camera, &scene(&room, 60, far), still, Following::On);
         assert_ne!(still, moved);
+    }
+
+    #[test]
+    fn switched_off_it_still_frames_the_room_when_the_avatar_is_brought_to_it() {
+        let room = RoomGeometry::new(RoomGeometry::ZOOMED_IN);
+        let hall = |target| Scene { bounds: [-320.0, 32.0, 416.0, 784.0], ..scene(&room, 8, target) };
+        let main = Scene { bounds: [-320.0, 32.0, 416.0, 320.0], ..scene(&room, 8, DVec3::new(4.0, 6.0, 1.0)) };
+        let mut camera = Camera::default();
+        let start = settle(&mut camera, &hall(DVec3::new(23.0, 17.0, 0.0)), [0.0; 2], Following::Off);
+        let framed = settle(&mut camera, &main, start, Following::Off);
+        assert_eq!(framed, settle(&mut Camera::default(), &main, [0.0; 2], Following::Off));
+        assert_ne!(start, framed);
+        let mut camera = Camera::default();
+        settle(&mut camera, &hall(DVec3::new(23.0, 17.0, 0.0)), [0.0; 2], Following::Off);
+        camera.released([40.0, -90.0], 1.0);
+        assert_eq!(settle(&mut camera, &main, [40.0, -90.0], Following::Off), [40.0, -90.0], "the player moved the view");
     }
 
     #[test]
