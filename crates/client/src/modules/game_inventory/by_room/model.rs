@@ -257,9 +257,17 @@ impl RoomShelf {
         Some(result.success)
     }
 
+    fn is_unanswered(&self, now: f64) -> bool {
+        self.rooms.is_none() && !self.failed && self.next_request.is_some_and(|at| now >= at)
+    }
+
     pub fn tick(&mut self, now: f64) -> Option<Tick> {
         if self.pending.take_if(|pending| now >= pending.until).is_some() {
             return Some(Tick::PickUpFailed);
+        }
+        if self.is_unanswered(now) {
+            self.set_failed(true, now);
+            return Some(Tick::Failed);
         }
         let (step, _) = self.refresh.filter(|(_, at)| now >= *at)?;
         if let Some(next) = self.next_request.filter(|at| now < *at) {
@@ -318,6 +326,20 @@ mod tests {
         shelf.receive(Vec::new(), "Alma", 26.0);
         assert_eq!(shelf.status(), Status::Empty);
         assert!(!shelf.request(45.0) && shelf.request(46.0));
+    }
+
+    #[test]
+    fn a_hotel_that_never_answers_is_told_and_can_be_asked_again() {
+        let mut shelf = RoomShelf::default();
+        assert_eq!(shelf.tick(100.0), None);
+        shelf.request(100.0);
+        assert_eq!((shelf.tick(119.0), shelf.status()), (None, Status::Loading));
+        assert_eq!((shelf.tick(120.0), shelf.status()), (Some(Tick::Failed), Status::Failed));
+        assert_eq!(shelf.tick(121.0), None);
+        assert!(shelf.request(122.0));
+        assert_eq!(shelf.status(), Status::Loading);
+        shelf.receive(vec![room(1, "Loft", "Alma", 4)], "Alma", 123.0);
+        assert_eq!((shelf.tick(150.0), shelf.status()), (None, Status::Listed));
     }
 
     #[test]

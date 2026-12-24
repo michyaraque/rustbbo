@@ -1,5 +1,6 @@
 mod model;
 
+use assets::gamedata::Variables;
 use proto::messages::{
     FurniRoom, GetExtendedProfile, GetFurniByRoomInventory, GuestRoomResult, PickUpAllItemsFromRoom, PickUpAllResult, parse_furni_rooms,
 };
@@ -82,8 +83,12 @@ pub struct ByRoom {
     thumbnails: ThumbnailSource,
 }
 
+fn is_offered(variables: &Variables) -> bool {
+    variables.get(ENABLED).is_none() || variables.boolean(ENABLED)
+}
+
 pub fn enabled(ctx: &Ctx) -> bool {
-    ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(ENABLED))
+    ctx.state.boot.as_ref().is_some_and(|boot| is_offered(&boot.gamedata.variables))
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
@@ -420,5 +425,12 @@ mod tests {
         assert_eq!(click(CLEAR_SEARCH), Some(Click::ClearFilter(Category::Rooms)));
         assert_eq!(click(SEARCH), Some(Click::Filter(Category::Rooms)));
         assert_eq!(click("room_details"), None);
+    }
+
+    #[test]
+    fn only_a_hotel_that_turns_the_tab_off_hides_it() {
+        let offered = |text: &str| is_offered(&Variables::parse(text));
+        assert!(offered("") && offered("enable_furni_by_room_fetching=true"));
+        assert!(!offered("enable_furni_by_room_fetching=false"));
     }
 }
