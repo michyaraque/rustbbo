@@ -22,7 +22,7 @@ use crate::scene::capture::PaintedAvatar;
 use crate::scene::painter::Painter;
 use assets::gamedata::Gamedata;
 
-const FRAME_MS: f64 = 82.0;
+pub(super) const FRAME_MS: f64 = 82.0;
 const SHADOW_LARGE_NAME: &str = "h_std_sd_1_0_0";
 pub(super) const SHADOW_SMALL_NAME: &str = "sh_std_sd_1_0_0";
 const SHADOW_LARGE: (f32, f32, f32) = (-17.0, -7.0, 10.0);
@@ -122,7 +122,7 @@ impl AvatarPainter<'_> {
         if matches!(unit.info.kind, UnitKind::Pet | UnitKind::Unknown(_)) {
             return None;
         }
-        let pose = pose(unit, time_ms);
+        let pose = unit.cadence.keep(pose(unit, time_ms), unit.effect.since_ms, time_ms);
         let wearer =
             if unit.blocked { Wearer::Blocked } else { Wearer::Dressed { figure: &unit.figure, gender: &unit.info.sex } };
         unit.look.refresh(composer, &mut self.painting, wearer, pose, self.scale);

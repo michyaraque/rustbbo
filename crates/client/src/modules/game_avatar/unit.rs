@@ -6,6 +6,7 @@ use glam::DVec3;
 use proto::messages::{RoomUnit, UnitKind};
 use room::motion::MovingObject;
 
+use super::cadence::Cadence;
 use super::pet::PetUnit;
 use super::render::SpriteBounds;
 use super::unit_effect::UnitEffect;
@@ -36,6 +37,7 @@ pub struct Unit {
     pub(super) concealed: Option<Box<RoomUnit>>,
     pub game: Option<game::GameLook>,
     pub arrival: Arrival,
+    pub(super) cadence: Cadence,
 }
 
 impl Unit {
@@ -62,6 +64,7 @@ impl Unit {
             concealed: None,
             game: None,
             arrival: Arrival::default(),
+            cadence: Cadence::default(),
             info,
         }
     }

@@ -2,6 +2,7 @@ mod actions;
 mod additions;
 pub mod avatar_effects;
 mod blocking;
+mod cadence;
 pub mod bot_skills;
 pub mod carry;
 pub mod decorating;
