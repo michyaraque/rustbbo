@@ -7,7 +7,6 @@ use super::{MOST_WISHES, Plugins, SURPRISE, manager, reach};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
 
 const MOST_WAITED: usize = 200;
-const LEAVING: &str = "${catalog.alert.external.link.title}";
 
 impl Plugins {
     pub(super) fn act(&mut self, ctx: &mut Ctx, index: usize, action: usize, given: Argument) {
@@ -80,9 +79,10 @@ impl Plugins {
         if self.visit.is_some() {
             return;
         }
-        let told = manager::texts(ctx.state).leaving.replace("%name%", who);
-        let kind = AlertKind::ConfirmThen(ConfirmAction::VisitPage);
-        ctx.emit(Event::Alert(Alert { kind, title: LEAVING.into(), summary: format!("{address}\n\n{told}") }));
+        let texts = manager::texts(ctx.state);
+        let summary = format!("{address}\n\n{}", texts.leaving.replace("%name%", who));
+        let kind = AlertKind::ConfirmLabelled { action: ConfirmAction::VisitPage, ok: texts.leave.into(), cancel: Some(texts.cancel.into()) };
+        ctx.emit(Event::Alert(Alert { kind, title: texts.ask_leave.into(), summary }));
         self.visit = Some((address, ctx.time() + SURPRISE));
     }
 }

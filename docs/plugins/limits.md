@@ -38,7 +38,7 @@ friends = true
 
 `true` is one without a reason. Write the list or the section, not both.
 
-The player always reads first what the permission allows, in the words of the client, and under it: "Its author says: To follow
+The player always reads first what the permission allows, in the words of the client, and under it: "The author says: To follow
 the user you choose". A reason is one line of 120 letters at most, `en` is needed, and it cannot have links.
 
 ### Pages of the web

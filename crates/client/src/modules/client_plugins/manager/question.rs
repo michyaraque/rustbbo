@@ -322,11 +322,11 @@ mod tests {
         let texts = for_language(Language::English);
         assert_eq!(words.asks.len(), 2, "only what its program uses");
         assert_eq!(words.asks[0].text, format!("· {}", texts.permission(Permission::Trade)));
-        let told = "Its author says: Nothing important. The client has checked it: %why% ${x} <b>";
+        let told = "The author says: Nothing important. The client has checked it: %why% ${x} <b>";
         assert_eq!(words.asks[0].why.as_deref(), Some(told));
         assert_eq!((words.asks[1].text.ends_with("the internet: example.com"), &words.asks[1].why), (true, &None));
         let body = format!("{:?}", words.body());
-        let (ours, theirs) = (body.find("Trade in your name").expect("ours"), body.find("Its author says").expect("theirs"));
+        let (ours, theirs) = (body.find("Trade in your name").expect("ours"), body.find("The author says").expect("theirs"));
         assert!(ours < theirs);
     }
 

@@ -87,10 +87,19 @@ impl<'a> Sight<'a> {
         (self.texts.from.fill_param("author", &about.authors.join(", ")), Mood::Calm)
     }
 
+    fn count(&self) -> String {
+        let installed = self.shelf.installed();
+        if installed.is_empty() {
+            return String::new();
+        }
+        let on = installed.iter().filter(|installed| self.shelf.condition(installed) == Condition::On).count();
+        self.texts.installed_count.fill_param("on", &on.to_string()).fill_param("all", &installed.len().to_string())
+    }
+
     pub fn summary(&self, page: &Page) -> String {
         match page {
-            Page::Installed => self.texts.installed_hint.into(),
-            Page::Discover => self.texts.discover_hint.into(),
+            Page::Installed => self.count(),
+            Page::Discover => self.texts.discover_note.into(),
             Page::Plugin(id) => self.about(id).map(|about| self.author(about).0).unwrap_or_default(),
         }
     }
@@ -364,13 +373,13 @@ mod tests {
     }
 
     #[test]
-    fn a_plugin_that_is_not_used_by_hand_says_so_and_one_without_an_author_too() {
+    fn how_it_is_used_is_only_told_when_there_is_something_to_do() {
         let mut quiet = summary("bell", &[]);
         quiet.about.authors.clear();
         let shelf = shelf([quiet, acting("night-light", Place::Command("glow".into()))]);
         let page = |id: &str| with_sight(&shelf, |sight| format!("{:?}", sight.plugin(id)));
         let texts = for_language(Language::English);
-        assert!(page("bell").contains(texts.works_alone) && !page("night-light").contains(texts.works_alone));
+        assert_eq!(["bell", "night-light"].map(|id| page(id).contains(texts.places)), [false, true]);
         assert!(page("night-light").contains("Write :glow in the chat"));
         let summaries = ["bell", "night-light"].map(|id| with_sight(&shelf, |sight| sight.summary(&Page::Plugin(id.into()))));
         assert_eq!(summaries, [texts.no_author, "by Pip"]);

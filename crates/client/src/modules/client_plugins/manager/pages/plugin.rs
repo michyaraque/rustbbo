@@ -60,10 +60,7 @@ impl Sight<'_> {
         if self.shelf.condition(installed) == Condition::On {
             content.on.push(Click::Switch(id.into()).name());
         }
-        let (mut note, mut mood) = self.note(installed);
-        if note.is_empty() {
-            (note, mood) = (texts.is_installed.into(), Mood::News);
-        }
+        let (note, mood) = self.note(installed);
         let words = Words::titled(told(&about.description, self.language))
             .note(&self.version_line(&about.version, offer), Mood::Calm)
             .note(&note, mood);

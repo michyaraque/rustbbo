@@ -13,8 +13,6 @@ impl Sight<'_> {
             let look = parts::button(&Click::Discover, texts.see_list, Push::Main);
             let detail = if is_for_developers { texts.no_plugins_detail } else { "" };
             content.elements.push(parts::empty(texts.no_plugins, detail, [vec![look], self.folder_button()].concat()));
-        } else {
-            content.elements.push(parts::section(texts.yours));
         }
         for installed in self.shelf.installed() {
             let (note, mood) = self.note(installed);

@@ -99,22 +99,16 @@ impl<'a> Sight<'a> {
         let window = action.places.iter().find_map(|place| if let Place::Window { title, .. } = place { Some(title) } else { None });
         let places = || action.places.iter();
         let pressed = |bound: &&Bound| texts.use_key.fill_param("key", &keys::text(bound.shortcut));
-        let mut ways: Vec<String> = keys.iter().map(pressed).chain(places().filter_map(|place| self.sentence(place))).collect();
+        let ways: Vec<String> = keys.iter().map(pressed).chain(places().filter_map(|place| self.sentence(place))).collect();
+        let short = || places().filter_map(|place| self.short(place)).collect::<Vec<_>>().join(WAYS);
+        let help = action.help.trim_end_matches('.');
         let words = match (window, ways.as_slice()) {
             (None, []) => return None,
             (Some(_), []) if !self.shelf.is_for_developers() => return None,
-            (None, [only]) => Words::titled(only).detail(&action.help),
-            _ => {
-                let keys = keys.iter().map(|bound| keys::text(bound.shortcut));
-                let short = keys.chain(places().filter_map(|place| self.short(place))).collect::<Vec<_>>().join(WAYS);
-                match window {
-                    Some(title) => Words::titled(title).detail(&action.help).note(&short, Mood::Calm),
-                    None if action.help.is_empty() => Words::titled(&ways.swap_remove(0)).note(&short, Mood::Calm),
-                    None => Words::titled(&action.help).note(&short, Mood::Calm),
-                }
-            }
+            (Some(title), _) => Words::titled(title).detail(&action.help).note(&short(), Mood::Calm),
+            (None, [only]) if help.is_empty() => Words::titled(only),
+            (None, [first, ..]) => Words::titled(if help.is_empty() { first } else { help }).note(&short(), Mood::Calm),
         };
-        let words = if keys.is_empty() { words } else { words.note(texts.change_key, Mood::Calm) };
         let held = keys.iter().filter_map(|bound| self.other_holder(id, bound.shortcut));
         let written = places().filter_map(|place| if let Place::Command(name) = place { self.other_commander(id, name) } else { None });
         let words = held.chain(written).fold(words, |words, holder| words.note(&holder, Mood::Worry));
@@ -134,7 +128,10 @@ impl<'a> Sight<'a> {
             self.entry(id, (index, action), &keys, condition)
         }));
         if rows.len() == 1 {
-            rows.push(parts::row(Words::titled(self.texts.works_alone).detail(self.texts.works_alone_detail), Vec::new()));
+            return Vec::new();
+        }
+        if !bound.is_empty() {
+            rows.insert(1, parts::paragraph(self.texts.change_key));
         }
         rows
     }
