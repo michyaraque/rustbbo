@@ -45,7 +45,7 @@ impl Icons {
             .and_then(|image| enlarged(&image));
         let asset = image.map(|image| {
             let asset = format!("plugin_icon/{id}");
-            assets.adopt(&asset, Decoded::Image(image));
+            assets.keep(&asset, Decoded::Image(image));
             asset
         });
         self.kept.push(Icon { id: id.into(), asset });

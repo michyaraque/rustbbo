@@ -149,6 +149,7 @@ pub struct AssetStore {
     released: Vec<Region>,
     slots: AHashMap<Box<str>, Slot>,
     blank: AHashSet<Box<str>>,
+    kept: AHashSet<Box<str>>,
     frame: u64,
     evict_after: u64,
     idle: Vec<(u64, Box<str>)>,
@@ -168,6 +169,7 @@ impl AssetStore {
             released: Vec::new(),
             slots: AHashMap::new(),
             blank: AHashSet::new(),
+            kept: AHashSet::new(),
             frame: 0,
             evict_after: 0,
             idle: Vec::new(),
@@ -305,8 +307,14 @@ impl AssetStore {
         self.adopted.push((key.into(), decoded));
     }
 
+    pub fn keep(&mut self, key: &str, decoded: Decoded) {
+        self.adopt(key, decoded);
+        self.kept.insert(key.into());
+    }
+
     pub fn release(&mut self, key: &str) {
         self.blank.remove(key);
+        self.kept.remove(key);
         match self.slots.remove(key) {
             Some(Slot::Ready { region: Some(region), .. }) => self.released.push(region),
             Some(Slot::Loading(_)) => self.adopted.retain(|(k, _)| &**k != key),
@@ -390,17 +398,7 @@ impl AssetStore {
 
     fn evict(&mut self, renderer: &mut Renderer) {
         let mut idle = std::mem::take(&mut self.idle);
-        idle.clear();
-        let mut busy_since = u64::MAX;
-        for (k, s) in &self.slots {
-            let Slot::Ready { last_used, .. } = s else { continue };
-            if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES {
-                idle.push((last_used.get(), k.clone()));
-            } else {
-                busy_since = busy_since.min(last_used.get());
-            }
-        }
-        idle.sort_unstable();
+        let busy_since = self.find_idle(&mut idle);
         for (_, key) in idle.drain(..) {
             if renderer.atlas.used_bytes() <= self.gpu_budget {
                 break;
@@ -411,6 +409,24 @@ impl AssetStore {
         if renderer.atlas.used_bytes() > self.gpu_budget {
             self.evict_after = busy_since.saturating_add(IDLE_FRAMES + 1);
         }
+    }
+
+    fn find_idle(&self, idle: &mut Vec<(u64, Box<str>)>) -> u64 {
+        idle.clear();
+        let mut busy_since = u64::MAX;
+        for (key, slot) in &self.slots {
+            let Slot::Ready { last_used, .. } = slot else { continue };
+            if self.kept.contains(key) {
+                continue;
+            }
+            if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES {
+                idle.push((last_used.get(), key.clone()));
+            } else {
+                busy_since = busy_since.min(last_used.get());
+            }
+        }
+        idle.sort_unstable();
+        busy_since
     }
 
     pub fn arrivals(&self) -> u64 {
@@ -441,5 +457,25 @@ mod tests {
         assert_eq!(offset_in(sheet, TexRect { page: 1, x: 12, y: 25, w: 5, h: 5 }), Some((2, 5)));
         assert_eq!(offset_in(sheet, TexRect { page: 1, x: 38, y: 25, w: 5, h: 5 }), None);
         assert_eq!(offset_in(sheet, TexRect { page: 0, x: 12, y: 25, w: 5, h: 5 }), None);
+    }
+
+    #[test]
+    fn what_is_kept_is_never_idle_until_it_is_released() {
+        let mut assets = AssetStore::new(Http::new(None), 0, 0);
+        let ready = |last_used: u64| Slot::Ready {
+            content: Content::Image { rect: TexRect::default(), average: 0 },
+            region: None,
+            last_used: Cell::new(last_used),
+            origin: Origin::Sheet,
+        };
+        assets.keep("ours", Decoded::Image(Rgba { width: 0, height: 0, pixels: Vec::new() }));
+        assets.slots.insert("ours".into(), ready(0));
+        assets.slots.insert("of the hotel".into(), ready(1));
+        assets.frame = 2 * IDLE_FRAMES;
+        let mut idle = Vec::new();
+        assets.find_idle(&mut idle);
+        assert_eq!(idle, [(1, "of the hotel".into())]);
+        assets.release("ours");
+        assert!(!assets.contains("ours") && assets.kept.is_empty());
     }
 }

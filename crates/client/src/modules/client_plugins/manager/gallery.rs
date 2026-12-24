@@ -130,7 +130,7 @@ impl Gallery {
         let Ok(result) = arriving.try_recv() else { return false };
         self.shown[at].look = match result {
             Ok(image) => {
-                assets.adopt(&self.asset(at), Decoded::Image(image));
+                assets.keep(&self.asset(at), Decoded::Image(image));
                 Look::Here
             }
             Err(_) => Look::Lost,
@@ -230,7 +230,7 @@ impl Viewer {
         match self.arriving.as_ref().and_then(|arriving| arriving.try_recv().ok()) {
             Some(Ok(image)) => {
                 self.arriving = None;
-                assets.adopt(&self.asset, Decoded::Image(image));
+                assets.keep(&self.asset, Decoded::Image(image));
                 true
             }
             Some(Err(_)) => false,

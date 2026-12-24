@@ -118,7 +118,7 @@ impl Module<Client> for Login {
                 }
                 for include in &booted.content.includes {
                     match crate::engine::assets::decode_parts(include.name, &include.json, include.png.clone()) {
-                        Ok(decoded) => ctx.state.assets.adopt(include.name, decoded),
+                        Ok(decoded) => ctx.state.assets.keep(include.name, decoded),
                         Err(e) => log::warn!("{}: {e}", include.name),
                     }
                 }

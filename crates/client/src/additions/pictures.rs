@@ -13,7 +13,7 @@ const PICTURES: [(&str, &[u8]); 2] = [
 pub fn adopt_pictures(assets: &mut AssetStore) {
     for (name, png) in PICTURES {
         match decode_png_premultiplied(png) {
-            Ok(image) => assets.adopt(name, Decoded::Image(image)),
+            Ok(image) => assets.keep(name, Decoded::Image(image)),
             Err(e) => log::warn!("the picture {name} is not valid: {e}"),
         }
     }
