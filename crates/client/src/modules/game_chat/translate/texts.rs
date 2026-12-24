@@ -3,14 +3,6 @@ use crate::modules::game_chat::translate::engine::{Language, Model, Pair};
 
 pub struct Texts {
     pub title: &'static str,
-    pub on: &'static str,
-    pub off: &'static str,
-    pub incoming: &'static str,
-    pub outgoing: &'static str,
-    pub read: &'static str,
-    pub send: &'static str,
-    pub idle: &'static str,
-    pub disabled: &'static str,
     pub loading: &'static str,
     pub ready: &'static str,
     pub failed: &'static str,
@@ -22,14 +14,6 @@ pub struct Texts {
 
 const SPANISH: Texts = Texts {
     title: "Traducción",
-    on: "Traducción encendida",
-    off: "Traducción apagada",
-    incoming: "Traducir lo que recibo",
-    outgoing: "Traducir lo que envío",
-    read: "Leer en:",
-    send: "Enviar en:",
-    idle: "Lista. Los idiomas se descargan la primera vez que se usan.",
-    disabled: "Enciéndela para traducir el chat en tu equipo.",
     loading: "Descargando el idioma %pair%...",
     ready: "Idioma %pair% listo.",
     failed: "No se pudo descargar el idioma %pair%.",
@@ -41,21 +25,26 @@ const SPANISH: Texts = Texts {
 
 const ENGLISH: Texts = Texts {
     title: "Translation",
-    on: "Translation on",
-    off: "Translation off",
-    incoming: "Translate what I receive",
-    outgoing: "Translate what I send",
-    read: "Read in:",
-    send: "Send in:",
-    idle: "Ready. Languages are downloaded the first time they are used.",
-    disabled: "Switch it on to translate the chat on your computer.",
     loading: "Downloading the %pair% language...",
     ready: "%pair% language ready.",
     failed: "Could not download the %pair% language.",
     consent: "Translating needs the %pair% language downloaded to your computer. Do you want to download it now?",
     waiting: "Waiting for your permission to download the %pair% language.",
     declined: "The %pair% language was not downloaded.",
-    names: ["German", "English", "Spanish", "Finnish", "French", "Italian", "Dutch", "Polish", "Portuguese", "Russian", "Swedish", "Turkish"],
+    names: [
+        "German",
+        "English",
+        "Spanish",
+        "Finnish",
+        "French",
+        "Italian",
+        "Dutch",
+        "Polish",
+        "Portuguese",
+        "Russian",
+        "Swedish",
+        "Turkish",
+    ],
 };
 
 pub fn for_hotel(hotel: Option<&str>) -> &'static Texts {
@@ -66,12 +55,8 @@ pub fn for_hotel(hotel: Option<&str>) -> &'static Texts {
 }
 
 impl Texts {
-    pub fn name(&self, language: Language) -> &'static str {
+    fn name(&self, language: Language) -> &'static str {
         self.names[language.index()]
-    }
-
-    pub fn names(&self) -> Vec<String> {
-        self.names.iter().map(|n| n.to_string()).collect()
     }
 
     pub fn consent(&self, pair: Pair) -> String {

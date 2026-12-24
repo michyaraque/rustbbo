@@ -39,7 +39,7 @@ const STYLES_REGION: &str = "styles";
 
 fn docked(width: i32, hud: HudLayout) -> Option<i32> {
     let from = hud.toolbar_area + GAP;
-    let to = width - hud.friend_bar - CHAT_WIDTH - hud.chat_beside;
+    let to = width - hud.friend_bar - CHAT_WIDTH;
     (from <= to).then(|| (width / 2 - CHAT_WIDTH / 2).clamp(from, to))
 }
 
@@ -299,7 +299,6 @@ impl Module<Client> for Hud {
         if ctx.state.settings.stats {
             Self::status(ctx.state, frame);
         }
-        ctx.state.hud.chat_extra = None;
         ctx.state.hud.chat_top = None;
         ctx.state.hud.chat_reminder = None;
         if ctx.state.boot.is_none() || ctx.state.room.is_none() {
@@ -380,7 +379,6 @@ impl Module<Client> for Hud {
         crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&set_icon)
             .paint_tree(&window.root, origin);
-        state.hud.chat_extra = window.rect_of(habbicons::BUTTON);
         state.hud.chat_top = Some(origin.1 + INPUT_TOP);
         state.hud.chat_reminder = window.rect_of(INPUT).filter(|_| self.reminder.is_nudging());
         state.spotlight.offer_with_button(Source::ChatInput, window, Some(INPUT));
@@ -407,8 +405,6 @@ mod tests {
         icons: [None; ToolbarIcon::ALL.len()],
         credits: None,
         bounce: None,
-        chat_extra: None,
-        chat_beside: 39,
         chat_top: None,
         chat_reminder: None,
         infostand: None,
@@ -422,13 +418,13 @@ mod tests {
 
     #[test]
     fn the_chat_leaves_the_centre_only_as_much_as_it_needs() {
-        assert_eq!(chat_origin(1100, 900, HUD), (409, 796));
-        assert_eq!(chat_origin(1383, 900, HudLayout { toolbar_area: 40, friend_bar: 600, ..HUD }), (273, 796));
+        assert_eq!(chat_origin(1061, 900, HUD), (409, 796));
+        assert_eq!(chat_origin(1383, 900, HudLayout { toolbar_area: 40, friend_bar: 639, ..HUD }), (273, 796));
     }
 
     #[test]
     fn the_chat_goes_up_when_there_is_no_room() {
-        assert_eq!(chat_origin(1038, 900, HUD), (284, 740));
+        assert_eq!(chat_origin(999, 900, HUD), (264, 740));
         assert_eq!(chat_origin(800, 900, HudLayout { room_tools_right: 200, ..HUD }), (212, 740));
     }
 }

@@ -105,10 +105,6 @@ impl Translation {
         self.revision
     }
 
-    pub fn models(&self) -> impl Iterator<Item = (Pair, &Model)> {
-        self.models.iter().map(|(p, m)| (*p, m))
-    }
-
     pub fn apply(&mut self, settings: Settings) {
         if settings == self.settings {
             return;
@@ -362,11 +358,11 @@ mod tests {
         t.apply(Settings { enabled: true, incoming: false, outgoing: true, read: Language::Spanish, send: Language::English });
         let pair = Pair::new(Language::Spanish, Language::English).unwrap();
         assert!(t.jobs.is_empty());
-        assert_eq!(t.models().next(), Some((pair, &Model::Consent)));
+        assert_eq!(t.models.first(), Some(&(pair, Model::Consent)));
         assert_eq!(t.consent_requests().collect::<Vec<_>>(), vec![pair]);
         t.allow(pair);
         assert!(matches!(t.jobs.as_slice(), [Job::Load(p)] if *p == pair));
-        assert_eq!(t.models().next(), Some((pair, &Model::Loading)));
+        assert_eq!(t.models.first(), Some(&(pair, Model::Loading)));
     }
 
     #[test]

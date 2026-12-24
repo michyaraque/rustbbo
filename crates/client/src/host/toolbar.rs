@@ -85,8 +85,6 @@ pub struct HudLayout {
     pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
     pub credits: Option<ui::skin::Rect>,
     pub bounce: Option<(ToolbarIcon, i32)>,
-    pub chat_extra: Option<ui::skin::Rect>,
-    pub chat_beside: i32,
     pub chat_top: Option<i32>,
     pub chat_reminder: Option<ui::skin::Rect>,
     pub infostand: Option<ui::skin::Rect>,
