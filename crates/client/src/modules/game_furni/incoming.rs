@@ -156,6 +156,8 @@ impl FurniLayer {
                         curve: mv.curve_strength.map(f64::from),
                     };
                     f.motion.move_to(point(mv.source), step, now);
+                    (f.object.x, f.object.y, f.object.z) = (mv.target.x, mv.target.y, mv.target.z);
+                    f.object.direction = (mv.rotation % 8) * 45;
                 }
             }
             "SlideObjectBundle" => {
