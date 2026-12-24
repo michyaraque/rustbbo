@@ -97,7 +97,7 @@ impl PreviewBubble {
     pub fn bitmap(&mut self, boot: &Boot, state: &mut State) -> Option<(String, Vec<Quad>)> {
         let shown = self.shown.as_ref()?;
         self.out.quads.clear();
-        painter(boot, state, &mut self.out).draw(&shown.layout, 0.0, 0.0, 0, None, &mut self.composer);
+        painter(boot, state, &mut self.out).draw(&shown.layout, 0.0, 0.0, 0, (None, &mut self.composer), None);
         Some((Hit::message_bubble(shown.control), std::mem::take(&mut self.out.quads)))
     }
 }

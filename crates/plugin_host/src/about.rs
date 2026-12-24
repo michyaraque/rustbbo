@@ -21,6 +21,7 @@ const LONGEST_LINK: usize = 500;
 const MOST_LANGUAGES: usize = 20;
 const LONGEST_LANGUAGE: usize = 10;
 const MOST_VERSIONS: usize = 40;
+const PLAIN_SCHEME: &str = "http://";
 const PRIVATE_HOSTS: [&str; 5] = [".localhost", ".local", ".internal", ".lan", ".home.arpa"];
 
 pub type Texts = BTreeMap<String, String>;
@@ -191,10 +192,18 @@ pub(crate) fn is_host(host: &str) -> bool {
 }
 
 pub fn is_page(address: &str) -> bool {
+    is_address(address, &[SCHEME])
+}
+
+pub fn is_link(address: &str) -> bool {
+    is_address(address, &[SCHEME, PLAIN_SCHEME])
+}
+
+fn is_address(address: &str, schemes: &[&str]) -> bool {
     let is_plain = address
         .bytes()
         .all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b'\'' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}'));
-    let host = address.strip_prefix(SCHEME).map(|rest| rest.split(['/', '?', '#']).next().unwrap_or_default());
+    let host = schemes.iter().find_map(|scheme| address.strip_prefix(scheme)).map(|rest| rest.split(['/', '?', '#']).next().unwrap_or_default());
     address.len() <= LONGEST_LINK && is_plain && host.is_some_and(is_host)
 }
 
@@ -293,6 +302,12 @@ mod tests {
         ] {
             assert!(!is_page(page), "{page}");
         }
+    }
+
+    #[test]
+    fn a_link_can_be_of_a_page_without_a_lock() {
+        assert!(is_link("http://example.com/a") && is_link("https://example.com/a") && !is_page("http://example.com/a"));
+        assert!(!is_link("http://localhost/x") && !is_link("ftp://example.com") && !is_link("example.com"));
     }
 
     #[test]

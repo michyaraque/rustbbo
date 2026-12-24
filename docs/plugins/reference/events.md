@@ -44,6 +44,8 @@ Every method you can write in `#[events] impl Events for …`. With `&mut` it ha
 
 **Started**: [started](#started), [settings_changed](#settings_changed)
 
+**Texts**: [text_shown](#text_shown), [message_shown](#message_shown), [words_clicked](#words_clicked)
+
 **Users**: [user_entered](#user_entered), [user_left](#user_left), [user_changed](#user_changed), [user_renamed](#user_renamed), [user_danced](#user_danced), [user_expressed](#user_expressed), [user_signed](#user_signed), [user_effect](#user_effect), [doorbell](#doorbell), [user_typing](#user_typing), [user_away](#user_away), [user_hand_item](#user_hand_item), [user_respected](#user_respected), [badges](#badges), [profile](#profile), [wear](#wear)
 
 **Web**: [web_page](#web_page)
@@ -1418,6 +1420,73 @@ fn settings_changed(&mut self, changed: &SettingsChanged)
 
 Your settings are ready, or one of them has just changed: the place to make the client do what they say.  It runs once when the plugin starts, and again after a window, a command, a key or an event changes a field that is saved.
 
+## Texts events
+
+### text_shown
+
+```
+fn text_shown(&mut self, text: &mut ShownText)
+```
+
+A text that somebody wrote is about to be read: a bubble, a note, a motto, a forum… Choose which words of it can be clicked.  It comes once for each text, and again after you change something in a window of the plugin. `cancel()` stops it. Permission: [chat](permissions.md#chat).
+
+| Field | What it is |
+|---|---|
+| `text: String` | The text as it is seen, without its marks for colours or bold letters. |
+| `place: TextPlace` | Where it is. |
+| `name: String` | The name of who wrote it. It is empty when it is not known, as in a note. |
+| `user_id: Option<i32>` | The number of who wrote it, when it is a user and it is known. |
+| `is_mine: bool` | Whether you wrote it. |
+| `clickable: Vec<ClickableWords>` | The words of it that can be clicked. `text.make_clickable(…)` adds some. |
+
+| Method | What it does |
+|---|---|
+| `ShownText::said(name: &str, text: &str) -> Self` | The text of a bubble, for the tests of a plugin. |
+| `words() -> Vec<(Range<usize>, String)>` | Each word of the text and where it is, to give it to `make_clickable`. Spaces and line breaks part them. |
+| `make_clickable(part: Range<usize>, look: WordLook) -> &mut ClickableWords` | Lets the player click a part of the text, which wakes the event `words_clicked`. It is lit while the pointer is over it. It gives the words back to add a colour or a tip: `text.make_clickable(at, look).tip("Copies it")`. |
+
+### message_shown
+
+```
+fn message_shown(&mut self, message: &mut ShownText)
+```
+
+A private message is about to be read. It is as `text_shown`, with another permission. `cancel()` stops it. Permission: [messages](permissions.md#messages).
+
+| Field | What it is |
+|---|---|
+| `text: String` | The text as it is seen, without its marks for colours or bold letters. |
+| `place: TextPlace` | Where it is. |
+| `name: String` | The name of who wrote it. It is empty when it is not known, as in a note. |
+| `user_id: Option<i32>` | The number of who wrote it, when it is a user and it is known. |
+| `is_mine: bool` | Whether you wrote it. |
+| `clickable: Vec<ClickableWords>` | The words of it that can be clicked. `text.make_clickable(…)` adds some. |
+
+| Method | What it does |
+|---|---|
+| `ShownText::said(name: &str, text: &str) -> Self` | The text of a bubble, for the tests of a plugin. |
+| `words() -> Vec<(Range<usize>, String)>` | Each word of the text and where it is, to give it to `make_clickable`. Spaces and line breaks part them. |
+| `make_clickable(part: Range<usize>, look: WordLook) -> &mut ClickableWords` | Lets the player click a part of the text, which wakes the event `words_clicked`. It is lit while the pointer is over it. It gives the words back to add a colour or a tip: `text.make_clickable(at, look).tip("Copies it")`. |
+
+### words_clicked
+
+```
+fn words_clicked(&mut self, click: &WordsClicked)
+```
+
+You clicked words that this plugin made clickable in `text_shown` or in `message_shown`.
+
+| Field | What it is |
+|---|---|
+| `words: String` | The words. |
+| `start: usize` | The byte of the text where they start. |
+| `text: String` | The whole text where they are. |
+| `place: TextPlace` | Where that text is. |
+| `name: String` | The name of who wrote it. It is empty when it is not known, as in a note. |
+| `user_id: Option<i32>` | The number of who wrote it, when it is a user and it is known. |
+| `is_mine: bool` | Whether you wrote it. |
+| `held: Held` | The keys that are held. |
+
 ## Users events
 
 ### user_entered
@@ -1780,6 +1849,23 @@ What a page answered.
 | `Fine(Vec<u8>)` | It worked, and this is what it sent. |
 | `Refused(u16)` | The page said no, with this number: 404 when it does not exist. |
 | `Failed(String)` | It was not possible to ask, and why. |
+
+### ClickableWords
+
+Some words of a text that can be clicked.
+
+| Field | What it is |
+|---|---|
+| `start: usize` | The byte of the text where they start. |
+| `end: usize` | The byte of the text after them. |
+| `look: WordLook` | How they look. |
+| `color: Option<Color>` | Another colour for their line and their light. |
+| `tip: String` | What is said while the pointer is over them. Nothing is shown when it is empty. |
+
+| Method | What it does |
+|---|---|
+| `color(color: Color) -> &mut Self` | Gives another colour to their line and their light. |
+| `tip(tip: impl ToString) -> &mut Self` | Says something while the pointer is over them. |
 
 ### GroupMember
 

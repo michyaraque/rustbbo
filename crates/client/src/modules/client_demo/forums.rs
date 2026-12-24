@@ -29,7 +29,7 @@ const MY_FORUMS: i32 = 2;
 const HOUR: i32 = 3600;
 const LONG_THREAD: i32 = 26;
 const POSTS: [&str; 5] = [
-    "Welcome to the *builders forum*! Read the rules, be _kind_ and ask @Alma when in doubt.",
+    "Welcome to the *builders forum*! Read the rules at example.com/rules, be _kind_ and ask @Alma when in doubt.",
     "I moved the sofa again. Does anybody know how to rotate it without waking the cat?",
     "> I moved the sofa again.\r> Does anybody know how to rotate it?\rHold the key and click, it _always_ works for me.\r\rAlso: never wake the cat.",
     "Here is a longer message to show how the text wraps inside of the list when the window is narrow, because a forum without long \

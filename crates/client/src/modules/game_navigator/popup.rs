@@ -1,3 +1,4 @@
+use plugins::events::TextPlace;
 use assets::gamedata::Variables;
 use proto::messages::{GuestRoom, RoomAd};
 use ui::layout::Node;
@@ -9,6 +10,7 @@ use crate::content::UiContent;
 use crate::host::Ctx;
 use crate::imaging::badge_slots::BadgeSlots;
 use crate::modules::game_messenger::time::friendly_text;
+use crate::windows::words::{Author, letting_read};
 
 const THUMBNAIL_NODE: &str = "room_thumbnail";
 const DEFAULT_THUMBNAIL: &str = "newnavigator_default_room";
@@ -112,6 +114,12 @@ impl RoomInfoPopup {
         window.caption("room_name", room.name.clone());
         window.caption("room_desc", room.description.clone());
         window.caption("owner_name", room.owner_name.clone());
+        let author = Author { name: room.owner_name.clone(), id: Some(room.owner_id), is_mine: room.owner_name == options.own_name };
+        for name in ["room_desc", "event_desc"] {
+            if let Some(text) = window.node_mut(name) {
+                letting_read(text, TextPlace::RoomDescription, &author);
+            }
+        }
         window.caption("group_name", group.map(|g| g.name.clone()).unwrap_or_default());
         window.show("settings_container", room.owner_name == options.own_name);
         window.show("report_container", options.report_enabled && room.owner_name != options.own_name);

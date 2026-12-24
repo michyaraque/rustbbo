@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every enum. All of them have `ALL`, a list with every choice, and `name()` and `description()`. They can be settings, and `ui.choice` and `ui.radio` show them.
 
-[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [Zoom](#zoom)
+[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
 
 ## Again
 
@@ -807,6 +807,22 @@ How a daily task is.
 | `TaskState::Completed` | It is done, and its prize is waiting. |
 | `TaskState::Claimed` | You already have its prize. |
 
+## TextPlace
+
+Where a text is read.
+
+| Choice | What it is |
+|---|---|
+| `TextPlace::Bubble` | A bubble of the room: what somebody says, and what a wired shows. |
+| `TextPlace::History` | The history of the chat. |
+| `TextPlace::Note` | A note of a wall. |
+| `TextPlace::PrivateMessage` | A private message. It comes in the event `message_shown`. |
+| `TextPlace::Motto` | The motto of a user, in their card or in their profile. |
+| `TextPlace::RoomDescription` | The description of a room or of its event. |
+| `TextPlace::GroupDescription` | The description of a group. |
+| `TextPlace::ForumMessage` | A message of the forum of a group. |
+| `TextPlace::WiredSpeech` | What somebody says in a scene of the wired. |
+
 ## Trading
 
 Who may trade in a room.
@@ -877,6 +893,15 @@ Who may do something in a room.
 | `WhoCan::Everybody` | Everybody. |
 | `WhoCan::GroupAdmins` | The administrators of its group. |
 | `WhoCan::GroupAdminsAndRights` | The administrators of its group and those with rights. |
+
+## WordLook
+
+How the words that can be clicked look. Under the pointer all of them light up.
+
+| Choice | What it is |
+|---|---|
+| `WordLook::Underlined` | Always underlined. |
+| `WordLook::Plain` | Like the rest of the text until the pointer is over them. |
 
 ## Zoom
 

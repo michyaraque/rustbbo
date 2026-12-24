@@ -8,7 +8,8 @@ use ui::skin::{Rect, Skin};
 use ui::style::Effect;
 use ui::window::{Look, Print, Tree};
 
-use super::draw_html;
+use super::words::{MarkedText, Reader, Surface, marked_texts, reading_of};
+use super::{draw_html, read_words};
 use super::lines::{autosize, draw_text, fitted, push, push_with_alpha};
 use super::repaint::{Colors, is_framed};
 use crate::content::UiContent;
@@ -116,15 +117,31 @@ impl<'a> WindowPainter<'a> {
                 self.out.retained.forget(Slot::Window(window.id()).id());
             }
             self.out.quads.extend_from_slice(self.content);
+            self.read_texts(window);
             fade(&mut self.out.quads[start..], look.transparency);
             window.claim(frame, start..self.out.quads.len());
+            self.text.words.spots.point(frame, window.id());
             if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
                 self.tool_tip(&hint, window.context, frame);
             }
         }
     }
 
-    fn tool_tip(&mut self, hint: &ui::tooltip::Hint, context: ui::window::Context, frame: &mut ui::window::Frame) {
+    fn read_texts(&mut self, window: &ui::window::Window) {
+        if !self.text.words.is_wanted() {
+            return;
+        }
+        let mut texts = Vec::new();
+        marked_texts(&window.root, window.origin, None, &mut texts);
+        for (number, MarkedText { node, rect, seen }) in (0..).zip(texts) {
+            let Some((place, author)) = reading_of(node) else { continue };
+            let Some(read) = self.text.words.find(place, &author, &node.caption) else { continue };
+            let reader = Reader { surface: Surface::Window(window.id()), text: number, read, seen: Some(seen), offset: (0, 0) };
+            read_words(self.ui, self.text, self.out, node, rect, &reader);
+        }
+    }
+
+    pub fn tool_tip(&mut self, hint: &ui::tooltip::Hint, context: ui::window::Context, frame: &mut ui::window::Frame) {
         let ui = self.ui;
         let text = &mut *self.text;
         let tip = frame.tips.window.get_or_insert_with(|| {

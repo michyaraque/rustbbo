@@ -25,6 +25,7 @@ pub mod shapes;
 pub mod slices;
 pub mod table;
 pub mod view_panel;
+pub mod words;
 
 use render::DrawList;
 use ui::layout::Node;
@@ -37,6 +38,7 @@ use crate::engine::text::{FontFace, Style, TextCache};
 
 pub use self::disabling::{disable_choices, disable_section, disable_section_by};
 pub use self::fields::draw_edited_line;
+use self::fields::read_words;
 pub(crate) use self::lines::{GUTTER, style, wrap_lines};
 pub use self::lines::{autosize, css_style, fitting_width, text_height, text_width, text_within, widest_line};
 pub use self::painter::{WindowPainter, fade};

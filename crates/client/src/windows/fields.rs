@@ -1,10 +1,13 @@
 use render::{DrawList, Quad};
+use ui::layout::Node;
 use ui::paint::TextSpec;
 use ui::skin::Rect;
 
 use super::lines::{GUTTER, draw_line, line_x, style, wrap_lines};
+use crate::content::UiContent;
 use crate::engine::text::{Style, TextCache};
 use crate::host::Access;
+use crate::windows::words::Reader;
 
 const EDITED_SELECTION: u32 = 0x0A84FF;
 const READ_SELECTION: u32 = 0x0078D7;
@@ -104,6 +107,24 @@ fn draw_inked(cache: &mut TextCache, out: &mut DrawList, style: Style, spec: &Te
     }
 }
 
+pub fn read_words(ui: &UiContent, cache: &mut TextCache, out: &mut DrawList, node: &Node, rect: Rect, reader: &Reader) {
+    let spec = ui::paint::text_spec(node, &ui.theme.text);
+    let style = style(&spec, spec.color);
+    let [left, top, right, bottom] = ui::spec::text_margins(node);
+    let rect = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
+    let (line_height, base) = (cache.line_height(style), node.caption.as_ptr() as usize);
+    let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
+    let mut y = rect.y as f32 + GUTTER;
+    for (n, line) in wrap_lines(cache, style, &node.caption, width, spec.spaces).into_iter().enumerate() {
+        if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
+            break;
+        }
+        let x = line_x(rect, spec.align, cache.width(style, line));
+        reader.line(cache, out, style, (x, y), (line, line.as_ptr() as usize - base));
+        y += line_height;
+    }
+}
+
 pub(super) fn draw_wrapped(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec, inks: &[Inked]) {
     if spec.caret {
         return draw_field(cache, out, rect, text, spec, inks);
@@ -151,9 +172,7 @@ pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, 
 
 #[cfg(test)]
 mod tests {
-    use ui::layout::Node;
-
-    use super::{Inked, pieces};
+    use super::{Inked, Node, pieces};
 
     #[test]
     fn each_line_takes_its_part_of_the_colours() {

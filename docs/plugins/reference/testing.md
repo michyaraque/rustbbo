@@ -58,6 +58,9 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `says(name: &str, text: &str) -> Line` | Somebody says something in the room. They are there from then on, if they were not. |
 | `shouts(name: &str, text: &str) -> Line` | Somebody shouts something in the room. |
 | `whispers(name: &str, text: &str) -> Line` | Somebody whispers something to you. |
+| `reads(text: ShownText) -> ShownText` | Somebody is about to read a text, and it is given back as the plugin leaves it: `client.reads(ShownText::said("Pip", "hi"))`. With `TextPlace::PrivateMessage` it goes to `message_shown`. |
+| `clicks_words(text: &str, words: &str)` | Pip says something in the room and you click these words of it: `client.clicks_words("say :sit", ":sit")`. It fails when the plugin has not made them clickable. |
+| `clicks_words_with(text: ShownText, words: &str, held: Held)` | You click these words of any text while some keys are held. |
 | `say(text: &str) -> Speech` | You are about to say something in the room. If the plugin lets it, everybody hears it. For the commands of the plugin use `command`. |
 | `dances(name: &str, dance: Dance)` | Somebody of the room starts to dance, or stops with `Dance::Stop`. |
 | `comes_online(name: &str)` | A friend comes to the hotel. |

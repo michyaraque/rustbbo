@@ -43,6 +43,7 @@ mod theme;
 mod translate;
 mod usage;
 mod window;
+mod words;
 mod workbench;
 
 use std::borrow::Cow;
@@ -55,6 +56,7 @@ use platform::clock::Instant;
 use plugins::actions::{Argument, Place};
 use plugins::events::{Event as Heard, EventKind};
 use proto::messages::{GetCollectorScore, GetNftCollections};
+use ui::window::WindowId;
 
 use self::answers::Answers;
 use self::audience::Audience;
@@ -126,6 +128,7 @@ pub struct Plugins {
     visit: Option<(String, f64)>,
     workbench: Workbench,
     pace: Pace,
+    tip_owner: Option<WindowId>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -288,6 +291,7 @@ impl Module<Client> for Plugins {
         self.measure(ctx, now);
         self.manager.update(ctx, Shown { shelf: &self.shelf, shop: &self.shop, running: &self.running });
         self.tell_happened(ctx);
+        self.show_texts(ctx);
         self.follow_writing(ctx);
         self.answer_variables(ctx);
         self.ask_collections(ctx);
@@ -334,6 +338,7 @@ impl Module<Client> for Plugins {
         }
         self.draw_interface(ctx, frame);
         self.workbench.draw(ctx, frame);
+        self.draw_tip(ctx, frame);
         self.draw_manager(ctx, frame);
     }
 

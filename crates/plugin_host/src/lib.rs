@@ -8,7 +8,7 @@ mod package;
 mod picture;
 mod reason;
 
-pub use about::{About, AboutError, Category, Texts, check_author, is_id, is_page, told};
+pub use about::{About, AboutError, Category, Texts, check_author, is_id, is_link, is_page, told};
 pub use list::{Index, LIST, LIST_FORMAT, Listed, ListedPicture, is_picture_name, is_picture_of, picture_path};
 pub use machine::{Engine, Fault, Machine};
 pub use mistake::{MISTAKES, Matter, Mistake};

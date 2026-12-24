@@ -82,7 +82,7 @@ impl HtmlTexts {
     }
 }
 
-fn shown(node: &Node, origin: (i32, i32), outer: Option<Rect>, name: &str) -> Option<(Rect, Rect)> {
+pub(super) fn shown(node: &Node, origin: (i32, i32), outer: Option<Rect>, name: &str) -> Option<(Rect, Rect)> {
     if !node.visible {
         return None;
     }

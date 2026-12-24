@@ -19,6 +19,7 @@ use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{Chat as ChatMessage, ChatMode, FloodControl, ScrollSpeed, UnitKind};
+use plugins::events::TextPlace;
 use proto::wire::Reader;
 
 use self::arena::player_x;
@@ -30,6 +31,7 @@ use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_snowwar::SnowWarEvent;
+use crate::windows::words::{Author, ReadText, Reader as WordReader, Said, Surface};
 
 pub use self::mode::Kind as Voice;
 pub use self::outgoing::{Speech, start_whisper};
@@ -51,6 +53,9 @@ struct Shown {
     index: i32,
     name: String,
     text: Translated,
+    read: ReadText,
+    author: Option<i32>,
+    is_mine: bool,
     kind: &'static str,
     style: i32,
     dirty: bool,
@@ -279,8 +284,8 @@ impl Module<Client> for Chat {
         for slot in self.stage.slots_mut() {
             let Some(shown) = slot.payload.as_mut() else { continue };
             let changed = shown.text.poll(&mut state.translation) | std::mem::take(&mut shown.dirty);
-            if !changed {
-                continue;
+            if changed {
+                shown.read.forget();
             }
             let bubble = bubble::Bubble {
                 name: &shown.name,
@@ -293,6 +298,15 @@ impl Module<Client> for Chat {
                 kind: system::chat_kind(shown.kind),
                 hide_name: false,
             };
+            if shown.read.is_unasked(&painter.text.words) {
+                let author = Author { name: shown.name.clone(), id: shown.author, is_mine: shown.is_mine };
+                let said = Said { place: TextPlace::Bubble, author, text: painter.plain(&bubble) };
+                shown.read.ask(&painter.text.words, said);
+            }
+            shown.read.follow(&mut painter.text.words);
+            if !changed {
+                continue;
+            }
             let system = skins.is_system(shown.style);
             if let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) {
                 let [x0, _, x1, _] = layout.bounds;
@@ -356,6 +370,9 @@ impl Module<Client> for Chat {
                 index: line.index,
                 name,
                 text: line.text,
+                read: ReadText::default(),
+                author: line.author,
+                is_mine: line.is_mine,
                 kind: line.kind,
                 style: line.style,
                 dirty: false,
@@ -385,7 +402,11 @@ impl Module<Client> for Chat {
             };
             let pointer = (user_x - x as f64) as i32;
             let figure = shown.figure.as_ref().filter(|_| shown.face == Face::Speaker).map(bubble::Likeness::portrayed);
-            let painted = painter.draw(&shown.layout, x, y, pointer, figure, &mut self.composer);
+            let first_word = painter.text.words.spots.count();
+            let text = u64::from(shown.id);
+            let read = shown.read.read().cloned();
+            let reader = read.map(|read| WordReader { surface: Surface::Open, text, read, seen: None, offset: (0, 0) });
+            let painted = painter.draw(&shown.layout, x, y, pointer, (figure, &mut self.composer), reader);
             if shown.text.has_translation()
                 && let Some((quad, rect)) = translated::icon(painter.assets, painted.rect, shown.text.showing_original())
             {
@@ -401,6 +422,7 @@ impl Module<Client> for Chat {
                 state.ui.claim_rect(ui::skin::Rect::new(x as i32, y as i32, w as i32, h as i32), ui::window::Pointer::Arrow);
                 self.targets.push((painted.rect, shown.index));
             }
+            painter.text.words.spots.claim(first_word, &mut state.ui);
         }
     }
 }

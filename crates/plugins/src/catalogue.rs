@@ -50,12 +50,14 @@ pub const ENUMS: &[Choices] = &[
     Sound::LISTED,
     Speaker::LISTED,
     TaskState::LISTED,
+    TextPlace::LISTED,
     Trading::LISTED,
     Voice::LISTED,
     Volume::LISTED,
     Vote::LISTED,
     Weekday::LISTED,
     WhoCan::LISTED,
+    WordLook::LISTED,
     Zoom::LISTED,
 ];
 

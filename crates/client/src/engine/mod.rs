@@ -540,6 +540,7 @@ impl Engine {
         self.frame.clear();
         self.state.ui.time = self.modules.bus.time;
         self.state.ui.desktop = self.state.screen.size();
+        self.state.text.words.spots.begin(&self.state.ui);
         self.state.ui.begin();
         self.begin_editing();
         self.blink_caret();

@@ -1,4 +1,4 @@
-use plugin_host::is_page;
+use plugin_host::is_link;
 use plugins::api::WebHost;
 
 use super::{Desk, Wish, short};
@@ -25,7 +25,7 @@ impl WebHost for Desk<'_, '_> {
     }
 
     fn open(&mut self, address: &str) {
-        if is_page(address) && self.kept.allowance.may_interrupt(self.ctx.time()) {
+        if is_link(address) && self.kept.allowance.may_interrupt(self.ctx.time()) {
             self.wishes.push(Wish::Visit { address: address.to_owned() });
         }
     }

@@ -44,7 +44,7 @@ const PEOPLE: [Person; 4] = [
     Person {
         id: 2,
         name: "Alma",
-        motto: "hola",
+        motto: "hola, example.com",
         figure: "hr-3090-45.hd-600-10.ch-665-92.lg-700-110.sh-725-62",
         created: "14-07-2020",
         online: OnlineStatus::Online,

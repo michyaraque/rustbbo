@@ -44,6 +44,10 @@ pub struct Unit {
 }
 
 impl Unit {
+    pub fn user_id(&self) -> Option<i32> {
+        (self.info.kind == UnitKind::User).then_some(self.info.web_id)
+    }
+
     pub fn new(info: RoomUnit, now_ms: f64) -> Self {
         Self {
             figure: parse_figure(&info.figure),

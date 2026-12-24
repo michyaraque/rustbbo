@@ -126,7 +126,7 @@ It is sent as JSON, the way of writing data as text that most pages understand. 
 - Four pages at the same time. An answer can have 2 MB, and what you send 256 KB.
 - The page knows nothing about the player unless you tell it. Say in your description what you send and why.
 
-`Web.open("https://…")` opens a page in the browser of the player, who is asked first. It needs no host.
+`Web.open("https://…")` opens a page in the browser of the player, who is asked first. It needs no host, and it takes `http://` too.
 
 ## The clipboard
 

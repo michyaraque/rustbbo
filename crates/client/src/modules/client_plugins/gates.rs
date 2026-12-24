@@ -35,6 +35,7 @@ impl Plugins {
                 }
                 !self.trigger(ctx, &Trigger::Command(command), &Argument::Words(words))
             }
+            &mut Event::Click { x, y } if self.takes_click(ctx, x, y) => false,
             Event::LocalChat(_) => {
                 ctx.state.chat_dress.line = LineDress::default();
                 true

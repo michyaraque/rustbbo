@@ -1,3 +1,4 @@
+use plugins::events::TextPlace;
 use proto::messages::{ExtendedProfile, GroupEntry, OnlineStatus, RelationshipStatusInfo};
 use ui::layout::Node;
 use ui::skin::Rect;
@@ -6,6 +7,7 @@ use ui::window::Window;
 use super::view::{Texts, badge_widget, bitmap_slot};
 use crate::content::GroupLayouts;
 use crate::imaging::portrait::HeadImage;
+use crate::windows::words::{Author, letting_read};
 
 pub const AVATAR_SLOT: &str = "avatar_image";
 pub const BADGE_SLOTS: usize = 5;
@@ -131,6 +133,9 @@ pub fn fill_header(window: &mut Window, data: &ExtendedProfile, h: &Header) {
     let friendly = data.is_friend || h.own;
     let texts = h.texts;
     window.caption("motto_txt", data.motto.clone());
+    if let Some(motto) = window.node_mut("motto_txt") {
+        letting_read(motto, TextPlace::Motto, &Author { name: data.name.clone(), id: Some(data.user_id), is_mine: h.own });
+    }
     window.show("friend_request_sent_txt", data.friend_request_sent);
     window.show("online_icon", data.online == OnlineStatus::Online);
     window.show("offline_icon", data.online == OnlineStatus::Offline);

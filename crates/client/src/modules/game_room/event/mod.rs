@@ -2,6 +2,7 @@ mod editor;
 mod panel;
 mod views;
 
+use plugins::events::TextPlace;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{CanCreateRoomEvent, RoomAdError, RoomEntryInfo, RoomEventData, parse_guest_room_result};
 use proto::wire::Reader;
@@ -12,6 +13,7 @@ use self::panel::{AdLimits, Inputs, Panel};
 use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame, RoomAdExtension};
 use crate::windows::WindowPainter;
+use crate::windows::words::{Author, letting_read};
 
 const LINKS_THAT_RESIZE_THE_PANEL: [&str; 2] = ["get_event", "create_link"];
 const MODIFY_LINK: &str = "modify_link_region";
@@ -110,6 +112,7 @@ impl RoomEvent {
             self.detach(ctx);
             return;
         };
+        let author = Author { name: String::new(), id: None, is_mine: self.owner };
         let event = self.event.as_ref().map(|e| (e.data.event_name.clone(), e.data.event_description.clone()));
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(window) = self.prepare(ctx) else { return };
@@ -127,6 +130,9 @@ impl RoomEvent {
         if let Some((name, description)) = event {
             window.caption("header_txt", name);
             window.caption("desc_txt", description);
+            if let Some(text) = window.node_mut("desc_txt") {
+                letting_read(text, TextPlace::RoomDescription, &author);
+            }
         }
         let background = if panel.tall { "event_bg_visitor" } else { "event_bg_contracted" };
         window.root.rect.h = window.rect_of(background).map_or(window.root.rect.h, |r| r.h);

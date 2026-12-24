@@ -1,8 +1,10 @@
+use plugins::events::TextPlace;
 use ui::layout::Layout;
 use ui::window::Window;
 
 use super::note::{COLOR_BUTTON_NAMES, Note, background_asset};
 use crate::content::UiContent;
+use crate::windows::words::{Author, letting_read};
 
 pub const TEXT_FIELD: &str = "text";
 const BACKGROUND: &str = "bg";
@@ -46,6 +48,9 @@ fn is_image(ui: &UiContent, asset: &str) -> bool {
 impl StickieWindow {
     pub fn open(ui: &UiContent, layout: &Layout, note: Note, pointer: (i32, i32), screen: (i32, i32)) -> Self {
         let mut window = Window::new(layout.root.clone());
+        if let Some(text) = window.node_mut(TEXT_FIELD) {
+            letting_read(text, TextPlace::Note, &Author::default());
+        }
         window.origin = beside(pointer, (window.root.rect.w, window.root.rect.h), screen);
         let field = note.text.clone();
         let mut view = Self { window, note, field, drag: None };

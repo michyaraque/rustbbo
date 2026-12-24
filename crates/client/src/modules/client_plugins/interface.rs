@@ -264,6 +264,9 @@ impl Plugins {
             self.interface.show(ctx, view, self.running[index].cover(), widgets);
             self.running[index].count(start.elapsed());
         }
+        if is_touched && self.chooses_words(index) {
+            ctx.state.text.words.renew();
+        }
         if is_touched || !wishes.is_empty() {
             self.grant(ctx, index, wishes);
         }

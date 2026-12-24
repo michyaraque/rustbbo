@@ -67,7 +67,7 @@ pub(super) fn details(id: i32, name: &str, kind: GroupType, badge: &str, room: (
         is_guild: true,
         kind,
         name: name.into(),
-        description: format!("{name} is an invented demo group with its own base room, members and badge."),
+        description: format!("{name} is an invented demo group with its own base room, members and badge. See example.com/groups."),
         badge_code: badge.into(),
         room_id: room.0,
         room_name: room.1.into(),

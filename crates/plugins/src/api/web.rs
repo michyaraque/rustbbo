@@ -26,7 +26,7 @@ pub trait WebHost {
     #[needs(Web)]
     fn send_json(&mut self, address: &str, json: &str);
 
-    /// Opens a page in the browser of the computer, if the player accepts it.
+    /// Opens a page in the browser of the computer, if the player accepts it. It can be of any host, with `https` or `http`.
     fn open(&mut self, address: &str);
 }
 

@@ -345,6 +345,7 @@ impl UserStand {
         let content = Content {
             name: unit.info.name.clone(),
             motto: motto.0,
+            user_id: unit.user_id(),
             motto_color: motto.1,
             motto_caret: motto.2,
             editable: self.own,

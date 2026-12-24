@@ -202,6 +202,7 @@ pub struct TextCache {
     pub caret_visible: bool,
     pub white: TexRect,
     pub field: crate::windows::editing::FieldState,
+    pub words: crate::windows::words::Words,
 }
 
 impl Default for TextCache {
@@ -221,6 +222,7 @@ impl Default for TextCache {
             caret_visible: true,
             white: TexRect::default(),
             field: Default::default(),
+            words: Default::default(),
         }
     }
 }

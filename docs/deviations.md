@@ -694,6 +694,15 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: an avatar moves when the answer of the hotel arrives.
 - **Code**: `game_avatar::ahead`, `game_walk::ground`, `walk_ahead` and `way_to` of the plugin library.
 
+### Words that can be clicked
+
+- **Here**: a plugin can choose words that can be clicked in what people write: bubbles, history, notes, private messages,
+  mottos, descriptions of rooms and groups, forums and scenes of the wired. The pointer turns into a hand, they light up
+  under it and they can have a tip. While a text is being written its words are only text. Without a plugin, nothing
+  changes.
+- **Reference**: a click on a bubble selects who said it, one on a note writes in it, and the others do nothing.
+- **Code**: `windows::words`, `text_shown`, `message_shown` and `words_clicked` of the plugin library.
+
 ### What a plugin paints
 
 - **Here**: it goes back when the plugin stops. Painted tiles lie under what stands on them and are not in photos, and

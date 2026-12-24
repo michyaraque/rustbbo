@@ -2,6 +2,7 @@ use std::fmt::Write;
 
 use avatar::compose::{Composer, Portrait as Pose, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
+use plugins::events::TextPlace;
 use proto::messages::{CinematicSpeech, PetFigure};
 use render::{DrawList, Quad, TexRect};
 use ui::layout::Node;
@@ -17,6 +18,7 @@ use crate::imaging::furni_image::FurniImages;
 use crate::imaging::pet_image::{self, PetImages, PetLook};
 use crate::imaging::portrait::Faces;
 use crate::windows::rich_html::RichText;
+use crate::windows::words::{Author, Reader, Surface};
 use crate::windows::{WindowPainter, shapes};
 
 const INK: u32 = 0x24_282C;
@@ -181,6 +183,8 @@ pub struct SpeechView {
     opacity: f32,
     tip: (i32, Aim),
     name_width: i32,
+    is_whole: bool,
+    author: Author,
 }
 
 impl SpeechView {
@@ -188,6 +192,7 @@ impl SpeechView {
         let mut root = layout.clone();
         root.params &= !INPUT_PROCESSOR;
         let slot = speaker.portrait.slot();
+        let author = Author { name: speaker.name.clone(), ..Author::default() };
         for name in PORTRAITS {
             if let Some(node) = root.find_mut(name) {
                 node.kind = "bitmap".into();
@@ -218,6 +223,8 @@ impl SpeechView {
             opacity: 0.0,
             tip: (0, Aim::Down),
             name_width: 0,
+            is_whole: false,
+            author,
         }
     }
 
@@ -303,6 +310,7 @@ impl SpeechView {
         if self.written.as_ref().is_some_and(|(shown, _)| *shown == letters) {
             return;
         }
+        self.is_whole = letters >= self.pieces.iter().map(piece_letters).sum();
         let Some(node) = self.window.node_mut(TEXT) else { return };
         let width = node.rect.w;
         let rich = RichText::with_tab_stops(ui, text, node, (&html(&self.pieces, letters), None), Some(width.into()), &self.tab_stops);
@@ -385,6 +393,14 @@ impl SpeechView {
         self.draw_face(boot, state);
         self.ink.clear();
         if let (Some((_, rich)), Some(area)) = (&self.written, self.window.rect_of(TEXT)) {
+            if self.is_whole
+                && state.text.words.is_wanted()
+                && let Some(read) = state.text.words.find(TextPlace::WiredSpeech, &self.author, &rich.plain())
+            {
+                let surface = Surface::Window(self.window.id());
+                let reader = Reader { surface, text: 0, read, seen: None, offset: (0, 0) };
+                rich.read(&mut state.text, &mut self.ink, area.x, area.y, &reader);
+            }
             rich.draw(&mut state.text, &mut self.ink, area.x, area.y);
         }
         let start = out.quads.len();

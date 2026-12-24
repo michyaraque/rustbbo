@@ -69,7 +69,7 @@ permissions! {
     Look = "look",
     /// Write in the chat in your name.
     Speak = "speak",
-    /// Read what is said in the room, and who says it.
+    /// Read what is said in the room and what others write in notes, mottos, descriptions and forums, and who does.
     Chat = "chat",
     /// See who is in the room: their names, looks and profiles, and what they do in it.
     Users = "users",

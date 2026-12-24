@@ -5,17 +5,21 @@ use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
 use ui::window::Window;
 
+use super::html_texts::shown;
 use super::rich_html::{RichText, link_style};
+use super::words::{Reader, Said, Surface, reading_of};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 
 const CONTAINER: &str = "container";
 const BITMAP: &str = "bitmap";
+const FIRST_LABEL: u64 = 1 << 32;
 const EVENT: &str = "event:";
 
 struct Label {
     slot: String,
     text: RichText,
+    said: Option<Said>,
     quads: Vec<Quad>,
 }
 
@@ -62,6 +66,7 @@ impl HtmlLabels {
             params: PARENT_CONTEXT,
             ..Node::default()
         };
+        let said = reading_of(node).map(|(place, author)| Said { place, author, text: text.plain() });
         node.kind = CONTAINER.into();
         node.caption.clear();
         node.children = vec![label];
@@ -72,17 +77,25 @@ impl HtmlLabels {
         if grows && !wraps && node.var("auto_size") == Some("left") {
             node.rect.w = left + size.0 + right;
         }
-        self.labels.push(Label { slot: slot.to_owned(), text, quads: Vec::new() });
+        self.labels.push(Label { slot: slot.to_owned(), text, said, quads: Vec::new() });
     }
 
     pub fn draw(&mut self, window: &Window, cache: &mut TextCache) {
         let bounds = window.bounds();
-        for label in &mut self.labels {
+        for (number, label) in (FIRST_LABEL..).zip(&mut self.labels) {
             label.quads.clear();
             if window.rect_of(&label.slot).is_none_or(|area| area.intersect(bounds).is_empty()) {
                 continue;
             }
             self.scratch.clear();
+            let place = label.said.as_ref().and_then(|_| shown(&window.root, window.origin, None, &label.slot));
+            if let (Some(Said { place, author, text }), Some((area, seen))) = (&label.said, place)
+                && let Some(read) = cache.words.find(*place, author, text)
+            {
+                let surface = Surface::Window(window.id());
+                let reader = Reader { surface, text: number, read, seen: Some(seen), offset: (area.x, area.y) };
+                label.text.read(cache, &mut self.scratch, 0, 0, &reader);
+            }
             label.text.draw(cache, &mut self.scratch, 0, 0);
             label.quads.extend_from_slice(&self.scratch.quads);
         }

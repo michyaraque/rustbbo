@@ -2,6 +2,7 @@ use assets::gamedata::Gamedata;
 use avatar::compose::Composer;
 
 use crate::engine::compose::Compositions;
+use plugins::events::TextPlace;
 use proto::messages::BubbleWidth;
 use render::{Blend, Clip, DrawList, Quad, TexRect};
 
@@ -12,6 +13,8 @@ use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Likeness, Painted, max_width};
 use crate::scene::painter::nine_slice;
+use crate::windows::words::{Reader, Said, Surface};
+use ui::window::WindowId;
 use ui::skin::Rect;
 
 const LEFT_MARGIN: i32 = 3;
@@ -45,25 +48,28 @@ pub struct HistoryPainter<'a> {
     pub compositions: &'a mut Compositions,
 }
 
+fn bubble_of(line: &ChatLine, x: f32) -> Bubble<'_> {
+    Bubble {
+        name: &line.name,
+        text: &line.text,
+        style: line.style,
+        figure: line.figure.as_ref().map(Likeness::portrayed),
+        color: line.color,
+        text_color: line.text_color,
+        user_x: x,
+        kind: line.kind,
+        hide_name: false,
+    }
+}
+
 impl HistoryPainter<'_> {
     pub fn image(&mut self, asset: &str) -> Option<TexRect> {
         let bundle = &self.skins.bundle;
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    fn bubble(&mut self, out: &mut DrawList, line: &ChatLine, x: f32, y: f32) -> Painted {
-        let bubble = Bubble {
-            name: &line.name,
-            text: &line.text,
-            style: line.style,
-            figure: line.figure.as_ref().map(Likeness::portrayed),
-            color: line.color,
-            text_color: line.text_color,
-            user_x: x,
-            kind: line.kind,
-            hide_name: false,
-        };
-        let mut painter = BubblePainter {
+    fn painter<'p>(&'p mut self, out: &'p mut DrawList, line: &ChatLine) -> (BubblePainter<'p>, &'p mut Composer) {
+        let painter = BubblePainter {
             skins: self.skins,
             avatar: self.avatar,
             gamedata: self.gamedata,
@@ -73,15 +79,29 @@ impl HistoryPainter<'_> {
             out,
             font_scale: line.font_scale,
         };
+        (painter, self.composer)
+    }
+
+    pub fn read(&mut self, out: &mut DrawList, entry: &mut Entry) {
+        let EntryKind::Chat(line) = &mut entry.kind else { return };
+        if line.read.is_unasked(&self.text.words) {
+            let text = self.painter(out, line).0.plain(&bubble_of(line, 0.0));
+            line.read.ask(&self.text.words, Said { place: TextPlace::History, author: line.author.clone(), text });
+        }
+        line.read.follow(&mut self.text.words);
+    }
+
+    fn bubble(&mut self, out: &mut DrawList, line: &ChatLine, (x, y): (f32, f32), reader: Option<Reader>) -> Painted {
+        let (mut painter, composer) = self.painter(out, line);
         let anchor = Anchor::Left { x, max_width: max_width(BubbleWidth::Normal) };
-        painter.paint_anchored(bubble, anchor, y, self.composer)
+        painter.paint_anchored(bubble_of(line, x), anchor, y, composer, reader)
     }
 
     pub fn measure(&mut self, buffer: &mut HistoryBuffer, scratch: &mut DrawList) {
         for entry in buffer.entries_mut().filter(|e| e.size.is_none()) {
             entry.size = match &entry.kind {
                 EntryKind::Chat(line) => {
-                    let painted = self.bubble(scratch, line, 0.0, 0.0);
+                    let painted = self.bubble(scratch, line, (0.0, 0.0), None);
                     scratch.clear();
                     let extent = painted.extent.round() as i32;
                     let width = TIMESTAMP_FIXED_WIDTH + painted.rect[2].round() as i32;
@@ -112,14 +132,17 @@ impl HistoryPainter<'_> {
         }
     }
 
-    pub fn entry(&mut self, out: &mut DrawList, entry: &Entry, y: i32) {
+    pub fn entry(&mut self, out: &mut DrawList, entry: &Entry, y: i32, (window, seen): (WindowId, Rect)) {
         let x = LEFT_MARGIN;
         match &entry.kind {
             EntryKind::Chat(line) => {
                 let overlap_top = self.skins.style(line.style).1.overlap[1];
                 let stamp_y = ENTRY_TOP_PADDING.max(ENTRY_TOP_PADDING + overlap_top);
                 self.label(out, TIMESTAMP, x, y + stamp_y, &entry.stamp);
-                let _ = self.bubble(out, line, (x + TIMESTAMP_FIXED_WIDTH) as f32, y as f32);
+                let surface = Surface::Window(window);
+                let read = line.read.read().cloned();
+                let reader = read.map(|read| Reader { surface, text: entry.serial, read, seen: Some(seen), offset: (0, 0) });
+                let _ = self.bubble(out, line, ((x + TIMESTAMP_FIXED_WIDTH) as f32, y as f32), reader);
             }
             EntryKind::RoomChange { name } => {
                 if let Some(icon) = self.image(ROOM_CHANGE) {

@@ -1,3 +1,4 @@
+use plugins::events::TextPlace;
 use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::RelationshipStatusInfo;
@@ -6,6 +7,7 @@ use ui::window::{Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
+use crate::windows::words::{Author, letting_read};
 
 pub const BADGE_SLOTS: usize = 5;
 const ITEM_SPACER: i32 = 5;
@@ -25,6 +27,7 @@ const RELATIONSHIPS: [(i32, &str); 3] = [(1, "heart"), (2, "smile"), (3, "bobba"
 pub struct Content {
     pub name: String,
     pub motto: String,
+    pub user_id: Option<i32>,
     pub motto_color: &'static str,
     pub motto_caret: bool,
     pub editable: bool,
@@ -73,6 +76,8 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
     window.show("changemotto.image", content.editable);
     if let Some(motto) = window.node_mut("motto_text") {
         motto.caption = content.motto.clone();
+        let author = Author { name: content.name.clone(), id: content.user_id, is_mine: content.editable };
+        letting_read(motto, TextPlace::Motto, &author);
         motto.vars.insert("text_color".into(), content.motto_color.into());
         motto.vars.insert("caret".into(), if content.motto_caret { "true" } else { "false" }.into());
         let height = (crate::windows::text_height(ui, text, motto) + ITEM_SPACER).clamp(MIN_MOTTO_HEIGHT, MAX_MOTTO_HEIGHT);

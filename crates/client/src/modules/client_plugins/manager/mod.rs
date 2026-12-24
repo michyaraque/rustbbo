@@ -96,7 +96,7 @@ pub fn name_of(state: &State, about: &About) -> String {
     about.name_in(language(state).tag()).to_owned()
 }
 
-fn texts(state: &State) -> &'static Texts {
+pub fn texts(state: &State) -> &'static Texts {
     texts::for_language(language(state))
 }
 

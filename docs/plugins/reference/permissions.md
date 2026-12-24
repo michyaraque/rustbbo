@@ -50,11 +50,11 @@ Events: [speak](events.md#speak), [chat_written](events.md#chat_written), [compl
 
 ## chat
 
-Read what is said in the room, and who says it.
+Read what is said in the room and what others write in notes, mottos, descriptions and forums, and who does.
 
 Calls: [`Chat.history`](calls.md#chat).
 
-Events: [chat](events.md#chat).
+Events: [chat](events.md#chat), [text_shown](events.md#text_shown).
 
 ## users
 
@@ -106,7 +106,7 @@ Read and write your private messages.
 
 Calls: [`Friends.send`](calls.md#friends), [`Friends.invite`](calls.md#friends).
 
-Events: [private_message](events.md#private_message), [send_private_message](events.md#send_private_message), [invitation](events.md#invitation).
+Events: [private_message](events.md#private_message), [send_private_message](events.md#send_private_message), [invitation](events.md#invitation), [message_shown](events.md#message_shown).
 
 ## groups
 

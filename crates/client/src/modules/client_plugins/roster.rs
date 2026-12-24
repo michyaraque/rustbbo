@@ -72,6 +72,7 @@ impl Plugins {
         ctx.bus.guarded = is_bound || self.running.iter().any(Running::is_well);
         self.routes = Routes::of(&self.running);
         self.audience = Audience::of(&self.running);
+        ctx.state.text.words.want((0..self.running.len()).any(|index| self.chooses_words(index)));
         self.records.borrow_mut().watch(|permission| self.running.iter().any(|plugin| plugin.needs(permission)));
         self.settle(ctx);
         self.commands.set(

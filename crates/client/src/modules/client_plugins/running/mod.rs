@@ -293,7 +293,11 @@ impl Running {
     }
 
     pub fn hear(&mut self, ctx: &mut Ctx, event: &Event) -> (Option<Event>, Vec<Wish>) {
-        self.follow(Cause::Clock);
+        self.hear_by(ctx, event, Cause::Clock)
+    }
+
+    pub fn hear_by(&mut self, ctx: &mut Ctx, event: &Event, cause: Cause) -> (Option<Event>, Vec<Wish>) {
+        self.follow(cause);
         let (output, wishes) = self.ask(ctx, &Input::Hear(event.clone()));
         self.touched(ctx);
         let Some(Output::Heard(answer)) = output else { return (None, wishes) };

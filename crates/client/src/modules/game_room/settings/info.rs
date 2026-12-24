@@ -1,3 +1,4 @@
+use plugins::events::TextPlace;
 use proto::messages::RoomGroup;
 use ui::layout::Node;
 use ui::window::Window;
@@ -5,6 +6,7 @@ use ui::window::Window;
 use super::room::{Navigation, ROOM_CONTROLLER, column, hide_children, lowest_point};
 use crate::content::localization::fill;
 use crate::imaging::badge_slots::BadgeSlots;
+use crate::windows::words::{Author, letting_read};
 
 const CONTENT_TAG: &str = "_CONTENT";
 const DETAILS: [&str; 8] =
@@ -229,6 +231,8 @@ impl InfoView {
         let w = &mut self.window;
         if let Some(desc) = w.node_mut("room_desc") {
             desc.caption = room.description.clone();
+            let author = Author { name: room.owner_name.clone(), id: Some(room.owner_id), is_mine: nav.owner };
+            letting_read(desc, TextPlace::RoomDescription, &author);
             desc.visible = !room.description.is_empty();
             if desc.visible {
                 desc.rect.h = measure(desc).1 + TEXT_PAD;

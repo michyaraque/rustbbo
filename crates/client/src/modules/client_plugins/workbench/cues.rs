@@ -119,6 +119,9 @@ pub fn source(kind: EventKind) -> Source {
         EventKind::QuizFinished => Hotel(Cue::EndQuiz),
         EventKind::PollOffered => Hotel(Cue::Poll),
         EventKind::PhotoTaken => Player("take a photo with the camera"),
+        EventKind::TextShown => Hotel(Cue::Say),
+        EventKind::MessageShown => Hotel(Cue::Message),
+        EventKind::WordsClicked => Player("click on the words the plugin chose in a text"),
         EventKind::SongStarted => Player("turn a jukebox on"),
     }
 }

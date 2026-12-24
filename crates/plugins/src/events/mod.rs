@@ -22,6 +22,7 @@ mod quiz;
 mod room;
 mod started;
 mod steps;
+mod texts;
 mod users;
 mod web;
 mod windows;
@@ -56,6 +57,7 @@ pub use self::room::{Arrived, EnterRoom, RoomChange, RoomEntered, RoomLeft, Room
 pub use self::started::{SettingsChanged, Started};
 #[doc(hidden)]
 pub use self::steps::{Step, Steps};
+pub use self::texts::{ClickableWords, ShownText, TextPlace, WordLook, WordsClicked};
 pub use self::users::{
     Badges, Danced, Doorbell, EffectChange, Expressed, HandItemChange, Profile, Renamed, Respected, Signed, UserAway, UserChange,
     UserTyping, Wear,
@@ -537,4 +539,17 @@ pub trait Events: OnlyOneEventsForEachStruct {
 
     /// A song starts in the room.
     fn song_started(&mut self, song: &Song) {}
+
+    /// A text that somebody wrote is about to be read: a bubble, a note, a motto, a forum… Choose which words of it can be clicked.
+    ///
+    /// It comes once for each text, and again after you change something in a window of the plugin.
+    #[needs(Chat)]
+    fn text_shown(&mut self, text: &mut ShownText) {}
+
+    /// A private message is about to be read. It is as `text_shown`, with another permission.
+    #[needs(Messages)]
+    fn message_shown(&mut self, message: &mut ShownText) {}
+
+    /// You clicked words that this plugin made clickable in `text_shown` or in `message_shown`.
+    fn words_clicked(&mut self, click: &WordsClicked) {}
 }

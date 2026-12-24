@@ -8,11 +8,13 @@ use crate::belongings::{Currency, OwnedBadge, OwnedFurni};
 use crate::bubbles::{Bubble, Voice};
 use crate::events::{
     Cancel, Click, Danced, EnterRoom, Event, FurniAdded, FurniChanged, FurniMoved, Line, Payment, PrivateMessage, RoomEntered, RoomLeft,
-    Speech, UseFurni, Walk,
+    ShownText, Speech, TextPlace, UseFurni, Walk, WordsClicked,
 };
 use crate::objects::{Dance, Tile, User};
 use crate::program::Program;
 use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, Held, Pet, RoomInfo, Target};
+
+const SPEAKER: &str = "Pip";
 
 fn class_of(code: &str) -> FurniClass {
     FurniClass { code: code.to_owned(), name: code.to_owned(), width: 1, length: 1, ..FurniClass::default() }
@@ -398,6 +400,38 @@ impl<P: Program> Client<P> {
     #[track_caller]
     pub fn whispers(&mut self, name: &str, text: &str) -> Line {
         self.speaks(name, text, Voice::Whisper)
+    }
+
+    /// Somebody is about to read a text, and it is given back as the plugin leaves it: `client.reads(ShownText::said("Pip", "hi"))`. With
+    /// `TextPlace::PrivateMessage` it goes to `message_shown`.
+    #[track_caller]
+    pub fn reads(&mut self, text: ShownText) -> ShownText {
+        let is_private = text.place == TextPlace::PrivateMessage;
+        match self.hears(if is_private { Event::MessageShown(text.clone()) } else { Event::TextShown(text.clone()) }) {
+            Event::TextShown(shown) | Event::MessageShown(shown) => shown,
+            _ => text,
+        }
+    }
+
+    /// Pip says something in the room and you click these words of it: `client.clicks_words("say :sit", ":sit")`. It fails when
+    /// the plugin has not made them clickable.
+    #[track_caller]
+    pub fn clicks_words(&mut self, text: &str, words: &str) {
+        self.clicks_words_with(ShownText::said(SPEAKER, text), words, Held::default());
+    }
+
+    /// You click these words of any text while some keys are held.
+    #[track_caller]
+    pub fn clicks_words_with(&mut self, text: ShownText, words: &str, held: Held) {
+        let shown = self.reads(text);
+        let chosen = if shown.is_cancelled() { &[][..] } else { &shown.clickable };
+        let clickable: Vec<_> = chosen.iter().filter_map(|part| Some((part.start, shown.text.get(part.start..part.end)?))).collect();
+        let Some(&(start, _)) = clickable.iter().find(|(_, part)| *part == words) else {
+            let clickable: Vec<_> = clickable.iter().map(|(_, part)| part).collect();
+            panic!("\"{words}\" cannot be clicked in \"{}\". What can be clicked: {clickable:?}", shown.text);
+        };
+        let ShownText { text, place, name, user_id, is_mine, .. } = shown;
+        self.happens(WordsClicked { words: words.to_owned(), start, text, place, name, user_id, is_mine, held });
     }
 
     #[track_caller]

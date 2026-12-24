@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 
 use crate::modules::game_chat::bubble::{ChatKind, Likeness};
+use crate::windows::words::{Author, ReadText};
 
 pub const MAX_HISTORY_ENTRIES: usize = 1000;
 pub const ENTRY_VERTICAL_OVERLAP: i32 = 8;
@@ -18,6 +19,8 @@ pub struct ChatLine {
     pub kind: ChatKind,
     pub font_scale: f64,
     pub ignore: Option<i32>,
+    pub author: Author,
+    pub read: ReadText,
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +47,12 @@ pub struct EntrySize {
 impl EntrySize {
     fn advance(self) -> i32 {
         self.height - self.overlap_y - ENTRY_VERTICAL_OVERLAP
+    }
+
+    fn place(self, y: &mut i32) -> i32 {
+        let at = *y - self.overlap_y;
+        *y += self.advance();
+        at
     }
 }
 
@@ -82,15 +91,14 @@ impl HistoryBuffer {
         self.entries.iter().filter_map(|e| e.size).map(EntrySize::advance).sum()
     }
 
+    pub fn layout_mut(&mut self, top_y: i32) -> impl Iterator<Item = (&mut Entry, i32)> {
+        let mut y = -top_y;
+        self.entries.iter_mut().filter_map(move |entry| entry.size.map(|size| (entry, size.place(&mut y))))
+    }
+
     pub fn layout(&self, top_y: i32) -> impl Iterator<Item = (&Entry, i32)> {
         let mut y = -top_y;
-        self.entries.iter().filter_map(move |e| {
-            let size = e.size?;
-            y -= size.overlap_y;
-            let at = y;
-            y += size.height - ENTRY_VERTICAL_OVERLAP;
-            Some((e, at))
-        })
+        self.entries.iter().filter_map(move |entry| entry.size.map(|size| (entry, size.place(&mut y))))
     }
 }
 

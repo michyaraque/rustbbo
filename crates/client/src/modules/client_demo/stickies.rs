@@ -17,7 +17,7 @@ const NOTES: &[(&str, &str, &str, &str)] = &[
         "FFFF33",
         "Demo note\r\rDouble-click a note to read it. Room owners can recolour, edit or remove it.",
     ),
-    ("post_it", ":w=6,0 l=8,40 r", "9CCEFF", "Shopping list\r- wallpaper\r- two plants\r- a bigger rug"),
+    ("post_it", ":w=6,0 l=8,40 r", "9CCEFF", "Shopping list\r- wallpaper\r- two plants\r- a bigger rug\rSeen at https://example.com/rugs"),
 ];
 
 pub fn wall(furnidata: &Furnidata) -> impl Iterator<Item = (i32, String, String)> + '_ {

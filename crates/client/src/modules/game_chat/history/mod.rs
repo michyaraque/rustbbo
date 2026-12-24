@@ -14,6 +14,7 @@ use crate::modules::game_chat::bubble::{ChatKind, Likeness};
 use crate::modules::game_chat::arena::{PLAYER_INDEX, arena_style};
 use crate::modules::game_chat::system;
 use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
+use crate::windows::words::{Author, ReadText};
 use proto::wire::Reader;
 use render::DrawList;
 use ui::skin::Rect;
@@ -136,6 +137,11 @@ impl ChatHistory {
         let ignore = unit
             .filter(|u| u.info.kind == UnitKind::User && u.info.web_id > 0 && u.info.web_id != me && !notification && kind != ChatKind::Notification)
             .map(|u| u.info.web_id);
+        let author = Author {
+            name: unit.map(|u| u.info.name.clone()).unwrap_or_default(),
+            id: unit.and_then(|u| u.user_id()),
+            is_mine: ctx.state.units.index_of_user(me) == Some(message.index),
+        };
         let line = ChatLine {
             room_id,
             user_index: message.index,
@@ -148,6 +154,8 @@ impl ChatHistory {
             kind,
             font_scale: ctx.state.chat_scale(),
             ignore,
+            author,
+            read: ReadText::default(),
         };
         ctx.state.chat_history.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
@@ -168,6 +176,8 @@ impl ChatHistory {
             kind: ChatKind::Speak,
             font_scale: ctx.state.chat_scale(),
             ignore: None,
+            author: Author { name: chat.name.clone(), ..Author::default() },
+            read: ReadText::default(),
         };
         ctx.state.chat_history.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
@@ -247,7 +257,7 @@ impl Module<Client> for ChatHistory {
                 if self.view.release(y as i32, bh) {
                     if self.ignore_rect.is_some_and(|r| r.contains(x as i32, y as i32)) {
                         self.ask_ignore(ctx);
-                    } else {
+                    } else if ctx.state.text.words.spots.at(&ctx.state.ui, x as i32, y as i32).is_none() {
                         self.select(ctx, y as i32);
                     }
                 }
@@ -298,15 +308,17 @@ impl Module<Client> for ChatHistory {
         if width <= 0 {
             return;
         }
+        let id = *self.window.get_or_insert_with(WindowId::next);
         let quads = out.quads.len();
         painter.background(out, width, vh);
         if self.view.active {
             let start = out.quads.len();
             self.ignore_rect = None;
-            for (entry, y) in state.chat_history.layout(self.view.top_y) {
+            for (entry, y) in state.chat_history.layout_mut(self.view.top_y) {
                 let h = entry.size.map_or(0, |s| s.height);
                 if y + h >= 0 && y <= vh {
-                    painter.entry(out, entry, y);
+                    painter.read(&mut self.scratch, entry);
+                    painter.entry(out, entry, y, (id, Rect::new(0, 0, width, vh)));
                 }
                 if self.ignore.as_ref().is_some_and(|(serial, _, _)| *serial == entry.serial) {
                     self.ignore_rect = painter.ignore_rect(entry, y);
@@ -323,9 +335,9 @@ impl Module<Client> for ChatHistory {
             clip_from(out, start, width.min(state.screen.width as i32), vh);
         }
         painter.chrome(out, width, vh, self.handle.y);
-        let id = *self.window.get_or_insert_with(WindowId::next);
         state.ui.roll.note_named(id, WINDOW);
         state.ui.claim_window(id, Context::Tray, Rect::new(0, 0, width + self.bar_w, vh), Some(Pointer::Arrow), quads..out.quads.len());
+        state.text.words.spots.point(&mut state.ui, id);
         state.ui.claim_rect(self.handle, Pointer::Hand);
     }
 }

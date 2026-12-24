@@ -1,9 +1,11 @@
+use plugins::events::TextPlace;
 use proto::messages::{ForumData, ForumMessage, ForumMessageState};
 use ui::layout::Node;
 
 use super::markup::{Block, blocks};
 use super::rows::{HIDE_ICON, Look, UNHIDE_ICON, is_hidden, moderation_text, set_caption, set_icon, set_visible};
 use crate::windows::html_labels::HtmlLabels;
+use crate::windows::words::{Author, letting_read};
 
 pub const MESSAGE_PREFIX: &str = "message_";
 pub const FIGURE_PREFIX: &str = "figure_";
@@ -30,6 +32,7 @@ pub struct MessageBody {
     pub id: i32,
     pub figure: String,
     blocks: Vec<Block>,
+    author: Author,
 }
 
 fn colors(state: ForumMessageState, freshness: Freshness) -> (u32, u32) {
@@ -90,7 +93,9 @@ pub fn message_row(message: &ForumMessage, forum: &ForumData, freshness: Freshne
         avatar.name = format!("{FIGURE_PREFIX}{}", message.message_id).into();
     }
     show_buttons(&mut row, forum, state, freshness);
-    let body = MessageBody { id: message.message_id, figure: message.author_figure.clone(), blocks: body(message, forum, freshness, look) };
+    let author = Author { name: message.author_name.clone(), id: Some(message.author_id), is_mine: false };
+    let blocks = body(message, forum, freshness, look);
+    let body = MessageBody { id: message.message_id, figure: message.author_figure.clone(), blocks, author };
     (row, body)
 }
 
@@ -111,6 +116,7 @@ pub fn fit(row: &mut Node, body: &MessageBody, width: i32, look: &mut Look, labe
                 node.alpha = u8::MAX;
                 node.background = true;
             }
+            letting_read(&mut node, TextPlace::ForumMessage, &body.author);
             labels.attach(&mut node, &format!("text_{}_{index}", body.id), &block.html, look.ui, look.cache);
             node.name = format!("{TEXT}_{index}").into();
             node.rect.y = top;

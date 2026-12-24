@@ -1,3 +1,4 @@
+use plugins::events::TextPlace;
 use proto::messages::{GroupDetails, GroupType, MembershipStatus};
 use ui::layout::TOOL_TIP_CAPTION;
 use ui::window::Window;
@@ -5,6 +6,7 @@ use ui::window::Window;
 use super::view::{Texts, badge_widget};
 use crate::content::GroupLayouts;
 use crate::windows::disable_section;
+use crate::windows::words::{Author, letting_read};
 
 const OWNER_ICON: &str = "newnavigator_icon_group_owner";
 const ADMIN_ICON: &str = "newnavigator_icon_group_admin";
@@ -52,6 +54,9 @@ fn role(group: &GroupDetails) -> (&'static str, &'static str) {
 pub fn fill(window: &mut Window, group: &GroupDetails, texts: &Texts, badge: Option<&str>, deletable: bool) {
     window.caption("group_name", group.name.clone());
     window.caption("group_description", group.description.clone());
+    if let Some(description) = window.node_mut("group_description") {
+        letting_read(description, TextPlace::GroupDescription, &Author { name: group.owner_name.clone(), id: None, is_mine: group.is_owner });
+    }
     window.show("group_description", !group.description.is_empty());
     window.caption("group_type", texts.get(&format!("groups.detail.type.{}", group.kind.to_wire())));
     window.show("group_decorate_icon_region", group.members_can_decorate);

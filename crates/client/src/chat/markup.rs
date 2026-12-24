@@ -48,6 +48,15 @@ impl Piece {
     }
 }
 
+pub fn plain(pieces: &[Piece]) -> String {
+    let said = |piece: &'_ Piece| match piece {
+        Piece::Text(text, _) => text.clone(),
+        Piece::Break => "\n".to_owned(),
+        Piece::Tab | Piece::MeasuredTab => "\t".to_owned(),
+    };
+    pieces.iter().map(said).collect()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Markup {
     Literal,
@@ -255,6 +264,11 @@ mod tests {
                 text("next", false, None)
             ]
         );
+    }
+
+    #[test]
+    fn a_text_is_told_without_its_marks() {
+        assert_eq!(plain(&parse("@red@ Hi [b]big[/b]\rone[a]two", Markup::TagsAndColumns, 0)), "Hi big\none\ttwo");
     }
 
     #[test]

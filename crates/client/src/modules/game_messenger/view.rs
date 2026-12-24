@@ -1,3 +1,4 @@
+use plugins::events::TextPlace;
 use proto::messages::MessageContent;
 use ui::layout::Node;
 use ui::window::Window;
@@ -5,6 +6,7 @@ use ui::window::Window;
 use super::model::{Avatar, Bubble, Item};
 use crate::content::MessengerLayouts;
 use crate::widgets::chat_bubble::{self, Side};
+use crate::windows::words::{Author, letting_read};
 
 const CLOSE_MINIMIZE_STYLE: i32 = 102;
 const ITEM_MARGIN: i32 = 27;
@@ -296,7 +298,12 @@ impl MessengerView {
                 .messages
                 .iter()
                 .enumerate()
-                .map(|(k, (message, awaiting))| self.message(message, *awaiting, width, || habbicon_slot(index, k)))
+                .map(|(k, (message, awaiting))| {
+                    let mut node = self.message(message, *awaiting, width, || habbicon_slot(index, k));
+                    let author = Author { name: bubble.name.clone(), id: Some(bubble.sender_id), is_mine: bubble.own };
+                    letting_read(&mut node, TextPlace::PrivateMessage, &author);
+                    node
+                })
                 .collect(),
             sent: texts.time(bubble.timestamp),
         });

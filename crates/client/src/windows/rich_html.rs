@@ -2,9 +2,10 @@ use render::DrawList;
 use ui::html::{Parsed, RunStyle, StyleSheet};
 use ui::layout::Node;
 use ui::paint::Align;
-use ui::rich::{LineMetrics, Measure, RichLayout};
+use ui::rich::{Fragment, Line, LineMetrics, Measure, RichLayout};
 
 use super::html_texts::line_shift;
+use super::words::Reader;
 use crate::content::UiContent;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 
@@ -137,6 +138,39 @@ impl RichText {
 
     pub fn height(&self) -> i32 {
         (self.layout.text_height + 2.0 * GUTTER).ceil() as i32
+    }
+
+    fn starts(&self) -> impl Iterator<Item = (&Line, &Fragment, usize)> {
+        let (mut start, mut end) = (0, 0);
+        let fragments = self.layout.lines.iter().flat_map(|line| line.fragments.iter().map(move |fragment| (line, fragment)));
+        fragments.map(move |(line, fragment)| {
+            start += usize::from(fragment.start > end);
+            end = fragment.end;
+            let own = start;
+            start += fragment.text.len();
+            (line, fragment, own)
+        })
+    }
+
+    pub fn plain(&self) -> String {
+        let mut plain = String::new();
+        for (_, fragment, start) in self.starts() {
+            if start > plain.len() {
+                plain.push(' ');
+            }
+            plain.push_str(&fragment.text);
+        }
+        plain
+    }
+
+    pub fn read(&self, cache: &mut TextCache, out: &mut DrawList, x: i32, y: i32, reader: &Reader) {
+        for (line, fragment, start) in self.starts() {
+            let fonts = Fonts { cache, antialias: self.antialias, kerning: self.kerning };
+            let style = fonts.style(&fragment.style);
+            let baseline = y as f64 + GUTTER + line.y + line.metrics.baseline;
+            let at = ((x as f64 + GUTTER + fragment.x).round() as f32, baseline as f32 - fonts.cache.ascent(style));
+            reader.line(cache, out, style, at, (&fragment.text, start));
+        }
     }
 
     pub fn draw(&self, cache: &mut TextCache, out: &mut DrawList, x: i32, y: i32) {

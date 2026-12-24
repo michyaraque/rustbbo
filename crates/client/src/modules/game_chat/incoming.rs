@@ -26,6 +26,8 @@ pub(super) struct Incoming {
     pub(super) deadline: Option<f64>,
     pub(super) speaker: Option<Speaker>,
     pub(super) dress: LineDress,
+    pub(super) author: Option<i32>,
+    pub(super) is_mine: bool,
 }
 
 #[derive(Clone)]
@@ -92,6 +94,8 @@ impl Chat {
                 player: Some(Player { offset_x: f64::from(chat.offset_x), color: chat.color }),
             }),
             dress: LineDress::default(),
+            author: None,
+            is_mine: false,
         });
     }
 
@@ -161,6 +165,8 @@ impl Chat {
             deadline,
             speaker,
             dress: ctx.state.chat_dress.line,
+            author: ctx.state.units.get(m.index).and_then(Unit::user_id),
+            is_mine: own_unit(ctx.state) == Some(m.index),
         });
         self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
     }

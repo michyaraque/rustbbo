@@ -95,7 +95,7 @@ pub fn handle(out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), Str
     if message == 1 && result == 0 {
         return play(
             out,
-            vec![speech(2, "This second line stands on the right, and it is long enough to need more than one row of text.")],
+            vec![speech(2, "This second line stands on the right, and it is long enough to need more than one row of text. Say \":life\" or read example.com/scenes.")],
         );
     }
     play(out, vec![stop()])

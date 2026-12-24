@@ -1,8 +1,10 @@
+use plugins::events::TextPlace;
 use proto::messages::{GroupDetails, GroupType, MembershipStatus};
 use ui::layout::Node;
 use ui::window::Window;
 
 use super::view::{Texts, badge_widget};
+use crate::windows::words::{Author, letting_read};
 
 const DESCRIPTION_PADDING: i32 = 5;
 const LINK_STEP: i32 = 16;
@@ -80,6 +82,7 @@ pub fn fill(
     let list_height = window.root.find("group_description_item_list").map(|l| l.rect.h);
     if let Some(description) = window.node_mut("group_description") {
         description.caption = group.description.clone();
+        letting_read(description, TextPlace::GroupDescription, &Author { name: group.owner_name.clone(), id: None, is_mine: group.is_owner });
         description.rect.h = description_height(description) + DESCRIPTION_PADDING;
         let overflow = list_height.is_some_and(|h| description.rect.h > h);
         window.show("group_description_scrollbar", overflow);

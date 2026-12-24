@@ -11,7 +11,7 @@ What the demo hotel does when it is asked, in the terminal of `cargo plugin dev`
 | `select Pip` | You see the information of somebody or of a furni of the room |  |
 | `enter Pip` | Somebody enters the room | [user_entered](events.md#user_entered) |
 | `leave Pip` | Somebody leaves the room | [user_left](events.md#user_left) |
-| `say Pip hello` | Somebody says something | [chat](events.md#chat) |
+| `say Pip hello` | Somebody says something | [chat](events.md#chat), [text_shown](events.md#text_shown) |
 | `shout Pip hello` | Somebody shouts something | [chat](events.md#chat) |
 | `whisper Pip hello` | Somebody whispers something to you | [chat](events.md#chat) |
 | `dance Pip` | Somebody starts to dance, or stops | [user_danced](events.md#user_danced) |
@@ -34,7 +34,7 @@ What the demo hotel does when it is asked, in the terminal of `cargo plugin dev`
 | `online Alma` | A friend comes to the hotel | [friend_online](events.md#friend_online) |
 | `offline Alma` | A friend leaves the hotel | [friend_offline](events.md#friend_offline) |
 | `request Pip` | Somebody asks to be your friend | [friend_request](events.md#friend_request) |
-| `message Alma hello` | A friend sends you a message | [private_message](events.md#private_message), [sound](events.md#sound) |
+| `message Alma hello` | A friend sends you a message | [private_message](events.md#private_message), [sound](events.md#sound), [message_shown](events.md#message_shown) |
 | `invite Alma come` | A friend invites you to a room | [invitation](events.md#invitation) |
 | `trade` | A trade opens | [trade_opened](events.md#trade_opened) |
 | `endtrade` | The other one closes the trade | [trade_closed](events.md#trade_closed) |

@@ -232,6 +232,35 @@ impl Quiet {
 
 What they say is still in the history. To hide only one, use `Chat.hide_bubbles_of_user("Name")`.
 
+## Click a word of the chat
+
+```rust
+#[plugin]
+struct Numbers;
+
+#[events]
+impl Events for Numbers {
+    fn text_shown(&mut self, text: &mut ShownText) {
+        for (at, word) in text.words() {
+            if word.parse::<u32>().is_ok() {
+                text.make_clickable(at, WordLook::Plain);
+            }
+        }
+    }
+
+    fn words_clicked(&mut self, click: &WordsClicked) {
+        Clipboard.write(&click.words);
+    }
+}
+```
+
+It works wherever people write: bubbles, notes, mottos, descriptions, forums… `text.place` says where and `text.name` who. For
+the private messages write `message_shown` too, which has its own permission. The words light up under the pointer.
+
+Choose how they look: `WordLook::Underlined` underlines them always, and what `make_clickable` gives back takes a colour and a
+tip: `text.make_clickable(at, WordLook::Underlined).color(Color::BLUE).tip("Copies it")`. A part of a word is
+`at.start + 1..at.end`.
+
 ## Say something with a key
 
 ```rust
