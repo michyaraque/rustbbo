@@ -252,6 +252,7 @@ fn context_menu_conditions_offer_the_sources_of_their_menu() {
     let first = source(&editor.form, SourceBase::Merged, 0);
     assert!(editor.form.source(first).is_some_and(|s| s.disabled));
     let header = editor.element.header_sources().unwrap();
+    assert!(editor.form.enabled_controls().contains(&header), "the buttons beside the title can be clicked");
     assert_eq!(editor.def.input_sources.allowed_users, vec![vec![0, 11]; 12]);
     assert!(editor.form.source_types_mut(header).unwrap().select(FURNI));
     assert_eq!(editor.element.changed(&mut editor.form, Some(header)), custom::Request::None);

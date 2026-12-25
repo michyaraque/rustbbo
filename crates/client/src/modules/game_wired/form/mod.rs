@@ -123,7 +123,9 @@ impl Form {
         if self.is_hidden(block) || self.is_disabled(block) {
             return;
         }
+        let is_open = |id: ControlId| !self.source_types(id).is_some_and(|types| types.disabled);
         match block {
+            Block::Header { sources, .. } => out.extend(sources.filter(|&id| is_open(id))),
             Block::Section(s) => {
                 for o in s.left.iter().chain(&s.right) {
                     let (HeaderOption::Number(id)
@@ -135,7 +137,7 @@ impl Form {
                     else {
                         continue;
                     };
-                    if !self.source_types(*id).is_some_and(|t| t.disabled) {
+                    if is_open(*id) {
                         out.push(*id);
                     }
                 }
