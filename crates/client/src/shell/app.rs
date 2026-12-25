@@ -664,6 +664,7 @@ impl ApplicationHandler for App {
                     self.engine.emit(Event::KeyLifted { key });
                 }
             }
+            WindowEvent::KeyboardInput { event: KeyEvent { state: ElementState::Pressed, .. }, is_synthetic: true, .. } => {}
             WindowEvent::KeyboardInput { event: KeyEvent { physical_key, state: ElementState::Pressed, .. }, .. }
                 if self.takes_alt_code() && self.alt_code.press(physical_key) => {}
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, repeat, .. }, .. } => {
