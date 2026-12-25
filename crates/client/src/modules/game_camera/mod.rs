@@ -11,6 +11,7 @@ mod publishing;
 mod purchase;
 mod slider;
 mod slots;
+mod texts;
 pub mod thumbnail;
 mod tracking;
 mod views;
@@ -119,7 +120,7 @@ impl Module<Client> for Camera {
             }
             "ConfigurationItemStates" => {
                 if let Ok(items) = ConfigurationItemStates::parse(r) {
-                    self.blocked = items.handitem_control_blocked;
+                    self.blocked = items.camera_blocked;
                     if self.blocked && !ctx.state.unlocked_windows.contains(LockedWindow::Camera) {
                         self.hide(ctx);
                     }
@@ -235,5 +236,33 @@ impl Module<Client> for Camera {
         if let Some(dialog) = self.dialog.as_mut() {
             dialog.draw(&mut self.rendered, ui, &mut env, frame);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Engine;
+    use crate::host::Settings;
+    use proto::wire::Writer;
+
+    fn blocked_after(states: [bool; 6]) -> bool {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        for state in states {
+            w.bool(state);
+        }
+        w.finish();
+        let mut camera = Camera::default();
+        camera.packet(&mut ctx, "ConfigurationItemStates", &mut Reader::new(&out[6..]));
+        camera.blocked
+    }
+
+    #[test]
+    fn only_the_last_state_of_a_room_turns_the_camera_off() {
+        assert!(!blocked_after([true, true, true, true, true, false]));
+        assert!(blocked_after([false, false, false, false, false, true]));
     }
 }

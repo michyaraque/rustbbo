@@ -756,6 +756,12 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
   the average is not a whole number it is left out, and the message arrives without one of its fields.
 - **Code**: `game_tracking::performance`.
 
+### A room without camera says why
+
+- **Here**: the message of a room that turns the camera off has a text, in the language of the client.
+- **Reference**: the hotels have no text for `camera.alert.disabled_in_room`, so the window opens empty.
+- **Code**: `game_camera::texts`.
+
 ## Under test
 
 ### The hotel is not told about the focus

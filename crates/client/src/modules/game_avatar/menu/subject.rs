@@ -55,6 +55,10 @@ pub fn peer_info(state: &State, index: i32) -> Option<AvatarInfo> {
     Some(AvatarInfo::peer(room_context(state), peer))
 }
 
+fn hand_items_blocked(ctx: &Ctx) -> bool {
+    ctx.state.room.as_ref().is_some_and(|room| room.hand_items_blocked)
+}
+
 impl AvatarMenu {
     pub(super) fn flags(&self, ctx: &Ctx) -> Flags {
         let me = ctx.state.me.as_ref();
@@ -66,7 +70,7 @@ impl AvatarMenu {
             report: flag(ctx, "infostand.report.show"),
             account_safety_locked: me.is_some_and(|m| m.account_safety_locked),
             citizenship: flag(ctx, "talent.track.citizenship.enabled"),
-            pass_hand_item: flag(ctx, "handitem.give.enabled") && own_carry,
+            pass_hand_item: flag(ctx, "handitem.give.enabled") && own_carry && !hand_items_blocked(ctx),
             relationships: flag(ctx, "relationship.status.enabled"),
             ambassador: me.is_some_and(|m| m.ambassador),
             wired_inspect: ctx.state.wired_inspect_button(),
@@ -97,7 +101,7 @@ impl AvatarMenu {
                 expressions_menu: flag(ctx, "avatar.expressions_menu.enabled"),
                 signs: flag(ctx, "avatar.signs.enabled"),
                 sitting: flag(ctx, "avatar.sitting.enabled"),
-                hand_item_drop: flag(ctx, "handitem.drop.enabled"),
+                hand_item_drop: flag(ctx, "handitem.drop.enabled") && !hand_items_blocked(ctx),
                 effects_widget_disabled: flag(ctx, "memenu.effects.widget.disabled"),
                 expression_67: flag(ctx, "avatar.expression.67.enabled"),
             },

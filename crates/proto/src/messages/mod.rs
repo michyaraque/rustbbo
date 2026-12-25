@@ -232,7 +232,13 @@ mod tests {
         let states = body(|w| {
             w.bool(true).bool(false).bool(false).bool(true);
         });
-        assert!(ConfigurationItemStates::parse(&mut Reader::new(&states)).unwrap().invisible_furni);
+        let read = ConfigurationItemStates::parse(&mut Reader::new(&states)).unwrap();
+        assert!(read.hand_items_blocked && read.invisible_furni && !read.camera_blocked);
+        let last = body(|w| {
+            w.bool(false).bool(false).bool(false).bool(false).bool(false).bool(true);
+        });
+        let read = ConfigurationItemStates::parse(&mut Reader::new(&last)).unwrap();
+        assert_eq!(read, ConfigurationItemStates { camera_blocked: true, ..Default::default() });
         let short = body(|w| {
             w.bool(false);
         });

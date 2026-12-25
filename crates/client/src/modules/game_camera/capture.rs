@@ -4,12 +4,13 @@ use std::rc::Rc;
 use super::finder::{Mode, ViewFinder};
 use super::slots::{Photo, Stored};
 use super::tracking::Tracked;
-use super::{ALERT_TITLE, AVAILABLE_EFFECTS, Camera, EFFECTS_ENABLED, TOO_MUCH, alert, effects, picture, tracking};
+use super::{ALERT_TITLE, AVAILABLE_EFFECTS, Camera, EFFECTS_ENABLED, TOO_MUCH, alert, effects, picture, texts, tracking};
 use crate::host::{CameraOrigin, Ctx, Event, LockedWindow};
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::scene::capture::Finder;
 
 const DOUBLE: f32 = 2.0;
+const DISABLED_IN_ROOM: &str = "camera.alert.disabled_in_room";
 const IMAGE_LIBRARY: &str = "image.library.url";
 const PHOTO_ACHIEVEMENT: &str = "ACH_CameraPhotoCount";
 const ACHIEVEMENT_CATEGORIES: [&str; 2] = ["explore", "archive"];
@@ -72,7 +73,9 @@ impl Camera {
             return;
         }
         if self.blocked && !ctx.state.unlocked_windows.contains(LockedWindow::Camera) {
-            return alert(ctx, "${camera.interface.title}", "${camera.alert.disabled_in_room}");
+            let reason = boot.gamedata.texts.get(DISABLED_IN_ROOM);
+            let reason = reason.as_deref().unwrap_or_else(|| texts::disabled_in_room(ctx.state.language_hotel()));
+            return alert(ctx, "${camera.interface.title}", reason);
         }
         if cannot_photograph(ctx) {
             return alert(ctx, "${camera.zoom.missing.header}", "${camera.zoom.missing.body}");

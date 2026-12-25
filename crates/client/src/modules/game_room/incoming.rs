@@ -83,7 +83,9 @@ impl Room {
             "YouAreNotController" => view.rights.granted_level = 0,
             "ConfigurationItemStates" => {
                 let items = ConfigurationItemStates::parse(r)?;
-                (view.free_furni_movements, view.chooser_disabled) = (items.free_furni_movements, items.chooser_disabled);
+                view.free_furni_movements = items.free_furni_movements;
+                view.chooser_disabled = items.chooser_disabled;
+                view.hand_items_blocked = items.hand_items_blocked;
             }
             _ => {}
         }

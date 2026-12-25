@@ -148,15 +148,16 @@ impl HotelAvailability {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ConfigurationItemStates {
-    pub handitem_control_blocked: bool,
+    pub hand_items_blocked: bool,
     pub chooser_disabled: bool,
     pub free_furni_movements: bool,
     pub invisible_furni: bool,
+    pub camera_blocked: bool,
 }
 
 impl ConfigurationItemStates {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
-        let mut out = Self { handitem_control_blocked: r.bool()?, ..Self::default() };
+        let mut out = Self { hand_items_blocked: r.bool()?, ..Self::default() };
         if r.remaining() > 0 {
             out.chooser_disabled = r.bool()?;
         }
@@ -165,6 +166,12 @@ impl ConfigurationItemStates {
         }
         if r.remaining() > 0 {
             out.invisible_furni = r.bool()?;
+        }
+        if r.remaining() > 0 {
+            r.bool()?;
+        }
+        if r.remaining() > 0 {
+            out.camera_blocked = r.bool()?;
         }
         Ok(out)
     }
