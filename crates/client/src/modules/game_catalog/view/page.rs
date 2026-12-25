@@ -9,6 +9,7 @@ use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay::Mark;
 use crate::modules::game_catalog::price::{Price, fill_price};
 use crate::modules::game_catalog::product::Addon;
+use crate::session::activity_points::SILVER;
 
 const SELECTED_OUTLINE: u32 = 0x63C5E9;
 const PRODUCT_TEXT: &str = "0x000000";
@@ -17,6 +18,7 @@ const BADGE_MARGIN: i32 = 6;
 const BADGE_CREDITS: u32 = 0xE4C57D;
 const BADGE_DUCKETS: u32 = 0xABC6D7;
 const BADGE_POINTS: u32 = 0x89D3C8;
+const BADGE_SILVER: u32 = 0xF0F0F0;
 const DUCKETS: i32 = 0;
 const FEATURED_ITEMS: usize = 4;
 const COLOUR_GRID_INSET: i32 = 6;
@@ -171,6 +173,7 @@ fn show_club_level(icon: &mut Node, level: i32) {
 fn badge_color(price: &Price) -> u32 {
     match (price.points, price.points_type) {
         (0, _) => BADGE_CREDITS,
+        (_, SILVER) => BADGE_SILVER,
         (_, DUCKETS) if price.credits == 0 => BADGE_DUCKETS,
         _ => BADGE_POINTS,
     }

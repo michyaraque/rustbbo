@@ -95,6 +95,12 @@ fn old_points(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
     offers
 }
 
+fn for_silver(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
+    let mut offers = floor(furnidata, page, &["chair_norja", "table_norja_med"]);
+    offers.iter_mut().zip([25, 140]).for_each(|(offer, silver)| (offer.credits, offer.silver) = (0, silver));
+    offers
+}
+
 fn coloured(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
     let classes = COLOURED.iter().flat_map(|base| (1..=9).map(move |colour| format!("{base}*{colour}")));
     let found = classes.filter_map(|class| {
@@ -163,6 +169,7 @@ impl CatalogCases {
             Case { name: "case_builders", title: "Builders Club", layout: "builders_club_frontpage", offers: Vec::new() },
             Case { name: "case_builders_loyalty", title: "Builders for diamonds", layout: "builders_club_loyalty", offers: loyalty_offers() },
             Case { name: "case_builders_addons", title: "Builders add-ons", layout: "builders_club_addons", offers: addon_offers() },
+            Case { name: "case_silver", title: "Silver", layout: "default_3x3", offers: for_silver(furnidata, FIRST_PAGE + 18) },
         ];
         let (mut children, mut pages) = (Vec::new(), Vec::new());
         for (page_id, case) in (FIRST_PAGE..).zip(cases) {

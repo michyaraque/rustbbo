@@ -16,6 +16,7 @@ use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
 use super::club::Request;
 use super::mode::CatalogType;
 use crate::imaging::furni_image::item_class;
+use crate::session::activity_points::SILVER;
 use crate::session::club::open_center;
 use crate::session::wallet::Shortage;
 use super::search::SEARCH_PAGE;
@@ -42,7 +43,7 @@ impl Catalog {
     fn affordable(&self, ctx: &mut Ctx, price: Price) -> bool {
         let shortage = if price.credits > ctx.state.wallet.credits {
             Some(Shortage::Credits)
-        } else if price.points > 0 && price.points > ctx.state.wallet.points(price.points_type) {
+        } else if price.points > 0 && price.points_type != SILVER && price.points > ctx.state.wallet.points(price.points_type) {
             Some(Shortage::Points(price.points_type))
         } else {
             None
