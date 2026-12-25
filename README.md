@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-91.5%25-blue" alt="Port progress 91.5%">
-  <img src="https://img.shields.io/badge/protocol-1179%2F1289-blue" alt="Protocol 1179 of 1289 messages">
+  <img src="https://img.shields.io/badge/port-95.3%25-blue" alt="Port progress 95.3%">
+  <img src="https://img.shields.io/badge/protocol-1194%2F1195-blue" alt="Protocol 1194 of 1195 messages">
   <img src="https://img.shields.io/badge/interfaces-561%2F647-blue" alt="Interfaces 561 of 647 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
@@ -81,8 +81,12 @@ they are written.
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 1179 | 1289 | 91.5 |
+| protocol (incoming and outgoing messages handled) | 1194 | 1195 | 99.9 |
 | interfaces (window layouts of the original client) | 561 | 647 | 86.7 |
+| both together | 1755 | 1842 | 95.3 |
+
+The messages are those of release 147, the one of the official hotels. Its protocol names 94 more that its own client never uses:
+[they are listed](docs/migration/dead-messages.md) with the reason and do not count.
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
 `docs/migration/blueprint.md`.

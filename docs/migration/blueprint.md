@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2595 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 357 790 |
-| largest file | | 1273 lines; 7 files over the 600 hard limit, see phase E |
+| files | 6411 | 2663 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 483 |
+| largest file | | 1273 lines; 10 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) and the terminal of Windows |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,17 +19,19 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **91.5%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
-messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
-and update this section at every milestone.
+Overall: **95.3%** of the original client: the messages and the windows that are done, out of all of them. It says that they are there,
+not that every detail of them is finished. The messages are those of the release of the official hotels (147) without the
+[dead ones](dead-messages.md), which its own client never uses. The windows have not been checked like that: some of the missing ones
+are dead too. Recompute with `python tools/progress.py` and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 600 | 653 | 91.9 |
-| outgoing messages sent | 579 | 636 | 91.0 |
-| protocol (overall) | 1179 | 1289 | 91.5 |
+| incoming messages handled (40 more are dead) | 613 | 613 | 100.0 |
+| outgoing messages sent (54 more are dead) | 581 | 582 | 99.8 |
+| protocol | 1194 | 1195 | 99.9 |
 | interfaces (window layouts the reference uses, ported as views) | 561 | 647 | 86.7 |
-| roadmap items checked (only what has been planned so far) | 287 | 302 | 95.0 |
+| port (overall: messages and windows) | 1755 | 1842 | 95.3 |
+| roadmap items checked (only what has been planned so far) | 287 | 305 | 94.1 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -331,7 +333,10 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] landscape in the catalog spaces preview room
 - [x] furniture_nft_reward_box confirmation and furniture_clothing_change window
 - [x] decorate mode, hint arrows, epic popup, friend news, dice values, rent confirmation (demo `--var demo.signals=true`)
-- [x] protocol audit: every message still unhandled is dead or unreachable in the reference, needs the website's scripts or belongs to the items below; messages matched outside the lists `tools/progress.py` reads (session, login, chat system bubbles, guide macros) count as missing there
+- [x] protocol audit: every message still unhandled is dead or unreachable in the reference, needs the website's scripts or belongs to the items below; the dead ones are listed with their reason in `docs/migration/dead-messages.md`
+- [ ] `PerformanceLog`: the only live message left. Every minute, ten times at most, the original tells the hotel its frame time, memory, system and browser; to decide whether we send it
+- [ ] release 148 (sandbox only for now): the switch between the avatars of an account (4 incoming and 3 outgoing messages, `avatar_switcher`, `avatar_switcher_tile`) and the names of those messages in `148.json`
+- [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card
 - [x] mirrored room (:flip, :iddqd), its use in the cinematic camera and speeches, and the :shake command
 - [x] `:screenshot` and `:ss` (game_chat::screenshot, scene::screenshot) with all the options of the reference: background, view, avatars, own avatar, shadows and crop
 - [ ] screenshot: owners of the variable effects, now drawn as scenery (habbicons done)

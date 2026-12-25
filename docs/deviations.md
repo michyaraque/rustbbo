@@ -462,6 +462,12 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ## Navigator
 
+### Only one navigator
+
+- **Here**: every button that looks for rooms opens the new navigator with that search.
+- **Reference**: Rooms in the me menu, the groups of a profile, Find groups in the shop and the tags of a room open the old
+  navigator, which looks different and has other lists.
+
 ### Look of the categories
 
 - **Here**: white backgrounds have corners of 2 px, and open categories have 5 px more under their last row.

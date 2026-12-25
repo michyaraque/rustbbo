@@ -1,4 +1,5 @@
 import glob
+import json
 import re
 import sys
 from pathlib import Path
@@ -6,34 +7,45 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CODE = ROOT / "reference/html5/src/code"
 ASSETS = ROOT / "reference/html5/src/assets"
-MESSAGES = CODE / "game/communication/HabboMessages.js"
+PROTOCOLS = ROOT / "crates/proto/protocols"
+OFFICIAL = "com"
+DEAD = ROOT / "docs/migration/dead-messages.md"
 BLUEPRINT = ROOT / "docs/migration/blueprint.md"
-SUFFIXES = ("MessageEvent", "MessageComposer", "Event", "Composer")
+PRETEND = ("client_demo", "client_plugins", "tests")
+TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod \w+ \{")
+MACROS = r"(?:\w+_(?:message|composer|request))!\((.*?)\);"
 
 
-def normalize(name):
-    for suffix in SUFFIXES:
-        if name.endswith(suffix):
-            name = name[: -len(suffix)]
-            break
-    return name.replace("Habbo", "")
+def names(text):
+    return set(re.findall(r"`(\w+)`", text))
+
+
+def listed():
+    text = DEAD.read_text(encoding="utf-8")
+    dead, later = text.split("## Not in the official release yet")
+    incoming, outgoing = dead.split("## Incoming")[1].split("## Outgoing")
+    return names(incoming), names(outgoing), names(later)
+
+
+def official():
+    release = json.loads((PROTOCOLS / "versions.json").read_text(encoding="utf-8"))["hotels"][OFFICIAL]
+    messages = json.loads((PROTOCOLS / f"{release}.json").read_text(encoding="utf-8"))
+    return release, set(messages["incoming"]), set(messages["outgoing"])
 
 
 def protocol():
-    source = MESSAGES.read_text(encoding="utf-8")
-    events = {normalize(n) for n in re.findall(r"this\.events\[[\de]+\]\s*=\s*(\w+)", source)}
-    composers = {normalize(n) for n in re.findall(r"this\.composers\[[\de]+\]\s*=\s*(\w+)", source)}
+    release, events, composers = official()
     handled, sent = set(), set()
     for path in glob.glob(str(ROOT / "crates/**/*.rs"), recursive=True):
         text = Path(path).read_text(encoding="utf-8")
-        for block in re.findall(r"\.packets\(&\[(.*?)\]\)", text, re.S):
-            handled |= set(re.findall(r'"(\w+)"', block))
-        for block in re.findall(r"(?:PACKETS|HANDLED)[^=]*=\s*&?\[(.*?)\];", text, re.S):
-            handled |= set(re.findall(r'"(\w+)"', block))
-        sent |= set(re.findall(r'"(\w+)"', text)) & composers
-        for block in re.findall(r"(?:user_id_message|empty_message)!\((.*?)\);", text, re.S):
+        written = set(re.findall(r'"(\w+)"', text))
+        sent |= written & composers
+        for block in re.findall(MACROS, text, re.S):
             sent |= set(re.findall(r"\b([A-Z]\w+)\b", block)) & composers
-    return len(events & handled), len(events), len(composers & sent), len(composers)
+        parts = Path(path).relative_to(ROOT / "crates").parts
+        if parts[0] in ("client", "proto") and "src" in parts and not any(name in Path(path).with_suffix("").parts for name in PRETEND):
+            handled |= set(re.findall(r'"(\w+)"', TESTS.split(text)[0])) & events
+    return release, (handled, events), (sent, composers)
 
 
 def view_name(reference):
@@ -65,7 +77,7 @@ REPLACED = {
 }
 
 
-def interfaces():
+def interfaces(later=frozenset()):
     layouts, views = layout_names()
     referenced = set()
     for path in CODE.rglob("*.js"):
@@ -78,7 +90,7 @@ def interfaces():
     ported |= {views[Path(p).stem] for p in glob.glob(str(ROOT / "crates/client/src/modules/**/views/*.html"), recursive=True) if Path(p).stem in views}
     ported |= REPLACED
     ported &= set(layouts)
-    used = (set(layouts) & referenced) | ported
+    used = ((set(layouts) & referenced) | ported) - later
     bundles = {}
     for name in used:
         entry = bundles.setdefault(layouts[name], [0, 0, []])
@@ -96,18 +108,36 @@ def roadmap():
     return len(re.findall(r"^- \[x\]", section, re.M)), len(re.findall(r"^- \[[ x]\]", section, re.M))
 
 
+def share(done, total):
+    return f"{done}/{total} {done / total * 100:.1f}%"
+
+
+def count(title, done, known, dead):
+    for problem, wrong in (("unknown", dead - known), ("already handled", dead & done)):
+        if wrong:
+            print(f"{DEAD.name}: {title} {problem}: {', '.join(sorted(wrong))}")
+    live = known - dead
+    print(f"{title} {share(len(done & live), len(live))} ({len(dead & known)} dead of {len(known)})")
+    if live - done:
+        print(f"  still to do: {', '.join(sorted(live - done))}")
+    return len(done & live), len(live)
+
+
 def main():
-    if not MESSAGES.exists():
-        sys.exit(f"missing {MESSAGES}")
-    handled, events, sent, composers = protocol()
-    ported, layouts, bundles = interfaces()
+    if not CODE.exists():
+        sys.exit(f"missing {CODE}")
+    release, (handled, events), (sent, composers) = protocol()
+    dead_events, dead_composers, later = listed()
+    print(f"release {release}")
+    incoming = count("incoming", handled, events, dead_events)
+    outgoing = count("outgoing", sent, composers, dead_composers)
+    messages = (incoming[0] + outgoing[0], incoming[1] + outgoing[1])
+    ported, layouts, bundles = interfaces(later)
     done, items = roadmap()
-    covered = (handled + sent) / (events + composers) * 100
-    print(f"incoming {handled}/{events} {handled / events * 100:.1f}%")
-    print(f"outgoing {sent}/{composers} {sent / composers * 100:.1f}%")
-    print(f"protocol {covered:.1f}%")
-    print(f"interfaces {ported}/{layouts} {ported / layouts * 100:.1f}%")
-    print(f"roadmap {done}/{items} {done / items * 100:.1f}%")
+    print(f"protocol {share(*messages)}")
+    print(f"interfaces {share(ported, layouts)}")
+    print(f"port {share(messages[0] + ported, messages[1] + layouts)}")
+    print(f"roadmap {share(done, items)}")
     print()
     for bundle, (done_in, total_in, missing) in sorted(bundles.items()):
         print(f"  {bundle:30} {done_in:4}/{total_in:<4} {done_in / total_in * 100:5.1f}%")
