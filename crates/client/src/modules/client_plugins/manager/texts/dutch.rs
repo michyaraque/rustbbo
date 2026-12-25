@@ -157,6 +157,7 @@ pub const TEXTS: Texts = Texts {
         progress: "Je prestaties, quests, dagtaken en prijzen zien",
         quests: "In jouw naam quests beginnen en stoppen",
         read_clipboard: "Lezen wat je hebt gekopieerd, alleen als je in zijn venster klikt",
+        variables: "Veranderen hoe het hotel de client instelt, zoals de afbeeldingen van het hotelaanzicht",
         wired: "Waarden van de wired veranderen in kamers waar jij dat mag. Dat kan ook meubi en gebruikers verplaatsen en draaien",
         web: "Dingen opvragen bij en sturen naar zijn internetpagina's",
         packets: "Alles tussen de client en het hotel lezen en veranderen, ook privéberichten, en in jouw naam handelen",

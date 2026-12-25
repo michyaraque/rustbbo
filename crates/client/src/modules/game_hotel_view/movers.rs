@@ -215,6 +215,7 @@ fn parse(id: usize, data: &str, library: &str) -> Option<Mover> {
 #[derive(Debug, Default)]
 pub struct Movers {
     list: Vec<Mover>,
+    sources: Vec<String>,
     random: Random,
 }
 
@@ -227,6 +228,14 @@ impl Movers {
         self.list.len()
     }
 
+    pub fn renew(&mut self, variables: &Variables, code: &str) {
+        let mut renewed = Self::default();
+        renewed.initialize(variables, code);
+        if renewed.sources != self.sources {
+            *self = renewed;
+        }
+    }
+
     pub fn initialize(&mut self, variables: &Variables, code: &str) {
         if !self.list.is_empty() {
             return;
@@ -237,6 +246,7 @@ impl Movers {
             let data = property(variables, &key);
             if !data.is_empty() {
                 self.list.extend(parse(id, &data, &library));
+                self.sources.push(format!("{id};{library};{data}"));
             }
         }
     }
@@ -298,6 +308,18 @@ mod tests {
         let mut movers = Movers::default();
         movers.initialize(&Variables::parse(text), "");
         movers
+    }
+
+    #[test]
+    fn what_falls_only_begins_again_when_it_changes() {
+        let text = "image.library.url=https://img/\nlanding.view.bgobject.2=cloud;line;0;-100;0.1;0\n";
+        let mut m = movers(text);
+        m.update(1000.0, Bounds { width: 800, height: 600, desktop_height: 600 }, |_| None);
+        let moved = m.list[0].position;
+        m.renew(&Variables::parse(&format!("{text}other=1\n")), "");
+        assert_eq!(m.list[0].position, moved);
+        m.renew(&Variables::parse("landing.view.bgobject.2=\n"), "");
+        assert!(m.is_empty());
     }
 
     #[test]

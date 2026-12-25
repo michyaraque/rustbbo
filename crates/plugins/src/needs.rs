@@ -67,6 +67,8 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Groups", "join", &[Permission::Groups]),
     ("Groups", "leave", &[Permission::Groups]),
     ("Groups", "show_on_me", &[Permission::Groups]),
+    ("Hotel", "reset_external_variable", &[Permission::ExternalVariables]),
+    ("Hotel", "set_external_variable", &[Permission::ExternalVariables]),
     ("InRoom", "click", &[Permission::Click]),
     ("InRoom", "give_hand_item", &[Permission::Interact]),
     ("InRoom", "look_at", &[Permission::Walk]),

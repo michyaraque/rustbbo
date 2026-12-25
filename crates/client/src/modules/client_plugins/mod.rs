@@ -42,6 +42,7 @@ mod telling;
 mod theme;
 mod translate;
 mod usage;
+mod variables;
 mod window;
 mod words;
 mod workbench;
@@ -129,6 +130,7 @@ pub struct Plugins {
     workbench: Workbench,
     pace: Pace,
     tip_owner: Option<WindowId>,
+    are_variables_new: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -260,6 +262,7 @@ impl Module<Client> for Plugins {
         for plugin in std::mem::take(&mut self.running) {
             self.close_all(ctx, &plugin.about().id);
         }
+        self.settle_variables(ctx);
         ctx.state.dressing = Default::default();
         ctx.state.additions.plugins_title = None;
         self.listen(ctx);
@@ -284,6 +287,7 @@ impl Module<Client> for Plugins {
             self.shop.look_daily(&mut self.shelf.records);
         }
         self.follow_shop(ctx);
+        self.tell_variables(ctx);
         self.settle_pace();
         if self.pace == Pace::Resting {
             return;

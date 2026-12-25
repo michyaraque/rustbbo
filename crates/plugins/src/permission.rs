@@ -116,4 +116,6 @@ permissions! {
     Packets = "packets",
     /// Change the values of the wired of the rooms where you may. That can also move and turn their furni and users.
     Wired = "wired",
+    /// Change how the hotel sets up the client, such as the pictures of the hotel view.
+    ExternalVariables = "external_variables",
 }

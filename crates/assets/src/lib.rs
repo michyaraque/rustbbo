@@ -12,3 +12,4 @@ pub mod packing;
 pub mod palette;
 pub mod pets;
 pub mod products;
+pub mod replacements;

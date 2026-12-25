@@ -215,3 +215,9 @@ Events: [packet_in](events.md#packet_in), [packet_out](events.md#packet_out).
 Change the values of the wired of the rooms where you may. That can also move and turn their furni and users.
 
 Calls: [`Wired.set_value`](calls.md#wired).
+
+## external_variables
+
+Change how the hotel sets up the client, such as the pictures of the hotel view.
+
+Calls: [`Hotel.set_external_variable`](calls.md#hotel), [`Hotel.reset_external_variable`](calls.md#hotel).

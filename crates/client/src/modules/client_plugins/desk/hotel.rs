@@ -1,6 +1,7 @@
 use plugins::api::{HotelHost, HotelName};
 
-use super::Desk;
+use super::{Desk, Wish};
+use crate::modules::client_plugins::variables::VariableChange;
 use crate::modules::client_plugins::{manager, people};
 
 fn end_of_address(hotel: HotelName) -> &'static str {
@@ -50,6 +51,18 @@ impl HotelHost for Desk<'_, '_> {
 
     fn text(&mut self, key: &str) -> Option<String> {
         people::text(self.ctx.state, key)
+    }
+
+    fn external_variable(&mut self, name: &str) -> Option<String> {
+        self.ctx.state.boot.as_ref()?.gamedata.variables.get(name)
+    }
+
+    fn set_external_variable(&mut self, name: &str, value: &str) {
+        self.wishes.push(Wish::Variable(VariableChange { name: name.to_owned(), value: Some(value.to_owned()) }));
+    }
+
+    fn reset_external_variable(&mut self, name: &str) {
+        self.wishes.push(Wish::Variable(VariableChange { name: name.to_owned(), value: None }));
     }
 }
 

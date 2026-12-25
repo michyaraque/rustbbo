@@ -64,14 +64,14 @@ impl MarketConfirm {
         } else {
             "catalog.marketplace.offer_details.average_price"
         };
-        match texts.raw(average_key) {
+        match texts.raw(average_key).as_deref() {
             Some(raw) => {
                 let average = if offer.average_price == 0 { " - ".to_string() } else { offer.average_price.to_string() };
                 row::set(&mut root, "item_average_price", raw.fill_param("days", &average_period.to_string()).fill_param("average", &average));
             }
             None => row::show(&mut root, "item_average_price", false),
         }
-        match texts.raw("catalog.marketplace.offer_details.offer_count") {
+        match texts.raw("catalog.marketplace.offer_details.offer_count").as_deref() {
             Some(raw) => row::set(&mut root, "offer_count", raw.fill_param("count", &offer.offer_count.to_string())),
             None => row::show(&mut root, "offer_count", false),
         }

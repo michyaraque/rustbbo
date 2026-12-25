@@ -134,7 +134,7 @@ impl Module<Client> for Avatars {
             scale: state.room.as_ref().map_or(64, |v| v.geometry.scale() as i32),
             me: state.me.as_ref().map_or(-1, |m| m.id),
             muted_bubbles: !state.hidden_parts.contains(HudPart::IgnoredMark)
-                && state.boot.as_ref().and_then(|b| b.gamedata.variables.raw(MUTED_BUBBLES)).is_some_and(|v| matches!(v, "true" | "1")),
+                && state.boot.as_ref().and_then(|b| b.gamedata.variables.raw(MUTED_BUBBLES)).is_some_and(|v| matches!(&*v, "true" | "1")),
             guides: self.guides,
         };
         let social = &state.social;

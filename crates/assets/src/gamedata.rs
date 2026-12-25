@@ -1,13 +1,17 @@
+use std::borrow::Cow;
+
 use ahash::AHashMap;
 use serde::Deserialize;
 
 use crate::aliases::ObjectAliases;
 use crate::fetch::{FetchError, Http};
 use crate::pets::{self, PetTypes};
+use crate::replacements::{Replacements, Values};
 
 #[derive(Debug, Clone, Default)]
 pub struct Variables {
     map: AHashMap<Box<str>, Box<str>>,
+    replaced: Replacements,
 }
 
 impl Variables {
@@ -61,12 +65,20 @@ impl Variables {
         self.map.shrink_to_fit();
     }
 
-    pub fn raw(&self, key: &str) -> Option<&str> {
-        self.map.get(key).map(|v| &**v)
+    pub fn raw(&self, key: &str) -> Option<Cow<'_, str>> {
+        self.replaced.find(key).map(Cow::Owned).or_else(|| self.map.get(key).map(|v| Cow::Borrowed(&**v)))
+    }
+
+    pub fn replace(&self, values: Values) -> bool {
+        self.replaced.put(values)
+    }
+
+    pub fn own_values(&self) -> impl Iterator<Item = &str> {
+        self.map.values().map(|value| &**value)
     }
 
     pub fn get(&self, key: &str) -> Option<String> {
-        self.raw(key).map(|v| self.interpolate(v, 0))
+        self.raw(key).map(|v| self.interpolate(&v, 0))
     }
 
     pub fn with_prefix<'a>(&'a self, prefix: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
@@ -98,7 +110,7 @@ impl Variables {
                 Some(end) => {
                     let key = &after[..end];
                     match self.raw(key) {
-                        Some(v) => out.push_str(&self.interpolate(v, depth + 1)),
+                        Some(v) => out.push_str(&self.interpolate(&v, depth + 1)),
                         None => out.push_str(&rest[start..start + 3 + end]),
                     }
                     rest = &after[end + 1..];
@@ -468,9 +480,9 @@ mod tests {
     #[test]
     fn localizations_trim_skip_empty_values_and_unescape_line_breaks() {
         let texts = Variables::localization("a =  one\\ntwo \nb=\n#c=x");
-        assert_eq!(texts.raw("a"), Some("one\ntwo"));
-        assert_eq!(texts.raw("b"), None);
-        assert_eq!(texts.raw("#c"), None);
+        assert_eq!(texts.raw("a").as_deref(), Some("one\ntwo"));
+        assert_eq!(texts.raw("b").as_deref(), None);
+        assert_eq!(texts.raw("#c").as_deref(), None);
     }
 
     #[test]
@@ -485,7 +497,7 @@ mod tests {
     fn a_merged_localization_overrides_and_keeps_the_rest() {
         let mut texts = Variables::localization("a=en\nb=en");
         texts.merge_localization("a=es\nc=es");
-        assert_eq!((texts.raw("a"), texts.raw("b"), texts.raw("c")), (Some("es"), Some("en"), Some("es")));
+        assert_eq!((texts.raw("a").as_deref(), texts.raw("b").as_deref(), texts.raw("c").as_deref()), (Some("es"), Some("en"), Some("es")));
     }
 
     #[test]
@@ -503,7 +515,7 @@ mod tests {
 
     #[test]
     fn interpolates_variables() {
-        assert_eq!(Variables::localization("t=one\\ntwo").raw("t"), Some("one\ntwo"));
+        assert_eq!(Variables::localization("t=one\\ntwo").raw("t").as_deref(), Some("one\ntwo"));
         let v = Variables::parse("a=x\nb=${a}/y\nc=${b}${missing}\n#d=no\nflash.client.url=https://h/g/\nlib=${flash.client.url}");
         assert_eq!(v.get("b").unwrap(), "x/y");
         assert_eq!(v.get("c").unwrap(), "x/y${missing}");

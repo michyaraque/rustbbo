@@ -926,6 +926,29 @@ impl Painter {
 }
 ```
 
+## Change the hotel view
+
+```rust
+#[plugin]
+struct Snow;
+
+#[events]
+impl Events for Snow {
+    fn started(&mut self, _: &Started) {
+        Hotel.set_external_variable("landing.view.background_right.uri", "${image.library.url}reception/xmas15_background_hotel_right.png");
+        for number in 1..=20 {
+            let flake = format!("xmas2012/snowflake_size_1;randomwalk;{};-20;0;20;20;10;750", number * 150);
+            Hotel.set_external_variable(format!("landing.view.bgobject.{number}"), flake);
+        }
+    }
+}
+```
+
+`Hotel.set_external_variable` changes any of the `external_variables` of the hotel, and needs the permission of the same name.
+The hotel view changes at once, and a window when it is opened again. What the client only reads when it starts does not change.
+The addresses have to be of a host the hotel uses or of one your permission `web` names. `Hotel.reset_external_variable` gives
+one back, and all of them go back when the plugin stops.
+
 ## Fewer notifications
 
 ```rust

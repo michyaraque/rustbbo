@@ -183,6 +183,9 @@ The hotel where the client is.
 | `Hotel.version() -> String` | The version of this client. |  |
 | `Hotel.translate(text: impl ToString) -> String` | A text of the plugin in the language of the player, from its folder `texts`. What a window, a notice or a notification shows is already translated: this is for a text made of others. |  |
 | `Hotel.text(key: impl ToString) -> Option<String>` | A text of the hotel by its key, in its language: `Hotel.text("navigator.title")`. |  |
+| `Hotel.external_variable(name: impl ToString) -> Option<String>` | The value of one of the `external_variables` of the hotel, by its name. |  |
+| `Hotel.set_external_variable(name: impl ToString, value: impl ToString)` | Changes one of the `external_variables` while the plugin runs: `Hotel.set_external_variable("landing.view.bgobject.1", "")`.  The hotel view changes at once and a window when it is opened again. What the client only reads when it starts does not change. The addresses in the value have to be of a host the hotel uses or of one in the permission `web`. | [external_variables](permissions.md#external_variables) |
+| `Hotel.reset_external_variable(name: impl ToString)` | Gives one of the `external_variables` the value it had before this plugin changed it. | [external_variables](permissions.md#external_variables) |
 
 ## Inventory
 

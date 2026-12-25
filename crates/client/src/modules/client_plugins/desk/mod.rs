@@ -50,6 +50,7 @@ use super::kept::{Charge, Kept};
 use crate::host::Ctx;
 use crate::modules::client_plugins::MOST_WISHES;
 use crate::modules::client_plugins::theme::ThemeChange;
+use crate::modules::client_plugins::variables::VariableChange;
 
 const DROPPED: &str = "dropped: too many in a short time";
 
@@ -68,6 +69,7 @@ pub enum Wish {
     },
     Close(Page),
     Chat(ChatChange),
+    Variable(VariableChange),
     Wait {
         kind: EventKind,
         about: i32,

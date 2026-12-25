@@ -75,6 +75,7 @@ impl Plugins {
         ctx.state.text.words.want((0..self.running.len()).any(|index| self.chooses_words(index)));
         self.records.borrow_mut().watch(|permission| self.running.iter().any(|plugin| plugin.needs(permission)));
         self.settle(ctx);
+        self.settle_variables(ctx);
         self.commands.set(
             self.running
                 .iter()

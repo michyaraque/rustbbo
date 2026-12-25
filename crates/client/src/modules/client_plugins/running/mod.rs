@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use assets::replacements::Values;
 use platform::clock::{Duration, Instant};
 use plugin_host::{About, Fault, Machine, Package};
 use plugins::actions::{Argument, Missing, Offer, Place, Replies};
@@ -74,6 +75,7 @@ pub struct Running {
     is_led: bool,
     is_put_away: bool,
     pub chat: ChatChanges,
+    pub variables: Values,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +134,7 @@ impl Running {
             is_led: false,
             is_put_away: false,
             chat: ChatChanges::default(),
+            variables: Values::new(),
         })
     }
 

@@ -62,6 +62,7 @@ impl Plugins {
                     self.running[index].chat.apply(change);
                     self.settle(ctx);
                 }
+                Wish::Variable(change) => self.change_variable(ctx, index, change),
                 Wish::Untold(kind) => self.untold.push(kind),
                 Wish::Wait { kind, about } => {
                     let id = &self.running[index].about().id;

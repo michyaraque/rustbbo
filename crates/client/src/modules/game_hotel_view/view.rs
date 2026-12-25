@@ -14,6 +14,7 @@ use super::widget::{Change, FIXED, Widget};
 const TIMING_VARIABLE: &str = "landing.view.bgtiming";
 const PLACEHOLDER_PREFIX: &str = "widget_placeholder_";
 const BOTTOM_PLACEHOLDER: &str = "widget_placeholder_bottom_slot";
+const IMAGE: &str = "asset_uri";
 const DIMMER: &str = "right_pane_dimmer";
 const NAVIGATOR_PLACER: &str = "navigator_placer";
 const BACKGROUNDS: [&str; 9] = [
@@ -35,6 +36,8 @@ pub struct LandingView {
     background: Node,
     scheduling: String,
     timing_code: String,
+    movers_code: String,
+    layout_images: Vec<(&'static str, Option<Box<str>>)>,
     timed: bool,
     fixed: Vec<(String, Widget)>,
     slots: [Option<Widget>; GRID_SLOTS],
@@ -51,7 +54,7 @@ pub struct LandingView {
 fn images_settled(node: &Node, loaded: &impl Fn(&str) -> bool) -> bool {
     let drawn = node.rect.w > 0 && node.rect.h > 0;
     !node.visible
-        || (node.var("asset_uri").filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded)
+        || (node.var(IMAGE).filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded)
             && node.children.iter().all(|c| images_settled(c, loaded)))
 }
 
@@ -81,6 +84,10 @@ impl LandingView {
                 Widget::create(kind, 0, String::new(), scheduling).map(|w| (placeholder, w))
             })
             .collect();
+        let layout_images = BACKGROUNDS
+            .into_iter()
+            .filter_map(|name| Some((name, background.find(name)?.var(IMAGE).map(Into::into))))
+            .collect();
         let has_grid = compose::has_grid(&background);
         let slots = std::array::from_fn(|i| {
             let slot = has_grid.then_some(&config.slots[i])?;
@@ -94,6 +101,8 @@ impl LandingView {
             background,
             scheduling: property(variables, TIMING_VARIABLE),
             timing_code: String::new(),
+            movers_code: String::new(),
+            layout_images,
             timed: false,
             fixed,
             slots,
@@ -149,11 +158,33 @@ impl LandingView {
         if scheduling == self.scheduling {
             self.set_backgrounds(variables, &code);
             self.movers.initialize(variables, &self.timing_code);
-            self.timing_code.clone_from(&code);
+            self.movers_code = std::mem::replace(&mut self.timing_code, code.clone());
             self.timed = true;
             self.dirty = true;
         }
         self.receive(&Reply::TimingCode { scheduling, code }, now);
+    }
+
+    pub fn is_laid_out_as(&self, config: &LandingConfig, variables: &Variables) -> bool {
+        self.config == *config && self.scheduling == property(variables, TIMING_VARIABLE)
+    }
+
+    pub fn renew_pictures(&mut self, variables: &Variables) {
+        if !self.timed {
+            return;
+        }
+        for (name, image) in &self.layout_images {
+            let Some(node) = self.background.find_mut(name) else { continue };
+            match image {
+                Some(image) => node.vars.insert(IMAGE.into(), image.clone()),
+                None => node.vars.remove(IMAGE),
+            };
+        }
+        let code = std::mem::take(&mut self.timing_code);
+        self.set_backgrounds(variables, &code);
+        self.timing_code = code;
+        self.movers.renew(variables, &self.movers_code);
+        self.dirty = true;
     }
 
     pub fn click(&mut self, path: &[String], now: f64) {
@@ -186,7 +217,7 @@ impl LandingView {
             node.visible = true;
             let uri = property(variables, &format!("landing.view.{prefix}{name}.uri"));
             if !uri.is_empty() {
-                node.vars.insert("asset_uri".into(), uri.into());
+                node.vars.insert(IMAGE.into(), uri.into());
             }
         }
     }

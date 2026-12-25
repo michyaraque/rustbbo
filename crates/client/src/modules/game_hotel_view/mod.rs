@@ -15,6 +15,7 @@ mod view;
 mod views;
 mod widget;
 
+use assets::gamedata::Variables;
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
@@ -34,7 +35,7 @@ use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::browser;
 use crate::modules::game_snowwar::SnowWarEvent;
-use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::host::{Client, Ctx, Event, Frame, State, ToolbarIcon};
 use crate::session::notification::HelpRequest;
 use crate::session::{talents, wallet};
 use crate::windows::{WindowPainter, autosize};
@@ -43,6 +44,7 @@ const NAVIGATOR_SETTINGS: &str = "NavigatorSettings";
 const TIMING_CODE: &str = "CurrentTimingCode";
 const NETWORK_ROOM: i32 = 1;
 const PROMO_SOURCE: &str = "landingpagepromo";
+const REBUILD_PAUSE: f64 = 5.0;
 
 #[derive(Default)]
 pub struct HotelView {
@@ -51,6 +53,8 @@ pub struct HotelView {
     ready: bool,
     composer: Composer,
     pointer: (i32, i32),
+    is_outdated: bool,
+    rebuilt: Option<f64>,
 }
 
 const fn packets() -> [&'static str; PACKETS.len() + 2] {
@@ -73,11 +77,15 @@ impl ModuleDef<Client> for HotelView {
         .layer(1);
 }
 
+fn landing_config(state: &State, variables: &Variables) -> LandingConfig {
+    let identity = if state.hotel.is_new_identity(variables) { Identity::New } else { Identity::Old };
+    LandingConfig::load(variables, identity)
+}
+
 fn landing_view(ctx: &mut Ctx) -> Option<LandingView> {
     let boot = ctx.state.boot.clone()?;
     let variables = &boot.gamedata.variables;
-    let identity = if ctx.state.hotel.is_new_identity(variables) { Identity::New } else { Identity::Old };
-    let config = LandingConfig::load(variables, identity);
+    let config = landing_config(ctx.state, variables);
     let ui = &boot.content.ui;
     let layout = config.layout.and_then(|layout| {
         let mut window = ctx.state.views.window(layout, ui, &boot.gamedata.texts, &mut ctx.state.text, &[])?;
@@ -88,6 +96,26 @@ fn landing_view(ctx: &mut Ctx) -> Option<LandingView> {
 }
 
 impl HotelView {
+    fn follow_variables(&mut self, ctx: &mut Ctx) {
+        let (Some(view), Some(boot)) = (self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let variables = &boot.gamedata.variables;
+        self.is_outdated = !view.is_laid_out_as(&landing_config(ctx.state, variables), variables);
+        if !self.is_outdated {
+            view.renew_pictures(variables);
+        }
+    }
+
+    fn rebuild(&mut self, ctx: &mut Ctx) {
+        let now = ctx.time();
+        if !self.is_outdated || self.rebuilt.is_some_and(|before| now - before < REBUILD_PAUSE) {
+            return;
+        }
+        (self.is_outdated, self.rebuilt, self.view) = (false, Some(now), None);
+        if self.active && ctx.state.room.is_none() {
+            self.activate(ctx);
+        }
+    }
+
     fn activate(&mut self, ctx: &mut Ctx) {
         if !ctx.state.net.login_actions.is_empty() {
             return;
@@ -220,6 +248,7 @@ impl Module<Client> for HotelView {
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        self.rebuild(ctx);
         let Some(view) = self.view.as_mut().filter(|_| self.active && ctx.state.room.is_none()) else { return };
         let assets = &ctx.state.assets;
         view.update_movers(dt as f64 * 1000.0, |uri| assets.peek_image(uri).map(|t| (t.w as i32, t.h as i32)));
@@ -227,6 +256,7 @@ impl Module<Client> for HotelView {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::VariablesChanged => self.follow_variables(ctx),
             Event::RoomEntered { .. } | Event::SnowWar(SnowWarEvent::ArenaEntered) => self.active = false,
             Event::RoomLeft if ctx.state.snow_war.is_in_arena() => self.active = false,
             Event::SnowWar(SnowWarEvent::ArenaLeft) if ctx.state.snow_war.is_game_starting() => {}

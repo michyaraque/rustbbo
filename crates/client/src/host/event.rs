@@ -140,6 +140,7 @@ pub enum Event {
     FurnidataUpdated,
     ChangeLanguage(String),
     LanguageChanged,
+    VariablesChanged,
     PlaceOwnedItem(OwnedItem),
     ShowOwnedItem(OwnedItem),
     PetUpdateRequested { pet_id: i32 },
