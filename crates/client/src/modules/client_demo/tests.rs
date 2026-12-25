@@ -43,7 +43,7 @@ fn purchase_charges_credits_and_fills_the_inventory() {
     let stock = room.stock.len();
     let mut out = Recorder::default();
     catalog.purchase(&mut out, &mut room, 10, 1000, 2).unwrap();
-    assert_eq!(out.0, vec!["FurniListAddOrUpdate", "PurchaseOK", "CreditBalance"]);
+    assert_eq!(out.0, vec!["FurniListAddOrUpdate", "UnseenItems", "PurchaseOK", "CreditBalance"]);
     assert_eq!((catalog.credits, room.stock.len()), (1331, stock + 2));
     catalog.credits = 1;
     catalog.purchase(&mut out, &mut room, 10, 1000, 1).unwrap();

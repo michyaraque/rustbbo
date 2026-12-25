@@ -55,6 +55,7 @@ const WALL_STOCK: [(&str, usize); 5] =
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
 const RECYCLABLE: [&str; 4] = ["chair_norja*4", "chair_norja*2", "plant_big_cactus", "table_norja_med*3"];
 const FIRST_ID: i32 = 5000;
+const OWNED_FURNI: i32 = 1;
 const CROWD_COPIES: usize = 3;
 const FRAGMENT: usize = 1000;
 pub const TOTAL: &str = "demo.stock";
@@ -181,6 +182,16 @@ impl DemoRoom {
         })?;
         self.stock.extend(added);
         Ok(())
+    }
+
+    pub fn announce_new(&self, out: &mut impl Sink, owned_before: usize) -> Result<(), String> {
+        let fresh = self.stock.get(owned_before..).unwrap_or_default();
+        out.send("UnseenItems", |w| {
+            w.int(1).int(OWNED_FURNI).int(fresh.len() as i32);
+            for item in fresh {
+                w.int(item.id);
+            }
+        })
     }
 
     pub fn receive_as(&mut self, out: &mut impl Sink, kind: &FurniType, wall: bool, id: i32) -> Result<(), String> {

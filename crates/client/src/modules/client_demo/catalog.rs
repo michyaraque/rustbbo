@@ -571,9 +571,11 @@ impl DemoCatalog {
         let data = offer.data.clone();
         let items: Vec<(FurniType, bool, usize)> =
             offer.items.iter().map(|i| (i.kind.clone(), i.wall, (amount * i.count) as usize)).collect();
+        let owned = room.stock.len();
         for (kind, wall, count) in &items {
             room.receive(out, kind, *wall, *count)?;
         }
+        room.announce_new(out, owned)?;
         out.send("PurchaseOK", |w| data.write_purchased(w))?;
         if let Some(months) = super::club::months(offer_id) {
             self.club.extend(out, months)?;

@@ -63,12 +63,13 @@ impl UnseenFurni {
             return;
         }
         for group in groups.iter_mut() {
-            let first = group.items.iter().map(|item| item.id).find(|id| ids.contains(id));
-            group.unseen = first.is_some() || group.items.iter().any(|item| self.updated.contains(&item.id));
-            if let Some(id) = first.filter(|id| !self.raised.contains_key(id)) {
+            let fresh = || group.items.iter().map(|item| item.id).filter(|id| ids.contains(id));
+            let raise = fresh().any(|id| !self.raised.contains_key(&id));
+            if raise {
                 self.last_raise += 1;
-                self.raised.insert(id, self.last_raise);
+                self.raised.extend(fresh().map(|id| (id, self.last_raise)));
             }
+            group.unseen = fresh().next().is_some() || group.items.iter().any(|item| self.updated.contains(&item.id));
         }
         if !self.raised.is_empty() {
             groups.sort_by_cached_key(|group| Reverse(group.items.iter().filter_map(|item| self.raised.get(&item.id)).max().copied()));
@@ -171,6 +172,22 @@ mod tests {
         let mut groups = group(&items);
         furni.mark(&mut groups, &unseen);
         assert_eq!(order(&groups), [(9, false), (8, false), (7, false)]);
+    }
+
+    #[test]
+    fn another_one_of_what_is_still_new_rises_again() {
+        let (mut furni, mut unseen) = (UnseenFurni::default(), UnseenItems::default());
+        let owned = items(&[7, 8, 9]);
+        unseen.add(UnseenCategory::OwnedFurni.id(), &[1]);
+        furni.mark(&mut group(&owned), &unseen);
+        unseen.add(UnseenCategory::OwnedFurni.id(), &[2]);
+        let mut groups = group(&owned);
+        furni.mark(&mut groups, &unseen);
+        assert_eq!(order(&groups), [(8, true), (7, true), (9, false)]);
+        unseen.add(UnseenCategory::OwnedFurni.id(), &[4]);
+        let mut groups = group(&items(&[7, 8, 9, 7]));
+        furni.mark(&mut groups, &unseen);
+        assert_eq!(order(&groups), [(7, true), (8, true), (9, false)]);
     }
 
     #[test]
