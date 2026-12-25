@@ -34,6 +34,7 @@ To add one, write its entry in the area it belongs to, in the same commit as the
 - [Moderation](#moderation)
 - [Wired](#wired)
 - [Plugins](#plugins)
+- [What the hotel is told](#what-the-hotel-is-told)
 - [Under test](#under-test)
 
 ## Windows
@@ -722,6 +723,17 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Here**: it goes back when the plugin stops. Painted tiles lie under what stands on them and are not in photos, and
   its marks go above the open menu of the client. Its windows have its icon in the title.
 - **Reference**: it has none.
+
+## What the hotel is told
+
+### The times of the client are not reported
+
+- **Here**: `PerformanceLog` is not sent unless `client.tells.performance=true`, which only somebody who works on the client sets.
+  Even then it says nothing of the computer: the system, the browser and the memory are the values the reference has when it does not
+  know them.
+- **Reference**: every minute, ten times at most, it tells the hotel how long its frames take, with its browser and its system. When
+  the average is not a whole number it is left out, and the message arrives without one of its fields.
+- **Code**: `game_tracking::performance`.
 
 ## Under test
 

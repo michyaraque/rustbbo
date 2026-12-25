@@ -64,6 +64,30 @@ impl Outgoing for LagWarningReport {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PerformanceLog {
+    pub running_seconds: i32,
+    pub user_agent: String,
+    pub flash_version: String,
+    pub system: String,
+    pub browser: String,
+    pub is_debugger: bool,
+    pub memory_kb: i32,
+    pub reserved: i32,
+    pub garbage_collections: i32,
+    pub average_update_ms: i32,
+    pub slow_updates: i32,
+}
+
+impl Outgoing for PerformanceLog {
+    const NAME: &'static str = "PerformanceLog";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.running_seconds).str(&self.user_agent).str(&self.flash_version).str(&self.system).str(&self.browser);
+        w.bool(self.is_debugger).int(self.memory_kb).int(self.reserved);
+        w.int(self.garbage_collections).int(self.average_update_ms).int(self.slow_updates);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

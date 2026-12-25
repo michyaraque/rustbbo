@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2663 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 483 |
+| files | 6411 | 2664 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 644 |
 | largest file | | 1273 lines; 10 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) and the terminal of Windows |
 
@@ -27,11 +27,11 @@ are dead too. Recompute with `python tools/progress.py` and update this section 
 | Measure | Done | Total | % |
 |---|---|---|---|
 | incoming messages handled (40 more are dead) | 613 | 613 | 100.0 |
-| outgoing messages sent (54 more are dead) | 581 | 582 | 99.8 |
-| protocol | 1194 | 1195 | 99.9 |
+| outgoing messages sent (54 more are dead) | 582 | 582 | 100.0 |
+| protocol | 1195 | 1195 | 100.0 |
 | interfaces (window layouts the reference uses, ported as views) | 561 | 647 | 86.7 |
-| port (overall: messages and windows) | 1755 | 1842 | 95.3 |
-| roadmap items checked (only what has been planned so far) | 287 | 305 | 94.1 |
+| port (overall: messages and windows) | 1756 | 1842 | 95.3 |
+| roadmap items checked (only what has been planned so far) | 288 | 305 | 94.4 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -334,7 +334,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] furniture_nft_reward_box confirmation and furniture_clothing_change window
 - [x] decorate mode, hint arrows, epic popup, friend news, dice values, rent confirmation (demo `--var demo.signals=true`)
 - [x] protocol audit: every message still unhandled is dead or unreachable in the reference, needs the website's scripts or belongs to the items below; the dead ones are listed with their reason in `docs/migration/dead-messages.md`
-- [ ] `PerformanceLog`: the only live message left. Every minute, ten times at most, the original tells the hotel its frame time, memory, system and browser; to decide whether we send it
+- [x] `PerformanceLog` (game_tracking::performance), off unless `client.tells.performance=true`
 - [ ] release 148 (sandbox only for now): the switch between the avatars of an account (4 incoming and 3 outgoing messages, `avatar_switcher`, `avatar_switcher_tile`) and the names of those messages in `148.json`
 - [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card
 - [x] mirrored room (:flip, :iddqd), its use in the cinematic camera and speeches, and the :shake command
