@@ -1,4 +1,5 @@
 use ui::edit::Key as EditKey;
+use winit::event::KeyEvent;
 use winit::keyboard::{Key, NamedKey};
 
 use crate::engine::keybinds;
@@ -38,7 +39,7 @@ fn function_key(key: NamedKey) -> Option<u8> {
     KEYS.iter().zip(1..).find(|(named, _)| **named == key).map(|(_, number)| number)
 }
 
-pub fn bound_key(key: &Key) -> Option<keybinds::Key> {
+fn bound_key(key: &Key) -> Option<keybinds::Key> {
     match key {
         Key::Named(NamedKey::Escape) => Some(keybinds::Key::Escape),
         Key::Named(NamedKey::Enter) => Some(keybinds::Key::Enter),
@@ -65,6 +66,17 @@ pub fn bound_key(key: &Key) -> Option<keybinds::Key> {
         }
         _ => None,
     }
+}
+
+#[cfg(target_os = "macos")]
+pub fn chord_key(event: &KeyEvent, alt: bool) -> Option<keybinds::Key> {
+    use winit::platform::modifier_supplement::KeyEventExtModifierSupplement;
+    bound_key(&if alt { event.key_without_modifiers() } else { event.logical_key.clone() })
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn chord_key(event: &KeyEvent, _alt: bool) -> Option<keybinds::Key> {
+    bound_key(&event.logical_key)
 }
 
 pub fn edit_key(key: &Key, shortcut: bool) -> Option<EditKey> {

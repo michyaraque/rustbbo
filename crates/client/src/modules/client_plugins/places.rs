@@ -13,7 +13,7 @@ pub enum Trigger {
 
 pub fn shortcut(key: keybinds::Key, mods: keybinds::Mods, shift: bool) -> Option<Shortcut> {
     let key = key_of(key)?;
-    let held = [(mods.ctrl, Modifier::Ctrl), (mods.alt, Modifier::Alt), (shift, Modifier::Shift)];
+    let held = [(mods.ctrl || mods.command, Modifier::Ctrl), (mods.alt, Modifier::Alt), (shift, Modifier::Shift)];
     let mut held = held.into_iter().filter(|(is_held, _)| *is_held).map(|(_, modifier)| modifier);
     let modifier = held.next();
     held.next().is_none().then_some(Shortcut { modifier, key })
@@ -45,6 +45,8 @@ mod tests {
         assert_eq!(shortcut(keybinds::Key::Function(12), mods, false), Some(Shortcut::with(Modifier::Ctrl, Key::F12)));
         assert_eq!(shortcut(keybinds::Key::Function(1), mods, true), None);
         assert_eq!(shortcut(keybinds::Key::Char('b'), mods, false), Some(Shortcut::with(Modifier::Ctrl, Key::B)));
+        let command = keybinds::Mods { command: true, ..Default::default() };
+        assert_eq!(shortcut(keybinds::Key::Char('b'), command, false), Some(Shortcut::with(Modifier::Ctrl, Key::B)));
         assert_eq!(shortcut(keybinds::Key::Char('?'), Default::default(), false), None);
     }
 }

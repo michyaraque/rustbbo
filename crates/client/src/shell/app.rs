@@ -19,7 +19,7 @@ use winit::window::{CursorIcon, Window, WindowId};
 use super::alt_code::AltCode;
 use super::attempts::Attempts;
 use super::gpu::{Gpu, Opening, Proof, TICK, present_mode};
-use super::keys::{bound_key, edit_key, key_code};
+use super::keys::{chord_key, edit_key, key_code};
 use super::recovery::{REOPEN_AFTER, Remedy, SurfaceHealth, Trouble};
 use super::reopening::{Outage, Reopening};
 use super::rhythm::{Picture, Posture, Rhythm, Stage, Turn};
@@ -669,23 +669,26 @@ impl ApplicationHandler for App {
                 }
                 _ => {}
             },
-            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Released, .. }, .. } => {
-                if let Some(code) = key_code(&logical_key) {
+            WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Released => {
+                if let Some(code) = key_code(&event.logical_key) {
                     self.engine.emit(Event::KeyUp { code });
                 }
-                if let Some(key) = bound_key(&logical_key) {
+                if let Some(key) = chord_key(&event, self.engine.state.modifiers.alt) {
                     self.engine.emit(Event::KeyLifted { key });
                 }
             }
             WindowEvent::KeyboardInput { event: KeyEvent { state: ElementState::Pressed, .. }, is_synthetic: true, .. } => {}
             WindowEvent::KeyboardInput { event: KeyEvent { physical_key, state: ElementState::Pressed, .. }, .. }
                 if self.takes_alt_code() && self.alt_code.press(physical_key) => {}
-            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, repeat, .. }, .. } => {
+            WindowEvent::KeyboardInput { event, .. } => {
+                let alt = self.engine.state.modifiers.alt;
+                let key = chord_key(&event, alt);
+                let KeyEvent { logical_key, text, repeat, .. } = event;
                 if let Some(code) = key_code(&logical_key) {
                     self.engine.emit(Event::KeyDown { code });
                 }
-                let mods = keybinds::Mods { ctrl: self.ctrl, alt: self.engine.state.modifiers.alt, shortcut: self.shortcut };
-                let key = bound_key(&logical_key);
+                let command = cfg!(target_os = "macos") && self.shortcut;
+                let mods = keybinds::Mods { ctrl: self.ctrl, alt, command, shortcut: self.shortcut };
                 let press = if repeat { keybinds::Press::Repeated } else { keybinds::Press::First };
                 if key.is_some_and(|key| self.engine.offers_key(key, mods, press)) {
                     return;
@@ -701,13 +704,13 @@ impl ApplicationHandler for App {
                     Some(action) => self.engine.perform(action),
                     None => match edit_key(&logical_key, self.shortcut) {
                         Some(edit) => {
-                            let mods = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
-                            if let Some(copied) = self.engine.state.edit(edit, mods).clipboard {
+                            let held = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
+                            if let Some(copied) = self.engine.state.edit(edit, held).clipboard {
                                 self.clipboard.write(copied);
                             }
                         }
                         None => {
-                            if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
+                            if let Some(t) = text.filter(|t| !mods.type_nothing() && t.chars().all(|c| !c.is_control())) {
                                 self.engine.state.type_text(&t);
                             }
                         }

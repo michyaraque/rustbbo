@@ -34,7 +34,14 @@ pub enum Press {
 pub struct Mods {
     pub ctrl: bool,
     pub alt: bool,
+    pub command: bool,
     pub shortcut: bool,
+}
+
+impl Mods {
+    pub fn type_nothing(self) -> bool {
+        self.command || (self.ctrl && !self.alt)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,23 +86,38 @@ enum Modifier {
     None,
     Ctrl,
     Alt,
+    Command,
+    CtrlCommand,
 }
 
 impl Modifier {
+    const ALL: [Self; 5] = [Self::None, Self::Ctrl, Self::Alt, Self::Command, Self::CtrlCommand];
+
     fn held(mods: Mods) -> Option<Self> {
-        match (mods.ctrl, mods.alt) {
-            (false, false) => Some(Self::None),
-            (true, false) => Some(Self::Ctrl),
-            (false, true) => Some(Self::Alt),
-            (true, true) => None,
+        Self::ALL.into_iter().find(|modifier| {
+            let held = modifier.mods();
+            (held.ctrl, held.alt, held.command) == (mods.ctrl, mods.alt, mods.command)
+        })
+    }
+
+    fn mods(self) -> Mods {
+        let nothing = Mods::default();
+        match self {
+            Self::None => nothing,
+            Self::Ctrl => Mods { ctrl: true, ..nothing },
+            Self::Alt => Mods { alt: true, ..nothing },
+            Self::Command => Mods { command: true, ..nothing },
+            Self::CtrlCommand => Mods { ctrl: true, command: true, ..nothing },
         }
     }
 
-    fn prefix(self) -> &'static str {
+    fn name(self) -> &'static str {
         match self {
             Self::None => "",
-            Self::Ctrl => "Ctrl ",
-            Self::Alt => "Alt ",
+            Self::Ctrl => "Ctrl",
+            Self::Alt => "Alt",
+            Self::Command => "Cmd",
+            Self::CtrlCommand => "Ctrl Cmd",
         }
     }
 }
@@ -122,37 +144,34 @@ impl Chord {
     }
 
     pub fn keys(self) -> (Key, Mods) {
-        (self.key, Mods { ctrl: self.modifier == Modifier::Ctrl, alt: self.modifier == Modifier::Alt, shortcut: false })
+        (self.key, self.modifier.mods())
     }
 
     pub fn parse(text: &str) -> Option<Self> {
-        let (modifier, key) = match text.split_once(' ') {
-            Some(("Ctrl", key)) => (Modifier::Ctrl, key),
-            Some(("Alt", key)) => (Modifier::Alt, key),
-            Some(_) => return None,
-            None => (Modifier::None, text),
-        };
+        let (held, key) = text.rsplit_once(' ').unwrap_or(("", text));
+        let modifier = Modifier::ALL.into_iter().find(|modifier| modifier.name() == held)?;
         let mut chars = key.chars();
         let key = match (chars.next()?, chars.as_str()) {
             (c, "") => Key::Char(c),
             ('F', number) => Key::Function(number.parse().ok()?),
             _ => return None,
         };
-        let mods = Mods { ctrl: modifier == Modifier::Ctrl, alt: modifier == Modifier::Alt, shortcut: false };
-        Self::pressed(key, mods)
+        Self::pressed(key, modifier.mods())
     }
 
     fn is_paste(self) -> bool {
-        self == Self { key: Key::Char('v'), modifier: Modifier::Ctrl }
+        self.key == Key::Char('v') && matches!(self.modifier, Modifier::Ctrl | Modifier::Command)
     }
 }
 
 impl fmt::Display for Chord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let prefix = self.modifier.prefix();
+        if self.modifier != Modifier::None {
+            write!(f, "{} ", self.modifier.name())?;
+        }
         match self.key {
-            Key::Function(n) => write!(f, "{prefix}F{n}"),
-            Key::Char(c) => write!(f, "{prefix}{}", c.to_uppercase()),
+            Key::Function(n) => write!(f, "F{n}"),
+            Key::Char(c) => write!(f, "{}", c.to_uppercase()),
             _ => Ok(()),
         }
     }
@@ -163,17 +182,31 @@ pub struct Shortcuts {
     chords: [Option<Chord>; Shortcut::ALL.len()],
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Keyboard {
+    Usual,
+    Mac,
+}
+
 impl Default for Shortcuts {
     fn default() -> Self {
-        let mut shortcuts = Self { chords: [None; Shortcut::ALL.len()] };
-        shortcuts.set(Shortcut::Fullscreen, Some(Chord { key: Key::Function(11), modifier: Modifier::None }));
-        shortcuts.set(Shortcut::ZoomIn, Some(Chord { key: Key::Char('+'), modifier: Modifier::Ctrl }));
-        shortcuts.set(Shortcut::ZoomOut, Some(Chord { key: Key::Char('-'), modifier: Modifier::Ctrl }));
-        shortcuts
+        Self::of_a(if cfg!(target_os = "macos") { Keyboard::Mac } else { Keyboard::Usual })
     }
 }
 
 impl Shortcuts {
+    fn of_a(keyboard: Keyboard) -> Self {
+        let (fullscreen, zoom) = match keyboard {
+            Keyboard::Usual => (Chord { key: Key::Function(11), modifier: Modifier::None }, Modifier::Ctrl),
+            Keyboard::Mac => (Chord { key: Key::Char('f'), modifier: Modifier::CtrlCommand }, Modifier::Command),
+        };
+        let mut shortcuts = Self { chords: [None; Shortcut::ALL.len()] };
+        shortcuts.set(Shortcut::Fullscreen, Some(fullscreen));
+        shortcuts.set(Shortcut::ZoomIn, Some(Chord { key: Key::Char('+'), modifier: zoom }));
+        shortcuts.set(Shortcut::ZoomOut, Some(Chord { key: Key::Char('-'), modifier: zoom }));
+        shortcuts
+    }
+
     pub fn chord(&self, shortcut: Shortcut) -> Option<Chord> {
         self.chords[shortcut as usize]
     }
@@ -227,10 +260,12 @@ impl Binding {
 mod tests {
     use super::*;
 
-    const NONE: Mods = Mods { ctrl: false, alt: false, shortcut: false };
-    const CTRL: Mods = Mods { ctrl: true, alt: false, shortcut: true };
-    const ALT: Mods = Mods { ctrl: false, alt: true, shortcut: false };
-    const ALT_GR: Mods = Mods { ctrl: true, alt: true, shortcut: false };
+    const NONE: Mods = Mods { ctrl: false, alt: false, command: false, shortcut: false };
+    const CTRL: Mods = Mods { ctrl: true, shortcut: true, ..NONE };
+    const ALT: Mods = Mods { alt: true, ..NONE };
+    const ALT_GR: Mods = Mods { ctrl: true, alt: true, ..NONE };
+    const COMMAND: Mods = Mods { command: true, shortcut: true, ..NONE };
+    const CTRL_COMMAND: Mods = Mods { ctrl: true, ..COMMAND };
 
     #[test]
     fn named_keys_map_to_their_actions() {
@@ -268,14 +303,38 @@ mod tests {
 
     #[test]
     fn chords_survive_their_text() {
-        for (key, mods, text) in [(Key::Function(5), NONE, "F5"), (Key::Char('k'), CTRL, "Ctrl K"), (Key::Char('+'), ALT, "Alt +")] {
+        for (key, mods, text) in [
+            (Key::Function(5), NONE, "F5"),
+            (Key::Char('k'), CTRL, "Ctrl K"),
+            (Key::Char('+'), ALT, "Alt +"),
+            (Key::Char('k'), COMMAND, "Cmd K"),
+            (Key::Char('f'), CTRL_COMMAND, "Ctrl Cmd F"),
+        ] {
             let chord = Chord::pressed(key, mods).unwrap();
             assert_eq!(chord.to_string(), text);
             assert_eq!(Chord::parse(text), Some(chord));
         }
-        for text in ["", "K", "F13", "Shift K", "Ctrl "] {
+        for text in ["", "K", "F13", "Shift K", "Ctrl ", "Cmd Ctrl K"] {
             assert_eq!(Chord::parse(text), None, "{text}");
         }
+    }
+
+    #[test]
+    fn a_mac_uses_its_command_key() {
+        let mut keys = Shortcuts::of_a(Keyboard::Mac);
+        assert_eq!(keys.action(Key::Char('f'), CTRL_COMMAND), Some(Action::Shortcut(Shortcut::Fullscreen)));
+        assert_eq!(keys.action(Key::Char('='), COMMAND), Some(Action::Shortcut(Shortcut::ZoomIn)));
+        assert_eq!((keys.action(Key::Char('v'), COMMAND), keys.action(Key::Char('-'), CTRL)), (Some(Action::Paste), None));
+        let Binding::Bound(chord) = Binding::of(Key::Char('K'), COMMAND) else { panic!("the key was refused") };
+        keys.set(Shortcut::Catalog, Some(chord));
+        assert_eq!(keys.action(Key::Char('k'), COMMAND), Some(Action::Shortcut(Shortcut::Catalog)));
+        assert_eq!(Binding::of(Key::Char('v'), COMMAND), Binding::Refused);
+    }
+
+    #[test]
+    fn keys_held_with_a_modifier_type_nothing_except_with_alt() {
+        assert_eq!([NONE, ALT, ALT_GR].map(Mods::type_nothing), [false; 3]);
+        assert_eq!([CTRL, COMMAND, CTRL_COMMAND].map(Mods::type_nothing), [true; 3]);
     }
 
     #[test]

@@ -196,7 +196,8 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ### Editable shortcuts
 
-- **Here**: the keys of the client can be changed.
+- **Here**: the keys of the client can be changed. On a Mac they start with Cmd, and full screen is Ctrl Cmd F because the
+  system keeps F11.
 - **Reference**: its keys are fixed.
 - **Option**: Settings, Controls.
 - **Code**: `engine::keybinds`.
