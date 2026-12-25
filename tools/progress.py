@@ -10,6 +10,7 @@ ASSETS = ROOT / "reference/html5/src/assets"
 PROTOCOLS = ROOT / "crates/proto/protocols"
 OFFICIAL = "com"
 DEAD = ROOT / "docs/migration/dead-messages.md"
+DEAD_WINDOWS = ROOT / "docs/migration/dead-windows.md"
 BLUEPRINT = ROOT / "docs/migration/blueprint.md"
 PRETEND = ("client_demo", "client_plugins", "tests")
 TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod \w+ \{")
@@ -25,6 +26,11 @@ def listed():
     dead, later = text.split("## Not in the official release yet")
     incoming, outgoing = dead.split("## Incoming")[1].split("## Outgoing")
     return names(incoming), names(outgoing), names(later)
+
+
+def dead_windows():
+    text = DEAD_WINDOWS.read_text(encoding="utf-8").split("\n## ", 1)[1]
+    return names(text)
 
 
 def official():
@@ -90,7 +96,9 @@ def interfaces(later=frozenset()):
     ported |= {views[Path(p).stem] for p in glob.glob(str(ROOT / "crates/client/src/modules/**/views/*.html"), recursive=True) if Path(p).stem in views}
     ported |= REPLACED
     ported &= set(layouts)
-    used = ((set(layouts) & referenced) | ported) - later
+    dead = dead_windows()
+    complain(DEAD_WINDOWS, "window", {"unknown": dead - set(layouts), "already ported": dead & ported})
+    used = ((set(layouts) & referenced) | ported) - later - dead
     bundles = {}
     for name in used:
         entry = bundles.setdefault(layouts[name], [0, 0, []])
@@ -112,10 +120,14 @@ def share(done, total):
     return f"{done}/{total} {done / total * 100:.1f}%"
 
 
-def count(title, done, known, dead):
-    for problem, wrong in (("unknown", dead - known), ("already handled", dead & done)):
+def complain(page, title, problems):
+    for problem, wrong in problems.items():
         if wrong:
-            print(f"{DEAD.name}: {title} {problem}: {', '.join(sorted(wrong))}")
+            print(f"{page.name}: {title} {problem}: {', '.join(sorted(wrong))}")
+
+
+def count(title, done, known, dead):
+    complain(DEAD, title, {"unknown": dead - known, "already handled": dead & done})
     live = known - dead
     print(f"{title} {share(len(done & live), len(live))} ({len(dead & known)} dead of {len(known)})")
     if live - done:
@@ -135,7 +147,7 @@ def main():
     ported, layouts, bundles = interfaces(later)
     done, items = roadmap()
     print(f"protocol {share(*messages)}")
-    print(f"interfaces {share(ported, layouts)}")
+    print(f"interfaces {share(ported, layouts)} ({len(dead_windows())} dead)")
     print(f"port {share(messages[0] + ported, messages[1] + layouts)}")
     print(f"roadmap {share(done, items)}")
     print()

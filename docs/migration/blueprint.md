@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2664 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 644 |
+| files | 6411 | 2665 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 692 |
 | largest file | | 1273 lines; 10 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) and the terminal of Windows |
 
@@ -19,18 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **95.3%** of the original client: the messages and the windows that are done, out of all of them. It says that they are there,
-not that every detail of them is finished. The messages are those of the release of the official hotels (147) without the
-[dead ones](dead-messages.md), which its own client never uses. The windows have not been checked like that: some of the missing ones
-are dead too. Recompute with `python tools/progress.py` and update this section at every milestone.
+Overall: **100.0%** of the original client: the messages and the windows that are done, out of all of them. It says that they are there,
+not that every detail of them is finished. Both are those of the release of the official hotels (147) without the ones
+its own client never uses: the [dead messages](dead-messages.md) and the [dead windows](dead-windows.md). Recompute with `python tools/progress.py` and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
 | incoming messages handled (40 more are dead) | 613 | 613 | 100.0 |
 | outgoing messages sent (54 more are dead) | 582 | 582 | 100.0 |
 | protocol | 1195 | 1195 | 100.0 |
-| interfaces (window layouts the reference uses, ported as views) | 561 | 647 | 86.7 |
-| port (overall: messages and windows) | 1756 | 1842 | 95.3 |
+| interfaces (window layouts the reference uses, ported as views) | 562 | 562 | 100.0 |
+| port (overall: messages and windows) | 1757 | 1757 | 100.0 |
 | roadmap items checked (only what has been planned so far) | 288 | 305 | 94.4 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
@@ -38,25 +37,24 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 
 | Bundle | Done | Total | % |
 |---|---|---|---|
-| avatar-editor-com | 6 | 7 | 85.7 |
-| catalog-com | 91 | 109 | 83.5 |
-| communication-demo-com | 0 | 3 | 0.0 |
-| friend-bar-com | 60 | 66 | 90.9 |
+| avatar-editor-com | 6 | 6 | 100.0 |
+| catalog-com | 91 | 91 | 100.0 |
+| friend-bar-com | 60 | 60 | 100.0 |
 | friend-list-com | 14 | 14 | 100.0 |
 | games-com | 18 | 18 | 100.0 |
 | groups-com | 21 | 21 | 100.0 |
-| help-com | 39 | 45 | 86.7 |
-| inventory-com | 13 | 15 | 86.7 |
+| help-com | 39 | 39 | 100.0 |
+| inventory-com | 13 | 13 | 100.0 |
 | messenger-com | 2 | 2 | 100.0 |
 | moderation-com | 12 | 12 | 100.0 |
-| navigator-com | 22 | 32 | 68.8 |
+| navigator-com | 22 | 22 | 100.0 |
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 13 | 13 | 100.0 |
 | quest-engine-com | 24 | 24 | 100.0 |
-| room-ui-com | 144 | 158 | 91.1 |
-| toolbar-com | 26 | 32 | 81.2 |
-| user-defined-room-events-com | 31 | 38 | 81.6 |
-| window-manager-com | 21 | 34 | 61.8 |
+| room-ui-com | 144 | 144 | 100.0 |
+| toolbar-com | 27 | 27 | 100.0 |
+| user-defined-room-events-com | 31 | 31 | 100.0 |
+| window-manager-com | 21 | 21 | 100.0 |
 
 ## 2. Mapping and status
 
@@ -336,7 +334,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] protocol audit: every message still unhandled is dead or unreachable in the reference, needs the website's scripts or belongs to the items below; the dead ones are listed with their reason in `docs/migration/dead-messages.md`
 - [x] `PerformanceLog` (game_tracking::performance), off unless `client.tells.performance=true`
 - [ ] release 148 (sandbox only for now): the switch between the avatars of an account (4 incoming and 3 outgoing messages, `avatar_switcher`, `avatar_switcher_tile`) and the names of those messages in `148.json`
-- [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card
+- [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card. With a fast one it is not worth it yet: 8 to 10 % of the sprites are covered in a full room and the time goes to working out the furni and the avatars again in every frame; with 20 to 60 layers of furni 43 % are, and sending the frame takes 8 to 15 % less
 - [x] mirrored room (:flip, :iddqd), its use in the cinematic camera and speeches, and the :shake command
 - [x] `:screenshot` and `:ss` (game_chat::screenshot, scene::screenshot) with all the options of the reference: background, view, avatars, own avatar, shadows and crop
 - [ ] screenshot: owners of the variable effects, now drawn as scenery (habbicons done)

@@ -11,6 +11,8 @@ The messages of the old navigator are not dead in the original, but replaced: a 
 still open that window. This client opens the new one from them ([deviation](../deviations.md#only-one-navigator)), so it never
 needs its messages.
 
+The windows have [their own list](dead-windows.md).
+
 Checked against release 147, the one of every official hotel.
 
 ## Incoming
