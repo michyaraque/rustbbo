@@ -8,12 +8,13 @@ use super::nodes::{
     CATEGORY_ARROW_DOWN, CATEGORY_ARROW_RIGHT, hide_children, lowest_point, place_arrow, refresh_button, set_eye, set_text_color, show,
 };
 use super::tabs::{PAGELINK_PAD, PAGER_ROW};
-use super::{Face, Input, Measure, Options, Portrait};
+use super::{Face, INFO, Input, Measure, Options, Portrait};
 use crate::content::FriendListLayouts;
 use crate::content::localization::Params;
 
 const ROW_HEIGHT: i32 = 20;
 const SELECT_ALL_MIN: usize = 5;
+const REQUEST_STATE: &str = "request_state";
 
 fn relationship_asset(status: i16) -> &'static str {
     match status {
@@ -191,10 +192,13 @@ fn request_row(layouts: &FriendListLayouts, request: &Request, odd: bool, measur
             }
         }
         Some(key) => {
-            if let Some(text) = show(&mut row, "info_text", true) {
+            if let Some(text) = show(&mut row, INFO, true) {
                 text.caption = measure.text(key);
             }
         }
+    }
+    if let Some(text) = row.find_mut(INFO) {
+        text.name = REQUEST_STATE.into();
     }
     row
 }

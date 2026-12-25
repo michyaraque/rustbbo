@@ -82,6 +82,8 @@ pub struct Built {
     pub complete: bool,
 }
 
+pub const INFO: &str = "info_text";
+
 pub fn build(layouts: &FriendListLayouts, input: Input, measure: &mut impl Measure) -> Built {
     let mut root = layouts.window.root.clone();
     let mut faces = Vec::new();
@@ -92,7 +94,7 @@ pub fn build(layouts: &FriendListLayouts, input: Input, measure: &mut impl Measu
         button.visible = input.options.category_management;
         refresh_button(button, "open_edit_ctgs", true);
     }
-    if let Some(info) = root.find_mut("info_text") {
+    if let Some(info) = root.find_mut(INFO) {
         info.caption = input.info.to_string();
     }
     let mut main_height = 0;

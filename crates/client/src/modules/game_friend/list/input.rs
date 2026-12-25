@@ -93,7 +93,7 @@ impl FriendList {
             .unwrap_or_default();
         if tip != self.info {
             self.info = tip.clone();
-            window.caption("info_text", tip);
+            window.caption(view::INFO, tip);
         }
         let over = path
             .last()
