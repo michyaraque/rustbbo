@@ -56,6 +56,17 @@ impl ModuleDef<Client> for Infostand {
         .layer(91);
 }
 
+impl Infostand {
+    fn close(&mut self, ctx: &mut Ctx) {
+        if self.pet.is_open() {
+            ctx.emit(Event::Pet(PetRequest::CancelRename));
+        }
+        self.furni.close();
+        self.pet.close();
+        self.user.close(ctx);
+    }
+}
+
 impl Module<Client> for Infostand {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
@@ -105,13 +116,10 @@ impl Module<Client> for Infostand {
                     self.user.close(ctx);
                 }
             }
-            Event::Selected(None) | Event::RoomEntered { .. } => {
-                if self.pet.is_open() {
-                    ctx.emit(Event::Pet(PetRequest::CancelRename));
-                }
-                self.furni.close();
-                self.pet.close();
-                self.user.close(ctx);
+            Event::Selected(None) => self.close(ctx),
+            _ if event.ends_room() => {
+                self.close(ctx);
+                self.pet.stop_training();
             }
             Event::Submit { focus } if branding::is_field(focus) => self.furni.save_branding(ctx),
             Event::Submit { focus } if focus.owner == "game_infostand" => self.user.submit(ctx),

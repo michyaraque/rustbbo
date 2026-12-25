@@ -98,6 +98,11 @@ impl Training {
         self.reenable_at = None;
     }
 
+    pub fn close(&mut self) {
+        self.window = None;
+        self.drag = None;
+    }
+
     pub fn show_for_pet(&mut self, ctx: &mut Ctx, pet: ForPet) {
         let enhanced = flag(ctx, "pet.enhancements.enabled");
         let Some(window) = self.window.as_mut() else { return };

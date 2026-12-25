@@ -102,6 +102,10 @@ impl PetStand {
         }
     }
 
+    pub fn stop_training(&mut self) {
+        self.training.close();
+    }
+
     pub fn commands(&mut self, ctx: &Ctx, mut commands: PetCommands) {
         let breeding = |key: &str| flag(ctx, key);
         let blocked = match pet_type(&self.figure) {

@@ -164,6 +164,10 @@ pub enum Event {
 }
 
 impl Event {
+    pub fn ends_room(&self) -> bool {
+        matches!(self, Self::RoomLeft | Self::RoomEntered { .. } | Self::RoomSessionStarted { .. })
+    }
+
     pub fn is_pointer(&self) -> bool {
         matches!(
             self,
