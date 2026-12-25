@@ -15,6 +15,7 @@ const LARGEST: u32 = 400;
 pub enum ChatChange {
     Size(u32),
     Ink(Option<Color>),
+    Paper(Option<Color>),
     Quiet { speaker: Speaker, is_quiet: bool },
     QuietUser { name: String, is_quiet: bool },
 }
@@ -23,6 +24,7 @@ pub enum ChatChange {
 pub struct ChatChanges {
     scale: Option<f64>,
     ink: Option<Color>,
+    paper: Option<Color>,
     quiet: Vec<Speaker>,
     quiet_users: BTreeSet<String>,
 }
@@ -35,6 +37,7 @@ impl ChatChanges {
                 self.scale = Some(f64::from(percent) / WHOLE).filter(|scale| *scale != 1.0);
             }
             ChatChange::Ink(color) => self.ink = color,
+            ChatChange::Paper(color) => self.paper = color,
             ChatChange::Quiet { speaker, is_quiet } => {
                 self.quiet.retain(|known| *known != speaker);
                 self.quiet.extend(is_quiet.then_some(speaker));
@@ -61,13 +64,15 @@ impl ChatChanges {
 }
 
 pub fn settle<'a>(state: &mut State, all: impl Iterator<Item = &'a ChatChanges>) {
-    let (mut scale, mut ink) = (None, None);
+    let (mut scale, mut ink, mut paper) = (None, None, None);
     for changes in all {
         scale = changes.scale.or(scale);
         ink = changes.ink.or(ink);
+        paper = changes.paper.or(paper);
     }
     state.chat_dress.scale = scale;
     state.chat_dress.ink = ink.map(|color| format!("0x{:06X}", color.number()).into());
+    state.chat_dress.paper = paper.map(Color::number);
 }
 
 #[cfg(test)]
@@ -84,6 +89,21 @@ mod tests {
         changes.apply(ChatChange::Quiet { speaker: Speaker::Pet, is_quiet: false });
         changes.apply(ChatChange::QuietUser { name: "pip".into(), is_quiet: false });
         assert!(!changes.quiets_somebody());
+    }
+
+    #[test]
+    fn the_chat_box_has_the_colour_of_the_last_plugin_that_paints_it() {
+        let painted = |color| {
+            let mut changes = ChatChanges::default();
+            changes.apply(ChatChange::Paper(color));
+            changes
+        };
+        let mut engine = crate::engine::Engine::new(Default::default(), |_| {});
+        let state = &mut engine.state;
+        settle(state, [painted(Some(Color::RED)), painted(Some(Color::GREEN)), painted(None)].iter());
+        assert_eq!(state.chat_dress.paper, Some(Color::GREEN.number()));
+        settle(state, [painted(None)].iter());
+        assert_eq!(state.chat_dress.paper, None);
     }
 
     #[test]

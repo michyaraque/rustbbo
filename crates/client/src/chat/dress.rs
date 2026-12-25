@@ -2,6 +2,7 @@
 pub struct ChatDress {
     pub scale: Option<f64>,
     pub ink: Option<Box<str>>,
+    pub paper: Option<u32>,
     pub line: LineDress,
 }
 

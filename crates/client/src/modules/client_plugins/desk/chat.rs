@@ -121,6 +121,10 @@ impl ChatHost for Desk<'_, '_> {
         self.change_chat(ChatChange::Ink(color));
     }
 
+    fn color_box(&mut self, color: Option<Color>) {
+        self.change_chat(ChatChange::Paper(color));
+    }
+
     fn resize(&mut self, percent: u32) {
         self.change_chat(ChatChange::Size(percent));
     }

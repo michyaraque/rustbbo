@@ -56,6 +56,7 @@ pub struct Hud {
     placeholder: String,
     draft: String,
     block_template: String,
+    paper: Option<u32>,
     selector: Option<StyleSelector>,
     styles_enabled: bool,
     focused: bool,
@@ -135,6 +136,7 @@ impl Hud {
             }
         }
         root.resize(CHAT_WIDTH, CHAT_HEIGHT);
+        self.paper = root.find(INPUT_BORDER).and_then(|border| border.color);
         let mut window = Window::new(root);
         window.reword(&ctx.state.ui.wording);
         self.chat_input = Some(window);
@@ -321,6 +323,10 @@ impl Module<Client> for Hud {
         let Some(window) = self.chat_input.as_mut() else { return };
         self.help.tick(now_ms);
         window.show(HELP_BUTTON, self.help.visible);
+        let paper = state.chat_dress.paper.or(self.paper);
+        if window.root.find(INPUT_BORDER).is_some_and(|border| border.color != paper) {
+            window.amend(&[INPUT_BORDER], |border| border.color = paper);
+        }
         let blocked = state.chat_block.remaining();
         window.amend(&[BLOCK_TEXT], |text| {
             if self.block_template.is_empty() {

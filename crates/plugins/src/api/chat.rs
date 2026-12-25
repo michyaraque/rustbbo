@@ -122,4 +122,8 @@ pub trait ChatHost {
     /// the player to send it, unless this plugin has that permission too.
     #[needs(Speak)]
     fn run(&mut self, line: &str);
+
+    /// Paints the whole chat box with a colour: `Chat.color_box(Some(Color::GREEN))`. `None` gives back its own.
+    #[while_drawing]
+    fn color_box(&mut self, color: Option<Color>);
 }

@@ -69,6 +69,7 @@ The chat of the room.
 | `Chat.clear_history()` | Empties the history. |  |
 | `Chat.commands() -> Vec<CommandInfo>` | Every command that can be written, those of the client and those of the plugins. |  |
 | `Chat.run(line: impl ToString)` | Runs a command or says a line as if you had written it: `Chat.run(":sit")`.  A command that does what needs another permission, such as `:kick` or the one of another plugin, is left in the chat box for the player to send it, unless this plugin has that permission too. | [speak](permissions.md#speak) |
+| `Chat.color_box(color: Option<Color>)` | Paints the whole chat box with a colour: `Chat.color_box(Some(Color::GREEN))`. `None` gives back its own. |  |
 
 ## Clipboard
 
