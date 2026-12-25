@@ -156,10 +156,31 @@ Medians in `room`, in microseconds:
 The rise of the first pass was noise. Alternating `2f21ec88` with the bench added and `9f325609` eight times, the median of the 99th
 percentile went from 1967 to 1558 in `catalog` and from 2376 to 2028 in `wired`; single runs of one build ranged from 1364 to 4489.
 
+## 2026-12-25, what a full room sends to the card
+
+Same machine, workspace at optimization level 3 and with other programs open, so the runs of one build differ by up to 40 %. The two builds
+were alternated scene by scene three times. Median of `submit` in microseconds, with the lowest and the highest run in brackets:
+
+| Scene | Before | After |
+| --- | --- | --- |
+| crowded | 484 [287-578] | 435 [331-473] |
+| wired | 280 [263-282] | 194 [159-221] |
+| avatars | 431 [418-507] | 389 [217-404] |
+
+Only `wired` is proven: in the other two the runs overlap, and none of the three shows a difference in the whole frame that can be told
+from the noise.
+
+- The background of a bubble is tinted once, like the original does, and kept with the composed images. `crowded` goes from 131 draw calls
+  to 1, which alone gave about a tenth of `submit`: the draw calls were not the main cost.
+- The main cost was copying the quads. With Vulkan they are written straight into the memory of the card, about 250 µs for the 345 KB of
+  `crowded`, and everything between the first and the last change was sent. Now the blocks of 16 that did not change are left out:
+  23 % less in `crowded`, 36 % in `avatars` and 91 % in `wired`, measured quad by quad.
+- The furni are cheap in a release build: 107 µs with 300 more and 232 µs with 1500. The 1.7 ms written down before were of the
+  development profile, which compiles the workspace at level 1.
+
 ## Known costs
 
-- `submit` is almost all fixed cost of the driver for encoding and submitting one pass (about 170 µs). Each chat bubble adds two draw calls,
-  because its colour darkens what is below: with the crowd talking there are 85 to 127 and `submit` takes about 300 µs.
+- `submit` is almost all fixed cost of the driver for encoding and submitting one pass (about 170 µs), and the rest is the copy of the quads that changed.
 - 100 walking avatars are composed again in the same frame: about 2 ms every 82 ms, the 99th percentile of `avatars`.
 - Variable effects are still painted on the CPU: about 40 µs per frame with the 13 of the demo.
 - The atlas is about 45 % full: sheets of many sizes share 2048 pixel pages, and pages are added in pairs.

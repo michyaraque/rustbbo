@@ -1,7 +1,7 @@
 use bytemuck::{Pod, Zeroable};
 
 use crate::atlas::{Atlas, Region};
-use crate::quad::Quad;
+use crate::quad::{Blend, Quad};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OuterGlow {
@@ -71,6 +71,7 @@ struct Targets {
 
 pub(crate) struct Pipelines {
     pub image: wgpu::RenderPipeline,
+    pub darken: wgpu::RenderPipeline,
     pub silhouette: wgpu::RenderPipeline,
 }
 
@@ -89,6 +90,7 @@ pub(crate) struct Compositor {
     instances: wgpu::Buffer,
     capacity: u64,
     staging: Vec<crate::Instance>,
+    darkening: Vec<bool>,
     targets: Option<Targets>,
 }
 
@@ -221,6 +223,7 @@ impl Compositor {
             instances: crate::Renderer::instance_buffer(device, capacity),
             capacity,
             staging: Vec::new(),
+            darkening: Vec::new(),
             targets: None,
         }
     }
@@ -332,7 +335,11 @@ impl Compositor {
         let region = atlas.allocate(device, queue, w, h)?;
         self.ensure_targets(device, sw, sh);
         self.staging.clear();
-        self.staging.extend(job.quads.iter().filter(|q| atlas.contains(q.tex.page)).map(|q| crate::Instance::of(q, page_size, 0)));
+        self.darkening.clear();
+        for q in job.quads.iter().filter(|q| atlas.contains(q.tex.page)) {
+            self.staging.push(crate::Instance::of(q, page_size, 0));
+            self.darkening.push(q.blend == Blend::Darken);
+        }
         let needed = self.staging.len() as u64;
         if needed > self.capacity {
             self.capacity = needed.next_power_of_two();
@@ -387,15 +394,20 @@ impl Compositor {
             let view = self.view(target).clone();
             let mut pass = Self::pass(&mut encoder, &view, true, sw, sh);
             if !range.is_empty() {
-                let pipeline = match job.kind {
-                    ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) | ComposeKind::Masked { .. } => &self.pipelines.image,
-                    ComposeKind::Glow { .. } => &self.pipelines.silhouette,
-                };
-                pass.set_pipeline(pipeline);
                 pass.set_bind_group(0, &self.globals_bg, &[]);
                 pass.set_bind_group(1, atlas.bind_group(), &[]);
                 pass.set_vertex_buffer(0, self.instances.slice(..));
-                pass.draw(0..6, range);
+                let mut first = range.start;
+                for run in self.darkening[range.start as usize..range.end as usize].chunk_by(|a, b| a == b) {
+                    pass.set_pipeline(match job.kind {
+                        ComposeKind::Glow { .. } => &self.pipelines.silhouette,
+                        _ if run[0] => &self.pipelines.darken,
+                        _ => &self.pipelines.image,
+                    });
+                    let end = first + run.len() as u32;
+                    pass.draw(0..6, first..end);
+                    first = end;
+                }
             }
         }
         let mut result = SOURCE;

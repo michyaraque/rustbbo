@@ -7,6 +7,19 @@ use crate::scene::ScenePass;
 use crate::upload::Instances;
 use crate::{Redraw, Renderer, canvas, capture, compose, gpu_timer, stretch, zoom_proxy};
 
+const DARKEN: wgpu::BlendState = wgpu::BlendState {
+    color: wgpu::BlendComponent {
+        src_factor: wgpu::BlendFactor::One,
+        dst_factor: wgpu::BlendFactor::One,
+        operation: wgpu::BlendOperation::Min,
+    },
+    alpha: wgpu::BlendComponent {
+        src_factor: wgpu::BlendFactor::Zero,
+        dst_factor: wgpu::BlendFactor::One,
+        operation: wgpu::BlendOperation::Add,
+    },
+};
+
 impl Renderer {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Self {
         let renderer = Self::with_loss(device, queue, format, Loss::default());
@@ -103,26 +116,12 @@ impl Renderer {
         let make = |label: &str, blend: wgpu::BlendState, fragment: &str| make_for(label, blend, fragment, format);
         let compose_pipelines = compose::Pipelines {
             image: make_for("compose image", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main", wgpu::TextureFormat::Rgba8Unorm),
+            darken: make_for("compose darken", DARKEN, "fs_darken", wgpu::TextureFormat::Rgba8Unorm),
             silhouette: make_for("compose silhouette", wgpu::BlendState::REPLACE, "fs_silhouette", wgpu::TextureFormat::Rgba8Unorm),
         };
         let capture_pipelines = capture::BLENDS.map(|b| make_for("capture", b.state, b.fragment, capture::FORMAT));
         let normal = make("quad normal", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main");
-        let darken = make(
-            "quad darken",
-            wgpu::BlendState {
-                color: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Min,
-                },
-                alpha: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::Zero,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Add,
-                },
-            },
-            "fs_darken",
-        );
+        let darken = make("quad darken", DARKEN, "fs_darken");
         let multiply = make(
             "quad multiply",
             wgpu::BlendState {

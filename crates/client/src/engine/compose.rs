@@ -82,7 +82,7 @@ fn signature(size: (u32, u32), kind: &ComposeKind, quads: &[Quad]) -> u64 {
     }
     for q in quads {
         q.tex.hash(&mut h);
-        q.color.hash(&mut h);
+        (q.color, q.blend).hash(&mut h);
         for v in [q.origin, q.axis_x, q.axis_y, q.repeat, q.offset].iter().flatten() {
             v.to_bits().hash(&mut h);
         }

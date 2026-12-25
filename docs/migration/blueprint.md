@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2665 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 692 |
+| files | 6411 | 2666 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 368 882 |
 | largest file | | 1273 lines; 10 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) and the terminal of Windows |
 
@@ -30,7 +30,7 @@ its own client never uses: the [dead messages](dead-messages.md) and the [dead w
 | protocol | 1195 | 1195 | 100.0 |
 | interfaces (window layouts the reference uses, ported as views) | 562 | 562 | 100.0 |
 | port (overall: messages and windows) | 1757 | 1757 | 100.0 |
-| roadmap items checked (only what has been planned so far) | 288 | 305 | 94.4 |
+| roadmap items checked (only what has been planned so far) | 289 | 306 | 94.4 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -280,7 +280,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: variable effects are drawn from strips cached by content, so a step uploads only what was never shown
 - [x] performance: room avatars reuse compositions (`avatar::memory`, 4 MiB) keyed by figure, pose, scale and phase of the animation (`compose::cycle`)
 - [x] performance: no work per frame in the shop, the inventory, the navigator, the infostand and the friend bar while nothing changes: named nodes are found through remembered routes (`ui::window::routes`), `Window::{write, set_var, show_at}` leave the window untouched when nothing changes and still pictures use `imaging::still`
-- [ ] performance: draw the colour of the chat bubbles without two draw calls per bubble
+- [x] performance: the background of a chat bubble is tinted once (game_chat::bubble::background) instead of darkening the screen, and only the blocks of quads that changed are sent to the card (render::upload)
 - [x] recover from a lost graphics device (seen in real use on 2026-12-22: nvlddmkm event 153, "graphics device lost" in stalls.log): `render::Renderer::{is_lost, on_loss, inherit, refill}` keep the atlas places on the new device, `AssetStore::refill_all` brings the pixels back from their origin and `shell/reopening.rs` opens the device off the window thread, 3 s apart; the session, the room and the windows stay, and the journal notes the loss and the recovery; a surface the new device does not accept is renewed instead of asked for an image, wgpu errors go to the journal instead of closing the client, and software rendering is refused for the first 30 s so that the card has time to come back
 - [ ] check the recovery with a real driver reset and after sleep, and the WebGL context loss in the browser
 - [ ] performance: repeat the benchmarks on an idle machine (the frame p99 rose in the catalog and wired scenes with other builds running)
@@ -305,6 +305,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] one-way doors animate: OneWayDoorStatus updates the door's state (RoomMessageHandler.onOneWayDoorStatus)
 - [x] high score furni (highscore_classic, highscore_perteam): the high score display over the furni (demo: a weekly classic table)
 - [x] demo overlays: the high score table, the variable leaderboard and the always open wired label stay hidden unless the demo runs with `--var demo.overlays=true`
+- [ ] `Rustbbo.app` for any Mac (`.github/package-macos.sh`): written and not run yet, it needs a release or a Mac to try it
 - [ ] first signed release: the key and the repository secrets are in place (docs/updates.md), the signing step of the workflow has not run yet
 - [x] exit dialog (close or back to login), centred login card, loading screen kept until the hotel view or room is ready without server details, window title with hotel and user name (approved deviations)
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
@@ -334,7 +335,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] protocol audit: every message still unhandled is dead or unreachable in the reference, needs the website's scripts or belongs to the items below; the dead ones are listed with their reason in `docs/migration/dead-messages.md`
 - [x] `PerformanceLog` (game_tracking::performance), off unless `client.tells.performance=true`
 - [ ] release 148 (sandbox only for now): the switch between the avatars of an account (4 incoming and 3 outgoing messages, `avatar_switcher`, `avatar_switcher_tile`) and the names of those messages in `148.json`
-- [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card. With a fast one it is not worth it yet: 8 to 10 % of the sprites are covered in a full room and the time goes to working out the furni and the avatars again in every frame; with 20 to 60 layers of furni 43 % are, and sending the frame takes 8 to 15 % less
+- [ ] performance, from release 148: leave out the sprites of a room that solid ones cover completely, measured first with the `furni` and `crowded` scenes of the bench on a slow card. With a fast one it is not worth it yet: 8 to 10 % of the sprites are covered in a full room and working out the furni costs little in a release build; with 20 to 60 layers of furni 43 % are, and sending the frame takes 8 to 15 % less
 - [x] mirrored room (:flip, :iddqd), its use in the cinematic camera and speeches, and the :shake command
 - [x] `:screenshot` and `:ss` (game_chat::screenshot, scene::screenshot) with all the options of the reference: background, view, avatars, own avatar, shadows and crop
 - [ ] screenshot: owners of the variable effects, now drawn as scenery (habbicons done)

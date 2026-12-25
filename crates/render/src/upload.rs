@@ -6,7 +6,9 @@ use crate::Renderer;
 use crate::instance::Instance;
 
 const FIRST_CAPACITY: u64 = 4096;
-const CHUNK: u64 = 256 * 1024;
+const CHUNK: u64 = 512 * 1024;
+const BLOCK: usize = 16;
+const JOINED_GAP: usize = 2 * BLOCK;
 const ALIGNMENT: wgpu::BufferSize = wgpu::BufferSize::new(wgpu::COPY_BUFFER_ALIGNMENT).expect("an alignment is never zero");
 const STRIDE: u64 = std::mem::size_of::<Instance>() as u64;
 
@@ -14,24 +16,27 @@ pub(crate) struct Instances {
     buffer: wgpu::Buffer,
     capacity: u64,
     belt: StagingBelt,
-    pending: Range<usize>,
+    pending: Vec<Range<usize>>,
 }
 
-fn changed(old: &[Instance], new: &[Instance]) -> Range<usize> {
-    let differs = |(a, b): (&Instance, &Instance)| !a.is_same(b);
-    let Some(first) = old.iter().zip(new).position(differs) else { return old.len().min(new.len())..new.len() };
-    if old.len() != new.len() {
-        return first..new.len();
+fn note(pending: &mut Vec<Range<usize>>, changed: Range<usize>) {
+    match pending.last_mut() {
+        Some(last) if changed.start <= last.end + JOINED_GAP => last.end = last.end.max(changed.end),
+        _ => pending.push(changed),
     }
-    let last = old.iter().zip(new).rposition(differs).unwrap_or(first);
-    first..last + 1
 }
 
-fn joined(a: Range<usize>, b: Range<usize>) -> Range<usize> {
-    match (a.is_empty(), b.is_empty()) {
-        (true, _) => b,
-        (_, true) => a,
-        _ => a.start.min(b.start)..a.end.max(b.end),
+fn compare(old: &[Instance], new: &[Instance], pending: &mut Vec<Range<usize>>) {
+    let shared = old.len().min(new.len());
+    let blocks = old[..shared].chunks(BLOCK).zip(new[..shared].chunks(BLOCK));
+    for (block, (a, b)) in blocks.enumerate() {
+        if bytemuck::cast_slice::<Instance, u8>(a) != bytemuck::cast_slice::<Instance, u8>(b) {
+            let start = block * BLOCK;
+            note(pending, start..start + b.len());
+        }
+    }
+    if new.len() > old.len() {
+        note(pending, old.len()..new.len());
     }
 }
 
@@ -41,7 +46,7 @@ impl Instances {
             buffer: Renderer::instance_buffer(device, FIRST_CAPACITY),
             capacity: FIRST_CAPACITY,
             belt: StagingBelt::new(device.clone(), CHUNK),
-            pending: 0..0,
+            pending: Vec::new(),
         }
     }
 
@@ -53,21 +58,29 @@ impl Instances {
         if new.len() as u64 > self.capacity {
             self.capacity = (new.len() as u64).next_power_of_two();
             self.buffer = Renderer::instance_buffer(device, self.capacity);
-            self.pending = 0..new.len();
+            self.pending.clear();
+            self.pending.push(0..new.len());
             return;
         }
-        self.pending = joined(self.pending.clone(), changed(old, new));
+        let unsent = self.pending.first().zip(self.pending.last()).map(|(first, last)| first.start..last.end);
+        self.pending.clear();
+        compare(old, new, &mut self.pending);
+        if let Some(unsent) = unsent {
+            let (start, end) =
+                self.pending.iter().fold((unsent.start, unsent.end), |(start, end), run| (start.min(run.start), end.max(run.end)));
+            self.pending.clear();
+            self.pending.push(start..end);
+        }
     }
 
     pub(crate) fn write(&mut self, encoder: &mut wgpu::CommandEncoder, instances: &[Instance]) {
-        let pending = std::mem::take(&mut self.pending);
-        let range = pending.start..pending.end.min(instances.len());
-        let bytes: &[u8] = bytemuck::cast_slice(instances.get(range.clone()).unwrap_or_default());
-        if let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) {
+        for run in self.pending.drain(..) {
+            let bytes: &[u8] = bytemuck::cast_slice(instances.get(run.start..run.end.min(instances.len())).unwrap_or_default());
+            let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) else { continue };
             let staged = self.belt.allocate(size, ALIGNMENT);
             if let Ok(mut view) = staged.get_mapped_range_mut() {
                 view.copy_from_slice(bytes);
-                encoder.copy_buffer_to_buffer(staged.buffer(), staged.offset(), &self.buffer, range.start as u64 * STRIDE, size.get());
+                encoder.copy_buffer_to_buffer(staged.buffer(), staged.offset(), &self.buffer, run.start as u64 * STRIDE, size.get());
             }
         }
         self.belt.finish();
@@ -87,20 +100,49 @@ mod tests {
         positions.iter().map(|&x| Instance::of(&Quad::sprite(TexRect::default(), x, 0.0, false), 16, 0)).collect()
     }
 
+    fn ends(runs: &[Range<usize>]) -> Vec<(usize, usize)> {
+        runs.iter().map(|run| (run.start, run.end)).collect()
+    }
+
+    fn runs(old: &[f32], new: &[f32]) -> Vec<(usize, usize)> {
+        let mut pending = Vec::new();
+        compare(&at(old), &at(new), &mut pending);
+        ends(&pending)
+    }
+
     #[test]
-    fn only_the_changed_span_is_written() {
-        let old = at(&[1.0, 2.0, 3.0, 4.0]);
-        assert_eq!(changed(&old, &at(&[1.0, 9.0, 8.0, 4.0])), 1..3);
-        assert_eq!(changed(&old, &at(&[1.0, 2.0, 3.0, 5.0])), 3..4);
-        assert_eq!(changed(&old, &at(&[1.0, 2.0, 7.0])), 2..3);
-        assert_eq!(changed(&old, &at(&[1.0, 2.0, 3.0, 4.0, 5.0])), 4..5);
-        assert!(changed(&old, &old).is_empty() && changed(&old, &at(&[1.0, 2.0])).is_empty());
+    fn only_the_changed_blocks_are_written() {
+        let old = [1.0; 40];
+        let mut new = old;
+        new[20] = 2.0;
+        assert_eq!(runs(&old, &new), [(16, 32)]);
+        assert_eq!(runs(&old, &[old.as_slice(), &[3.0]].concat()), [(40, 41)]);
+        assert!(runs(&old, &old).is_empty() && runs(&old, &old[..2]).is_empty());
+    }
+
+    #[test]
+    fn blocks_far_apart_leave_out_what_is_between_them() {
+        let old = [0.0; 200];
+        let mut new = old;
+        for changed in [3, 5, 40, 190] {
+            new[changed] = 1.0;
+        }
+        assert_eq!(runs(&old, &new), [(0, 48), (176, 192)]);
     }
 
     #[test]
     fn spans_that_were_not_drawn_yet_wait_for_the_next_write() {
-        assert_eq!(joined(0..0, 3..5), 3..5);
-        assert_eq!(joined(2..4, 6..9), 2..9);
-        assert_eq!(joined(2..4, 0..0), 2..4);
+        let Some(renderer) = crate::headless() else { return };
+        let mut instances = Instances::new(&renderer.device);
+        let moved = |place: usize| {
+            let mut row = [0.0; 100];
+            row[place] = 1.0;
+            at(&row)
+        };
+        let (first, second, third) = (at(&[0.0; 100]), moved(40), moved(80));
+        instances.follow(&renderer.device, &first, &second);
+        assert_eq!(ends(&instances.pending), [(32, 48)]);
+        instances.follow(&renderer.device, &second, &third);
+        assert_eq!(ends(&instances.pending), [(32, 96)]);
     }
 }

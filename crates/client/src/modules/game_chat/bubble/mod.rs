@@ -1,3 +1,4 @@
+mod background;
 mod likeness;
 
 use assets::gamedata::Gamedata;
@@ -408,9 +409,14 @@ impl BubblePainter<'_> {
         };
         let BubbleSkin { margins: [ml, mt, ..], .. } = skin;
         let (x, y) = (x.round(), top.round());
-        nine_slice(self.out, base, skin.slice, [x, y, width, height], 0xFFFFFF, Blend::Normal);
-        if let Some(color) = color {
-            nine_slice(self.out, color, skin.slice, [x, y, width, height], layout.color, Blend::Darken);
+        let place = [x, y, width, height];
+        match color.map(|mask| (mask, background::tinted(self.compositions, base, mask, layout.color))) {
+            Some((_, Some(tinted))) => nine_slice(self.out, tinted, skin.slice, place, 0xFFFFFF, Blend::Normal),
+            Some((mask, None)) => {
+                nine_slice(self.out, base, skin.slice, place, 0xFFFFFF, Blend::Normal);
+                nine_slice(self.out, mask, skin.slice, place, layout.color, Blend::Darken);
+            }
+            None => nine_slice(self.out, base, skin.slice, place, 0xFFFFFF, Blend::Normal),
         }
         if let Some((tex, [ex, ey])) = self.emblem(assets, &skin, layout.lines.len() > 1) {
             self.out.push(Quad::sprite(tex, x + ex as f32, y + ey as f32, false));
