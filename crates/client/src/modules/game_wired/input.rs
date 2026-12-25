@@ -4,8 +4,9 @@ use super::layout::slider_reference;
 use super::frame_menu::item_at;
 use super::search_menu::{self, Search};
 use super::style::WiredStyle;
-use super::{FIELD, ModeMenu, NAME, Surface, Wired};
+use super::{FIELD, ModeMenu, NAME, Surface, Wired, texts, toast};
 use crate::host::{Ctx, Focus};
+use crate::windows::copying;
 
 const MODE_MENU_WIDTH: i32 = 90;
 const API_DOCS_LINK: &str = "wired.api.docs.link";
@@ -187,9 +188,6 @@ impl Wired {
             return;
         }
         let Some(surface) = self.surface_at(&ctx.state.ui, x, y) else { return };
-        if let (Surface::Main, Some(window)) = (surface, self.window.as_ref()) {
-            self.reading.press(NAME, window, (x, y), &mut ctx.state.focus);
-        }
         let Some(window) = self.surface(surface) else { return };
         if let Some(Hit::Knob(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p))
             && self.enabled(id)
@@ -338,6 +336,13 @@ impl Wired {
         }
         let Some(surface) = self.surface_at(&ctx.state.ui, x, y) else { return };
         let Some(window) = self.surface(surface) else { return };
+        if let Some(boot) = ctx.state.boot.clone()
+            && let Some(text) = copying::copied_at(&boot.content.ui, &mut ctx.state.text, window, (x, y))
+        {
+            toast(ctx, &texts::copied(ctx.state.language_hotel(), &text));
+            ctx.state.clipboard = Some(text);
+            return;
+        }
         let Some(hit) = window.hit(x, y).and_then(|p| Hit::from_path(&p)) else { return };
         if hit.control().is_some_and(|id| !self.enabled(id)) {
             return;

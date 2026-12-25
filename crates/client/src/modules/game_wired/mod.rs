@@ -38,6 +38,7 @@ mod source_sections;
 pub mod sources;
 pub mod style;
 mod surfaces;
+mod texts;
 mod trax;
 pub mod dialogs;
 mod value;
@@ -100,7 +101,6 @@ pub struct Wired {
     dirty: bool,
     saved_position: Option<(i32, i32)>,
     focused: Option<ControlId>,
-    reading: crate::windows::reading::Reading,
     drag: Option<(Surface, (i32, i32))>,
     detached: Vec<Option<Window>>,
     placements: Vec<Option<Placement>>,

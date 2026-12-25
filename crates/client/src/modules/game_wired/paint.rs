@@ -1,7 +1,7 @@
 use avatar::compose::{Portrait, Scale};
 use avatar::figure::parse_figure;
 use render::Quad;
-use ui::window::Window;
+use ui::window::{Pointer, Window};
 
 use super::client_env::ClientEnv;
 use super::form::{self, Control, ControlId};
@@ -9,10 +9,10 @@ use super::hit::Hit;
 use super::layout::{self, Layouter};
 use super::style::WiredStyle;
 use super::surfaces::{Placement, scroll_offset, set_scroll_offset};
-use super::{NAME, Wired, fx_preview, glow};
+use super::{Wired, fx_preview, glow};
 use crate::host::{Ctx, Frame};
 use crate::imaging::portrait::Faces;
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, copying};
 
 const AVATAR_DEFAULT_FIGURE: &str = "hd-180-1.ch-210-66.lg-270-82.sh-290-81";
 const AVATAR_PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: 3, head_only: false };
@@ -142,9 +142,6 @@ impl Wired {
             floor_bitmap.refresh(&editor.form, ui, &mut state.assets, state.screen.white);
         }
         let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).chain(floor_bitmap.named()).collect();
-        if let Some(window) = self.window.as_mut() {
-            self.reading.sync(NAME, window, state.focus.as_ref());
-        }
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
         let detached = self.detached.iter_mut().flatten();
         for window in [self.window.as_mut()].into_iter().flatten().chain(detached).chain(
@@ -153,6 +150,12 @@ impl Wired {
                 .flatten(),
         ) {
             painter.window(window, &mut state.ui);
+        }
+        let pointed = self.window.as_ref().filter(|window| state.ui.topmost(window.id(), state.ui.mouse.0, state.ui.mouse.1));
+        if let Some(window) = pointed
+            && copying::light(ui, painter.text, window, state.ui.mouse, painter.out)
+        {
+            state.ui.point(window.id(), Pointer::Hand);
         }
         if let Some(popup) = self.popup_picker().and_then(|p| p.popup.as_mut()) {
             painter.window(popup, &mut state.ui);

@@ -666,6 +666,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: they use the ones of the Volter style.
 - **Reference**: the pictures they ask for do not exist.
 
+### Copying the example of a placeholder
+
+- **Here**: a click on `$(name)` or `#(name)`, in the text that explains how to use it, copies it. The rest of the text is not
+  selected.
+- **Reference**: nothing of it can be copied.
+- **Code**: `windows::copying`.
+
 ### Thousands of highlighted furni
 
 - **Here**: the glows of the wired have at most about 4 ms of each frame and 256 MB. When there are more, some move slower, stay

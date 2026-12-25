@@ -12,8 +12,8 @@ impl<'a, E: Env> Layouter<'a, E> {
     pub(in crate::modules::game_wired) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
         let mut node = if t.html { self.style.element("text_html") } else { self.style.text(t.bold) };
         node.caption = caption.to_string();
-        if t.selectable {
-            node.vars.insert("selectable".into(), "true".into());
+        if t.copyable {
+            crate::windows::copying::let_copy(&mut node);
         }
         if let Some(size) = t.font_size {
             node.vars.insert("font_size".into(), size.to_string().into());

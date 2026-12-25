@@ -2,6 +2,7 @@ use render::{DrawList, Quad};
 use ui::layout::Node;
 use ui::paint::TextSpec;
 use ui::skin::Rect;
+use ui::spec::HtmlRun;
 
 use super::lines::{GUTTER, draw_line, line_x, style, wrap_lines};
 use crate::content::UiContent;
@@ -82,6 +83,48 @@ pub(super) struct Inked {
     pub color: u32,
 }
 
+pub(super) fn inks(runs: &[HtmlRun], color: u32) -> Vec<Inked> {
+    let (mut end, mut line) = (0, 0);
+    let ink = |run: &HtmlRun| {
+        end += run.text.chars().count() + run.line - line;
+        line = run.line;
+        Inked { end, color: run.color.unwrap_or(color) }
+    };
+    runs.iter().map(ink).collect()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct TextSpot {
+    pub text: String,
+    pub color: u32,
+    pub rect: Rect,
+}
+
+pub(super) fn coloured_at(ui: &UiContent, cache: &mut TextCache, node: &Node, rect: Rect, (x, y): (i32, i32)) -> Option<TextSpot> {
+    let spec = ui::paint::text_spec(node, &ui.theme.text);
+    let style = style(&spec, spec.color);
+    let [left, top, right, bottom] = ui::spec::text_margins(node);
+    let rect = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
+    let (runs, plain) = (ui::paint::html_runs(&node.caption), ui::paint::plain_html(&node.caption));
+    let inks = inks(&runs, spec.color);
+    let line_height = cache.line_height(style);
+    let row = ((y - rect.y) as f32 - GUTTER) / line_height;
+    let (start, line) = field_lines(cache, style, rect, &plain, &spec).into_iter().nth(row.floor().max(0.0) as usize).filter(|_| row >= 0.0)?;
+    let (mut from, mut at) = (line_x(rect, spec.align, cache.width(style, &line)), start);
+    for (piece, _) in pieces(&line, start, &inks, spec.color) {
+        let width = cache.width(style, piece);
+        if (from..from + width).contains(&(x as f32)) {
+            let run = &runs[inks.iter().position(|ink| at < ink.end)?];
+            let top = rect.y as f32 + GUTTER + row.floor() * line_height;
+            let rect = Rect::new(from.round() as i32, top.round() as i32, width.ceil() as i32, line_height.round() as i32);
+            return run.color.map(|color| TextSpot { text: run.text.clone(), color, rect });
+        }
+        from += width;
+        at += piece.chars().count();
+    }
+    None
+}
+
 pub(super) fn pieces<'t>(line: &'t str, start: usize, inks: &[Inked], color: u32) -> Vec<(&'t str, u32)> {
     let mut pieces = Vec::new();
     let (mut rest, mut at) = (line, start);
@@ -126,9 +169,6 @@ pub fn read_words(ui: &UiContent, cache: &mut TextCache, out: &mut DrawList, nod
 }
 
 pub(super) fn draw_wrapped(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec, inks: &[Inked]) {
-    if spec.caret {
-        return draw_field(cache, out, rect, text, spec, inks);
-    }
     let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
     let mut y = rect.y as f32 + GUTTER;
@@ -142,7 +182,7 @@ pub(super) fn draw_wrapped(cache: &mut TextCache, out: &mut DrawList, rect: Rect
     }
 }
 
-pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec, inks: &[Inked]) {
+pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
     let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
     let lines: Vec<(usize, f32, std::borrow::Cow<str>)> = field_lines(cache, style, rect, text, spec)
@@ -160,11 +200,11 @@ pub(super) fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, 
     let scroll = cache.field.layout.scroll;
     let first = cache.field.layout.first_visible_line();
     let mut y = rect.y as f32 + GUTTER;
-    for (n, (start, x, line)) in lines.iter().skip(first).enumerate() {
+    for (n, (_, x, line)) in lines.iter().skip(first).enumerate() {
         if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
             break;
         }
-        draw_inked(cache, out, style, spec, (x - scroll, y), pieces(line, *start, inks, spec.color));
+        draw_line(cache, out, style, spec, (x - scroll, y), line);
         y += line_height;
     }
     draw_selection_and_caret(cache, out, selection, spec.color);
