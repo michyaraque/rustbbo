@@ -40,6 +40,7 @@ const STALLS: &str = "stalls.log";
 const RHYTHM: &str = "rhythm.log";
 const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
+const OVERLAY_BEAT: Duration = Duration::from_millis(33);
 const SOFTWARE_RATE: u32 = 30;
 const LONG_ABSENCE: Duration = Duration::from_secs(60);
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
@@ -119,6 +120,7 @@ pub struct App {
     shortcut: bool,
     cursor_icon: CursorIcon,
     cursor_hidden: bool,
+    presented: Instant,
     minimized: bool,
     occluded: bool,
     health: SurfaceHealth,
@@ -164,6 +166,7 @@ impl App {
             shortcut: false,
             cursor_icon: CursorIcon::Default,
             cursor_hidden: false,
+            presented: Instant::now(),
             minimized: false,
             occluded: false,
         }
@@ -379,6 +382,10 @@ impl App {
             return self.missed(Trouble::Lost);
         }
         let start = Instant::now();
+        // The overlays of the graphics cards paint themselves on the frames of a full screen game: without new ones they freeze.
+        if display.fullscreen && !gpu.adapter.is_software() && start.duration_since(self.presented) >= OVERLAY_BEAT {
+            gpu.renderer.invalidate();
+        }
         let changed = gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list);
         if !changed {
             self.engine.state.stats.record(Phase::Render, start);
@@ -397,6 +404,7 @@ impl App {
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Validation => return self.missed(Trouble::Stalled),
         };
         self.health.presented();
+        self.presented = start;
         self.rhythm.enter(Stage::Present);
         let view = texture.texture.create_view(&Default::default());
         let now = Instant::now();
