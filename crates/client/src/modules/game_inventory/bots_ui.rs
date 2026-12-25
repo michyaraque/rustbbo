@@ -14,6 +14,12 @@ const THUMB_CENTER: [f32; 2] = [20.0, 20.0];
 const GRID_PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: 3, head_only: true };
 const PREVIEW_PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: 4, head_only: false };
 
+#[derive(Debug, Default)]
+pub(super) struct BotIcon {
+    quads: Vec<Quad>,
+    is_whole: bool,
+}
+
 pub fn thumb(id: i32) -> String {
     format!("{BOT_PREFIX}{id}")
 }
@@ -67,14 +73,12 @@ impl Inventory {
         }
         for id in visible {
             let Some(bot) = self.bots.get(id) else { continue };
-            if self.bot_icons.get(&id).is_some_and(|q| !q.is_empty()) {
-                if faces.pin(&mut self.composer, &bot.figure) {
-                    continue;
-                }
-                self.bot_icons.remove(&id);
+            let icon = self.bot_icons.entry(id).or_default();
+            if icon.is_whole && faces.pin(&mut self.composer, &bot.figure) {
+                continue;
             }
-            let quads = self.bot_icons.entry(id).or_default();
-            faces.cropped(&mut self.composer, &bot.figure, GRID_PORTRAIT, THUMB_CENTER, quads);
+            faces.cropped(&mut self.composer, &bot.figure, GRID_PORTRAIT, THUMB_CENTER, &mut icon.quads);
+            icon.is_whole = faces.pin(&mut self.composer, &bot.figure);
         }
         self.bot_preview.clear();
         let image = self.view.as_ref().and_then(|v| v.tab_rect(Category::Bots, PREVIEW_IMAGE));
@@ -86,9 +90,9 @@ impl Inventory {
 
     pub(super) fn bot_slots(&self) -> Vec<(&str, &[Quad])> {
         let mut slots: Vec<(&str, &[Quad])> = Vec::new();
-        for (id, quads) in &self.bot_icons {
+        for (id, icon) in &self.bot_icons {
             if let Some(b) = self.bots.get(*id) {
-                slots.push((b.slot.as_str(), quads.as_slice()));
+                slots.push((b.slot.as_str(), icon.quads.as_slice()));
             }
         }
         slots.push((PREVIEW_IMAGE, self.bot_preview.as_slice()));

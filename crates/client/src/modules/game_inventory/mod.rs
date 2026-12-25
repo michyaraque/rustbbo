@@ -109,7 +109,7 @@ pub struct Inventory {
     pet_rooms: AHashMap<i32, PetRoom>,
     bots: Bots,
     composer: Composer,
-    bot_icons: AHashMap<i32, Vec<Quad>>,
+    bot_icons: AHashMap<i32, bots_ui::BotIcon>,
     bot_preview: Vec<Quad>,
     placeholders: Vec<(String, Vec<Quad>)>,
     pet_thumbs: AHashMap<i32, Vec<Quad>>,
