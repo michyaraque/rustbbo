@@ -32,9 +32,6 @@ jobs:
           - name: windows-x64
             os: windows-latest
             target: x86_64-pc-windows-msvc
-          - name: windows-x86
-            os: windows-latest
-            target: i686-pc-windows-msvc
           - name: linux-x64
             os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
@@ -57,6 +54,17 @@ jobs:
       targets: aarch64-apple-darwin x86_64-apple-darwin
       rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
       cache: release-macos
+
+  build-windows-x86:
+    name: build windows-x86
+    uses: ./.github/workflows/package.yml
+    with:
+      tag: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+      name: windows-x86
+      os: windows-latest
+      targets: i686-pc-windows-msvc
+      rust_targets: i686-pc-windows-msvc
+      cache: release-i686-pc-windows-msvc
 
   changelog:
     runs-on: ubuntu-latest
@@ -99,7 +107,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
-          pattern: "{windows-x64,windows-x86,linux-x64,changelog}"
+          pattern: "{windows-x64,linux-x64,changelog}"
           merge-multiple: true
 
       - name: Sign the packages
@@ -143,3 +151,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" artifacts/*.zip artifacts/*.tar.gz artifacts/*.minisig --clobber
+
+  release-windows-x86:
+    name: add windows-x86 to the release
+    needs: [build-windows-x86, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          name: windows-x86
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts "$KEY_FILE"
+
+      - name: Upload the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" artifacts/*.zip artifacts/*.minisig --clobber

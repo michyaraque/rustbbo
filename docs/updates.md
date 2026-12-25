@@ -21,7 +21,7 @@ stops when it signs the packages.
    `crates/client/src/modules/client_update/source.rs` and commit it.
 6. Publish a release as always. The workflow signs every package, checks each signature against
    `UPDATE_PUBLIC_KEY` and publishes the `.minisig` files beside the packages. Windows and Linux go out as soon as
-   they are built; the macOS packages are added to the same release when GitHub has a machine for them (if it had none,
+   they are built; the macOS and the 32-bit Windows packages are added to the same release when they are ready (if one failed,
    run the failed jobs again).
 
 The first signed release still has to be downloaded by hand: older clients do not have the key. From that one on,

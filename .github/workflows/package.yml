@@ -64,7 +64,8 @@ jobs:
           package="$RUNNER_TEMP/nasm.zip"
           curl -sSfL --retry 5 --retry-all-errors -o "$package" "https://www.nasm.us/pub/nasm/releasebuilds/${NASM#nasm-}/win64/${NASM}-win64.zip"
           echo "$NASM_SHA256 *$package" | sha256sum --check
-          unzip -q "$package" -d "$RUNNER_TEMP"
+          pwsh -NoProfile -Command "Expand-Archive -Path '$package' -DestinationPath '$RUNNER_TEMP' -Force"
+          "$RUNNER_TEMP/$NASM/nasm.exe" -v
           cygpath -w "$RUNNER_TEMP/$NASM" >> "$GITHUB_PATH"
 
       - name: Build
