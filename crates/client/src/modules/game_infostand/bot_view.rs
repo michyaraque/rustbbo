@@ -7,7 +7,6 @@ use crate::engine::text::TextCache;
 use crate::modules::game_inventory::badges_view::badge_url;
 
 pub const BOT_BADGE: &str = "BOT";
-pub const RENTABLE_BOT_BADGE: &str = "RENTABLE_BOT";
 const BADGE: &str = "badge";
 const ITEM_SPACER: i32 = 5;
 

@@ -179,8 +179,7 @@ impl UserStand {
                 ctx.post(&GetSelectedBadges(user_id));
                 ctx.post(&GetRelationshipStatusInfo(user_id));
             }
-            Kind::Bot => self.badges[0] = Some(bot_view::BOT_BADGE.into()),
-            Kind::Rentable => self.badges[0] = Some(bot_view::RENTABLE_BOT_BADGE.into()),
+            Kind::Bot | Kind::Rentable => self.badges[0] = Some(bot_view::BOT_BADGE.into()),
         }
         true
     }
