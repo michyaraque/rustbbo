@@ -34,7 +34,7 @@ use self::group_marks::KnownGroups;
 use self::links::NavigatorLink;
 use self::popup::RoomInfoPopup;
 use self::prefs::WindowPrefs;
-use self::results::{Rendering, apply_hotel_view_defaults, is_open};
+use self::results::{Rendering, apply_hotel_view_defaults};
 use self::search::{SearchCache, SearchHistory};
 use crate::imaging::room_thumbnail::{CAMERA_PERK, ThumbnailSource};
 use self::view::NavigatorView;
@@ -273,7 +273,6 @@ impl Navigator {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let (Some(view), Some(results)) = (self.view.as_mut(), self.results.as_ref()) else { return };
         let Some(block) = results.blocks.get(index) else { return };
-        let open = open && is_open(results, block, &self.collapsed);
         let source = ThumbnailSource::new(&boot.gamedata.variables);
         let rendering = Rendering { search_code: &results.code, thumbnails_allowed: self.room_thumbnails, source: &source };
         view.replace_block(index, block, open, &rendering, block_title(ctx, block));

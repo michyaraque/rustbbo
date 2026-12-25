@@ -27,6 +27,7 @@ pub struct NavigatorView {
     templates: Templates,
     results: ResultTemplates,
     pub tiles: Tiles,
+    opened: Vec<bool>,
     pub tabs: Vec<String>,
     pub filter_index: usize,
     links: usize,
@@ -119,6 +120,7 @@ impl NavigatorView {
             templates: Templates { quick_link, tab },
             results: ResultTemplates { category, collapsed, row, tile_container, tile, no_results, width: list_width },
             tiles: Tiles::default(),
+            opened: Vec::new(),
             tabs: Vec::new(),
             filter_index: 0,
             links: 0,
@@ -287,17 +289,17 @@ impl NavigatorView {
         title: impl Fn(&ResultBlock) -> String,
     ) {
         self.tiles.clear();
+        self.opened.clear();
+        self.opened.extend(results.blocks.iter().map(|block| is_open(results, block, collapsed)));
         let blocks: Vec<Node> = if results.blocks.is_empty() {
             vec![self.results.no_results.clone()]
         } else {
             results
                 .blocks
                 .iter()
+                .zip(&self.opened)
                 .enumerate()
-                .map(|(i, b)| {
-                    let open = is_open(results, b, collapsed);
-                    self.results.block(i, b, open, title(b), rendering, &mut self.tiles)
-                })
+                .map(|(i, (b, &open))| self.results.block(i, b, open, title(b), rendering, &mut self.tiles))
                 .collect()
         };
         if let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut("_ITEMLIST")) {
@@ -321,13 +323,23 @@ impl NavigatorView {
         if let Some(slot) = list.children.get_mut(index) {
             *slot = node;
         }
+        if let Some(opened) = self.opened.get_mut(index) {
+            *opened = open;
+        }
         self.window.arrange();
+    }
+
+    pub fn is_block_open(&self, index: usize) -> bool {
+        self.opened.get(index).copied().unwrap_or_default()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use proto::messages::{BlockAction, ViewMode};
+
     use super::*;
+    use crate::imaging::room_thumbnail::ThumbnailSource;
 
     #[test]
     fn filters_and_clicks_follow_the_reference() {
@@ -335,5 +347,46 @@ mod tests {
         assert_eq!(NavigatorView::parse_filter("lobby"), (0, "lobby"));
         let path: Vec<String> = ["root", "block_results", "block_2", "room_7", "go_to_room_region"].iter().map(|s| s.to_string()).collect();
         assert!(matches!(classify(&path), Some(Click::Room(7))));
+    }
+
+    fn named(name: &str, children: Vec<Node>) -> Node {
+        Node { name: name.into(), children, ..Node::default() }
+    }
+
+    fn view() -> NavigatorView {
+        let tiles = named("navigator_entry_tile_container", vec![named("navigator_entry_tile", Vec::new())]);
+        let category = named("category_container", vec![named("navigator_entry_row_container", Vec::new()), tiles]);
+        let list = Node { tags: vec!["_ITEMLIST".into()], ..Node::default() };
+        let parts = vec![
+            category,
+            named("category_container_collapsed", Vec::new()),
+            named("no_results_container", Vec::new()),
+            named("top_view_select_tab_button", Vec::new()),
+            named("quick_link", Vec::new()),
+            named("block_results", vec![list]),
+        ];
+        NavigatorView::new(named("root", parts)).expect("every template is there")
+    }
+
+    #[test]
+    fn a_category_the_hotel_sends_closed_opens_and_closes_again() {
+        let block = |code: &str, force_closed| ResultBlock {
+            code: code.into(),
+            text: String::new(),
+            action: BlockAction::None,
+            force_closed,
+            view: ViewMode::Tiles,
+            rooms: Vec::new(),
+        };
+        let results = SearchResults { code: "official_view".into(), filter: String::new(), blocks: vec![block("lobbies", false), block("games", true)] };
+        let source = ThumbnailSource::default();
+        let rendering = Rendering { search_code: "official_view", thumbnails_allowed: true, source: &source };
+        let mut view = view();
+        view.show_results(&results, &[], &rendering, |block| block.code.clone());
+        assert_eq!([0, 1].map(|index| view.is_block_open(index)), [true, false]);
+        for open in [true, false] {
+            view.replace_block(1, &results.blocks[1], open, &rendering, String::new());
+            assert_eq!(view.is_block_open(1), open);
+        }
     }
 }

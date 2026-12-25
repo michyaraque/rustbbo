@@ -7,6 +7,7 @@ const THUMBNAIL_PERK: &str = "NAVIGATOR_ROOM_THUMBNAIL_CAMERA";
 const NO_THUMBNAIL: i32 = 4;
 const ROWS: i32 = 0;
 const TILES: i32 = 1;
+const SENT_CLOSED: &str = "bc-lobbies";
 const TOP_LEVEL: [&str; 4] = ["official_view", "hotel_view", "roomads_view", "myworld_view"];
 const OWNER: (i32, &str) = (1, "Demo");
 
@@ -114,7 +115,7 @@ fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
     let all = || ROOMS.iter().collect::<Vec<_>>();
     match code {
         "myworld_view" => vec![("my", ROOMS.iter().filter(|l| l.owner == OWNER).collect()), ("favorites", Vec::new())],
-        "official_view" => vec![("official-root", ROOMS.iter().take(2).collect())],
+        "official_view" => vec![("official-root", ROOMS.iter().take(2).collect()), (SENT_CLOSED, ROOMS.iter().skip(2).take(3).collect())],
         "roomads_view" => vec![("roomads", ROOMS.iter().filter(|l| l.id == EVENT_ROOM).collect())],
         _ => {
             let mut popular = all();
@@ -246,7 +247,7 @@ impl DemoNavigator {
         out.send("NavigatorSearchResultBlocks", |w| {
             w.str(code).str(filter).int(found.len() as i32);
             for (name, rooms) in &found {
-                w.str(name).str("").int(0).bool(false).int(self.view_mode(name)).int(rooms.len() as i32);
+                w.str(name).str("").int(0).bool(*name == SENT_CLOSED).int(self.view_mode(name)).int(rooms.len() as i32);
                 for l in rooms {
                     guest_room(l).write(w);
                 }
