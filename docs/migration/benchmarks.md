@@ -77,6 +77,19 @@ of blocks of 128 to 256 MiB. The time per frame stays the same (median of `crowd
 | windows, Vulkan | 543 → 241 |
 | crowded, DirectX 12 | 438 → 143 |
 
+Pages of images in long sessions: `guillotiere` fills them to 78 % and `etagere` filled them to about 52 % (sheets of real sizes in
+eight rooms), an empty page is given back wherever it is, and what only the last room used can go 300 frames after entering another
+one. The time per frame of `crowded` stays the same (1187 and 1217 µs).
+
+`glow` is a room with 4000 animated furni highlighted by the wired. Equal glows are drawn once and kept while their animation may
+repeat them:
+
+| `glow` | Before → after |
+| --- | --- |
+| slowest compose of a frame (dev profile) | 264 → 2.5 ms |
+| memory for images | 2240 → 96 MiB |
+| with every glow different | 2.7 ms, 352 MiB |
+
 What each change gave, measured alone:
 
 | Change | Where | Before → after (median µs) |
@@ -192,5 +205,5 @@ from the noise.
 - `submit` is almost all fixed cost of the driver for encoding and submitting one pass (about 170 µs), and the rest is the copy of the quads that changed.
 - 100 walking avatars are composed again in the same frame: about 2 ms every 82 ms, the 99th percentile of `avatars`.
 - Variable effects are still painted on the CPU: about 40 µs per frame with the 13 of the demo.
-- The atlas is about 45 % full: sheets of many sizes share 2048 pixel pages, and pages are added in pairs.
+- The atlas of `crowded` is about 61 % full: sheets of many sizes share 2048 pixel pages, and pages are added in pairs.
 - Allocations per frame are not measured: counting them needs a global allocator, which is `unsafe` code, forbidden in every crate.

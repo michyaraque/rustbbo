@@ -7,7 +7,7 @@ use room::wired_effect::{EffectState, HighlightFilter, HighlightLook, Look, Oute
 use assets::furni::Ink;
 use room::furni::Layer;
 
-use crate::engine::compose::{CompositeKey, Compositions, Purpose};
+use crate::engine::compose::Compositions;
 use crate::scene::painter::Painter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -201,7 +201,7 @@ pub struct PlacedComposite {
 pub fn compose_glow(
     compositions: &mut Compositions,
     scratch: &mut Vec<Quad>,
-    key: CompositeKey,
+    target: EffectTarget,
     kind: ComposeKind,
     sources: &[GlowSource],
 ) -> Option<PlacedComposite> {
@@ -220,7 +220,7 @@ pub fn compose_glow(
     let size = ((right - left + COMPOSITE_PADDING * 2) as u32, (bottom - top + COMPOSITE_PADDING * 2) as u32);
     scratch.clear();
     scratch.extend(sources.iter().map(|s| Quad::sprite(s.tex, (s.x - x) as f32, (s.y - y) as f32, s.flip)));
-    let tex = compositions.request(key, size, kind, scratch);
+    let tex = compositions.request_look(target, size, kind, scratch);
     Some(PlacedComposite { tex, x, y, depth: depth + COMPOSITE_DEPTH_EPSILON })
 }
 
@@ -280,8 +280,7 @@ impl GlowScratch {
         if alpha == 0 {
             return;
         }
-        let key = CompositeKey { target: out.target, purpose: Purpose::Highlight };
-        let Some(placed) = compose_glow(out.compositions, &mut self.quads, key, kind, &self.sources) else { return };
+        let Some(placed) = compose_glow(out.compositions, &mut self.quads, out.target, kind, &self.sources) else { return };
         let quad = Quad::sprite(placed.tex, out.at[0] + placed.x as f32, out.at[1] + placed.y as f32, false).tint(0xFFFFFF, alpha);
         out.painter.push_undyed(out.depth + placed.depth, quad);
     }

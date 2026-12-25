@@ -661,6 +661,13 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: they use the ones of the Volter style.
 - **Reference**: the pictures they ask for do not exist.
 
+### Thousands of highlighted furni
+
+- **Here**: the glows of the wired have at most about 4 ms of each frame and 256 MB. When there are more, some move slower, stay
+  still or are not shown, and the room can still be used. Equal glows are drawn once, so it takes thousands of different ones.
+- **Reference**: it draws every one on every frame, whatever it takes.
+- **Code**: `Compositions::request_look`, `LOOKS_TIME`, `MOST_BYTES`.
+
 ### The scene window in narrow windows
 
 - **Here**: it rests above the chat input when the bar moves up.

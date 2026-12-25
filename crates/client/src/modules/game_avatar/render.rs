@@ -9,7 +9,7 @@ use ui::skin::Rect;
 
 use crate::scene::chooser_highlight::ChooserHighlight;
 use crate::scene::holder_highlight::compose as combined;
-use crate::engine::compose::{CompositeKey, Compositions, Purpose};
+use crate::engine::compose::{CompositeKey, Compositions};
 use crate::wired::effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
 
 use super::Unit;
@@ -235,7 +235,7 @@ impl AvatarPainter<'_> {
             q.origin = [q.origin[0] - left, q.origin[1] - top];
         }
         let size = ((right - left) as u32, (bottom - top) as u32);
-        let key = CompositeKey { target: EffectTarget::Unit(index), purpose: Purpose::Image };
+        let key = CompositeKey(EffectTarget::Unit(index));
         let tex = self.compositions.request(key, size, ComposeKind::Image, self.image);
         self.painter.push_filtered(depth, Quad::sprite(tex, left, top, false).opacity(opacity as f32), filter);
     }

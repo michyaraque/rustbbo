@@ -1,7 +1,7 @@
 use render::{ComposeKind, Quad, TexRect};
 use room::furni::Layer;
 
-use crate::engine::compose::{CompositeKey, Compositions, Purpose};
+use crate::engine::compose::{CompositeKey, Compositions};
 use crate::imaging::image_box;
 use crate::scene::painter::Painter;
 use crate::wired::effects::EffectTarget;
@@ -39,7 +39,7 @@ impl Halved {
         for quad in &mut self.quads {
             *quad = quad.translated(-origin[0] * HALF, -origin[1] * HALF);
         }
-        let key = CompositeKey { target: EffectTarget::Floor(id), purpose: Purpose::Image };
+        let key = CompositeKey(EffectTarget::Floor(id));
         let image = compositions.request(key, (size.0 as u32, size.1 as u32), ComposeKind::Half, &self.quads);
         painter.push(depth, Quad::sprite(image, at[0] + origin[0], at[1] + origin[1], false));
     }

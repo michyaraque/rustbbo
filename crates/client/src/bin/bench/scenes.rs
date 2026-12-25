@@ -64,11 +64,12 @@ const fn room(name: &'static str, variables: &'static [&'static str], opened: &'
     Scene { name, variables, opened, ready: Ready::Room }
 }
 
-pub const SCENES: [Scene; 14] = [
+pub const SCENES: [Scene; 15] = [
     room("room", &[], &[]),
     room("furni", &[FURNI], &[]),
     room("avatars", &[AVATARS], &[]),
     room("crowded", &[AVATARS, FURNI], &[]),
+    room("glow", &["demo.glow=4000"], &[]),
     room("inventory", &[STOCK], &[INVENTORY]),
     room("catalog", &[], &[CATALOG]),
     room("offer", &[], &[Open::Offer("couch_norja")]),

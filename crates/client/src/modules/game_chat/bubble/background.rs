@@ -32,7 +32,7 @@ mod tests {
         let mask = renderer.upload(1, 1, &[255; 4]).expect("room for the mask");
         let mut compositions = Compositions::default();
         assert_eq!(tinted(&mut compositions, base.rect, mask.rect, 0x40_80_C0), None, "nothing is painted in the first frame");
-        compositions.bake(&mut renderer);
+        compositions.bake(&mut renderer, &mut render::DrawList::default());
         let image = tinted(&mut compositions, base.rect, mask.rect, 0x40_80_C0).expect("the image was painted");
         let mut list = render::DrawList::default();
         list.push(Quad::sprite(image, 0.0, 0.0, false));

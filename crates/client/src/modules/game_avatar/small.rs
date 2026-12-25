@@ -3,7 +3,7 @@ use render::{ComposeKind, Quad};
 
 use super::Unit;
 use super::render::{AvatarPainter, PLACEHOLDER_ALPHA, SHADOW_SMALL, SHADOW_SMALL_NAME, SpriteBounds};
-use crate::engine::compose::{CompositeKey, Purpose};
+use crate::engine::compose::CompositeKey;
 use crate::engine::pick::Target;
 use crate::wired::effects::EffectTarget;
 
@@ -24,7 +24,7 @@ impl AvatarPainter<'_> {
             Quad::sprite(part.tex, (part.x - canvas.x) as f32, (part.y - canvas.y) as f32, part.mirrored).tint(part.tint, part.alpha)
         }));
         if !self.image.is_empty() {
-            let key = CompositeKey { target: EffectTarget::Unit(unit.info.index), purpose: Purpose::Image };
+            let key = CompositeKey(EffectTarget::Unit(unit.info.index));
             let image = self.compositions.request(key, (width as u32, height as u32), ComposeKind::Half, self.image);
             let opacity = self.wired.alpha_multiplier * if look.is_veiled { PLACEHOLDER_ALPHA } else { 1.0 };
             let origin = [at[0] + left as f32, at[1] + top as f32];

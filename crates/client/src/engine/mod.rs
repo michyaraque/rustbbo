@@ -560,8 +560,7 @@ impl Engine {
         self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);
         self.state.text.patch(&mut self.list);
-        self.state.compositions.bake(renderer);
-        self.state.compositions.patch(&mut self.list);
+        self.state.compositions.bake(renderer, &mut self.list);
         self.state.capture.run(renderer, &self.list, &self.state.screen);
         self.state.stats.record(Phase::Compose, start);
         self.state.stats.rank_modules(self.modules.costs());

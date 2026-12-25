@@ -23,6 +23,7 @@ mod furni_activities;
 mod furni_by_room;
 mod furni_dialogs;
 mod garden;
+mod glowing;
 mod group_invitations;
 mod group_manage;
 mod groups;
@@ -171,7 +172,7 @@ impl Module<Client> for Demo {
         }
         room = room.with_showcase(furnidata, &boot.gamedata.variables.get(showcase::SHOWCASE).unwrap_or_default());
         let count = |name| boot.gamedata.variables.get(name).and_then(|v| v.parse().ok()).unwrap_or(0);
-        room = room.with_crowd(furnidata, count(crowd::CROWD), count(crowd::PILE));
+        room = room.with_crowd(furnidata, count(crowd::CROWD), count(crowd::PILE)).with_glow(furnidata, count(glowing::GLOW));
         if boot.gamedata.variables.get(crowd::QUIET).is_some_and(|v| v == "true") {
             room = room.quieted(furnidata);
         }
