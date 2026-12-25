@@ -53,7 +53,7 @@ replace the secrets. Clients that skip that release have to download the next on
 | keep the previous version | yes, no | yes |
 
 Requests go only to `api.github.com`, `github.com` and GitHub's file hosts, over HTTPS, with the User-Agent
-`client-updater` and nothing about the user. "Never" makes no request, stops what is under way and deletes what was
+`client-updater` and nothing about the user. The certificates of the system are trusted besides the known ones, as in the rest of the client. "Never" makes no request, stops what is under way and deletes what was
 downloaded. For tests, `--var client.update.url=http://127.0.0.1:<port>/latest` reads a local server, with the packages
 under `/download/v<version>/`; no other address is accepted and the hotel's variables are not read.
 
@@ -67,6 +67,7 @@ Files, all beside the executable or in the cache folder:
 | `<name>.new.exe`, `<name>.discarded.exe` | only during a swap; what is left of them is deleted at the next start |
 
 Installing checks the signature again, writes the new executable beside the current one, asks it for its version, moves
-the current one aside and puts the new one in its place. A failure at any point puts the current one back. If the
+the current one aside and puts the new one in its place. An antivirus may hold a new executable, so it has 60 seconds to
+answer; when it does not, or when the system does not open it, the window says so and offers the web page. A failure at any point puts the current one back. If the
 first start of the new version does not last eight seconds or end normally, the next start asks whether to go back. If
 the new version does not open at all, opening `<name>.previous.exe` asks the same.

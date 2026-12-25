@@ -49,6 +49,7 @@ pub struct Texts {
     pub busy: &'static str,
     pub replaced: &'static str,
     pub unusable: &'static str,
+    pub blocked: &'static str,
     pub files: &'static str,
     pub not_restored: &'static str,
     pub back: &'static str,

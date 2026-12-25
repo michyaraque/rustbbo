@@ -145,6 +145,7 @@ impl Writer<'_> {
             Problem::Busy => texts.busy,
             Problem::AlreadyReplaced => texts.replaced,
             Problem::Unusable => texts.unusable,
+            Problem::Blocked => texts.blocked,
             Problem::Files => texts.files,
             Problem::NotRestored { left_in } => return texts.not_restored.fill_param("file", left_in),
         }

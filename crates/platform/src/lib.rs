@@ -25,7 +25,7 @@ pub mod http {
     pub use crate::exchange::RequestError;
     pub use crate::imp::http::{Client, Stranger};
     #[cfg(not(target_family = "wasm"))]
-    pub use crate::imp::trust::authorities;
+    pub use crate::imp::trust::agent;
 }
 
 pub mod language {

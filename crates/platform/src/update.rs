@@ -150,8 +150,10 @@ pub enum InstallError {
     Busy,
     #[error("the installed client is not the running one any more")]
     AlreadyReplaced,
-    #[error("the executable does not start or is not the expected version")]
+    #[error("the executable is not the expected version")]
     Unusable,
+    #[error("something does not let the executable start: {0}")]
+    Blocked(io::Error),
     #[error("there is no previous version")]
     NothingKept,
     #[error("{0}")]

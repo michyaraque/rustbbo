@@ -18,6 +18,7 @@ pub enum Problem {
     Busy,
     AlreadyReplaced,
     Unusable,
+    Blocked,
     Files,
     NotRestored { left_in: String },
 }
@@ -38,6 +39,7 @@ impl From<InstallError> for Problem {
             InstallError::Busy => Self::Busy,
             InstallError::AlreadyReplaced => Self::AlreadyReplaced,
             InstallError::Unusable | InstallError::NothingKept => Self::Unusable,
+            InstallError::Blocked(_) => Self::Blocked,
             InstallError::Files(_) => Self::Files,
             InstallError::NotRestored { left_in, .. } => Self::NotRestored { left_in },
         }

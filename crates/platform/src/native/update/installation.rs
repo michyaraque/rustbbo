@@ -13,16 +13,58 @@ const DISCARDED: &str = ".discarded";
 const RECORD: &str = ".update";
 const CHECK: &str = ".check";
 const VERSION: &str = "--version";
-const ANSWER: Duration = Duration::from_secs(10);
+const ANSWER: Duration = Duration::from_secs(60);
 const POLL: Duration = Duration::from_millis(20);
 const LONGEST_ANSWER: u64 = 256;
 const LONGEST_RECORD: u64 = 1024;
-const RENAME_TRIES: u32 = 10;
-const RENAME_WAIT: Duration = Duration::from_millis(100);
+const TRIES: u32 = 10;
+const WAIT: Duration = Duration::from_millis(100);
+
+#[derive(Debug)]
+enum Silence {
+    Blocked(io::Error),
+    Stranger,
+}
+
+impl From<Silence> for InstallError {
+    fn from(silence: Silence) -> Self {
+        match silence {
+            Silence::Blocked(error) => Self::Blocked(error),
+            Silence::Stranger => Self::Unusable,
+        }
+    }
+}
+
+const NOT_A_PROGRAM: [i32; 2] = [193, 216];
+
+fn is_no_program(error: &io::Error) -> bool {
+    cfg!(windows) && error.raw_os_error().is_some_and(|code| NOT_A_PROGRAM.contains(&code))
+        || matches!(error.kind(), io::ErrorKind::InvalidInput | io::ErrorKind::InvalidData)
+}
+
+fn patiently<T>(mut attempt: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    let mut tries = 1;
+    loop {
+        match attempt() {
+            Err(e) if cfg!(windows) && is_held(&e) && tries < TRIES => {
+                tries += 1;
+                std::thread::sleep(WAIT);
+            }
+            done => return done,
+        }
+    }
+}
+
+fn is_held(error: &io::Error) -> bool {
+    matches!(error.kind(), io::ErrorKind::PermissionDenied | io::ErrorKind::ResourceBusy)
+        || error.raw_os_error() == Some(SHARING_VIOLATION)
+}
+
+const SHARING_VIOLATION: i32 = 32;
 
 trait Tools {
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
-    fn version_of(&self, executable: &Path) -> Option<Version>;
+    fn version_of(&self, executable: &Path) -> Result<Version, Silence>;
 }
 
 struct System {
@@ -42,20 +84,12 @@ impl System {
 
 impl Tools for System {
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
-        let mut tries = 1;
-        loop {
-            match fs::rename(from, to) {
-                Err(e) if cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied && tries < RENAME_TRIES => {
-                    tries += 1;
-                    std::thread::sleep(RENAME_WAIT);
-                }
-                done => return done,
-            }
-        }
+        patiently(|| fs::rename(from, to))
     }
 
-    fn version_of(&self, executable: &Path) -> Option<Version> {
-        let mut child = self.command(executable).arg(VERSION).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    fn version_of(&self, executable: &Path) -> Result<Version, Silence> {
+        let ask = || self.command(executable).arg(VERSION).stdout(Stdio::piped()).stderr(Stdio::null()).spawn();
+        let mut child = patiently(ask).map_err(|e| if is_no_program(&e) { Silence::Stranger } else { Silence::Blocked(e) })?;
         let start = Instant::now();
         let left = loop {
             match child.try_wait() {
@@ -64,13 +98,14 @@ impl Tools for System {
                 _ => {
                     let _ = child.kill();
                     let _ = child.wait();
-                    return None;
+                    return Err(Silence::Blocked(io::ErrorKind::TimedOut.into()));
                 }
             }
         };
         let mut answer = String::new();
-        child.stdout.take()?.take(LONGEST_ANSWER).read_to_string(&mut answer).ok()?;
-        answer.split_whitespace().last()?.parse().ok().filter(|_| left.success())
+        let read = child.stdout.take().map(|out| out.take(LONGEST_ANSWER).read_to_string(&mut answer));
+        let version = answer.split_whitespace().last().and_then(|version| version.parse().ok());
+        version.filter(|_| left.success() && read.is_some_and(|read| read.is_ok())).ok_or(Silence::Stranger)
     }
 }
 
@@ -219,12 +254,14 @@ impl Installation {
     fn install_with(&self, tools: &impl Tools, swap: Swap, binary: &[u8], wanted: Version, running: Version) -> Result<(), InstallError> {
         self.check_writable()?;
         let mut guard = self.lock()?;
-        if tools.version_of(&self.executable) != Some(running) {
-            return Err(InstallError::AlreadyReplaced);
+        match tools.version_of(&self.executable) {
+            Ok(version) if version == running => {}
+            Err(Silence::Blocked(error)) if self.executable.is_file() => return Err(InstallError::Blocked(error)),
+            _ => return Err(InstallError::AlreadyReplaced),
         }
         let kept = guard.read();
         let done = self.stage(binary).map_err(InstallError::from).and_then(|()| {
-            if tools.version_of(&self.staged) != Some(wanted) {
+            if tools.version_of(&self.staged)? != wanted {
                 return Err(InstallError::Unusable);
             }
             guard.write(Some(&Record { version: wanted, previous: running, trial: Trial::Untried }))?;
@@ -232,7 +269,7 @@ impl Installation {
         });
         if done.is_err() {
             let _ = remove(&self.staged);
-            let _ = guard.write(kept.filter(|_| tools.version_of(&self.previous).is_some_and(|version| version != running)).as_ref());
+            let _ = guard.write(kept.filter(|_| tools.version_of(&self.previous).is_ok_and(|version| version != running)).as_ref());
         }
         done
     }
@@ -278,9 +315,7 @@ impl Installation {
         if !self.previous.is_file() {
             return Err(InstallError::NothingKept);
         }
-        if tools.version_of(&self.previous).is_none() {
-            return Err(InstallError::Unusable);
-        }
+        tools.version_of(&self.previous)?;
         let aside = swap == Swap::MoveAside && self.executable.is_file();
         if aside {
             remove(&self.discarded)?;
@@ -345,6 +380,7 @@ mod tests {
     struct Fake {
         renames: Cell<u32>,
         failing: &'static [u32],
+        blocked: &'static str,
     }
 
     impl Tools for Fake {
@@ -356,8 +392,11 @@ mod tests {
             fs::rename(from, to)
         }
 
-        fn version_of(&self, executable: &Path) -> Option<Version> {
-            fs::read_to_string(executable).ok()?.parse().ok()
+        fn version_of(&self, executable: &Path) -> Result<Version, Silence> {
+            if executable.file_name().is_some_and(|name| name == self.blocked) {
+                return Err(Silence::Blocked(io::ErrorKind::PermissionDenied.into()));
+            }
+            content(executable).parse().map_err(|_| Silence::Stranger)
         }
     }
 
@@ -412,6 +451,18 @@ mod tests {
         for binary in [&b"1.2.9"[..], b"broken"] {
             let done = installation.install_with(&Fake::default(), SWAP, binary, NEW, OLD);
             assert!(matches!(done, Err(InstallError::Unusable)));
+            assert_eq!(folder.files(), ["app.exe", "app.update"]);
+            assert_eq!(content(&installation.executable), OLD.to_string());
+        }
+    }
+
+    #[test]
+    fn an_executable_the_system_does_not_open_is_told_apart_from_a_wrong_one() {
+        for blocked in ["app.exe", "app.new.exe"] {
+            let folder = Folder::new("blocked");
+            let installation = folder.installation();
+            let tools = Fake { blocked, ..Fake::default() };
+            assert!(matches!(install(&installation, &tools, SWAP), Err(InstallError::Blocked(_))), "{blocked}");
             assert_eq!(folder.files(), ["app.exe", "app.update"]);
             assert_eq!(content(&installation.executable), OLD.to_string());
         }
@@ -521,7 +572,7 @@ mod tests {
     fn a_program_that_is_not_the_client_has_no_version() {
         let folder = Folder::new("answer");
         let system = System { private: &[] };
-        assert_eq!(system.version_of(&folder.0.join("missing.exe")), None);
-        assert_eq!(system.version_of(&folder.installation().executable), None);
+        assert!(matches!(system.version_of(&folder.0.join("missing.exe")), Err(Silence::Blocked(_))));
+        assert!(system.version_of(&folder.installation().executable).is_err());
     }
 }

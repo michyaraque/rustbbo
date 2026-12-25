@@ -1,6 +1,8 @@
 use std::sync::LazyLock;
 
+use ureq::config::ConfigBuilder;
 use ureq::tls::{Certificate, RootCerts, TlsConfig};
+use ureq::typestate::AgentScope;
 
 static AUTHORITIES: LazyLock<RootCerts> = LazyLock::new(|| {
     let own = rustls_native_certs::load_native_certs();
@@ -16,8 +18,8 @@ fn with_the_known(own: impl Iterator<Item = Certificate<'static>>) -> Vec<Certif
     known.chain(own).collect()
 }
 
-pub fn authorities() -> TlsConfig {
-    TlsConfig::builder().root_certs(AUTHORITIES.clone()).build()
+pub fn agent() -> ConfigBuilder<AgentScope> {
+    ureq::Agent::config_builder().tls_config(TlsConfig::builder().root_certs(AUTHORITIES.clone()).build())
 }
 
 #[cfg(test)]

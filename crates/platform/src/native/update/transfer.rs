@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use ureq::http::header::LOCATION;
 
+use crate::imp::trust;
 use crate::update::{Progress, Reach, TransferError};
 
 const USER_AGENT: &str = "client-updater";
@@ -27,7 +28,7 @@ fn failure(error: ureq::Error) -> TransferError {
 
 impl Transfer {
     pub fn new(reach: Reach) -> Self {
-        let agent = ureq::Agent::config_builder()
+        let agent = trust::agent()
             .https_only(matches!(reach, Reach::Hosts(_)))
             .max_redirects(0)
             .max_redirects_will_error(false)
@@ -102,6 +103,12 @@ mod tests {
             }
         });
         format!("http://{address}/file")
+    }
+
+    #[test]
+    fn updates_trust_the_certificates_of_the_system_like_the_rest_of_the_client() {
+        let transfer = Transfer::new(Reach::Hosts(&[]));
+        assert!(matches!(transfer.agent.config().tls_config().root_certs(), ureq::tls::RootCerts::Specific(_)));
     }
 
     fn answer(head: &str, body: &str) -> String {
