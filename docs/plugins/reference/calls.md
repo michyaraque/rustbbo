@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every call, by area. An area is a part of the client: write its name, a dot, and the editor lists the rest. A call with `->` answers at once. One without it is an order. `impl ToString` takes a text, a `format!(…)` or a number, and `impl Into<Tile>` a `Tile` or its two numbers: `(4, 7)`.
 
-[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired)
+[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client)
 
 ## Avatar
 
@@ -419,6 +419,7 @@ How you see the room. Nobody else sees it, and everything goes back when the plu
 | `Scenery.show_floor()` | Shows the floor again. |  |
 | `Scenery.show_ghost(code: impl ToString, tile: impl Into<Tile>, direction: Direction, state: i32)` | Shows a furni that only you see and nobody can touch, by its code. `class.show_ghost(…)` does the same. One of the wall hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`. |  |
 | `Scenery.remove_ghosts()` | Takes away the ghosts of the plugin. |  |
+| `Scenery.pretend(things: &Things, guise: Guise)` | Shows some things as something they are not. `user.pretend_dance(…)` and `furni.pretend_state(…)` do the same. |  |
 
 ## Shop
 
@@ -561,3 +562,13 @@ The wired of the room.
 | `Wired.ask_values(owner: WiredOwner)` | Asks the hotel for all the values of the room, a user or a furni, where you may see its wired. They arrive at the event `wired_values`. |  |
 | `Wired.can_edit() -> bool` | Whether you may change the wired of the room. |  |
 | `Wired.set_value(owner: WiredOwner, variable: impl ToString, value: i32)` | Changes what a variable is worth for the room, a user or a furni, where you may change the wired: one of the room, or one of the hotel, such as the altitude of a furni. The variable is said by its name, once the client knows the variables (`Wired.ask_variables()`), or by its number. `user.set_wired_value(…)` and `furni.set_wired_value(…)` do the same. | [wired](permissions.md#wired) |
+
+## Client
+
+The settings of the client. The player keeps theirs, and changing one in its window wins over the plugin.
+
+| Call | What it does | Permission |
+|---|---|---|
+| `Client.is_on(setting: ClientSetting) -> bool` | Whether a setting is on now. `ClientSetting::FollowAvatar.is_on()` does the same. |  |
+| `Client.set(setting: ClientSetting, is_on: bool)` | Changes a setting while the plugin runs. `ClientSetting::FollowAvatar.turn_off()` does the same. |  |
+| `Client.reset(setting: ClientSetting)` | Leaves a setting as the player has it. `ClientSetting::FollowAvatar.reset()` does the same. |  |

@@ -1,4 +1,5 @@
 use crate::engine::keybinds::Shortcut;
+use crate::engine::options::Switch;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -100,37 +101,6 @@ pub enum Segments {
 
 impl Segments {
     const ALL: [Segments; 2] = [Self::BubbleWidth, Self::ScrollSpeed];
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Switch {
-    Vsync,
-    Performance,
-    MuteInBackground,
-    Translator,
-    Incoming,
-    Outgoing,
-    CameraFollow,
-    ClickThrough,
-    WiredWarning,
-    Invites,
-    KeepPrevious,
-}
-
-impl Switch {
-    const ALL: [Switch; 11] = [
-        Self::Vsync,
-        Self::Performance,
-        Self::MuteInBackground,
-        Self::Translator,
-        Self::Incoming,
-        Self::Outgoing,
-        Self::CameraFollow,
-        Self::ClickThrough,
-        Self::WiredWarning,
-        Self::Invites,
-        Self::KeepPrevious,
-    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

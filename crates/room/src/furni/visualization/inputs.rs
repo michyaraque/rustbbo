@@ -45,6 +45,13 @@ impl FurniVisualization {
         }
     }
 
+    pub fn pretend_state(&mut self, state: Option<i32>) {
+        if self.pretended_state != state {
+            self.pretended_state = state;
+            self.object_revision += 1;
+        }
+    }
+
     pub fn set_viewer(&mut self, user_id: i32) {
         self.data.viewer = user_id;
     }

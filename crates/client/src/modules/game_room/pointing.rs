@@ -5,6 +5,7 @@ use room::scene::WallItemSize;
 use super::Room;
 use super::click::{self, Operation, Surface};
 use super::tile_cursor::TileCursor;
+use crate::engine::options::Switch;
 use crate::engine::pick::{Hit, Target};
 use crate::host::{Ctx, Placement, State};
 use crate::modules::game_furni::actions;
@@ -114,12 +115,13 @@ pub(super) fn object_at(state: &State, x: f32, y: f32, gesture: Gesture) -> Opti
     let op = operation(state.placing);
     let users_through = gesture == Gesture::Click
         && state.modifiers.none()
-        && state.options.click_through_avatars
+        && state.is_on(Switch::ClickThrough)
         && op == Operation::Idle
         && !state.is_playing_game();
     let reachable = |target| match target {
         Target::Unit(index) => {
-            op == Operation::Idle && !(users_through && state.units.get(index).is_some_and(|u| u.info.kind == UnitKind::User))
+            let is_let_through = users_through && !state.dressing.stops_clicks(target);
+            op == Operation::Idle && !(is_let_through && state.units.get(index).is_some_and(|u| u.info.kind == UnitKind::User))
         }
         _ => true,
     };

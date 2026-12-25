@@ -1,7 +1,7 @@
 use plugins::api::SceneryHost;
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::{Direction, Paint, Things};
+use plugins::room::{Direction, Guise, Paint, Things};
 
 use super::Desk;
 use super::things::degrees;
@@ -58,5 +58,9 @@ impl SceneryHost for Desk<'_, '_> {
 
     fn remove_ghosts(&mut self) {
         self.kept.decor.remove_ghosts();
+    }
+
+    fn pretend(&mut self, things: &Things, guise: Guise) {
+        self.kept.decor.pretend(things, guise);
     }
 }

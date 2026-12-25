@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 579 | 636 | 91.0 |
 | protocol (overall) | 1179 | 1289 | 91.5 |
 | interfaces (window layouts the reference uses, ported as views) | 561 | 647 | 86.7 |
-| roadmap items checked (only what has been planned so far) | 278 | 293 | 94.9 |
+| roadmap items checked (only what has been planned so far) | 287 | 302 | 95.0 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -439,6 +439,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] security review: a plugin cannot do through a command, a message or an event what it has no permission for, freeze the client, hide its switch or pass for another (`docs/plugins/limits.md`, tests `hostile.rs`)
 - [x] tools for authors behind a developer mode: `cargo plugin new, dev, test, shot, check, pack, index`, pretend client for tests, orders for the demo hotel
 - [x] format test: the plugins people have go on working while the API only grows
+- [x] the switches of the settings are one table (`engine::options::Switch`) for the client, its window and the plugins (`ClientSetting`), lent while a plugin runs; avatars and furni can be made clickable or not and shown with another side, dance or state (`Guise`)
 - [x] guide in chapters, recipes and a reference written from the code, with every example compiled
 - [ ] first list published (needs a published client with plugins and the public repository)
 

@@ -23,7 +23,7 @@ use render::{DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
-use self::options::{InterfaceScale, Options, OptionsFile};
+use self::options::{InterfaceScale, Switch, Options, OptionsFile};
 use crate::host::{Access, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
 use crate::windows::editing::{FieldId, FieldMemory};
 use ui::edit::Selection;
@@ -93,6 +93,7 @@ impl Engine {
             holder_highlights: Default::default(),
             chooser: Default::default(),
             dressing: Default::default(),
+            lent: Default::default(),
             spectator: Default::default(),
             spotlight: Default::default(),
             cinematic: Default::default(),
@@ -267,7 +268,7 @@ impl Engine {
             Shortcut::Fullscreen => return self.state.options.display.fullscreen = !self.state.options.display.fullscreen,
             Shortcut::ZoomIn => return self.scale_interface(InterfaceScale::above(zoom, room)),
             Shortcut::ZoomOut => return self.scale_interface(InterfaceScale::below(zoom)),
-            Shortcut::Performance => return self.state.options.display.performance = !self.state.options.display.performance,
+            Shortcut::Performance => return self.state.show_performance(!self.state.is_on(Switch::Performance)),
             Shortcut::Navigator => ToolbarIcon::Navigator,
             Shortcut::Inventory => ToolbarIcon::Inventory,
             Shortcut::Catalog => ToolbarIcon::Catalogue,
@@ -564,7 +565,7 @@ impl Engine {
         self.state.capture.run(renderer, &self.list, &self.state.screen);
         self.state.stats.record(Phase::Compose, start);
         self.state.stats.rank_modules(self.modules.costs());
-        renderer.time_passes(if self.state.options.display.performance { Timing::On } else { Timing::Off });
+        renderer.time_passes(if self.state.is_on(Switch::Performance) { Timing::On } else { Timing::Off });
         let stats = &mut self.state.stats;
         stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
         stats.frame_ms = stats.frame_ms * 0.95 + dt * 1000.0 * 0.05;

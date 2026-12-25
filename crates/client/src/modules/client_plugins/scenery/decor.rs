@@ -1,4 +1,5 @@
-use plugins::room::{Paint, Things};
+use plugins::objects::Dance;
+use plugins::room::{Direction, Guise, Paint, Things};
 
 use crate::scene::dressing::{Light, Visibility};
 
@@ -22,10 +23,38 @@ pub struct GhostFurni {
     pub state: i32,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Costume {
+    pub paint: Paint,
+    pub direction: Option<Direction>,
+    pub dance: Option<Dance>,
+    pub state: Option<i32>,
+}
+
+impl Costume {
+    pub fn wearing(self, guise: Guise) -> Self {
+        match guise {
+            Guise::Direction(direction) => Self { direction: Some(direction), ..self },
+            Guise::Dance(dance) => Self { dance: Some(dance), ..self },
+            Guise::State(state) => Self { state: Some(state), ..self },
+            _ => self,
+        }
+    }
+
+    pub fn over(self, last: Self) -> Self {
+        Self {
+            paint: self.paint.over(last.paint),
+            direction: last.direction.or(self.direction),
+            dance: last.dance.or(self.dance),
+            state: last.state.or(self.state),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Layer {
     pub things: Things,
-    pub paint: Paint,
+    pub costume: Costume,
     pub is_bare: bool,
 }
 
@@ -52,12 +81,20 @@ impl Decor {
     }
 
     pub fn paint(&mut self, things: &Things, paint: Paint) {
+        self.dress(things, Costume { paint, ..Costume::default() });
+    }
+
+    pub fn pretend(&mut self, things: &Things, guise: Guise) {
+        self.dress(things, Costume::default().wearing(guise));
+    }
+
+    fn dress(&mut self, things: &Things, costume: Costume) {
         if words_of(things) > LONGEST_WORDS {
             return;
         }
         let before = self.paints.iter().find(|layer| layer.things == *things);
-        let (under, is_bare) = before.map_or((Paint::new(), false), |layer| (layer.paint, layer.is_bare));
-        self.cover(Layer { things: things.clone(), paint: under.over(paint), is_bare });
+        let (under, is_bare) = before.map_or((Costume::default(), false), |layer| (layer.costume, layer.is_bare));
+        self.cover(Layer { things: things.clone(), costume: under.over(costume), is_bare });
     }
 
     fn cover(&mut self, layer: Layer) {
@@ -74,7 +111,7 @@ impl Decor {
     pub fn clean(&mut self, things: &Things) {
         let is_alone = matches!(things, Things::One(_) | Things::OneFurni(_));
         if is_alone && self.paints.iter().any(|layer| layer.things != *things) {
-            return self.cover(Layer { things: things.clone(), paint: Paint::new(), is_bare: true });
+            return self.cover(Layer { things: things.clone(), costume: Costume::default(), is_bare: true });
         }
         let count = self.paints.len();
         self.paints.retain(|layer| layer.things != *things);

@@ -2,13 +2,13 @@ mod decor;
 
 use glam::DVec3;
 use plugins::color::Color;
-use plugins::objects::{Gender, Look};
-use plugins::room::{FurniId, Paint, Things};
+use plugins::objects::{Dance, Gender, Look};
+use plugins::room::{FurniId, Things};
 use proto::messages::UnitKind;
 
 pub use self::decor::Decor;
-use self::decor::{GhostFurni, Layer};
-use super::desk::things::poster;
+use self::decor::{Costume, GhostFurni, Layer};
+use super::desk::things::{degrees, poster};
 use super::running::Running;
 use crate::host::{Ctx, Event, ROOM_ZOOM_SCALES, State};
 use crate::modules::game_avatar::carry::CarriedItem;
@@ -60,27 +60,35 @@ fn furni_fits(things: &Things, id: FurniId, class: &str, owner: &str) -> bool {
     }
 }
 
-fn dress(paint: Paint, now_ms: f64) -> Dress {
+fn steps_of(dance: Dance) -> Option<u8> {
+    (dance != Dance::Stop).then_some(dance as u8)
+}
+
+fn dress(costume: Costume, now_ms: f64) -> Dress {
+    let Costume { paint, direction, dance, state } = costume;
     Dress {
         visibility: if paint.hidden == Some(true) { Visibility::Hidden } else { Visibility::Shown },
-        touch: if paint.untouchable == Some(true) { Touch::Through } else { Touch::Usual },
+        touch: paint.untouchable.map_or(Touch::Usual, |is_through| if is_through { Touch::Through } else { Touch::Solid }),
         opacity: paint.opacity.map_or(1.0, |percent| f64::from(percent) / 100.0),
         dye: paint.tint.map_or(UNDYED, Color::number),
         outline: paint.outline.map(|color| color.number()),
         effect: paint.effect.map(|id| UnitEffect::worn(id, now_ms)),
+        direction: direction.map(degrees),
+        dance: dance.map(steps_of),
+        state,
         carried: paint.hand_item.map(|id| CarriedItem::received(i32::try_from(id).unwrap_or(0), now_ms)),
     }
 }
 
-fn over(before: Option<Paint>, last: Paint) -> Option<Paint> {
+fn over(before: Option<Costume>, last: Costume) -> Option<Costume> {
     Some(before.map_or(last, |before| before.over(last)))
 }
 
-fn mixed<'a>(plugins: impl Iterator<Item = &'a [Layer]>, fits: impl Fn(&Things) -> bool) -> Option<Paint> {
+fn mixed<'a>(plugins: impl Iterator<Item = &'a [Layer]>, fits: impl Fn(&Things) -> bool) -> Option<Costume> {
     let own = plugins.filter_map(|layers| {
         layers.iter().filter(|layer| fits(&layer.things)).fold(None, |before, layer| match layer.is_bare {
-            true => (layer.paint != Paint::new()).then_some(layer.paint),
-            false => over(before, layer.paint),
+            true => (layer.costume != Costume::default()).then_some(layer.costume),
+            false => over(before, layer.costume),
         })
     });
     own.fold(None, over)
@@ -122,12 +130,16 @@ fn dress_units(state: &mut State, plugins: &[Running], now_ms: f64) {
 
 fn dress_furni(state: &mut State, plugins: &[Running], now_ms: f64) {
     let Dressing { floor, wall, .. } = &mut state.dressing;
-    floor.clear();
+    let before = std::mem::take(floor);
     wall.clear();
-    for (&number, furni) in &state.furni.floor {
+    for (&number, furni) in &mut state.furni.floor {
         let id = FurniId { number, on_wall: false };
         if let Some(paint) = mixed(paints(plugins), |things| furni_fits(things, id, &furni.class, &furni.object.owner_name)) {
             floor.insert(number, dress(paint, now_ms));
+        }
+        let is_turned = |dress: Option<&Dress>| dress.is_some_and(|dress| dress.direction.is_some());
+        if is_turned(before.get(&number)) && !is_turned(floor.get(&number)) {
+            furni.visual.set_direction(furni.object.direction);
         }
     }
     for (&number, item) in &state.furni.wall {
@@ -240,6 +252,8 @@ impl Scenery {
 
 #[cfg(test)]
 mod tests {
+    use plugins::room::{Guise, Paint};
+
     use super::*;
 
     #[test]
@@ -252,11 +266,29 @@ mod tests {
         assert_eq!(decor.revision, before);
         assert_eq!(seen(&[&decor]), Some(Paint::new().show()));
         decor.paint(&Things::Users, Paint::new().tint(Color::RED));
-        assert_eq!(decor.paints.last().map(|layer| layer.paint), Some(Paint::new().hide().tint(Color::RED)));
+        assert_eq!(decor.paints.last().map(|layer| layer.costume.paint), Some(Paint::new().hide().tint(Color::RED)));
     }
 
     fn seen(decors: &[&Decor]) -> Option<Paint> {
+        worn(decors).map(|costume| costume.paint)
+    }
+
+    fn worn(decors: &[&Decor]) -> Option<Costume> {
         mixed(decors.iter().map(|decor| decor.paints.as_slice()), |things| matches!(things, Things::Users | Things::One(3)))
+    }
+
+    #[test]
+    fn what_a_plugin_pretends_joins_its_paint_and_goes_with_it() {
+        let mut decor = Decor::default();
+        decor.pretend(&Things::Users, Guise::Dance(Dance::Rollie));
+        decor.paint(&Things::Users, Paint::new().opacity(50));
+        decor.pretend(&Things::One(3), Guise::Dance(Dance::Stop));
+        decor.pretend(&Things::One(3), Guise::Direction(plugins::room::Direction::South));
+        let dressed = dress(worn(&[&decor]).expect("they are painted"), 0.0);
+        assert_eq!((dressed.dance, dressed.direction, dressed.opacity), (Some(None), Some(180), 0.5));
+        decor.clean(&Things::One(3));
+        assert_eq!(worn(&[&decor]), None);
+        assert_eq!([Dance::Stop, Dance::Normal, Dance::Rollie].map(steps_of), [None, Some(1), Some(4)]);
     }
 
     #[test]

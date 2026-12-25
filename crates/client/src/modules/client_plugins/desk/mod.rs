@@ -1,5 +1,6 @@
 mod avatar;
 mod chat;
+mod client;
 mod clipboard;
 mod clock;
 mod collectibles;

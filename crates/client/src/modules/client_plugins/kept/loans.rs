@@ -1,3 +1,4 @@
+use crate::engine::options::{Switch, Lent};
 use crate::host::{Ctx, Event};
 use crate::modules::game_sound::{SoundRequest, VolumeKind};
 
@@ -5,6 +6,7 @@ use crate::modules::game_sound::{SoundRequest, VolumeKind};
 pub struct Loans {
     bubble: Option<i32>,
     volumes: [Option<f32>; VolumeKind::ALL.len()],
+    settings: Lent,
 }
 
 impl Loans {
@@ -18,6 +20,18 @@ impl Loans {
         ctx.emit(Event::Sound(SoundRequest::Lend(kind, level)));
     }
 
+    pub fn set(&mut self, ctx: &mut Ctx, setting: Switch, is_on: bool) {
+        self.settings.lend(setting, is_on);
+        ctx.state.lent.lend(setting, is_on);
+    }
+
+    pub fn reset(&mut self, ctx: &mut Ctx, setting: Switch) {
+        if self.settings.of(setting).is_some() {
+            self.settings.end(setting);
+            ctx.state.lent.end(setting);
+        }
+    }
+
     pub fn give_back<'a>(self, ctx: &mut Ctx, others: impl Iterator<Item = &'a Self> + Clone) {
         if self.bubble.is_some() {
             let lent = &mut ctx.state.chat_style.lent;
@@ -26,6 +40,16 @@ impl Loans {
         for kind in VolumeKind::ALL.into_iter().filter(|&kind| self.volumes[kind as usize].is_some()) {
             let other = others.clone().filter_map(|other| other.volumes[kind as usize]).last();
             ctx.emit(Event::Sound(SoundRequest::GiveBack(kind, other)));
+        }
+        let lent = &mut ctx.state.lent;
+        for setting in Switch::ALL.into_iter().filter(|&setting| self.settings.of(setting).is_some()) {
+            if lent.of(setting).is_none() {
+                continue;
+            }
+            match others.clone().filter_map(|other| other.settings.of(setting)).last() {
+                Some(is_on) => lent.lend(setting, is_on),
+                None => lent.end(setting),
+            }
         }
     }
 }
@@ -37,6 +61,26 @@ mod tests {
     use super::*;
     use crate::engine::Engine;
     use crate::host::Client;
+
+    #[test]
+    fn a_setting_goes_back_to_the_one_of_the_player() {
+        let mut engine = Engine::new(Default::default(), |_| {});
+        let mut bus = Bus::<Client>::default();
+        let ctx = &mut Ctx { state: &mut engine.state, bus: &mut bus, module: "test" };
+        let through = Switch::ClickThrough;
+        let (mut first, mut second) = (Loans::default(), Loans::default());
+        first.set(ctx, through, true);
+        second.set(ctx, through, false);
+        assert!(!ctx.state.is_on(through));
+        second.give_back(ctx, [first].iter());
+        assert!(ctx.state.is_on(through) && !ctx.state.options.click_through_avatars, "another plugin still wants it, and it is not saved");
+        first.give_back(ctx, [].iter());
+        assert!(!ctx.state.is_on(through));
+        first.set(ctx, Switch::Performance, true);
+        ctx.state.show_performance(false);
+        first.give_back(ctx, [second].iter());
+        assert!(!ctx.state.is_on(Switch::Performance), "the player has the last word");
+    }
 
     #[test]
     fn the_player_gets_their_bubble_back_unless_they_chose_another() {

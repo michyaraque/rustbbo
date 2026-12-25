@@ -52,6 +52,7 @@ impl Module<Client> for ChatTranslate {
         }
         let state = &mut *ctx.state;
         state.translation.configure(state.settings.cache_dir.as_deref(), state.net.hotel.as_deref());
+        state.wear_translation();
         state.translation.pump();
         ask_consent(ctx);
         notify(ctx);

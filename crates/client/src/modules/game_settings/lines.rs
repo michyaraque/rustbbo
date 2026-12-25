@@ -3,12 +3,12 @@ use render::Magnification;
 
 use super::account::Account;
 use super::config::Config;
-use super::controls::{Access, Button, Choice, Control, KeyLook, Line, Page, Segments, Slider, Switch};
+use super::controls::{Access, Button, Choice, Control, KeyLook, Line, Page, Segments, Slider};
 use super::preferences::{Preferences, UiFlag};
 use super::texts::{Entry, Texts};
 use super::updates::UpdateState;
 use crate::engine::keybinds::Shortcut;
-use crate::engine::options::{BackgroundRate, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, Options};
+use crate::engine::options::{BackgroundRate, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, Lent, Options, Switch};
 use crate::modules::game_chat::translate::engine::{Language, Settings as Translation};
 use crate::modules::game_sound::Volumes;
 
@@ -26,6 +26,7 @@ pub struct Model<'a> {
     pub config: Config<'a>,
     pub options: &'a Options,
     pub preferences: &'a Preferences,
+    pub lent: Lent,
     pub volumes: Volumes,
     pub translation: Translation,
     pub account: &'a Account,
@@ -82,10 +83,6 @@ fn fps(rate: u32) -> String {
     format!("{rate} FPS")
 }
 
-fn switch(switch: Switch, on: bool) -> Control {
-    Control::Switch { switch, on }
-}
-
 impl Model<'_> {
     pub fn lines(&self, page: Page) -> Vec<Line> {
         match page {
@@ -128,7 +125,7 @@ impl Model<'_> {
                     selected: usize::from(display.fullscreen),
                 },
             ),
-            setting(texts.vsync, switch(Switch::Vsync, display.vsync)),
+            setting(texts.vsync, self.switch(Switch::Vsync, display.vsync)),
             setting(
                 texts.frame_limit,
                 Control::Menu {
@@ -171,7 +168,7 @@ impl Model<'_> {
                 label: format!("{} MB", display.image_memory),
             },
         ));
-        lines.push(setting(texts.performance_panel, switch(Switch::Performance, display.performance)));
+        lines.push(setting(texts.performance_panel, self.switch(Switch::Performance, display.performance)));
         lines
     }
 
@@ -194,14 +191,14 @@ impl Model<'_> {
             self.volume(texts.volume_trax, Slider::Trax, volumes.trax),
             self.volume(texts.volume_wired, Slider::Wired, volumes.samples),
             Line::Section(texts.behaviour),
-            setting(texts.mute_in_background, switch(Switch::MuteInBackground, audio.mute_in_background)),
+            setting(texts.mute_in_background, self.switch(Switch::MuteInBackground, audio.mute_in_background)),
             setting(texts.audio_device, Control::Menu { choice: Choice::AudioDevice, items: devices, selected }),
         ]
     }
 
     fn chat(&self) -> Vec<Line> {
         let (texts, chat, translation) = (self.texts, self.preferences.chat, self.translation);
-        let translating = Access::open_if(translation.enabled);
+        let translating = Access::open_if(self.lent.of(Switch::Translator).unwrap_or(translation.enabled));
         let languages = || Language::ALL.map(|language| native_name(language).to_string()).to_vec();
         let segments = |segments, labels: &[&str; 3], selected| Control::Segments {
             segments,
@@ -222,14 +219,14 @@ impl Model<'_> {
             setting(texts.bubble_width, segments(Segments::BubbleWidth, &texts.widths, position(&BUBBLE_WIDTHS, &chat.bubble_width))),
             setting(texts.scroll_speed, segments(Segments::ScrollSpeed, &texts.speeds, position(&SCROLL_SPEEDS, &chat.scroll_speed))),
             Line::Section(texts.translation),
-            setting(texts.translator, switch(Switch::Translator, translation.enabled)),
-            guarded(texts.incoming, switch(Switch::Incoming, translation.incoming), translating),
+            setting(texts.translator, self.switch(Switch::Translator, translation.enabled)),
+            guarded(texts.incoming, self.switch(Switch::Incoming, translation.incoming), translating),
             guarded(
                 texts.read,
                 Control::Menu { choice: Choice::ReadLanguage, items: languages(), selected: translation.read.index() },
                 translating,
             ),
-            guarded(texts.outgoing, switch(Switch::Outgoing, translation.outgoing), translating),
+            guarded(texts.outgoing, self.switch(Switch::Outgoing, translation.outgoing), translating),
             guarded(
                 texts.send,
                 Control::Menu { choice: Choice::SendLanguage, items: languages(), selected: translation.send.index() },
@@ -263,17 +260,21 @@ impl Model<'_> {
         lines
     }
 
+    fn switch(&self, switch: Switch, own: bool) -> Control {
+        Control::Switch { switch, on: self.lent.of(switch).unwrap_or(own) }
+    }
+
     fn room(&self) -> Vec<Line> {
         let texts = self.texts;
         let mut lines = vec![Line::Section(texts.avatars)];
         if self.config.flag(CAMERA_FOLLOW) {
-            let follows = switch(Switch::CameraFollow, !self.preferences.camera_follow_disabled);
+            let follows = self.switch(Switch::CameraFollow, !self.preferences.camera_follow_disabled);
             lines.push(guarded(texts.camera_follow, follows, self.camera));
         }
-        lines.push(setting(texts.click_through, switch(Switch::ClickThrough, self.options.click_through_avatars)));
+        lines.push(setting(texts.click_through, self.switch(Switch::ClickThrough, self.options.click_through_avatars)));
         if self.config.flag_unless_unset(WIRED_WARNING) {
             let warns = !self.preferences.has_flag(UiFlag::WiredWarningIgnored);
-            lines.extend([Line::Section(texts.wired), setting(texts.wired_warning, switch(Switch::WiredWarning, warns))]);
+            lines.extend([Line::Section(texts.wired), setting(texts.wired_warning, self.switch(Switch::WiredWarning, warns))]);
         }
         lines
     }
@@ -282,7 +283,7 @@ impl Model<'_> {
         let texts = self.texts;
         vec![
             Line::Section(texts.friends),
-            setting(texts.invites, switch(Switch::Invites, !self.preferences.room_invites_ignored)),
+            setting(texts.invites, self.switch(Switch::Invites, !self.preferences.room_invites_ignored)),
             setting(
                 texts.online,
                 Control::Menu {
@@ -351,6 +352,7 @@ mod tests {
             config: Config::new(&variables),
             options,
             preferences: &Preferences::default(),
+            lent: Lent::default(),
             volumes: Volumes { generic: 0.0, furni: 0.5, trax: 1.0, samples: 1.0 },
             translation: Translation::for_hotel(None),
             account,

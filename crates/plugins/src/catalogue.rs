@@ -11,6 +11,7 @@ pub const ENUMS: &[Choices] = &[
     BanTime::LISTED,
     Belongings::LISTED,
     Bubble::LISTED,
+    ClientSetting::LISTED,
     Club::LISTED,
     Corner::LISTED,
     Currency::LISTED,

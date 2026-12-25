@@ -239,6 +239,23 @@ struct Doorbell {
 
 It works on a part and on the fields of a `#[saved]` too. A field that had several names has several `#[was(…)]`.
 
+## The settings of the client
+
+`ClientSetting` has the ones a plugin can turn on and off:
+
+```rust
+if !ClientSetting::ClickThroughAvatars.is_on() {
+    ClientSetting::ClickThroughAvatars.turn_on();
+}
+ClientSetting::FollowAvatar.turn_off();
+ClientSetting::FollowAvatar.reset();
+```
+
+The one of the player is not lost: it comes back with `reset()` and when the plugin stops. If they change it meanwhile in the
+settings, theirs wins.
+
+For one avatar and not for all, use `click_through()` and `clickable()`, which are in [The room](room.md#changing-how-you-see-it).
+
 ## Files
 
 Settings are written whole every time. For something large, use a file:

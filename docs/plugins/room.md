@@ -92,8 +92,11 @@ later is included: with `Things::Bots.hide()` a bot that comes in ten minutes is
 |---|---|
 | `hide()`, `show()` | the clicks go through what is hidden |
 | `opacity(50)` | from 0 to 100 |
+| `click_through()`, `clickable()` | whether the clicks go through it or stop at it |
 | `tint(color)`, `outline(color)` | a glass of a colour, or a line around |
 | `pretend_effect(&effect)`, `pretend_hand_item(&item)` | something you do not need to have |
+| `pretend_direction(direction)`, `pretend_dance(dance)` | looking to another side, or dancing |
+| `pretend_state(1)` | a furni in another state, such as on or open |
 | `clean()` | as usual again |
 
 **The last one wins.** This hides everybody but one:
@@ -106,6 +109,18 @@ user.show();
 **`clean()` leaves one user or one furni as usual**, even when it was painted with others: here `user.clean()` would show
 them too. `Things::Users.clean()` takes away only what was painted on `Things::Users`, and leaves what you painted on
 others, such as `Things::Friends`.
+
+**Who can be clicked.** `click_through()` lets the clicks reach what is behind, and `clickable()` makes them stop, also when
+the player has chosen to click through the avatars:
+
+```rust
+Things::Me.click_through();
+Things::Users.click_through();
+Things::Friends.clickable();
+furni.click_through();
+```
+
+To decide it in each click, listen to [`click`](events.md) and look at its `target`: `click.cancel()` leaves it without effect.
 
 To do several at the same time, use a `Paint`:
 

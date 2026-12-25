@@ -107,6 +107,11 @@ impl FurniLayer {
                     f.visual.set_direction(direction);
                 }
             }
+            let dress = state.dressing.of(Target::Furni(id));
+            f.visual.pretend_state(dress.and_then(|dress| dress.state));
+            if let Some(direction) = dress.and_then(|dress| dress.direction).filter(|_| target.is_some()) {
+                f.visual.set_direction(direction);
+            }
             let Some((sx, sy, depth)) = view.screen(position) else {
                 continue;
             };

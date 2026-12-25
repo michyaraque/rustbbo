@@ -21,6 +21,7 @@ use proto::wire::{Reader, WireResult};
 use sound::output::{Output, VoiceId};
 
 use crate::content::localization::fill;
+use crate::engine::options::Switch;
 use crate::host::{Client, Ctx, Event};
 use crate::session::notification::{Notification, NotificationStyle};
 use furni::FurniSamples;
@@ -278,7 +279,7 @@ impl SoundManager {
             self.device.clone_from(&options.device);
             audio.switch(self.device.as_deref());
         }
-        let silent = options.mute_in_background && !ctx.state.screen.focused;
+        let silent = ctx.state.is_on(Switch::MuteInBackground) && !ctx.state.screen.focused;
         let gain = if silent { 0.0 } else { f32::from(options.volume) / PERCENT };
         if self.gain.replace(gain) != Some(gain) {
             audio.set_gain(gain);

@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{Direction, Paint, Things};
+use crate::room::{Direction, Guise, Paint, Things};
 
 /// How you see the room. Nobody else sees it, and everything goes back when the plugin stops.
 #[plugin_macros::calls(Scenery)]
@@ -45,4 +45,7 @@ pub trait SceneryHost {
 
     /// Takes away the ghosts of the plugin.
     fn remove_ghosts(&mut self);
+
+    /// Shows some things as something they are not. `user.pretend_dance(…)` and `furni.pretend_state(…)` do the same.
+    fn pretend(&mut self, things: &Things, guise: Guise);
 }

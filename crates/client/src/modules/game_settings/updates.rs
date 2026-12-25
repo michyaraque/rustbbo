@@ -1,11 +1,11 @@
 use platform::update::Version;
 
-use super::controls::{Access, Button, Choice, Control, Line, Switch};
+use super::controls::{Access, Button, Choice, Control, Line};
 use super::lines::{setting, strings};
 use super::texts::UpdateTexts;
 use crate::content::dates;
 use crate::content::localization::Params;
-use crate::engine::options::{DownloadConsent, LookTime, Updates};
+use crate::engine::options::{DownloadConsent, LookTime, Switch, Updates};
 use crate::host::State;
 use crate::modules::client_update::Status;
 

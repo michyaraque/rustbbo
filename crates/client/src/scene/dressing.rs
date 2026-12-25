@@ -24,6 +24,7 @@ pub enum Touch {
     #[default]
     Usual,
     Through,
+    Solid,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -34,12 +35,26 @@ pub struct Dress {
     pub dye: u32,
     pub outline: Option<u32>,
     pub effect: Option<UnitEffect>,
+    pub direction: Option<i32>,
+    pub dance: Option<Option<u8>>,
+    pub state: Option<i32>,
     pub carried: Option<Option<CarriedItem>>,
 }
 
 impl Default for Dress {
     fn default() -> Self {
-        Self { visibility: Visibility::Shown, touch: Touch::Usual, opacity: 1.0, dye: UNDYED, outline: None, effect: None, carried: None }
+        Self {
+            visibility: Visibility::Shown,
+            touch: Touch::Usual,
+            opacity: 1.0,
+            dye: UNDYED,
+            outline: None,
+            effect: None,
+            direction: None,
+            dance: None,
+            state: None,
+            carried: None,
+        }
     }
 }
 
@@ -49,7 +64,11 @@ impl Dress {
             self.outline.map_or(look.highlight, |color| HighlightLook { kind: HighlightType::Outline, strength: OUTLINE_STRENGTH, color });
         Look {
             alpha_multiplier: look.alpha_multiplier * self.opacity,
-            click_through: look.click_through || self.touch == Touch::Through,
+            click_through: match self.touch {
+                Touch::Usual => look.click_through,
+                Touch::Through => true,
+                Touch::Solid => false,
+            },
             highlight,
         }
     }
@@ -57,6 +76,9 @@ impl Dress {
     pub fn exchange(&mut self, unit: &mut Unit) {
         if let Some(effect) = &mut self.effect {
             std::mem::swap(effect, &mut unit.effect);
+        }
+        if let Some(dance) = &mut self.dance {
+            std::mem::swap(dance, &mut unit.dance);
         }
         if let Some(carried) = &mut self.carried {
             std::mem::swap(carried, &mut unit.carry);
@@ -127,6 +149,10 @@ impl Dressing {
             || self.of(target).is_some_and(|dress| dress.visibility == Visibility::Hidden)
     }
 
+    pub fn stops_clicks(&self, target: Target) -> bool {
+        self.of(target).is_some_and(|dress| dress.touch == Touch::Solid)
+    }
+
     pub fn look(&self, target: Target, look: Option<Look>) -> Look {
         let look = look.unwrap_or_default();
         self.of(target).map_or(look, |dress| dress.over_look(look))
@@ -150,6 +176,18 @@ mod tests {
         assert_eq!(dressing.look(Target::WallItem(7), None), Look::default());
         assert_eq!((dressing.dye(Target::Furni(7)), dressing.dye(Target::Furni(8))), (0xFF0000, UNDYED));
         assert!(dressing.hides(Target::Unit(7)) && !dressing.hides(Target::Furni(7)));
+    }
+
+    #[test]
+    fn clicks_stop_at_what_a_plugin_makes_solid() {
+        let mut dressing = Dressing::default();
+        for (index, touch) in [(1, Touch::Usual), (2, Touch::Through), (3, Touch::Solid)] {
+            dressing.units.insert(index, Dress { touch, ..Dress::default() });
+        }
+        let through = Some(Look { click_through: true, ..Look::default() });
+        let seen = [1, 2, 3].map(|index| (dressing.look(Target::Unit(index), None).click_through, dressing.look(Target::Unit(index), through).click_through));
+        assert_eq!(seen, [(false, true), (true, true), (false, false)]);
+        assert_eq!([1, 2, 3, 4].map(|index| dressing.stops_clicks(Target::Unit(index))), [false, false, true, false]);
     }
 
     #[test]

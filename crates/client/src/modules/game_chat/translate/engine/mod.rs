@@ -48,6 +48,7 @@ impl Weigh for Memo {
 }
 
 pub struct Translation {
+    own: Settings,
     settings: Settings,
     native: Language,
     dir: Option<PathBuf>,
@@ -67,6 +68,7 @@ pub struct Translation {
 impl Default for Translation {
     fn default() -> Self {
         Self {
+            own: Settings::for_hotel(None),
             settings: Settings::for_hotel(None),
             native: Language::for_hotel(None),
             dir: None,
@@ -93,8 +95,13 @@ impl Translation {
         self.configured = true;
         self.dir = dir.map(Path::to_path_buf);
         self.native = Language::for_hotel(hotel);
-        self.settings = Settings::load(dir, Settings::for_hotel(hotel));
+        self.own = Settings::load(dir, Settings::for_hotel(hotel));
+        self.settings = self.own;
         self.preload();
+    }
+
+    pub fn own(&self) -> Settings {
+        self.own
     }
 
     pub fn settings(&self) -> Settings {
@@ -105,12 +112,19 @@ impl Translation {
         self.revision
     }
 
-    pub fn apply(&mut self, settings: Settings) {
+    pub fn apply(&mut self, own: Settings) {
+        if own != self.own {
+            self.own = own;
+            self.own.store(self.dir.as_deref());
+        }
+        self.wear(own);
+    }
+
+    pub fn wear(&mut self, settings: Settings) {
         if settings == self.settings {
             return;
         }
         self.settings = settings;
-        self.settings.store(self.dir.as_deref());
         self.models.retain(|(_, m)| !matches!(m, Model::Failed(_) | Model::Declined));
         self.revision += 1;
         self.preload();

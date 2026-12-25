@@ -97,6 +97,28 @@ fn link_furni_light_up_after_a_while_and_calm_down_when_used() {
 }
 
 #[test]
+fn a_furni_shown_in_another_state_goes_back_to_the_last_one_of_the_hotel() {
+    let lib = library(LINK, &["link_64_a_2_0", "link_64_a_2_1", "link_64_a_2_9"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 5);
+    let settled = |vis: &mut FurniVisualization, from: i32| {
+        for frame in from..from + 5 {
+            vis.update("link", &lib, 64, f64::from(frame) * 41.0);
+        }
+        drawn(vis, &lib)[0].0.clone()
+    };
+    vis.receive(0, StuffValues::Legacy);
+    vis.show_state(0);
+    assert_eq!(settled(&mut vis, 0), "link_64_a_2_0");
+    vis.pretend_state(Some(1));
+    assert_eq!(settled(&mut vis, 5), "link_64_a_2_1");
+    vis.receive(0, StuffValues::Legacy);
+    assert_eq!(settled(&mut vis, 10), "link_64_a_2_1", "what the hotel says waits under it");
+    vis.pretend_state(None);
+    vis.update("link", &lib, 64, 15.0 * 41.0);
+    assert_eq!(drawn(&vis, &lib)[0].0, "link_64_a_2_0");
+}
+
+#[test]
 fn rentable_spaces_tell_the_viewer_from_other_renters() {
     use super::rental_state;
 

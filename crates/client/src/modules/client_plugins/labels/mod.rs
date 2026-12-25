@@ -62,6 +62,7 @@ mod tests {
                 missing::<Gender>(&said),
                 missing::<Page>(&said),
                 missing::<ScreenPart>(&said),
+                missing::<ClientSetting>(&said),
                 missing::<Zoom>(&said),
                 missing::<RoomShow>(&said),
                 missing::<Corner>(&said),

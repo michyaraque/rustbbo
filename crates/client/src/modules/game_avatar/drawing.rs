@@ -158,7 +158,12 @@ impl Avatars {
             if let Some(dress) = &mut dress {
                 dress.exchange(unit);
             }
+            let sides = (unit.body, unit.head);
+            if let Some(direction) = dress.and_then(|dress| dress.direction) {
+                (unit.body, unit.head) = (direction, direction);
+            }
             unit.bounds = bodies.paint(unit, spot, wired);
+            (unit.body, unit.head) = sides;
             if let Some(dress) = &mut dress {
                 dress.exchange(unit);
             }

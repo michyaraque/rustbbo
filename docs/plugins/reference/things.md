@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [GroupEntry](#groupentry) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -372,6 +372,16 @@ A group of the list of somebody.
 | `owner: i32` | The account number of its owner. |
 | `has_forum: bool` | Whether it has a forum. |
 
+## Guise
+
+Something the client shows of a thing instead of what the hotel says: `user.pretend(Guise::Dance(Dance::Rollie))`.
+
+| One of | What it is |
+|---|---|
+| `Direction(Direction)` | Looking to this side. For users, bots and the furni of the floor. |
+| `Dance(Dance)` | Dancing, or still with `Dance::Stop`. For users and bots. |
+| `State(i32)` | In this state, such as a lamp that is on. For furni. |
+
 ## HandItem
 
 What an avatar holds in the hand.
@@ -651,6 +661,7 @@ How something is seen, only by you: `Paint::new().tint(Color::RED).opacity(50)`.
 | `no_effect() -> Self` | Without any effect. Only for users and bots. |
 | `hand_item(item: &HandItem) -> Self` | With this in its hand. Only for users and bots. |
 | `click_through() -> Self` | Clicks go through it, to what is behind. |
+| `clickable() -> Self` | Clicks stop at it, also when another paint or the player lets them go through. |
 | `over(last: Self) -> Self` | This paint with another one over it. |
 
 ## Painted
@@ -667,6 +678,12 @@ What can be seen in another way, only by you, until the plugin stops. The last p
 | `tint(color: Color)` | Seen as through a glass of this colour. |
 | `outline(color: Color)` | Draws a line of this colour around it. |
 | `opacity(percent: u8)` | Makes it transparent, from 0 (it cannot be seen) to 100. |
+| `click_through()` | Lets the clicks go through it, to what is behind: `Things::Me.click_through()`. |
+| `clickable()` | Makes the clicks stop at it, also when the player has chosen to click through the avatars. |
+| `pretend(guise: Guise)` | Shows it as something it is not, until `clean`. Only you see it, and where it is and what it does are the same. |
+| `pretend_direction(direction: Direction)` | Shows it looking to another side: `Things::Users.pretend_direction(Direction::South)`. Not for pets nor what is on a wall. |
+| `pretend_dance(dance: Dance)` | Shows it dancing: `Things::Friends.pretend_dance(Dance::Rollie)`. Not for pets nor furni. |
+| `pretend_state(state: i32)` | Shows a furni in another state, such as on or open: `furni.pretend_state(1)`. Only for furni. |
 | `pretend_effect(effect: &Effect)` | Shows an effect on it, whether you have it or not: `Things::Me.pretend_effect(&effect)`. Not for pets nor furni. |
 | `pretend_hand_item(item: &HandItem)` | Shows something in its hand: `Things::Me.pretend_hand_item(&item)`. Not for pets nor furni. |
 

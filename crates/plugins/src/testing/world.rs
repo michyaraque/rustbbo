@@ -4,7 +4,7 @@ use std::time::Duration;
 use super::calendar;
 use super::steps::DOOR;
 use crate::api::{
-    Again, AvatarCall, Call, ChatCall, ClipboardCall, ClockCall, Club, ConsoleCall, Friend, FriendRequest, FriendsCall, FurnitureCall,
+    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, Friend, FriendRequest, FriendsCall, FurnitureCall,
     HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
     RandomCall, RoomCall, RoomRights, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
     WiredOwner, WiredValue,
@@ -108,6 +108,8 @@ pub struct World {
     pub held: Held,
     /// The windows of the client that are open.
     pub open_pages: Vec<Page>,
+    /// The settings of the client that are on.
+    pub settings: Vec<ClientSetting>,
     pub club: Club,
     pub clipboard: Option<String>,
     /// Whether the user has just clicked in a window of the plugin, which is when it can read the clipboard.
@@ -170,6 +172,7 @@ impl Default for World {
             selected: None,
             held: Held::default(),
             open_pages: Vec::new(),
+            settings: Vec::new(),
             club: Club::None,
             clipboard: None,
             is_clicked: false,
@@ -316,6 +319,7 @@ impl World {
             Call::Chat(ChatCall::Written {}) => wire::encode(&self.written),
             Call::Chat(ChatCall::BlockedSeconds {}) => wire::encode(&None::<u32>),
             Call::Chat(ChatCall::History {}) => wire::encode(&self.history),
+            Call::Client(ClientCall::IsOn { setting }) => wire::encode(&self.settings.contains(setting)),
             Call::Clipboard(ClipboardCall::Read {}) => wire::encode(&self.clipboard.as_ref().filter(|_| self.is_clicked)),
             Call::Clock(ClockCall::Now {}) => wire::encode(&calendar::date(calendar::START + self.now)),
             Call::Clock(ClockCall::Seconds {}) => wire::encode(&((calendar::START + self.now).as_secs() as i64)),
@@ -420,6 +424,10 @@ impl World {
 
     /// What changes in the client when the plugin orders something.
     fn follow(&mut self, call: &Call) {
+        if let Call::Client(ClientCall::Set { setting, is_on }) = call {
+            self.settings.retain(|known| known != setting);
+            self.settings.extend(is_on.then_some(*setting));
+        }
         if let Some(echo) = self.echo(call) {
             self.echoes.push((call.clone(), echo));
         }

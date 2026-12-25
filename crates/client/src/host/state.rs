@@ -6,12 +6,14 @@ use ui::edit::Selection;
 
 use crate::content::ClientContent;
 use crate::engine::assets::AssetStore;
+use crate::engine::options::{Display, Lent, Switch};
 use crate::engine::pick::{Hits, Target};
 use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
-use crate::modules::game_settings::Preferences;
+use crate::modules::game_chat::translate::engine::Settings as Translation;
+use crate::modules::game_settings::{Preferences, UiFlag};
 use crate::modules::game_sound::SoundStatus;
 
 use super::{
@@ -45,6 +47,7 @@ pub struct State {
     pub holder_highlights: crate::scene::holder_highlight::HolderHighlights,
     pub chooser: crate::scene::chooser_highlight::ChooserHighlight,
     pub dressing: crate::scene::dressing::Dressing,
+    pub lent: Lent,
     pub wired_effects: crate::wired::effects::WiredEffects,
     pub cinematic: crate::wired::cinematic::Cinematic,
     pub spectator: crate::session::spectator::Spectator,
@@ -151,6 +154,41 @@ impl State {
 
     pub fn is_playing_game(&self) -> bool {
         self.room.as_ref().is_some_and(|room| room.playing_game)
+    }
+
+    pub fn is_on(&self, switch: Switch) -> bool {
+        self.lent.of(switch).unwrap_or_else(|| self.is_chosen(switch))
+    }
+
+    fn is_chosen(&self, switch: Switch) -> bool {
+        let translation = self.translation.own();
+        match switch {
+            Switch::Vsync => self.options.display.vsync,
+            Switch::Performance => self.options.display.performance,
+            Switch::MuteInBackground => self.options.audio.mute_in_background,
+            Switch::Translator => translation.enabled,
+            Switch::Incoming => translation.incoming,
+            Switch::Outgoing => translation.outgoing,
+            Switch::CameraFollow => !self.preferences.camera_follow_disabled,
+            Switch::ClickThrough => self.options.click_through_avatars,
+            Switch::WiredWarning => !self.preferences.has_flag(UiFlag::WiredWarningIgnored),
+            Switch::Invites => !self.preferences.room_invites_ignored,
+            Switch::KeepPrevious => self.options.updates.keep_previous,
+        }
+    }
+
+    pub fn display(&self) -> Display {
+        Display { vsync: self.is_on(Switch::Vsync), ..self.options.display }
+    }
+
+    pub fn wear_translation(&mut self) {
+        let (enabled, incoming, outgoing) = (self.is_on(Switch::Translator), self.is_on(Switch::Incoming), self.is_on(Switch::Outgoing));
+        self.translation.wear(Translation { enabled, incoming, outgoing, ..self.translation.own() });
+    }
+
+    pub fn show_performance(&mut self, is_shown: bool) {
+        self.lent.end(Switch::Performance);
+        self.options.display.performance = is_shown;
     }
 
     pub fn clickable(&self, target: Target) -> bool {

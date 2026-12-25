@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every enum. All of them have `ALL`, a list with every choice, and `name()` and `description()`. They can be settings, and `ui.choice` and `ui.radio` show them.
 
-[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
+[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
 
 ## Again
 
@@ -151,6 +151,28 @@ A bubble of the chat.
 | `Bubble::GoldBar` | A gold bar, a collectible. |
 | `Bubble::Recycled` | A recycled bubble, from the shop. |
 | `Bubble::PaintSplatter` | Splashes of paint, from the shop. |
+
+## ClientSetting
+
+Something the player turns on and off in the settings of the client.
+
+| Method | What it does |
+|---|---|
+| `is_on() -> bool` | Whether it is on now. |
+| `turn_on()` | Turns it on while the plugin runs. The player gets their own back when it stops. |
+| `turn_off()` | Turns it off while the plugin runs. The player gets their own back when it stops. |
+| `reset()` | Leaves it as the player has it. |
+
+| Choice | What it is |
+|---|---|
+| `ClientSetting::VerticalSync` | The pictures wait for the monitor, so that they are not cut when something moves. |
+| `ClientSetting::PerformancePanel` | The panel with the pictures each second, the times and the memory. |
+| `ClientSetting::MuteInBackground` | The client is silent while another window is in front. |
+| `ClientSetting::Translator` | The translator of the chat. The player is asked before a language is downloaded. |
+| `ClientSetting::TranslateReceived` | With the translator on, what others say is translated. |
+| `ClientSetting::TranslateSent` | With the translator on, what you say is translated. |
+| `ClientSetting::FollowAvatar` | The camera stays on you as you walk. |
+| `ClientSetting::ClickThroughAvatars` | The clicks on a user reach what is behind them. |
 
 ## Club
 

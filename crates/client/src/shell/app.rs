@@ -30,7 +30,7 @@ use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
 use crate::engine::keybinds;
-use crate::engine::options::{BackgroundRate, Display, FrameLimit, GraphicsApi};
+use crate::engine::options::{BackgroundRate, Display, FrameLimit, GraphicsApi, Switch};
 use crate::engine::pace::{Pace, beat};
 use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
@@ -88,7 +88,7 @@ fn remembered(engine: &mut Engine, settings: &Settings, journal: &Journal) -> At
 }
 
 fn wanted_display(engine: &Engine, settings: &Settings) -> Display {
-    let display = engine.state.options.display;
+    let display = engine.state.display();
     Display { api: settings.backend.unwrap_or(display.api), ..display }
 }
 
@@ -306,7 +306,7 @@ impl App {
     }
 
     fn pace(&self, monitor: Duration) -> (Pace, BackgroundRate) {
-        let display = &self.engine.state.options.display;
+        let display = &self.engine.state.display();
         let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
         let background = self.engine.state.screen.most_fps.map_or(background, |most| background.at_most(most));
         let is_software = self.gpu.as_ref().is_some_and(|gpu| gpu.adapter.is_software());
@@ -368,10 +368,11 @@ impl App {
             gpu.window.set_title(&window_title(hotel, name));
             self.title = (hotel.map(str::to_string), name.map(str::to_string));
         }
+        let vsync = self.engine.state.is_on(Switch::Vsync);
         let display = &mut self.engine.state.options.display;
         self.fullscreen.follow(&gpu.window, &mut display.fullscreen);
-        if gpu.config.present_mode != present_mode(display.vsync) {
-            gpu.config.present_mode = present_mode(display.vsync);
+        if gpu.config.present_mode != present_mode(vsync) {
+            gpu.config.present_mode = present_mode(vsync);
             gpu.reconfigure();
         }
         if !gpu.is_configured {

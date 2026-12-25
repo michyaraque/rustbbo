@@ -1,11 +1,11 @@
 use proto::messages::{ChatMode, ChatPreferences, OnlineIndicator};
 
-use super::controls::{Choice, Page, Segments, Slider, Switch};
+use super::controls::{Choice, Page, Segments, Slider};
 use super::lines::{BUBBLE_WIDTHS, SCROLL_SPEEDS};
 use super::preferences::UiFlag;
 use crate::engine::keybinds::Shortcuts;
 use crate::engine::options::{
-    Audio, BackgroundRate, Display, DownloadConsent, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, LookTime, Updates,
+    Audio, BackgroundRate, Display, DownloadConsent, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, LookTime, Switch, Updates,
 };
 use crate::host::{Ctx, Event, OptOut};
 use crate::modules::game_chat::translate::engine::{Language, Settings as Translation};
@@ -65,7 +65,7 @@ fn disable_camera_follow(ctx: &mut Ctx, disabled: bool) {
 }
 
 fn translate(ctx: &mut Ctx, change: impl FnOnce(&mut Translation)) {
-    let mut settings = ctx.state.translation.settings();
+    let mut settings = ctx.state.translation.own();
     change(&mut settings);
     ctx.state.translation.apply(settings);
 }
@@ -118,21 +118,21 @@ pub fn pick_segment(ctx: &mut Ctx, segments: Segments, index: usize) {
 }
 
 pub fn flip(ctx: &mut Ctx, switch: Switch) {
+    let is_on = !ctx.state.is_on(switch);
+    ctx.state.lent.end(switch);
     let options = &mut ctx.state.options;
     match switch {
-        Switch::Vsync => options.display.vsync = !options.display.vsync,
-        Switch::Performance => options.display.performance = !options.display.performance,
-        Switch::MuteInBackground => options.audio.mute_in_background = !options.audio.mute_in_background,
-        Switch::ClickThrough => options.click_through_avatars = !options.click_through_avatars,
-        Switch::KeepPrevious => options.updates.keep_previous = !options.updates.keep_previous,
-        Switch::Translator => translate(ctx, |settings| settings.enabled = !settings.enabled),
-        Switch::Incoming => translate(ctx, |settings| settings.incoming = !settings.incoming),
-        Switch::Outgoing => translate(ctx, |settings| settings.outgoing = !settings.outgoing),
-        Switch::CameraFollow => disable_camera_follow(ctx, !ctx.state.preferences.camera_follow_disabled),
-        Switch::Invites => ignore_invites(ctx, !ctx.state.preferences.room_invites_ignored),
-        Switch::WiredWarning if ctx.state.preferences.has_flag(UiFlag::WiredWarningIgnored) => {
-            set_ui_flag(ctx, UiFlag::WiredWarningIgnored, false);
-        }
+        Switch::Vsync => options.display.vsync = is_on,
+        Switch::Performance => options.display.performance = is_on,
+        Switch::MuteInBackground => options.audio.mute_in_background = is_on,
+        Switch::ClickThrough => options.click_through_avatars = is_on,
+        Switch::KeepPrevious => options.updates.keep_previous = is_on,
+        Switch::Translator => translate(ctx, |settings| settings.enabled = is_on),
+        Switch::Incoming => translate(ctx, |settings| settings.incoming = is_on),
+        Switch::Outgoing => translate(ctx, |settings| settings.outgoing = is_on),
+        Switch::CameraFollow => disable_camera_follow(ctx, !is_on),
+        Switch::Invites => ignore_invites(ctx, !is_on),
+        Switch::WiredWarning if is_on => set_ui_flag(ctx, UiFlag::WiredWarningIgnored, false),
         Switch::WiredWarning => ctx.emit(Event::WiredWarningOptOut(OptOut::Ask)),
     }
 }
@@ -166,7 +166,22 @@ pub fn slide(ctx: &mut Ctx, slider: Slider, position: f32, stage: Stage) {
     }));
 }
 
+fn switches_of(page: Page) -> &'static [Switch] {
+    match page {
+        Page::Graphics => &[Switch::Vsync, Switch::Performance],
+        Page::Sound => &[Switch::MuteInBackground],
+        Page::Chat => &[Switch::Translator, Switch::Incoming, Switch::Outgoing],
+        Page::Room => &[Switch::CameraFollow, Switch::ClickThrough, Switch::WiredWarning],
+        Page::Privacy => &[Switch::Invites],
+        Page::Updates => &[Switch::KeepPrevious],
+        Page::Controls | Page::Account => &[],
+    }
+}
+
 pub fn reset(ctx: &mut Ctx, page: Page) {
+    for &switch in switches_of(page) {
+        ctx.state.lent.end(switch);
+    }
     match page {
         Page::Graphics => ctx.state.options.display = Display::default(),
         Page::Sound => {
@@ -202,6 +217,13 @@ pub fn reset(ctx: &mut Ctx, page: Page) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_switch_goes_back_with_its_page() {
+        let mut found: Vec<usize> = Page::ALL.into_iter().flat_map(switches_of).map(|&switch| switch as usize).collect();
+        found.sort_unstable();
+        assert_eq!(found, Switch::ALL.map(|switch| switch as usize));
+    }
 
     #[test]
     fn positions_snap_to_the_nearest_step() {

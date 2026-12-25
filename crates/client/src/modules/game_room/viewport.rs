@@ -4,6 +4,7 @@ use super::camera::{Camera, Following};
 use super::planes::PlaneCache;
 use super::{Room, RoomView, zoom};
 use crate::scene::camera_move::CameraMove;
+use crate::engine::options::Switch;
 use crate::host::{Ctx, NORMAL_ROOM_LEVEL};
 use crate::modules::game_avatar::own_unit;
 
@@ -54,7 +55,7 @@ impl Room {
         if self.dragging != Dragging::No || state.screen.room_scale != 1.0 {
             return;
         }
-        let following = if state.preferences.camera_follow_disabled { Following::Off } else { Following::On };
+        let following = if state.is_on(Switch::CameraFollow) { Following::On } else { Following::Off };
         state.screen.pan = self.camera.follow(&scene, state.screen.pan, following, f64::from(dt) * 1000.0);
     }
 

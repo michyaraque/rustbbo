@@ -297,6 +297,7 @@ impl Module<Client> for WallItems {
                 continue;
             }
             item.visual.set_wired_look(state.dressing.look(Target::WallItem(id), state.wired_effects.look(EffectTarget::Wall(id))));
+            item.visual.pretend_state(state.dressing.of(Target::WallItem(id)).and_then(|dress| dress.state));
             let (spot, target, faded) = match (state.placing, state.hover_wall) {
                 (Some(Placement::MoveWall(moved)), hover) if moved == id => match hover {
                     Some(spot) => (WallLocation::Spot(spot), None, true),

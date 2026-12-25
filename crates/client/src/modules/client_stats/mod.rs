@@ -4,6 +4,7 @@ use framework::{Manifest, Module, ModuleDef};
 use platform::usage::{Meter, Usage};
 use render::Quad;
 
+use crate::engine::options::Switch;
 use crate::host::{Client, Ctx, Frame, Phase, State, Stats};
 
 const SAMPLE_PERIOD: f32 = 0.5;
@@ -93,7 +94,7 @@ impl PerfOverlay {
 
 impl Module<Client> for PerfOverlay {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
-        if !ctx.state.options.display.performance {
+        if !ctx.state.is_on(Switch::Performance) {
             self.clock = 0.0;
             return;
         }
@@ -111,7 +112,7 @@ impl Module<Client> for PerfOverlay {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !ctx.state.options.display.performance {
+        if !ctx.state.is_on(Switch::Performance) {
             return;
         }
         let state = &mut *ctx.state;

@@ -121,20 +121,21 @@ impl FurniVisualization {
         if self.seen_revision == Some(self.object_revision) && scale == self.scale {
             return false;
         }
-        let replay = self.seen_revision.is_some() && self.data_revision != self.seen_data_revision && self.look.state == self.state;
+        let state = self.pretended_state.unwrap_or(self.look.state);
+        let replay = self.seen_revision.is_some() && self.data_revision != self.seen_data_revision && state == self.state;
         self.seen_data_revision = self.data_revision;
         self.seen_revision = Some(self.object_revision);
         self.scale = scale;
         self.direction = size_data(model, scale).map_or(0, |s| s.direction(self.look.direction_degrees) as i32);
         self.size_value = size_value(model, scale);
-        if self.look.state != self.state {
-            self.set_animation(model, self.look.state);
-            self.particles.start(model, self.look.state);
-            self.state = self.look.state;
+        if state != self.state {
+            self.set_animation(model, state);
+            self.particles.start(model, state);
+            self.state = state;
         } else if replay && self.behaviour.is_some_and(|b| b.resetting()) {
             self.set_animation(model, self.state);
         }
-        if let Some(index) = self.shown_state {
+        if let Some(index) = self.shown_state.filter(|_| self.pretended_state.is_none()) {
             self.set_animation(model, state_animation(size_data(model, self.animation_scale), index));
         }
         if self.behaviour.is_some_and(|b| b.has_particles()) {

@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::api::Scenery;
 use crate::color::Color;
-use crate::objects::{Effect, HandItem, Look, User};
-use crate::room::{Bot, Furni, FurniClass, FurniId, Pet};
+use crate::objects::{Dance, Effect, HandItem, Look, User};
+use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, Pet};
 
 /// Which things of the room. What enters later and fits is one of them too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,6 +119,12 @@ impl Paint {
         self
     }
 
+    /// Clicks stop at it, also when another paint or the player lets them go through.
+    pub const fn clickable(mut self) -> Self {
+        self.untouchable = Some(false);
+        self
+    }
+
     /// This paint with another one over it.
     pub fn over(self, last: Self) -> Self {
         Self {
@@ -131,6 +137,18 @@ impl Paint {
             untouchable: last.untouchable.or(self.untouchable),
         }
     }
+}
+
+/// Something the client shows of a thing instead of what the hotel says: `user.pretend(Guise::Dance(Dance::Rollie))`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum Guise {
+    /// Looking to this side. For users, bots and the furni of the floor.
+    Direction(Direction),
+    /// Dancing, or still with `Dance::Stop`. For users and bots.
+    Dance(Dance),
+    /// In this state, such as a lamp that is on. For furni.
+    State(i32),
 }
 
 /// What can be seen in another way, only by you, until the plugin stops.
@@ -174,6 +192,36 @@ pub trait Painted {
     /// Makes it transparent, from 0 (it cannot be seen) to 100.
     fn opacity(&self, percent: u8) {
         self.paint(&Paint::new().opacity(percent));
+    }
+
+    /// Lets the clicks go through it, to what is behind: `Things::Me.click_through()`.
+    fn click_through(&self) {
+        self.paint(&Paint::new().click_through());
+    }
+
+    /// Makes the clicks stop at it, also when the player has chosen to click through the avatars.
+    fn clickable(&self) {
+        self.paint(&Paint::new().clickable());
+    }
+
+    /// Shows it as something it is not, until `clean`. Only you see it, and where it is and what it does are the same.
+    fn pretend(&self, guise: Guise) {
+        Scenery.pretend(&self.things(), guise);
+    }
+
+    /// Shows it looking to another side: `Things::Users.pretend_direction(Direction::South)`. Not for pets nor what is on a wall.
+    fn pretend_direction(&self, direction: Direction) {
+        self.pretend(Guise::Direction(direction));
+    }
+
+    /// Shows it dancing: `Things::Friends.pretend_dance(Dance::Rollie)`. Not for pets nor furni.
+    fn pretend_dance(&self, dance: Dance) {
+        self.pretend(Guise::Dance(dance));
+    }
+
+    /// Shows a furni in another state, such as on or open: `furni.pretend_state(1)`. Only for furni.
+    fn pretend_state(&self, state: i32) {
+        self.pretend(Guise::State(state));
     }
 
     /// Shows an effect on it, whether you have it or not: `Things::Me.pretend_effect(&effect)`. Not for pets nor furni.
@@ -225,5 +273,6 @@ mod tests {
     fn the_last_paint_wins_and_keeps_what_it_does_not_say() {
         let both = Paint::new().hide().opacity(200).over(Paint::new().show().tint(Color::RED));
         assert_eq!(both, Paint::new().show().opacity(100).tint(Color::RED));
+        assert_eq!(Paint::new().click_through().over(Paint::new().clickable()), Paint::new().clickable());
     }
 }

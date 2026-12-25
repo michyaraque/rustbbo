@@ -1,3 +1,4 @@
+mod lent;
 mod updates;
 
 use std::fmt::Write;
@@ -7,6 +8,7 @@ use std::time::Duration;
 use platform::storage;
 use render::Magnification;
 
+pub use self::lent::{Lent, Switch};
 pub use self::updates::{DownloadConsent, LookTime, Updates};
 use super::keybinds::{Chord, Shortcut, Shortcuts};
 

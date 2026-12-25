@@ -1,6 +1,7 @@
 use proto::messages::{Chat, IgnoreUser, KickUser, MuteUser, PeerUsersClassification, RoomUsersClassification, SpecialRoomEffect, UnignoreUser};
 
 use super::{Caller, Command, Expression, Moderation, Restore, Special};
+use crate::engine::options::Switch;
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, LockedWindow, State};
 use crate::modules::game_chat::system::GENERIC_STYLE;
@@ -155,8 +156,8 @@ pub fn run(ctx: &mut Ctx, command: Command) {
         Command::Screenshot(options) => ctx.emit(Event::TakeScreenshot(options)),
         Command::Fullscreen => ctx.state.options.display.fullscreen = !ctx.state.options.display.fullscreen,
         Command::FrameRate(fps) => ctx.state.screen.frame_rate = Some(fps),
-        Command::ToggleStats => ctx.state.options.display.performance = !ctx.state.options.display.performance,
-        Command::ShowStats => ctx.state.options.display.performance = true,
+        Command::ToggleStats => ctx.state.show_performance(!ctx.state.is_on(Switch::Performance)),
+        Command::ShowStats => ctx.state.show_performance(true),
         Command::Ping => ping(ctx),
         Command::ToggleMouse => ctx.state.screen.mouse_hidden = !ctx.state.screen.mouse_hidden,
         Command::Link(link) => ctx.emit(Event::ClientLink(link)),

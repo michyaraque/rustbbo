@@ -3,6 +3,7 @@
 mod avatar;
 mod camera;
 mod chat;
+mod client;
 mod clipboard;
 mod clock;
 mod collectibles;
@@ -44,6 +45,7 @@ use serde::{Deserialize, Serialize};
 pub use self::avatar::{Avatar, AvatarHost};
 pub use self::camera::{Camera, CameraHost, RoomShow, Zoom};
 pub use self::chat::{Chat, ChatHost, CommandInfo, PastLine};
+pub use self::client::{Client, ClientHost, ClientSetting};
 pub use self::clipboard::{Clipboard, ClipboardHost};
 pub use self::clock::{Again, Clock, ClockHost, Date, Day, Timer, Weekday};
 pub use self::collectibles::{Collectibles, CollectiblesHost};
@@ -80,7 +82,7 @@ pub use self::web::{Web, WebHost};
 pub use self::windows::{Windows, WindowsHost};
 pub use self::wired::{FurniValue, Holder, Wired, WiredHost, WiredOwner, WiredValue, WiredVariable};
 pub(crate) use self::{
-    avatar::AvatarCall, camera::CameraCall, chat::ChatCall, clipboard::ClipboardCall, clock::ClockCall, collectibles::CollectiblesCall,
+    avatar::AvatarCall, camera::CameraCall, chat::ChatCall, client::ClientCall, clipboard::ClipboardCall, clock::ClockCall, collectibles::CollectiblesCall,
     console::ConsoleCall, friends::FriendsCall, furniture::FurnitureCall, groups::GroupsCall, hotel::HotelCall, inventory::InventoryCall,
     keyboard::KeyboardCall, looks::LooksCall, market::MarketCall, me::MeCall, mood_light::MoodLightCall, my_room::MyRoomCall,
     navigator::NavigatorCall, notifications::NotificationsCall, packets::PacketsCall, pets::PetsCall, pointer::PointerCall,
@@ -203,4 +205,5 @@ areas! {
     Web(WebCall, WebHost),
     Windows(WindowsCall, WindowsHost),
     Wired(WiredCall, WiredHost),
+    Client(ClientCall, ClientHost),
 }
