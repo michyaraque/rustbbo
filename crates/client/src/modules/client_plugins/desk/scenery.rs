@@ -1,10 +1,9 @@
 use plugins::api::SceneryHost;
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::{Direction, Guise, Paint, Things};
+use plugins::room::{Direction, Ghost, GhostId, Guise, Paint, Things};
 
 use super::Desk;
-use super::things::degrees;
 use crate::scene::dressing::{Light, Visibility};
 
 impl SceneryHost for Desk<'_, '_> {
@@ -53,7 +52,7 @@ impl SceneryHost for Desk<'_, '_> {
     }
 
     fn show_ghost(&mut self, code: &str, tile: Tile, direction: Direction, state: i32) {
-        self.kept.decor.show_ghost(code, (tile.x, tile.y), degrees(direction), state);
+        self.kept.decor.place_ghost(Ghost::new(code, tile).direction(direction).state(state));
     }
 
     fn remove_ghosts(&mut self) {
@@ -62,5 +61,17 @@ impl SceneryHost for Desk<'_, '_> {
 
     fn pretend(&mut self, things: &Things, guise: Guise) {
         self.kept.decor.pretend(things, guise);
+    }
+
+    fn place_ghost(&mut self, ghost: &Ghost) -> GhostId {
+        GhostId(self.kept.decor.place_ghost(ghost.clone()))
+    }
+
+    fn change_ghost(&mut self, id: GhostId, ghost: &Ghost) {
+        self.kept.decor.change_ghost(id.0, ghost.clone());
+    }
+
+    fn remove_ghost(&mut self, id: GhostId) {
+        self.kept.decor.remove_ghost(id.0);
     }
 }

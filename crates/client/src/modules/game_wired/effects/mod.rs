@@ -27,6 +27,7 @@ fn ready(state: &State, target: EffectTarget) -> bool {
         EffectTarget::Floor(id) => state.furni.floor.get(&id).is_some_and(|f| f.ready),
         EffectTarget::Wall(id) => state.furni.wall.get(&id).is_some_and(|w| w.ready),
         EffectTarget::Unit(index) => state.units.map.contains_key(&index),
+        EffectTarget::Ghost(_) => false,
     }
 }
 

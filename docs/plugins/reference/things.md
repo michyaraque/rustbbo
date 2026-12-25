@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -299,7 +299,8 @@ It also has the methods of [Painted](things.md#painted).
 | `is_called(name: &str) -> bool` | Whether this is its name or its code, in capitals or not. |
 | `in_room() -> Vec<Furni>` | The furni of this kind that are in the room. |
 | `shape() -> Option<FurniShape>` | How high it is and where it can look. Nothing when it is not a kind of the hotel. |
-| `show_ghost(tile: impl Into<Tile>, direction: Direction, state: i32)` | Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave the room or when the plugin stops. One of the wall hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`. |
+| `show_ghost(tile: impl Into<Tile>, direction: Direction, state: i32)` | Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave the room or when the plugin stops. One of the wall hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`. `ghost` also chooses its height and how it is seen. |
+| `ghost(tile: impl Into<Tile>) -> Ghost` | Begins one that only you see: `class.ghost(tile).height(1.5).opacity(50).outline(Color::GREEN).show()`. |
 
 ## FurniId
 
@@ -358,6 +359,31 @@ A colour that can be chosen for a part of the look.
 | `number: u32` | The number of the colour, the one that goes in `Garment::colors`. |
 | `color: Color` | How it looks. |
 | `needs_club: bool` | Whether it needs the club. |
+
+## Ghost
+
+A furni that is not there: only you see it and nobody can touch it. `class.ghost(tile)` begins one and `show` puts it in the room. It goes away when you leave the room or when the plugin stops.
+
+| Method | What it does |
+|---|---|
+| `Ghost::new(code: impl ToString, tile: impl Into<Tile>) -> Self` | One with this code, on this tile and looking to the `South`. One of the wall hangs on the wall behind the tile. |
+| `direction(direction: Direction) -> Self` | Where it looks. One of the wall hangs on the left wall when it looks to the `East`, and on the right one to the `South`. |
+| `state(state: i32) -> Self` | Its state, such as on or open. |
+| `height(height: f32) -> Self` | How high it is, in tiles, like the height of a `Furni`. Without it, it stands on what there is on the tile. Not for the ones of the wall. |
+| `opacity(percent: u8) -> Self` | How solid it is, from 0 (it cannot be seen) to 100. |
+| `tint(color: Color) -> Self` | Seen as through a glass of this colour. |
+| `outline(color: Color) -> Self` | With a line of this colour around it. |
+| `paint(paint: Paint) -> Self` | Painted like this. What the paint does not say stays as it was. |
+| `show() -> GhostId` | Puts it in the room. What it gives back moves it, changes it or takes it away. |
+
+## GhostId
+
+A ghost that is in the room.
+
+| Method | What it does |
+|---|---|
+| `change(ghost: &Ghost)` | Makes it like this other one, also in another place. |
+| `remove()` | Takes it away. |
 
 ## GroupEntry
 

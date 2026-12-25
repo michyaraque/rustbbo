@@ -13,7 +13,7 @@ use super::running::Running;
 use crate::host::{Ctx, Event, ROOM_ZOOM_SCALES, State};
 use crate::modules::game_avatar::carry::CarriedItem;
 use crate::modules::game_avatar::{Unit, UnitEffect, own_unit};
-use crate::scene::dressing::{Dress, Dressing, Ghost, Place, Touch, Visibility};
+use crate::scene::dressing::{Dress, Dressing, Ghost, GhostLook, Place, Touch, Visibility};
 use crate::scene::painter::UNDYED;
 
 const ADVERT: &str = "ads_mpu";
@@ -229,15 +229,21 @@ impl Scenery {
                     .as_ref()
                     .is_some_and(|boot| boot.gamedata.furnidata.find_wall(code).is_some() || poster(&boot.gamedata, code).is_some())
             };
-            let shown = self.ghosts.iter().zip(0..).filter_map(|(GhostFurni { code, at, degrees, state: frame }, seed)| {
+            let mut before = std::mem::take(&mut state.dressing.ghosts);
+            let shown = self.ghosts.iter().zip(0..).filter_map(|(GhostFurni { ghost, .. }, seed)| {
                 let view = state.room.as_ref()?;
-                let (place, degrees) = if hangs(code) {
-                    let wall = view.wall_behind(*at, *degrees)?;
+                let (x, y, degrees) = (ghost.tile.x, ghost.tile.y, degrees(ghost.direction));
+                let (place, degrees) = if hangs(&ghost.code) {
+                    let wall = view.wall_behind((x, y), degrees)?;
                     (Place::Wall(wall.point), wall.direction)
                 } else {
-                    (Place::Floor(DVec3::new(f64::from(at.0), f64::from(at.1), view.floor_z(at.0, at.1))), *degrees)
+                    let height = ghost.height.filter(|height| height.is_finite()).map_or_else(|| view.floor_z(x, y), f64::from);
+                    (Place::Floor(DVec3::new(f64::from(x), f64::from(y), height)), degrees)
                 };
-                Some(Ghost::new(code.clone(), place, degrees, *frame, seed))
+                let look = GhostLook { class: ghost.code.clone(), degrees, state: ghost.state };
+                let known = before.iter().position(|ghost| ghost.look == look).map(|at| before.swap_remove(at));
+                let shown = known.unwrap_or_else(|| Ghost::new(look, place, seed));
+                Some(shown.dressed(place, dress(Costume { paint: ghost.paint, ..Costume::default() }, 0.0)))
             });
             let shown = shown.collect();
             state.dressing.ghosts = shown;
@@ -313,10 +319,25 @@ mod tests {
         let mut decor = Decor::default();
         decor.paint(&Things::Bots, Paint::new().hide());
         decor.paint(&Things::One(3), Paint::new().hide());
-        decor.show_ghost("chair", (1, 2), 90, 0);
+        decor.place_ghost(plugins::room::Ghost::new("chair", (1, 2)));
         decor.follow(Some(3));
         decor.leave_room();
         assert_eq!((decor.paints.len(), decor.ghosts.len(), decor.followed), (1, 0, None));
+    }
+
+    #[test]
+    fn each_ghost_is_changed_and_taken_away_alone() {
+        let ghost = |height: f32| plugins::room::Ghost::new("chair", (1, 2)).height(height);
+        let mut decor = Decor::default();
+        let (first, second) = (decor.place_ghost(ghost(0.0)), decor.place_ghost(ghost(1.0)));
+        decor.change_ghost(first, ghost(3.0));
+        let revision = decor.revision;
+        decor.change_ghost(first, ghost(3.0));
+        assert_eq!(decor.revision, revision, "the same ghost changes nothing");
+        decor.remove_ghost(second);
+        assert_eq!(decor.ghosts.iter().map(|shown| (shown.id, shown.ghost.height)).collect::<Vec<_>>(), [(first, Some(3.0))]);
+        decor.clean_all();
+        assert!(decor.place_ghost(ghost(0.0)) > second, "an old number never moves a new ghost");
     }
 
     #[test]

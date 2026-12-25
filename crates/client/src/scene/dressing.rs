@@ -98,18 +98,31 @@ pub enum Place {
     Wall(DVec3),
 }
 
-pub struct Ghost {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GhostLook {
     pub class: String,
+    pub degrees: i32,
+    pub state: i32,
+}
+
+pub struct Ghost {
+    pub look: GhostLook,
     pub place: Place,
+    pub dress: Dress,
     pub visual: FurniVisualization,
 }
 
 impl Ghost {
-    pub fn new(class: String, place: Place, degrees: i32, state: i32, seed: u64) -> Self {
-        let mut visual = FurniVisualization::new(FurniState::new(degrees, state, color_index(&class)), seed);
-        visual.receive(state, Default::default());
+    pub fn new(look: GhostLook, place: Place, seed: u64) -> Self {
+        let mut visual = FurniVisualization::new(FurniState::new(look.degrees, look.state, color_index(&look.class)), seed);
+        visual.receive(look.state, Default::default());
         visual.set_composed(true);
-        Self { class, place, visual }
+        Self { look, place, dress: Dress::default(), visual }
+    }
+
+    pub fn dressed(mut self, place: Place, dress: Dress) -> Self {
+        self.visual.set_wired_look(dress.over_look(Look::default()));
+        Self { place, dress, ..self }
     }
 }
 

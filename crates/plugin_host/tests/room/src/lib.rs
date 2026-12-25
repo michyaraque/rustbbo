@@ -83,6 +83,10 @@ impl Decorator {
         let Some(class) = FurniClass::named(&name) else { return Chat.notice("No existe") };
         if let Some(tile) = Me.tile() {
             class.show_ghost(Direction::East.from(tile), Direction::East, 1);
+            let ghost = class.ghost(Direction::South.from(tile)).direction(Direction::East);
+            let pile = [0.0, 1.0, 2.0].map(|height| ghost.clone().height(height).opacity(60).outline(Color::GREEN).show());
+            pile[1].change(&ghost.height(1.5).tint(Color::RED));
+            pile[2].remove();
         }
     }
 

@@ -1,5 +1,5 @@
 use plugins::objects::Dance;
-use plugins::room::{Direction, Guise, Paint, Things};
+use plugins::room::{Direction, Ghost, Guise, Paint, Things};
 
 use crate::scene::dressing::{Light, Visibility};
 
@@ -15,12 +15,10 @@ fn words_of(things: &Things) -> usize {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GhostFurni {
-    pub code: String,
-    pub at: (i32, i32),
-    pub degrees: i32,
-    pub state: i32,
+    pub id: u32,
+    pub ghost: Ghost,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -58,7 +56,7 @@ pub struct Layer {
     pub is_bare: bool,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Decor {
     pub(super) paints: Vec<Layer>,
     pub(super) light: Option<Light>,
@@ -66,6 +64,7 @@ pub struct Decor {
     pub(super) walls: Visibility,
     pub(super) ground: Visibility,
     pub(super) ghosts: Vec<GhostFurni>,
+    last_ghost: u32,
     pub(super) followed: Option<i32>,
     pub(super) has_own_size: bool,
     pub(super) turned_from: Option<bool>,
@@ -127,6 +126,7 @@ impl Decor {
             followed: self.followed,
             has_own_size: self.has_own_size,
             turned_from: self.turned_from,
+            last_ghost: self.last_ghost,
             revision: self.revision + 1,
             ..Self::default()
         };
@@ -161,11 +161,27 @@ impl Decor {
         Self::change(&mut self.turned_from, Some(before), &mut self.revision);
     }
 
-    pub fn show_ghost(&mut self, code: &str, at: (i32, i32), degrees: i32, state: i32) {
-        if self.ghosts.len() < MOST_GHOSTS && code.len() <= LONGEST_WORDS {
-            self.ghosts.push(GhostFurni { code: code.to_owned(), at, degrees, state });
+    pub fn place_ghost(&mut self, ghost: Ghost) -> u32 {
+        self.last_ghost = self.last_ghost.wrapping_add(1);
+        if self.ghosts.len() < MOST_GHOSTS && ghost.code.len() <= LONGEST_WORDS {
+            self.ghosts.push(GhostFurni { id: self.last_ghost, ghost });
             self.revision += 1;
         }
+        self.last_ghost
+    }
+
+    pub fn change_ghost(&mut self, id: u32, ghost: Ghost) {
+        if ghost.code.len() <= LONGEST_WORDS
+            && let Some(before) = self.ghosts.iter_mut().find(|before| before.id == id)
+        {
+            Self::change(&mut before.ghost, ghost, &mut self.revision);
+        }
+    }
+
+    pub fn remove_ghost(&mut self, id: u32) {
+        let count = self.ghosts.len();
+        self.ghosts.retain(|ghost| ghost.id != id);
+        self.revision += u64::from(self.ghosts.len() != count);
     }
 
     pub fn remove_ghosts(&mut self) {

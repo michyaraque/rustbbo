@@ -141,7 +141,7 @@ impl FurniClass {
 
     /// Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave
     /// the room or when the plugin stops. One of the wall hangs on the wall behind the tile: on the left one when it looks to
-    /// the `East`, and on the right one to the `South`.
+    /// the `East`, and on the right one to the `South`. `ghost` also chooses its height and how it is seen.
     pub fn show_ghost(&self, tile: impl Into<Tile>, direction: Direction, state: i32) {
         crate::api::Scenery.show_ghost(&self.code, tile, direction, state);
     }

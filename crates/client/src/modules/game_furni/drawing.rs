@@ -8,7 +8,7 @@ use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, Placement};
 use crate::imaging::furni_image::IconLook;
 use crate::imaging::mannequin_image;
-use crate::scene::dressing::Place;
+use crate::scene::dressing::{Place, Visibility};
 use crate::scene::painter::{PlaneFill, UNDYED};
 use crate::scene::placement::PurchaseSpot;
 use crate::wired::effects::{EffectTarget, LayerSet, sprite_filter};
@@ -200,16 +200,24 @@ impl FurniLayer {
         self.sync_guild_badges(&state.furni);
         frame.painter.set_light(0);
         frame.painter.set_dye(UNDYED);
-        for ghost in &mut state.dressing.ghosts {
-            let Some(content) = state.assets.furni(&ghost.class, &boot.gamedata) else { continue };
+        for (index, ghost) in (0..).zip(&mut state.dressing.ghosts) {
+            let Some(content) = state.assets.furni(&ghost.look.class, &boot.gamedata) else { continue };
+            if ghost.dress.visibility == Visibility::Hidden {
+                continue;
+            }
             let spot = match ghost.place {
                 Place::Floor(location) => view.screen(location),
                 Place::Wall(location) => view.wall_screen(location),
             };
             let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, spot) else { continue };
             ghost.visual.update(content.kind, &content.loaded.library, i32::from(scale), now);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, ghost.visual.layers(), None);
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            frame.painter.set_dye(ghost.dress.dye);
+            frame.painter.layers(sheet, at, depth, ghost.visual.layers(), None);
+            let set = LayerSet { layers: ghost.visual.body_layers(), sheet, image: None, at, depth };
+            self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Ghost(index), ghost.visual.wired_look(), set);
         }
+        frame.painter.set_dye(UNDYED);
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
         self.screens.retain(&mut state.assets, state.furni.revision, |id| state.furni.floor.contains_key(&id));
         self.composed.retain(state.furni.revision, |id| state.furni.floor.contains_key(&id));

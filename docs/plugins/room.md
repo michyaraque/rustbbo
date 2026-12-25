@@ -143,6 +143,30 @@ Scenery.hide_walls();
 ghosts go away when you leave the room. A furni of the wall hangs on the wall behind that tile: on the left one when it looks
 to the `East`, and on the right one when it looks to the `South`.
 
+`class.ghost(tile)` begins one with its height and its paint, such as to show a pile before building it:
+
+```rust
+#[plugin]
+struct Pile;
+
+#[actions]
+impl Pile {
+    /// Shows a pile of two in front of you.
+    #[command("pile")]
+    fn pile(&mut self, class: FurniClass) {
+        let Some(tile) = Me.tile() else { return };
+        let ghost = class.ghost(Direction::East.from(tile)).direction(Direction::East).opacity(50);
+        ghost.clone().height(0.0).show();
+        ghost.height(1.0).outline(Color::GREEN).show();
+    }
+}
+```
+
+The height is in tiles from the floor of the room, like `furni.height`. Without it, the ghost stands on what there is on the tile.
+
+`show` gives back the ghost that is in the room: `shown.change(&ghost.height(1.5).tint(Color::RED))` moves or paints that one
+alone, and `shown.remove()` takes it away.
+
 These changes are not saved. Save what the player chose, and ask for them in `settings_changed`:
 
 ```rust
