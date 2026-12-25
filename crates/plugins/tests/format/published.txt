@@ -1,4 +1,4 @@
-1.1.5 1 3
+1.1.6 1 4
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -155,6 +155,7 @@ Asked Call[34] Users(UsersCall)
 Asked Call[35] Web(WebCall)
 Asked Call[36] Windows(WindowsCall)
 Asked Call[37] Wired(WiredCall)
+Asked Call[38] Client(ClientCall)
 Asked Call[3] Clipboard(ClipboardCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
@@ -199,6 +200,17 @@ Asked ChatCall[6] NoticeWith { text: text, bubble: Bubble }
 Asked ChatCall[7] Bubble {  }
 Asked ChatCall[8] MyBubbles {  }
 Asked ChatCall[9] ChooseBubble { bubble: Bubble }
+Asked ClientCall[0] IsOn { setting: ClientSetting }
+Asked ClientCall[1] Set { setting: ClientSetting, is_on: bool }
+Asked ClientCall[2] Reset { setting: ClientSetting }
+Asked ClientSetting[0] VerticalSync
+Asked ClientSetting[1] PerformancePanel
+Asked ClientSetting[2] MuteInBackground
+Asked ClientSetting[3] Translator
+Asked ClientSetting[4] TranslateReceived
+Asked ClientSetting[5] TranslateSent
+Asked ClientSetting[6] FollowAvatar
+Asked ClientSetting[7] ClickThroughAvatars
 Asked ClipboardCall[0] Write { text: text }
 Asked ClipboardCall[1] Read {  }
 Asked ClockCall[0] Now {  }
@@ -420,6 +432,9 @@ Asked GroupsCall[5] Leave { id: i32 }
 Asked GroupsCall[6] ShowOnMe { id: ?i32 }
 Asked GroupsCall[7] Open { id: i32 }
 Asked GroupsCall[8] OpenForum { id: i32 }
+Asked Guise[0] Direction(Direction)
+Asked Guise[1] Dance(Dance)
+Asked Guise[2] State(i32)
 Asked HotelCall[0] Name {  }
 Asked HotelCall[10] ResetExternalVariable { name: text }
 Asked HotelCall[1] Language {  }
@@ -2038,6 +2053,7 @@ Asked SceneryCall[0] Paint { things: Things, paint: Paint }
 Asked SceneryCall[10] ShowFloor {  }
 Asked SceneryCall[11] ShowGhost { code: text, tile: Tile, direction: Direction, state: i32 }
 Asked SceneryCall[12] RemoveGhosts {  }
+Asked SceneryCall[13] Pretend { things: Things, guise: Guise }
 Asked SceneryCall[1] Clean { things: Things }
 Asked SceneryCall[2] CleanAll {  }
 Asked SceneryCall[3] Light { color: Color, brightness: u8 }
@@ -3130,6 +3146,9 @@ Told Chat.whisper -> ()
 Told Chat.whisper_with -> ()
 Told Chat.write -> ()
 Told Chat.written -> text
+Told Client.is_on -> bool
+Told Client.reset -> ()
+Told Client.set -> ()
 Told Clipboard.read -> ?text
 Told Clipboard.write -> ()
 Told Clock.forget -> ()
@@ -3499,6 +3518,7 @@ Told Scenery.hide_floor -> ()
 Told Scenery.hide_walls -> ()
 Told Scenery.light -> ()
 Told Scenery.paint -> ()
+Told Scenery.pretend -> ()
 Told Scenery.remove_ghosts -> ()
 Told Scenery.show_floor -> ()
 Told Scenery.show_ghost -> ()
