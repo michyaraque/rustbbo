@@ -1,4 +1,5 @@
 use assets::furni::{FurniModel, Visualization};
+use assets::library::Margin;
 use proto::messages::PictureSprite;
 use render::{Blend, Quad};
 use room::furni::Layer;
@@ -26,11 +27,12 @@ struct Named {
     palette_source: Option<String>,
     posture: Option<String>,
     average: Option<u32>,
+    margin: Margin,
 }
 
 impl Named {
     fn plain(name: impl Into<String>) -> Self {
-        Self { name: name.into(), palette_source: None, posture: None, average: None }
+        Self { name: name.into(), palette_source: None, posture: None, average: None, margin: Margin::default() }
     }
 }
 
@@ -52,11 +54,12 @@ fn library_sprite(state: &State, boot: &Boot, key: &str, name: &str) -> Option<N
     if of_avatar || name.starts_with(TILE_CURSOR) {
         return None;
     }
-    let model = state.assets.peek(key)?.library.furni.as_ref();
+    let library = &state.assets.peek(key)?.library;
+    let (model, margin) = (library.furni.as_ref(), library.margin(name));
     match model.map(|m| m.visualization) {
         Some(Visualization::ExternalImage) => None,
-        Some(Visualization::Pet) => Some(Named { posture: posture_of(model, name), ..Named::plain(name) }),
-        _ => Some(Named::plain(name)),
+        Some(Visualization::Pet) => Some(Named { posture: posture_of(model, name), margin, ..Named::plain(name) }),
+        _ => Some(Named { margin, ..Named::plain(name) }),
     }
 }
 
@@ -74,6 +77,7 @@ fn image_sprite(state: &State, boot: &Boot, key: &str, at: (u16, u16), size: (u1
     Some(Named {
         palette_source: loaded.library.palette(palette).map(|p| p.source.to_string()),
         posture: posture_of(loaded.library.furni.as_ref(), name),
+        margin: loaded.library.margin(name),
         ..Named::plain(name)
     })
 }
@@ -88,7 +92,9 @@ fn sized(name: &str, size: i32) -> Option<i32> {
 
 fn placed(quad: &Quad, z: f64, named: Named, area: &Area) -> Found {
     let (width, height) = (i32::from(quad.tex.w), i32::from(quad.tex.h));
-    let (x, y) = area.local(quad.origin[0], quad.origin[1]);
+    let is_mirrored = quad.repeat[0] < 0.0;
+    let margin = if is_mirrored { named.margin.mirrored() } else { named.margin };
+    let ((x, y), size) = margin.around(area.local(quad.origin[0], quad.origin[1]), (width, height));
     let [r, g, b, alpha] = quad.color;
     let sprite = PictureSprite {
         x,
@@ -96,7 +102,7 @@ fn placed(quad: &Quad, z: f64, named: Named, area: &Area) -> Found {
         z,
         palette_source_name: named.palette_source.filter(|source| !source.is_empty()),
         alpha: visible_alpha((f32::from(alpha) * quad.opacity) as u8),
-        flip_h: (quad.repeat[0] < 0.0).then_some(true),
+        flip_h: is_mirrored.then_some(true),
         color: Some(named.average.unwrap_or(u32::from_be_bytes([0, r, g, b]))),
         blend_mode: (quad.blend == Blend::Add).then_some("add"),
         width: sized(&named.name, width),
@@ -105,7 +111,7 @@ fn placed(quad: &Quad, z: f64, named: Named, area: &Area) -> Found {
         name: named.name,
         ..Default::default()
     };
-    Found { sprite, size: (width, height) }
+    Found { sprite, size }
 }
 
 fn photo_sprite(photo: &PaintedPhoto, layer: &Layer, area: &Area) -> Found {

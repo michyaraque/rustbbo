@@ -29,6 +29,25 @@ impl AssetFrame {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Margin {
+    pub left: u16,
+    pub top: u16,
+    pub right: u16,
+    pub bottom: u16,
+}
+
+impl Margin {
+    pub fn mirrored(self) -> Self {
+        Self { left: self.right, right: self.left, ..self }
+    }
+
+    pub fn around(self, (x, y): (i32, i32), (w, h): (i32, i32)) -> ((i32, i32), (i32, i32)) {
+        let [left, top, right, bottom] = [self.left, self.top, self.right, self.bottom].map(i32::from);
+        ((x - left, y - top), (w + left + right, h + top + bottom))
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AssetJson {
@@ -70,13 +89,35 @@ struct Offset {
     y: i32,
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct Size {
+    w: u32,
+    h: u32,
+}
+
 #[derive(Debug, Deserialize)]
 struct FrameJson {
     frame: Rect,
     #[serde(default)]
     trimmed: bool,
     #[serde(default, rename = "spriteSourceSize")]
-    source_size: Offset,
+    kept: Offset,
+    #[serde(default, rename = "sourceSize")]
+    whole: Size,
+}
+
+impl FrameJson {
+    fn margin(&self) -> Option<Margin> {
+        let far = |whole: u32, start: i32, kept: u32| (i64::from(whole) - i64::from(start) - i64::from(kept)).clamp(0, u16::MAX.into()) as u16;
+        let near = |start: i32| start.clamp(0, u16::MAX.into()) as u16;
+        let margin = Margin {
+            left: near(self.kept.x),
+            top: near(self.kept.y),
+            right: far(self.whole.w, self.kept.x, self.frame.w),
+            bottom: far(self.whole.h, self.kept.y, self.frame.h),
+        };
+        Some(margin).filter(|&margin| self.trimmed && margin != Margin::default())
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -115,6 +156,7 @@ pub struct Library {
     pub name: Box<str>,
     pub assets: AHashMap<Box<str>, AssetFrame>,
     pub borrowed: AHashSet<Box<str>>,
+    pub margins: AHashMap<Box<str>, Margin>,
     pub sheet: Option<Bytes>,
     pub furni: Option<FurniModel>,
     pub palettes: Vec<Palette>,
@@ -191,13 +233,17 @@ impl Library {
         };
         let mut assets = AHashMap::with_capacity(doc.assets.len() + doc.aliases.len());
         let mut borrowed = AHashSet::new();
+        let mut margins = AHashMap::new();
         for (key, def) in &doc.assets {
             let src = resolve_source(&doc.assets, key);
             let Some(f) = find(src) else { continue };
             if src != key {
                 borrowed.insert(key.as_str().into());
             }
-            let trim = if f.trimmed { Offset { x: f.source_size.x, y: f.source_size.y } } else { Offset::default() };
+            if let Some(margin) = f.margin() {
+                margins.insert(key.as_str().into(), margin);
+            }
+            let trim = if f.trimmed { Offset { x: f.kept.x, y: f.kept.y } } else { Offset::default() };
             let sourced = def.source.as_deref().is_some_and(|s| !s.is_empty());
             assets.insert(
                 key.as_str().into(),
@@ -225,7 +271,7 @@ impl Library {
         assets.shrink_to_fit();
         let animations = doc.animations.filter(|_| doc.furni.visualizations.is_none());
         let furni = FurniModel::from_json(doc.furni);
-        Self { name: name.into(), assets, borrowed, sheet, furni, palettes: Vec::new(), animations }
+        Self { name: name.into(), assets, borrowed, margins, sheet, furni, palettes: Vec::new(), animations }
     }
 
     pub fn asset(&self, name: &str) -> Option<&AssetFrame> {
@@ -238,9 +284,13 @@ impl Library {
         framed.map(|(name, _)| &**name).filter(|name| own(name)).min()
     }
 
+    pub fn margin(&self, name: &str) -> Margin {
+        self.margins.get(name).copied().unwrap_or_default()
+    }
+
     pub fn heap_bytes(&self) -> usize {
         self.assets.capacity() * (std::mem::size_of::<AssetFrame>() + 24)
-            + self.assets.keys().chain(&self.borrowed).map(|k| k.len()).sum::<usize>()
+            + self.assets.keys().chain(&self.borrowed).chain(self.margins.keys()).map(|k| k.len()).sum::<usize>()
             + self.sheet.as_ref().map_or(0, |s| s.len())
             + self.furni.as_ref().map_or(0, FurniModel::heap_bytes)
             + self.palettes.iter().map(|p| p.colors.len() * 4).sum::<usize>()
@@ -316,7 +366,13 @@ mod tests {
           "spritesheet":{"frames":{"hair_h_std_hr_6_2_0":{"frame":{"x":161,"y":778,"w":28,"h":24},"trimmed":true,
             "spriteSourceSize":{"x":12,"y":5,"w":28,"h":24},"sourceSize":{"w":49,"h":38}}},"meta":{"image":"hair.png"}}}"#;
         let bytes = build("hair", &[("hair.json", "application/json", json), ("hair.png", "image/png", b"png")]);
-        let a = *Library::from_hab(Bytes::from(bytes)).unwrap().asset("h_std_hr_6_2_0").unwrap();
+        let library = Library::from_hab(Bytes::from(bytes)).unwrap();
+        let a = *library.asset("h_std_hr_6_2_0").unwrap();
         assert_eq!((a.reg_x, a.reg_y, a.w, a.h), (-19, 73, 28, 24));
+        let margin = library.margin("h_std_hr_6_2_0");
+        assert_eq!(margin, Margin { left: 12, top: 5, right: 9, bottom: 9 });
+        assert_eq!(margin.around((100, 200), (28, 24)), ((88, 195), (49, 38)), "the whole picture, with what was cut from it");
+        assert_eq!(margin.mirrored().around((100, 200), (28, 24)), ((91, 195), (49, 38)));
+        assert_eq!(library.margin("another").around((1, 2), (3, 4)), ((1, 2), (3, 4)));
     }
 }

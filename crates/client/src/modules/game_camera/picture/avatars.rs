@@ -1,4 +1,4 @@
-use assets::library::AssetFrame;
+use assets::library::{AssetFrame, Margin};
 use avatar::compose::{EffectSprite, Placed};
 use avatar::figure::{FigureMap, LibraryId};
 use proto::messages::PictureSprite;
@@ -21,9 +21,10 @@ struct Source<'a> {
 }
 
 impl Source<'_> {
-    fn name(&self, library: LibraryId, frame: &AssetFrame) -> Option<String> {
+    fn image(&self, library: LibraryId, frame: &AssetFrame) -> Option<(String, Margin)> {
         let loaded = self.state.assets.peek(self.map.name(library))?;
-        loaded.library.image_name((frame.x, frame.y), (frame.w, frame.h)).map(str::to_string)
+        let name = loaded.library.image_name((frame.x, frame.y), (frame.w, frame.h))?;
+        Some((name.to_string(), loaded.library.margin(name)))
     }
 }
 
@@ -51,34 +52,39 @@ pub(super) fn found(avatar: &PaintedAvatar, state: &State, map: &FigureMap, area
         size: (avatar.canvas.w, avatar.canvas.h),
     });
     let part = |(order, placed): (usize, &Placed)| {
+        let (name, margin) = source.image(placed.library, &placed.frame)?;
+        let margin = if placed.mirrored { margin.mirrored() } else { margin };
+        let ((x, y), size) = margin.around((left + placed.picture.0, bottom + placed.picture.1), size(&placed.frame));
         Some(Found {
             sprite: PictureSprite {
-                name: source.name(placed.library, &placed.frame)?,
-                x: left + placed.picture.0,
-                y: bottom + placed.picture.1,
+                name,
+                x,
+                y,
                 z: depth + PART_DEPTH * order as f64,
                 flip_h: placed.mirrored.then_some(true),
                 color: placed.tint.filter(|&tint| tint != WHITE),
                 ..Default::default()
             },
-            size: size(&placed.frame),
+            size,
         })
     };
     out.extend(avatar.parts.iter().enumerate().filter_map(part));
     let effect = |sprite: &EffectSprite| {
-        let name = source.name(sprite.library, &sprite.frame)?;
+        let (name, margin) = source.image(sprite.library, &sprite.frame)?;
         let water = if WATER_EFFECTS.iter().any(|prefix| name.starts_with(prefix)) { WATER_SHIFT } else { 0 };
         let height = if sprite.static_y { avatar.base_y } else { -avatar.lift };
+        let at = (left + sprite.x, bottom - avatar.shift.1 + sprite.y + height + water);
+        let ((x, y), size) = margin.around(at, size(&sprite.frame));
         Some(Found {
             sprite: PictureSprite {
                 name,
-                x: left + sprite.x,
-                y: bottom - avatar.shift.1 + sprite.y + height + water,
+                x,
+                y,
                 z: avatar.depth + sprite.depth + EFFECT_LIFT,
                 blend_mode: sprite.additive.then_some("add"),
                 ..Default::default()
             },
-            size: size(&sprite.frame),
+            size,
         })
     };
     out.extend(avatar.sprites.iter().filter_map(effect));
