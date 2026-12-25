@@ -1,4 +1,4 @@
-1.1.6 1 4
+1.1.7 1 5
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -423,6 +423,8 @@ Asked FurnitureCall[8] SearchClasses { words: text }
 Asked FurnitureCall[9] Photo { id: FurniId }
 Asked Gender[0] Male
 Asked Gender[1] Female
+Asked Ghost { code: text, tile: Tile, direction: Direction, state: i32, height: ?f32, paint: Paint }
+Asked GhostId(u32)
 Asked GroupsCall[0] AskMine {  }
 Asked GroupsCall[1] Ask { id: i32 }
 Asked GroupsCall[2] AskMembers { id: i32, page: u32 }
@@ -2054,6 +2056,9 @@ Asked SceneryCall[10] ShowFloor {  }
 Asked SceneryCall[11] ShowGhost { code: text, tile: Tile, direction: Direction, state: i32 }
 Asked SceneryCall[12] RemoveGhosts {  }
 Asked SceneryCall[13] Pretend { things: Things, guise: Guise }
+Asked SceneryCall[14] PlaceGhost { ghost: Ghost }
+Asked SceneryCall[15] ChangeGhost { id: GhostId, ghost: Ghost }
+Asked SceneryCall[16] RemoveGhost { id: GhostId }
 Asked SceneryCall[1] Clean { things: Things }
 Asked SceneryCall[2] CleanAll {  }
 Asked SceneryCall[3] Light { color: Color, brightness: u8 }
@@ -3343,6 +3348,7 @@ Told GarmentChoice { number: u32, colors: u32, needs_club: bool, is_sold: bool }
 Told GarmentColor { number: u32, color: Color, needs_club: bool }
 Told Gender[0] Male
 Told Gender[1] Female
+Told GhostId(u32)
 Told Groups.ask -> ()
 Told Groups.ask_members -> ()
 Told Groups.ask_mine -> ()
@@ -3512,13 +3518,16 @@ Told RoomRights[3] Admin
 Told RoomRights[4] Owner
 Told RoomRights[5] Moderator
 Told Scenery.background -> ()
+Told Scenery.change_ghost -> ()
 Told Scenery.clean -> ()
 Told Scenery.clean_all -> ()
 Told Scenery.hide_floor -> ()
 Told Scenery.hide_walls -> ()
 Told Scenery.light -> ()
 Told Scenery.paint -> ()
+Told Scenery.place_ghost -> GhostId
 Told Scenery.pretend -> ()
+Told Scenery.remove_ghost -> ()
 Told Scenery.remove_ghosts -> ()
 Told Scenery.show_floor -> ()
 Told Scenery.show_ghost -> ()
