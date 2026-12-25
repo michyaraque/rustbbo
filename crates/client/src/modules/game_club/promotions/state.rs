@@ -5,13 +5,14 @@ use crate::session::club::{ClubLevel, Subscription};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shown {
     Discount,
+    Citizenship,
     Quests,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Change {
-    Kept,
-    Created,
+pub enum Offer {
+    Discount,
+    Citizenship,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -26,26 +27,28 @@ impl Promotions {
         self.shown
     }
 
-    pub fn club_changed(&mut self, membership: &Subscription) -> Change {
+    pub fn club_changed(&mut self, membership: &Subscription) -> Option<Offer> {
         let vip = membership.level() == ClubLevel::Vip;
-        self.citizenship = membership.response == SubscriptionResponse::CitizenshipDiscount && !self.citizenship && vip;
-        if !self.citizenship && self.shown == Some(Shown::Quests) {
+        let is_new = |response, offered: bool| membership.response == response && !offered && vip;
+        self.citizenship = is_new(SubscriptionResponse::CitizenshipDiscount, self.citizenship);
+        self.discount = is_new(SubscriptionResponse::DiscountAvailable, self.discount);
+        if self.shown != Some(Shown::Quests) || !self.citizenship {
             self.shown = None;
         }
-        self.discount = membership.response == SubscriptionResponse::DiscountAvailable && !self.discount && vip;
         if self.discount {
             self.shown = Some(Shown::Discount);
-            return Change::Created;
+            return Some(Offer::Discount);
         }
-        if self.shown == Some(Shown::Discount) {
-            self.shown = None;
+        if self.citizenship {
+            self.shown.get_or_insert(Shown::Citizenship);
+            return Some(Offer::Citizenship);
         }
-        Change::Kept
+        None
     }
 
-    pub fn discount_expired(&mut self) {
-        self.discount = false;
-        if self.shown == Some(Shown::Discount) {
+    pub fn offer_expired(&mut self) {
+        (self.discount, self.citizenship) = (false, false);
+        if matches!(self.shown, Some(Shown::Discount | Shown::Citizenship)) {
             self.shown = None;
         }
     }
@@ -74,10 +77,10 @@ mod tests {
     #[test]
     fn the_discount_is_offered_once_to_expiring_vips() {
         let mut p = Promotions::default();
-        assert_eq!(p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, false)), Change::Kept);
-        assert_eq!(p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true)), Change::Created);
+        assert_eq!(p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, false)), None);
+        assert_eq!(p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true)), Some(Offer::Discount));
         assert_eq!(p.shown(), Some(Shown::Discount));
-        assert_eq!(p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true)), Change::Kept);
+        assert_eq!(p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true)), None);
         assert_eq!(p.shown(), None);
     }
 
@@ -87,7 +90,7 @@ mod tests {
         p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true));
         p.quests_enabled();
         assert_eq!(p.shown(), Some(Shown::Quests));
-        p.discount_expired();
+        p.offer_expired();
         assert_eq!(p.shown(), Some(Shown::Quests));
         p.club_changed(&membership(SubscriptionResponse::Login, true));
         assert_eq!(p.shown(), None);
@@ -97,9 +100,29 @@ mod tests {
     fn a_new_citizenship_discount_keeps_the_quests() {
         let mut p = Promotions::default();
         p.quests_enabled();
-        p.club_changed(&membership(SubscriptionResponse::CitizenshipDiscount, true));
+        assert_eq!(p.club_changed(&membership(SubscriptionResponse::CitizenshipDiscount, true)), Some(Offer::Citizenship));
         assert_eq!(p.shown(), Some(Shown::Quests));
         p.club_changed(&membership(SubscriptionResponse::CitizenshipDiscount, true));
         assert_eq!(p.shown(), None);
+    }
+
+    #[test]
+    fn the_citizenship_discount_is_for_vips_until_it_expires() {
+        let mut p = Promotions::default();
+        assert_eq!(p.club_changed(&membership(SubscriptionResponse::CitizenshipDiscount, false)), None);
+        assert_eq!(p.club_changed(&membership(SubscriptionResponse::CitizenshipDiscount, true)), Some(Offer::Citizenship));
+        assert_eq!(p.shown(), Some(Shown::Citizenship));
+        p.offer_expired();
+        assert_eq!(p.shown(), None);
+    }
+
+    #[test]
+    fn one_discount_replaces_the_other() {
+        let mut p = Promotions::default();
+        p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true));
+        p.club_changed(&membership(SubscriptionResponse::CitizenshipDiscount, true));
+        assert_eq!(p.shown(), Some(Shown::Citizenship));
+        p.club_changed(&membership(SubscriptionResponse::DiscountAvailable, true));
+        assert_eq!(p.shown(), Some(Shown::Discount));
     }
 }

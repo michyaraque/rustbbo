@@ -1,4 +1,5 @@
 mod flash;
+mod foldable;
 mod state;
 mod views;
 
@@ -8,7 +9,8 @@ use proto::wire::Reader;
 use ui::window::Window;
 
 use self::flash::Flash;
-use self::state::{Change, Promotions, Shown};
+use self::foldable::Foldable;
+use self::state::{Offer, Promotions, Shown};
 use crate::content::UiContent;
 use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame, State};
@@ -31,51 +33,28 @@ const SHINE_ASSET: &str = "extend_hilite_png";
 const SHINE_WIDTH: i32 = 46;
 const LINK_COLOR: &str = "0xffffff";
 const LINK_HOVER_COLOR: &str = "0xbae1f9";
-const MINIMIZED_HEIGHT: i32 = 33;
-const LOG: [&str; 3] = ["DiscountPromo", "discount", "client.club.extend.discount.clicked"];
+const EXTEND_BUTTON: &str = "extend_button";
+const DISCOUNT_LOG: &str = "discount";
+const CITIZENSHIP_LOG: &str = "citizenshipdiscount";
 
 #[derive(Default)]
 pub struct ClubPromotions {
     promotions: Promotions,
     discount: Option<Window>,
+    citizenship: Option<Foldable>,
     expires_in: Option<f32>,
     flash: Flash,
-    quests: Option<Quests>,
-}
-
-struct Quests {
-    window: Window,
-    height: i32,
-    expanded: bool,
+    quests: Option<Foldable>,
 }
 
 impl ModuleDef<Client> for ClubPromotions {
     const MANIFEST: Manifest = Manifest::new("game_club_promotions")
         .views(views::VIEWS)
-        .describe("Club discount bar and club quests promotion under the purse")
+        .describe("Club discount bar, citizenship discount and club quests promotion under the purse")
         .deps(&["game_club"])
         .autoload(43)
         .layer(96)
         .packets(&["CitizenshipVipOfferPromoEnabled"]);
-}
-
-impl Quests {
-    fn new(ui: &UiContent, state: &mut State) -> Self {
-        let mut window = Window::new(ui.club.quests.root.clone());
-        crate::windows::autosize(&mut window, ui, &mut state.text);
-        window.anchored = true;
-        let height = window.root.rect.h;
-        Self { window, height, expanded: true }
-    }
-
-    fn toggle(&mut self) {
-        self.expanded = !self.expanded;
-        for name in ["content_itemlist", "promo_img"] {
-            self.window.show(name, self.expanded);
-        }
-        self.window.root.rect.h = if self.expanded { self.height } else { MINIMIZED_HEIGHT };
-        self.window.arrange();
-    }
 }
 
 fn discount_window(ui: &UiContent, state: &mut State, text: &str) -> Window {
@@ -108,29 +87,49 @@ fn paint(ui: &UiContent, state: &mut State, frame: &mut Frame, id: Extension, wi
     WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
 }
 
+fn place(shown: Shown) -> Extension {
+    match shown {
+        Shown::Discount | Shown::Citizenship => Extension::ClubPromotion,
+        Shown::Quests => Extension::ClubQuests,
+    }
+}
+
+fn extend(ctx: &mut Ctx, offer: &str) {
+    if ctx.state.club.membership.level() == ClubLevel::Vip {
+        ctx.send("EventLog", |w| {
+            w.str("DiscountPromo").str(offer).str("client.club.extend.discount.clicked").str("").int(0);
+        });
+        ctx.post(&GetClubExtendOffer);
+    }
+}
+
 impl ClubPromotions {
     fn club_changed(&mut self, ctx: &mut Ctx) {
         if !enabled(ctx, EXTENSION_PROMOTION) {
             return;
         }
-        if self.promotions.club_changed(&ctx.state.club.membership) == Change::Created {
-            let Some(boot) = ctx.state.boot.clone() else { return };
-            let text = boot.gamedata.texts.get(DISCOUNT_TEXT).unwrap_or_default();
-            self.discount = Some(discount_window(&boot.content.ui, ctx.state, &text));
-            self.flash = Flash::default();
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        (self.discount, self.citizenship, self.expires_in) = (None, None, None);
+        if let Some(offer) = self.promotions.club_changed(&ctx.state.club.membership) {
+            match offer {
+                Offer::Discount => {
+                    let text = boot.gamedata.texts.get(DISCOUNT_TEXT).unwrap_or_default();
+                    self.discount = Some(discount_window(ui, ctx.state, &text));
+                    self.flash = Flash::default();
+                }
+                Offer::Citizenship => self.citizenship = Some(Foldable::new(ui, ctx.state, &ui.club.citizenship.root)),
+            }
             let minutes = ctx.state.club.membership.minutes_until_expiration(ctx.time());
             self.expires_in = (1..MINUTES_PER_DAY).contains(&minutes).then_some(minutes as f32 * SECONDS_PER_MINUTE);
-        } else {
-            self.discount = None;
-            self.expires_in = None;
         }
         self.sync(ctx);
     }
 
     fn sync(&self, ctx: &mut Ctx) {
-        let shown = self.promotions.shown();
-        for (id, promotion) in [(Extension::ClubPromotion, Shown::Discount), (Extension::ClubQuests, Shown::Quests)] {
-            if shown != Some(promotion) {
+        let shown = self.promotions.shown().map(place);
+        for id in [Extension::ClubPromotion, Extension::ClubQuests] {
+            if shown != Some(id) {
                 ctx.state.extensions.detach(id);
             }
         }
@@ -139,8 +138,27 @@ impl ClubPromotions {
     fn shown_window(&mut self) -> Option<&mut Window> {
         match self.promotions.shown()? {
             Shown::Discount => self.discount.as_mut(),
-            Shown::Quests => self.quests.as_mut().map(|q| &mut q.window),
+            Shown::Citizenship => self.citizenship.as_mut().map(|panel| &mut panel.window),
+            Shown::Quests => self.quests.as_mut().map(|panel| &mut panel.window),
         }
+    }
+
+    fn expire(&mut self, ctx: &mut Ctx, dt: f32) {
+        let Some(left) = self.expires_in.as_mut() else { return };
+        *left -= dt;
+        if *left <= 0.0 {
+            (self.discount, self.citizenship, self.expires_in) = (None, None, None);
+            self.promotions.offer_expired();
+            self.sync(ctx);
+        }
+    }
+
+    fn start_quests(&mut self, ctx: &mut Ctx) {
+        let campaign = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(QUEST_CAMPAIGN)).unwrap_or_default();
+        ctx.post(&StartCampaign { campaign });
+        self.quests = None;
+        self.promotions.quests_started();
+        self.sync(ctx);
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -148,28 +166,12 @@ impl ClubPromotions {
         let Some(window) = self.shown_window().filter(|w| w.accepts(&ctx.state.ui, x, y)) else { return };
         let Some(path) = window.hit(x, y) else { return };
         match shown {
-            Shown::Discount if named(&path, TEXT_REGION) => {
-                if ctx.state.club.membership.level() == ClubLevel::Vip {
-                    let [category, kind, action] = LOG;
-                    ctx.send("EventLog", |w| {
-                        w.str(category).str(kind).str(action).str("").int(0);
-                    });
-                    ctx.post(&GetClubExtendOffer);
-                }
-            }
-            Shown::Quests if named(&path, "quests_button") => {
-                let campaign = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(QUEST_CAMPAIGN)).unwrap_or_default();
-                ctx.post(&StartCampaign { campaign });
-                self.quests = None;
-                self.promotions.quests_started();
-                self.sync(ctx);
-            }
-            Shown::Quests if named(&path, "minimize_region") || named(&path, "maximize_region") => {
-                if let Some(quests) = self.quests.as_mut() {
-                    quests.toggle();
-                }
-            }
-            Shown::Discount | Shown::Quests => {}
+            Shown::Discount if named(&path, TEXT_REGION) => extend(ctx, DISCOUNT_LOG),
+            Shown::Citizenship if named(&path, EXTEND_BUTTON) => extend(ctx, CITIZENSHIP_LOG),
+            Shown::Quests if named(&path, "quests_button") => self.start_quests(ctx),
+            Shown::Discount => {}
+            Shown::Citizenship => self.citizenship.iter_mut().for_each(|panel| panel.click(&path)),
+            Shown::Quests => self.quests.iter_mut().for_each(|panel| panel.click(&path)),
         }
     }
 }
@@ -180,7 +182,8 @@ impl Module<Client> for ClubPromotions {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
-        self.quests.get_or_insert_with(|| Quests::new(&boot.content.ui, ctx.state));
+        let ui = &boot.content.ui;
+        self.quests.get_or_insert_with(|| Foldable::new(ui, ctx.state, &ui.club.quests.root));
         self.promotions.quests_enabled();
         self.sync(ctx);
     }
@@ -203,6 +206,7 @@ impl Module<Client> for ClubPromotions {
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        self.expire(ctx, dt);
         let Some(window) = self.discount.as_mut() else { return };
         self.flash.advance(dt);
         let shine = self.flash.shine(window.root.rect.w, SHINE_WIDTH);
@@ -213,25 +217,12 @@ impl Module<Client> for ClubPromotions {
                 node.rect = ui::skin::Rect::new(shine.x, 3, shine.width, height);
             }
         }
-        if let Some(left) = self.expires_in.as_mut() {
-            *left -= dt;
-            if *left <= 0.0 {
-                self.expires_in = None;
-                self.discount = None;
-                self.promotions.discount_expired();
-                self.sync(ctx);
-            }
-        }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let (Some(shown), Some(boot)) = (self.promotions.shown(), ctx.state.boot.clone()) else { return };
-        let id = match shown {
-            Shown::Discount => Extension::ClubPromotion,
-            Shown::Quests => Extension::ClubQuests,
-        };
         if let Some(window) = self.shown_window() {
-            paint(&boot.content.ui, ctx.state, frame, id, window);
+            paint(&boot.content.ui, ctx.state, frame, place(shown), window);
         }
     }
 }

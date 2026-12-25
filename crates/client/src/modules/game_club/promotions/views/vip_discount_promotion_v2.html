@@ -1,0 +1,96 @@
+<ui-border theme="classic" class="absolute border1" params="use_parent_graphic_context">
+  <ui-region id="minimize_region" class="skin-100" params="input_event_processor use_parent_graphic_context">
+    <img src="messenger_minimize_button" class="skin-100 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  </ui-region>
+  <ui-region id="maximize_region" class="skin-100" params="input_event_processor use_parent_graphic_context">
+    <img src="common_maximize" class="skin-100 static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  </ui-region>
+  <span id="title_txt" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${citizen.vip.extend.promo.title}</span>
+  <img id="promo_img" src="${image.library.url}talent/citizenship_vip_extend_promo.png" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right on_resize_align_bottom" fit_size_to_contents="true" pivot_point="bottom right"/>
+  <ui-itemlist-vertical id="content_itemlist" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" spacing="5">
+    <span id="caption_txt" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${citizen.vip.extend.promo.caption}</span>
+    <span id="info_txt" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${citizen.vip.extend.promo.info}</span>
+    <button id="extend_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${citizen.vip.extend.promo.button}</button>
+  </ui-itemlist-vertical>
+</ui-border>
+
+<style>
+.border1 {
+  width: 193px;
+  height: 216px;
+}
+
+#minimize_region {
+  left: 167px;
+  top: 7px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap1 {
+  width: 20px;
+  height: 20px;
+}
+
+#maximize_region {
+  left: 167px;
+  top: 7px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap2 {
+  width: 20px;
+  height: 20px;
+}
+
+#title_txt {
+  left: 13px;
+  top: 10px;
+  width: 150px;
+  height: 15px;
+  font-size: 10px;
+  color: #444444;
+}
+
+#promo_img {
+  left: 94px;
+  top: 113px;
+  width: 92px;
+  height: 102px;
+}
+
+#content_itemlist {
+  top: 30px;
+  width: 188px;
+  height: 105px;
+}
+
+#caption_txt {
+  left: 13px;
+  width: 170px;
+  height: 30px;
+}
+
+#info_txt {
+  left: 13px;
+  top: 35px;
+  width: 170px;
+  height: 15px;
+  font-size: 10px;
+}
+
+#extend_button {
+  left: 4px;
+  top: 55px;
+  width: 187px;
+  height: 50px;
+  min-width: 187px;
+  max-width: 187px;
+}
+</style>
+
+global .skin-100 { --skin-style: 100 }
+global .skin-3 { --skin-style: 3 }
+global .weight-bold { font-weight: bold }
+global .wrap { white-space: normal }
