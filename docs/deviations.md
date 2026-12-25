@@ -762,6 +762,22 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: the hotels have no text for `camera.alert.disabled_in_room`, so the window opens empty.
 - **Code**: `game_camera::texts`.
 
+### Lights in the rooms
+
+- **Here**: the lamps, the candles, the fires, the neon signs and the balls of the Christmas trees light the floor, the walls, the
+  furni and the users around them. The windows let in the light of the day or of the night, with the shadow of their bars. Users and
+  furni cast a shadow with their own outline, and a lamp turned on or off fades. What is walked on, such as
+  tiles, water, grass or blocks, takes the light as one floor. Settings, Graphics, has Off, Soft and Night, and how
+  strong they are. A furni shines where its pictures have a layer that adds light, and one of the category `lighting`, or with a word such
+  as `candle` in its code, also where its colours are vivid. The dimmer of the room is the light where no lamp reaches. They turn off
+  alone in a computer that is slow because of them, and begin off when the processor draws. A window explains the lights once, in
+  the first room, and lets the player choose among three pictures of the same room.
+- **Reference**: a layer that adds light only brightens what is under it, and the dimmer darkens the lamps too, unless its option to
+  keep the lights of the furni is on.
+- **Published photos**: they come without these lights, because the hotel draws them. The finder of the camera shows them without
+  lights too.
+- **Code**: `scene::lighting`, `client_graphics::lights`, `render::lighting`, `assets::emission`.
+
 ## Under test
 
 ### The hotel is not told about the focus

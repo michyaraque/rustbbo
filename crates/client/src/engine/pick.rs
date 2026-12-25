@@ -2,7 +2,7 @@ use render::TexRect;
 
 const OPAQUE: u8 = 128;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Target {
     Furni(i32),
     WallItem(i32),

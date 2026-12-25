@@ -1,6 +1,7 @@
 use assets::furni::Ink;
-use render::{Blend, DrawList, Filter, Quad, SceneFilter, TexRect};
+use render::{Blend, Darkness, DrawList, Filter, Quad, SceneFilter, Surface, TexRect};
 
+use super::lighting::{self, Lights};
 use crate::engine::pick::{Hit, Hits, Target};
 use room::furni::{Layer, SpriteTag};
 use room::planes::PlaneKind;
@@ -58,6 +59,11 @@ pub struct Painter {
     owner: Option<Owner>,
     owners: Option<Vec<Option<Owner>>>,
     scene: SceneFilter,
+    surface: Surface,
+    surfaces: Vec<Surface>,
+    cast: u16,
+    casts: Vec<u16>,
+    pub room_lights: Lights,
     order: Vec<(u64, u32)>,
     hits: Hits,
     colors: RoomColors,
@@ -75,6 +81,11 @@ impl Default for Painter {
             owner: None,
             owners: None,
             scene: SceneFilter::default(),
+            surface: Surface::UNLIT,
+            surfaces: Vec::new(),
+            cast: 0,
+            casts: Vec::new(),
+            room_lights: Lights::default(),
             order: Vec::new(),
             hits: Hits::default(),
             colors: RoomColors::default(),
@@ -92,6 +103,11 @@ impl Painter {
         self.owner = None;
         self.owners = None;
         self.scene = SceneFilter::default();
+        self.surface = Surface::UNLIT;
+        self.surfaces.clear();
+        self.cast = 0;
+        self.casts.clear();
+        self.room_lights.clear();
         self.hits.clear();
         self.filters.clear();
         self.colors = RoomColors::default();
@@ -101,8 +117,17 @@ impl Painter {
         self.colors = colors;
     }
 
-    pub fn set_scene(&mut self, scene: SceneFilter) {
-        self.scene = scene;
+    pub fn set_cinema(&mut self, blur: f32, darkness: Option<Darkness>) {
+        (self.scene.blur, self.scene.darkness) = (blur, darkness);
+    }
+
+    pub fn stand(&mut self, surface: Surface) {
+        self.surface = self.room_lights.surface(surface);
+        self.cast = 0;
+    }
+
+    pub fn cast(&mut self, caster: u16) {
+        self.cast = caster;
     }
 
     pub fn set_light(&mut self, light: u8) {
@@ -137,6 +162,8 @@ impl Painter {
     fn add_owned(&mut self, sort: f64, quad: Quad, owner: Option<Owner>) {
         self.items.push((sort, quad));
         self.lights.push(self.light);
+        self.surfaces.push(self.surface);
+        self.casts.push(self.cast);
         if let Some(owners) = &mut self.owners {
             owners.push(owner);
         }
@@ -184,7 +211,10 @@ impl Painter {
             opacity: 1.0,
         }
         .tint(if shape.kind == PlaneKind::Landscape { fill.color } else { multiply(fill.color, self.colors.planes) }, 255);
+        let before = self.surface;
+        self.stand(lighting::of_plane(shape));
         self.add_owned(shape.sort, quad, if filter.is_some() { Some(Owner::ScreenOnly) } else { self.owner });
+        self.surface = before;
     }
 
     pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer], target: Option<Target>) {
@@ -288,6 +318,9 @@ impl Painter {
             }
             q
         }));
+        self.room_lights.gather(shown);
+        self.scene.lighting = self.room_lights.lighting();
+        self.scene.grade = self.room_lights.grade();
         if self.scene.is_active() {
             list.scene.quads = start..list.quads.len();
             list.scene.filter = self.scene;
@@ -295,9 +328,18 @@ impl Painter {
             if self.lights.iter().any(|&light| light > 0) {
                 list.scene.lights.extend(self.order.iter().map(|&(_, i)| self.lights[i as usize]));
             }
+            if self.room_lights.is_on() {
+                list.scene.surfaces.extend(self.order.iter().map(|&(_, i)| self.surfaces[i as usize]));
+                list.scene.lamps.extend_from_slice(self.room_lights.lamps());
+                list.scene.casts.extend(self.order.iter().map(|&(_, i)| self.room_lights.caster_number(self.casts[i as usize])));
+                list.scene.casters.extend_from_slice(self.room_lights.casters());
+                list.scene.relief = self.room_lights.relief();
+            }
         }
         self.items.clear();
         self.lights.clear();
+        self.surfaces.clear();
+        self.casts.clear();
         if proxied {
             list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale: scale.abs() });
         }
@@ -439,7 +481,7 @@ mod tests {
         painter.push(5.0, quad(1.0));
         painter.set_light(0);
         painter.push(3.0, quad(2.0));
-        painter.set_scene(SceneFilter { blur: 2.0, darkness: None });
+        painter.set_cinema(2.0, None);
         let mut list = DrawList::default();
         painter.finish(&mut list, [0.0, 0.0], 1.0, None);
         assert_eq!((list.scene.quads.clone(), list.scene.lights.clone()), (0..3, vec![200, 0, 0]));

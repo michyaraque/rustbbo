@@ -2,6 +2,7 @@
 
 pub mod aliases;
 pub mod cache;
+pub mod emission;
 pub mod fetch;
 pub mod furni;
 pub mod gamedata;

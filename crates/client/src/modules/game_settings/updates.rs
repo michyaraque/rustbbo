@@ -2,6 +2,7 @@ use platform::update::Version;
 
 use super::controls::{Access, Button, Choice, Control, Line};
 use super::lines::{setting, strings};
+use super::place::Section;
 use super::texts::UpdateTexts;
 use crate::content::dates;
 use crate::content::localization::Params;
@@ -60,11 +61,11 @@ pub fn lines(texts: &UpdateTexts, updates: &Updates, state: UpdateState) -> Vec<
     let look = LookTime::CHOICES.iter().position(|&look| look == updates.look).unwrap_or_default();
     let download = usize::from(updates.download == DownloadConsent::Automatic);
     lines.extend([
-        Line::Section(texts.options),
+        Line::Section(Section::Options, texts.options),
         setting(texts.look, menu(Choice::UpdateLook, &texts.look_choices, look)),
         setting(texts.download, menu(Choice::UpdateDownload, &texts.download_choices, download)),
         setting(texts.install, Control::None),
-        Line::Section(texts.previous),
+        Line::Section(Section::Previous, texts.previous),
         setting(texts.keep, Control::Switch { switch: Switch::KeepPrevious, on: updates.keep_previous }),
     ]);
     if let Some(version) = state.kept {
@@ -85,7 +86,7 @@ mod tests {
         let lines = lines(texts::for_hotel(None).updates, &updates, state);
         let settings = lines.into_iter().filter_map(|line| match line {
             Line::Setting { control, access, .. } => Some((control, access)),
-            Line::Section(_) => None,
+            Line::Section(..) => None,
         });
         settings.filter(|(control, _)| *control != Control::None).collect()
     }

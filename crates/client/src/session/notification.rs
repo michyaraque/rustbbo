@@ -2,6 +2,8 @@ use proto::messages::{CollectibleItem, GuideTicket, PetFigure};
 
 use crate::session::welcome::WelcomePrompt;
 
+pub const LIGHT_SETTINGS_LINK: &str = "settings/graphics/lighting";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationStyle {
     Info,

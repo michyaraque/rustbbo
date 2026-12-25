@@ -6,7 +6,7 @@ use super::steps::DOOR;
 use crate::api::{
     Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, Friend, FriendRequest, FriendsCall, FurnitureCall,
     HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
-    RandomCall, RoomCall, RoomRights, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
+    RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
     WiredOwner, WiredValue,
 };
 use crate::belongings::{Currency, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
@@ -98,6 +98,7 @@ pub struct World {
     pub done: Vec<Call>,
     /// What the plugin asked for and the client did not do, with the reason.
     pub refused: Vec<String>,
+    pub placed: u32,
     pub logged: Vec<String>,
     pub phrases: Phrases,
     pub language: &'static str,
@@ -165,6 +166,7 @@ impl Default for World {
             echoes: Vec::new(),
             done: Vec::new(),
             refused: Vec::new(),
+            placed: 0,
             logged: Vec::new(),
             phrases: Phrases::default(),
             language: MAIN_LANGUAGE,
@@ -204,6 +206,10 @@ fn is_of(class: &FurniClass, wanted: &str) -> bool {
 fn straight(from: Tile, to: Tile) -> Vec<Tile> {
     let next = |at: &Tile| Tile { x: at.x + (to.x - at.x).signum(), y: at.y + (to.y - at.y).signum() };
     std::iter::successors(Some(from), |at| (*at != to).then(|| next(at))).skip(1).collect()
+}
+
+fn is_placed(call: &Call) -> bool {
+    matches!(call, Call::Scenery(SceneryCall::PlaceGhost { .. } | SceneryCall::PlaceLight { .. }))
 }
 
 impl World {
@@ -280,6 +286,10 @@ impl World {
             if let Some(reply) = reply {
                 calls.push(call);
                 return Ok(reply.clone());
+            }
+            if is_placed(&call) {
+                calls.push(call);
+                return Ok(wire::encode(&0u32));
             }
             if !call.is_read() {
                 calls.push(call);
@@ -389,6 +399,11 @@ impl World {
             Call::Room(RoomCall::Height { .. }) => wire::encode(&Some(0.0f32)),
             Call::Room(RoomCall::Tiles {}) => {
                 wire::encode(&(0..self.room.length).flat_map(|y| (0..self.room.width).map(move |x| Tile { x, y })).collect::<Vec<_>>())
+            }
+            placed if is_placed(placed) => {
+                self.done.push(call.clone());
+                self.placed += 1;
+                wire::encode(&self.placed)
             }
             Call::SnowWar(SnowWarCall::Current {}) => wire::encode(&None::<SnowWarMatch>),
             Call::Sounds(SoundsCall::Volume { .. }) => wire::encode(&100u32),

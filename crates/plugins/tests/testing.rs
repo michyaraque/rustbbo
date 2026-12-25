@@ -290,3 +290,34 @@ fn the_settings_are_applied_at_the_start_and_only_when_one_changes() {
     client.restart();
     assert_eq!((client.plugin().light, client.plugin().times), (10, 1));
 }
+
+mod lights {
+    use plugins::prelude::*;
+    use plugins::testing::Client;
+
+    #[plugin]
+    struct Lantern {
+        #[skip]
+        lights: Vec<LightId>,
+    }
+
+    #[actions]
+    impl Lantern {
+        /// Lights a tile.
+        #[command("lantern")]
+        fn light(&mut self) {
+            self.lights.push(Light::on((3, 4)).color(Color::ORANGE).show());
+        }
+    }
+
+    #[test]
+    fn each_light_has_its_own_number() {
+        let mut client = Client::with(Lantern::default());
+        client.command(":lantern");
+        assert!(client.did(|| Scenery.place_light(&Light::on((3, 4)).color(Color::ORANGE))));
+        client.forget();
+        client.command(":lantern");
+        let [first, second] = client.plugin().lights[..] else { panic!("{:?}", client.plugin().lights) };
+        assert_ne!(first, second);
+    }
+}

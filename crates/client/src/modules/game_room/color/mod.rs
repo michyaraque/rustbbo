@@ -211,14 +211,18 @@ impl Module<Client> for RoomColor {
         let background_color = state.dressing.background.unwrap_or(self.background_color);
         let (w, h) = (state.screen.width as f32, state.screen.height as f32);
         let fill = |rgb: u32, blend: Blend| Quad::sprite(state.screen.white, 0.0, 0.0, false).scaled(w, h).tint(rgb, 255).blend(blend);
+        let is_ambient = view_color != WHITE && frame.painter.room_lights.is_on();
+        if is_ambient {
+            frame.painter.room_lights.dim(view_color);
+        }
         let backdrop = (background_color != 0).then(|| {
-            let rgb = if self.lighting { multiply_rounded(background_color, view_color) } else { background_color };
+            let rgb = if self.lighting && !is_ambient { multiply_rounded(background_color, view_color) } else { background_color };
             fill(rgb, Blend::Normal)
         });
-        let colorizer = (!self.lighting && view_color != WHITE).then(|| fill(view_color, Blend::Multiply));
+        let colorizer = (!self.lighting && !is_ambient && view_color != WHITE).then(|| fill(view_color, Blend::Multiply));
         frame.painter.set_colors(RoomColors {
             planes: self.plane_color,
-            sprites: if self.lighting { view_color } else { WHITE },
+            sprites: if self.lighting && !is_ambient { view_color } else { WHITE },
             background: background_color,
             backdrop,
             colorizer,

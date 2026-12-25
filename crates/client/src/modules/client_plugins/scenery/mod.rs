@@ -3,7 +3,8 @@ mod decor;
 use glam::DVec3;
 use plugins::color::Color;
 use plugins::objects::{Dance, Gender, Look};
-use plugins::room::{FurniId, Things};
+use plugins::overlay::Anchor;
+use plugins::room::{Atmosphere, FurniId, Light as Lamp, Things};
 use proto::messages::UnitKind;
 
 pub use self::decor::Decor;
@@ -14,10 +15,16 @@ use crate::host::{Ctx, Event, ROOM_ZOOM_SCALES, State};
 use crate::modules::game_avatar::carry::CarriedItem;
 use crate::modules::game_avatar::{Unit, UnitEffect, own_unit};
 use crate::scene::dressing::{Dress, Dressing, Ghost, GhostLook, Place, Touch, Visibility};
+use crate::scene::lighting::{Air, Holder, OwnLamp};
+use crate::engine::pick::Target;
 use crate::scene::painter::UNDYED;
 
 const ADVERT: &str = "ads_mpu";
 const HASH_FACTOR: u64 = 31;
+const MOST_SHARE: u8 = 200;
+const WHOLE_SHARE: u8 = 100;
+const LONGEST_REACH: f32 = 12.0;
+const LARGEST_HEIGHT: f32 = 40.0;
 
 struct Person<'a> {
     unit: &'a Unit,
@@ -77,6 +84,50 @@ fn dress(costume: Costume, now_ms: f64) -> Dress {
         dance: dance.map(steps_of),
         state,
         carried: paint.hand_item.map(|id| CarriedItem::received(i32::try_from(id).unwrap_or(0), now_ms)),
+    }
+}
+
+fn share(percent: u8, most: u8) -> f32 {
+    f32::from(percent.min(most)) / 100.0
+}
+
+fn channels(color: Color) -> [f32; 3] {
+    let number = color.number();
+    [16, 8, 0].map(|shift| ((number >> shift) & 0xFF) as f32 / 255.0)
+}
+
+fn own_lamp(id: u32, lamp: &Lamp) -> Option<OwnLamp> {
+    let on = match lamp.on {
+        Anchor::Tile(tile) => Holder::Tile(tile.x, tile.y),
+        Anchor::User(index) => Holder::Object(Target::Unit(index)),
+        Anchor::Furni(FurniId { number, on_wall: false }) => Holder::Object(Target::Furni(number)),
+        Anchor::Furni(FurniId { number, on_wall: true }) => Holder::Object(Target::WallItem(number)),
+        Anchor::Corner(_) => return None,
+    };
+    let is_real = lamp.reach.is_finite() && lamp.height.is_finite();
+    is_real.then(|| OwnLamp {
+        seed: id,
+        on,
+        color: channels(lamp.color),
+        strength: share(lamp.strength, MOST_SHARE),
+        reach: lamp.reach.clamp(0.0, LONGEST_REACH),
+        height: lamp.height.clamp(-LARGEST_HEIGHT, LARGEST_HEIGHT),
+        flicker: share(lamp.flicker, WHOLE_SHARE),
+    })
+}
+
+fn air(atmosphere: Atmosphere) -> Air {
+    let Atmosphere { ambient, lamps, halo, brightness, contrast, saturation, tint, vignette } = atmosphere;
+    let most = |percent: Option<u8>| percent.map(|percent| share(percent, MOST_SHARE));
+    Air {
+        ambient: ambient.map(|(color, brightness)| channels(color).map(|channel| channel * f32::from(brightness) / 255.0)),
+        lamps: most(lamps),
+        halo: most(halo),
+        brightness: most(brightness),
+        contrast: most(contrast),
+        saturation: most(saturation),
+        tint: tint.map(channels),
+        vignette: vignette.map(|percent| share(percent, WHOLE_SHARE)),
     }
 }
 
@@ -251,6 +302,9 @@ impl Scenery {
         let dressing = &mut state.dressing;
         (dressing.walls, dressing.ground) = (walls, ground);
         dressing.light = decors().filter_map(|decor| decor.light).next_back();
+        dressing.lamps.clear();
+        dressing.lamps.extend(decors().flat_map(|decor| &decor.lamps).filter_map(|(id, lamp)| own_lamp(*id, lamp)));
+        dressing.air = decors().map(|decor| decor.atmosphere).reduce(|before, last| before.over(last)).map(air).unwrap_or_default();
         dressing.background = decors().filter_map(|decor| decor.background).next_back();
         dressing.followed = decors().filter_map(|decor| decor.followed).next_back();
     }
@@ -338,6 +392,23 @@ mod tests {
         assert_eq!(decor.ghosts.iter().map(|shown| (shown.id, shown.ghost.height)).collect::<Vec<_>>(), [(first, Some(3.0))]);
         decor.clean_all();
         assert!(decor.place_ghost(ghost(0.0)) > second, "an old number never moves a new ghost");
+    }
+
+    #[test]
+    fn the_lights_of_a_plugin_change_alone_and_end_with_the_room() {
+        let lamp = Lamp::on((3, 4)).color(Color::rgb(255, 0, 51)).strength(250).reach(90.0).flicker(40);
+        let mut decor = Decor::default();
+        let (first, second) = (decor.place_lamp(lamp), decor.place_lamp(lamp.reach(2.0)));
+        let shown = own_lamp(first, &lamp).expect("it is on a tile");
+        assert_eq!((shown.on, shown.color, shown.strength, shown.reach), (Holder::Tile(3, 4), [1.0, 0.0, 0.2], 2.0, LONGEST_REACH));
+        assert!(own_lamp(1, &lamp.reach(f32::NAN)).is_none());
+        decor.remove_lamp(first);
+        decor.atmosphere(Atmosphere::new().contrast(120));
+        decor.leave_room();
+        assert!(decor.lamps.is_empty() && decor.place_lamp(lamp) > second);
+        assert_eq!(air(decor.atmosphere), Air { contrast: Some(1.2), ..Air::default() });
+        decor.clean_all();
+        assert_eq!(air(decor.atmosphere), Air::default());
     }
 
     #[test]

@@ -80,14 +80,24 @@ pub fn headless_on(backends: wgpu::Backends, hardware: Option<Hardware>) -> Opti
     Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
 }
 
+pub fn headless_named(backends: wgpu::Backends, name: &str) -> Option<Renderer> {
+    let name = name.to_lowercase();
+    let (device, queue) = open_first(backends, |info| info.name.to_lowercase().contains(&name))?;
+    Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
+}
+
 pub fn headless_alone() -> Option<Renderer> {
     headless_on(if cfg!(windows) { wgpu::Backends::DX12 } else { wgpu::Backends::all() }, Some(Hardware::Software))
 }
 
 fn open(backends: wgpu::Backends, hardware: Option<Hardware>) -> Option<Graphics> {
+    open_first(backends, |info| hardware.is_none_or(|wanted| Hardware::of(info) == wanted))
+}
+
+fn open_first(backends: wgpu::Backends, is_wanted: impl Fn(&wgpu::AdapterInfo) -> bool) -> Option<Graphics> {
     let instance = wgpu::Instance::new(instance_request(backends));
     let adapters = pollster_block(instance.enumerate_adapters(backends));
-    let adapter = adapters.into_iter().find(|adapter| hardware.is_none_or(|wanted| Hardware::of(&adapter.get_info()) == wanted))?;
+    let adapter = adapters.into_iter().find(|adapter| is_wanted(&adapter.get_info()))?;
     log::info!("drawing without a window on {:?}", adapter.get_info());
     pollster_block(adapter.request_device(&device_request(&adapter))).ok()
 }

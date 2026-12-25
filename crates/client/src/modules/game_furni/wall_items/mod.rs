@@ -2,15 +2,18 @@ use std::sync::Arc;
 
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
+use glam::DVec3;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ItemDataUpdate, ItemRemoveMultiple, WallItem, parse_wall_items, parse_wired_movements};
 use proto::wire::{Reader, WireResult};
+use render::{Caster, Shape, Surface};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 use room::motion::{Move, MovingObject};
 use room::scene::{WallLocation, WallSpot};
 
 use crate::engine::pick::Target;
 use crate::engine::assets::Loaded;
+use crate::scene::lighting::{Footprint, before_wall, glows_of, is_lamp, is_lit, is_window};
 use crate::scene::painter::UNDYED;
 use crate::scene::placement::PurchaseSpot;
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
@@ -20,11 +23,12 @@ use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::modules::game_furni::PhotoIcon;
 use crate::modules::game_furni::actions::STICKIE_LOGIC;
 use crate::modules::game_furni::pickup;
-use crate::modules::game_room::openings::Window;
+use crate::modules::game_room::openings::{Window, opening_area};
 use crate::scene::arrival::Arrival;
 use crate::scene::capture::PaintedPhoto;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
+const LEFT_WALL: i32 = 90;
 const EXTERNAL_IMAGE: &str = "external_image";
 const SMALL_SIZE: i32 = 32;
 const PLACED_ITEM: i32 = 0;
@@ -41,6 +45,8 @@ struct Item {
     visual: FurniVisualization,
     motion: Option<MovingObject>,
     mask: Option<Arc<str>>,
+    is_lamp: bool,
+    is_window: bool,
 }
 
 #[derive(Default)]
@@ -93,6 +99,7 @@ impl WallItems {
             data: item.data.clone(),
             item_data,
             anchor,
+            front: None,
             direction: spot.direction(),
             arrival: Arrival::default(),
         };
@@ -107,7 +114,7 @@ impl WallItems {
         }
         let mut visual = FurniVisualization::new(FurniState::new(spot.direction(), 0, color_index(&class)), item.id as u64);
         visual.receive_item(&item.data);
-        self.items.insert(item.id, Item { spot, class, visual, motion: None, mask: None });
+        self.items.insert(item.id, Item { spot, class, visual, motion: None, mask: None, is_lamp: false, is_window: false });
     }
 
     fn identify(&mut self, state: &mut State) {
@@ -286,11 +293,19 @@ impl Module<Client> for WallItems {
                 }
                 None => crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual),
             };
+            let facing = if item.spot.direction() == LEFT_WALL { DVec3::X } else { DVec3::Y };
+            let mask = item.mask.as_deref().filter(|_| frame.painter.room_lights.is_on());
+            let hole = mask.and_then(|mask| opening_area(&boot.content, &mut state.assets, &view.geometry, mask, facing));
             let Some(content) = state.assets.furni(&item.class, &boot.gamedata) else { continue };
             let Some(sheet) = content.loaded.sheet else { continue };
             if let Some(furni) = state.furni.wall.get_mut(&id).filter(|w| !w.ready) {
                 furni.ready = true;
                 item.mask = plane_mask(content.loaded);
+                item.is_window = item.mask.is_some() || {
+                    let category = boot.gamedata.furnidata.wall(furni.type_id).map_or("", |kind| &*kind.category);
+                    is_window(category, &item.class)
+                };
+                item.is_lamp = boot.gamedata.furnidata.wall(furni.type_id).is_some_and(is_lamp);
                 state.wired_effects.restore(EffectTarget::Wall(id), now as i32);
             }
             if state.dressing.hides(Target::WallItem(id)) {
@@ -334,6 +349,7 @@ impl Module<Client> for WallItems {
                 let right = layers.iter().map(|l| l.x + l.frame.w as i32).max().unwrap_or(0);
                 let top = layers.iter().map(|l| l.y).min().unwrap_or(0);
                 let bottom = layers.iter().map(|l| l.y + l.frame.h as i32).max().unwrap_or(0);
+                furni.front = location.map(|location| before_wall(location, spot.direction()));
                 furni.anchor = Some(crate::modules::game_furni::WallAnchor { x: sx, y: sy, left, right, top, bottom });
             }
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
@@ -342,6 +358,34 @@ impl Module<Client> for WallItems {
             frame.painter.set_dye(state.dressing.dye(Target::WallItem(id)));
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.set_light(state.cinematic.light(Target::WallItem(id), [sx, sy]));
+            if let Some(location) = location.filter(|_| frame.painter.room_lights.is_on()) {
+                let footprint = Footprint::hanging(location, spot.direction(), scale);
+                let state = item.visual.look().state;
+                let is_lamp = item.is_lamp && content.loaded.library.furni.as_ref().is_some_and(|model| is_lit(model, state));
+                let mut shines = false;
+                for source in glows_of(item.visual.layers(), &content.loaded.library.emissions, is_lamp, footprint, Target::WallItem(id)) {
+                    frame.painter.room_lights.add(source);
+                    shines = true;
+                }
+                let mut pane = 0;
+                let floor = |x, y| view.floor_z(x, y);
+                let cut = hole.and_then(|area| footprint.opened(area, floor)).map(|cut| (cut, Some(Shape::Frame)));
+                let drawn = || {
+                    let window = item.is_window.then(|| footprint.window(item.visual.layers(), floor)).flatten()?;
+                    let has_glass = Footprint::has_glass(item.visual.layers(), &content.loaded.library.emissions);
+                    Some((window, has_glass.then_some(Shape::Pane)))
+                };
+                if let Some(((middle, opening), shape)) = cut.or_else(drawn) {
+                    if let Some(shape) = shape {
+                        let at = middle.to_array().map(|value| value as f32);
+                        pane = frame.painter.room_lights.cast(Target::WallItem(id), Caster { at, half_width: 0.0, shape });
+                    }
+                    frame.painter.room_lights.open_window(middle, opening, pane);
+                }
+                let surface = footprint.surface(&[]);
+                frame.painter.stand(if shines { surface.shining() } else { surface });
+                frame.painter.cast(pane);
+            }
             if faded || state.area_selection.look_through() {
                 self.layers.clear();
                 self.layers.extend_from_slice(item.visual.layers());
@@ -351,6 +395,7 @@ impl Module<Client> for WallItems {
                     crate::scene::placement::look_through(&mut self.layers);
                 }
                 frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
+                frame.painter.stand(Surface::UNLIT);
                 continue;
             }
             if state.selected == Some(Target::WallItem(id)) && item.class.contains(EXTERNAL_IMAGE) {
@@ -369,6 +414,7 @@ impl Module<Client> for WallItems {
                 });
             }
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
+            frame.painter.stand(Surface::UNLIT);
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);
         }

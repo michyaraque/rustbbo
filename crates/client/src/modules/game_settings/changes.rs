@@ -5,7 +5,8 @@ use super::lines::{BUBBLE_WIDTHS, SCROLL_SPEEDS};
 use super::preferences::UiFlag;
 use crate::engine::keybinds::Shortcuts;
 use crate::engine::options::{
-    Audio, BackgroundRate, Display, DownloadConsent, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, LookTime, Switch, Updates,
+    Audio, BackgroundRate, Display, DownloadConsent, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, LIGHT_STRENGTHS, LookTime, RoomLighting,
+    Switch, Updates,
 };
 use crate::host::{Ctx, Event, OptOut};
 use crate::modules::game_chat::translate::engine::{Language, Settings as Translation};
@@ -86,6 +87,7 @@ pub fn choose(ctx: &mut Ctx, choice: Choice, index: usize, devices: &[String]) {
         Choice::InterfaceScale => {
             display.scale = InterfaceScale::available(ctx.state.screen.window).get(index).copied().unwrap_or(display.scale);
         }
+        Choice::RoomLights => display.lighting = RoomLighting::ALL.get(index).copied().or(display.lighting),
         Choice::GraphicsApi => display.api = GraphicsApi::available().get(index).copied().unwrap_or(display.api),
         Choice::AudioDevice => ctx.state.options.audio.device = index.checked_sub(1).and_then(|index| devices.get(index)).cloned(),
         Choice::ChatMode => {
@@ -153,6 +155,9 @@ pub fn slide(ctx: &mut Ctx, slider: Slider, position: f32, stage: Stage) {
     let mut volumes = ctx.state.sound.volumes;
     let volume = match slider {
         Slider::ImageMemory => return ctx.state.options.display.image_memory = IMAGE_MEMORY[step(position, IMAGE_MEMORY.len())],
+        Slider::LightStrength => {
+            return ctx.state.options.display.light_strength = LIGHT_STRENGTHS[step(position, LIGHT_STRENGTHS.len())];
+        }
         Slider::General => return ctx.state.options.audio.volume = percent,
         Slider::Interface => &mut volumes.generic,
         Slider::Furni => &mut volumes.furni,

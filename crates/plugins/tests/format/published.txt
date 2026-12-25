@@ -1,4 +1,4 @@
-1.1.7 1 5
+1.1.7 1 6
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -17,6 +17,7 @@ Asked Asks[6] Color
 Asked Asks[7] Tile
 Asked Asks[8] Number { least: i64, most: i64 }
 Asked Asks[9] Decimal
+Asked Atmosphere { ambient: ?(Color, u8), lamps: ?u8, halo: ?u8, brightness: ?u8, contrast: ?u8, saturation: ?u8, tint: ?Color, vignette: ?u8 }
 Asked AvatarCall[0] GiveHandItem { index: i32 }
 Asked AvatarCall[1] HandItems {  }
 Asked AvatarCall[2] Effects {  }
@@ -1192,6 +1193,8 @@ Asked Kind[6] Toggle { label: text, is_on: bool }
 Asked Kind[7] Input { label: text, value: text, placeholder: text, longest: u32, lines: u32, is_secret: bool }
 Asked Kind[8] Slider { label: text, value: f64, least: f64, most: f64, step: f64 }
 Asked Kind[9] Choice { label: text, options: [text], chosen: ?u32 }
+Asked Light { on: Anchor, color: Color, strength: u8, reach: f32, height: f32, flicker: u8 }
+Asked LightId(u32)
 Asked Look { figure: text, gender: Gender }
 Asked LookIn[0] Anything
 Asked LookIn[1] Name
@@ -2059,7 +2062,13 @@ Asked SceneryCall[13] Pretend { things: Things, guise: Guise }
 Asked SceneryCall[14] PlaceGhost { ghost: Ghost }
 Asked SceneryCall[15] ChangeGhost { id: GhostId, ghost: Ghost }
 Asked SceneryCall[16] RemoveGhost { id: GhostId }
+Asked SceneryCall[17] PlaceLight { light: Light }
+Asked SceneryCall[18] ChangeLight { id: LightId, light: Light }
+Asked SceneryCall[19] RemoveLight { id: LightId }
 Asked SceneryCall[1] Clean { things: Things }
+Asked SceneryCall[20] RemoveLights {  }
+Asked SceneryCall[21] SetAtmosphere { atmosphere: Atmosphere }
+Asked SceneryCall[22] UsualAtmosphere {  }
 Asked SceneryCall[2] CleanAll {  }
 Asked SceneryCall[3] Light { color: Color, brightness: u8 }
 Asked SceneryCall[4] UsualLight {  }
@@ -3408,6 +3417,7 @@ Told Inventory.place_pet -> ()
 Told Inventory.wear_badges -> ()
 Told Keyboard.is_held -> bool
 Told Keyboard.is_writing -> bool
+Told LightId(u32)
 Told Look { figure: text, gender: Gender }
 Told Looks.ask_wardrobe -> ()
 Told Looks.colors -> [GarmentColor]
@@ -3519,6 +3529,7 @@ Told RoomRights[4] Owner
 Told RoomRights[5] Moderator
 Told Scenery.background -> ()
 Told Scenery.change_ghost -> ()
+Told Scenery.change_light -> ()
 Told Scenery.clean -> ()
 Told Scenery.clean_all -> ()
 Told Scenery.hide_floor -> ()
@@ -3526,12 +3537,17 @@ Told Scenery.hide_walls -> ()
 Told Scenery.light -> ()
 Told Scenery.paint -> ()
 Told Scenery.place_ghost -> GhostId
+Told Scenery.place_light -> LightId
 Told Scenery.pretend -> ()
 Told Scenery.remove_ghost -> ()
 Told Scenery.remove_ghosts -> ()
+Told Scenery.remove_light -> ()
+Told Scenery.remove_lights -> ()
+Told Scenery.set_atmosphere -> ()
 Told Scenery.show_floor -> ()
 Told Scenery.show_ghost -> ()
 Told Scenery.show_walls -> ()
+Told Scenery.usual_atmosphere -> ()
 Told Scenery.usual_background -> ()
 Told Scenery.usual_light -> ()
 Told Shop.ask_offers -> ()

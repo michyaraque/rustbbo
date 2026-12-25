@@ -54,8 +54,7 @@ struct VsOut {
     @location(10) @interpolate(flat) coverage: f32,
 };
 
-@vertex
-fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
+fn placed(vi: u32, inst: Instance) -> VsOut {
     var corners = array<vec2<f32>, 6>(
         vec2(0.0, 0.0), vec2(1.0, 0.0), vec2(0.0, 1.0),
         vec2(0.0, 1.0), vec2(1.0, 0.0), vec2(1.0, 1.0),
@@ -85,6 +84,11 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.chain = inst.chain;
     out.layer = inst.layer;
     return out;
+}
+
+@vertex
+fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
+    return placed(vi, inst);
 }
 
 fn clipped(in: VsOut) -> bool {

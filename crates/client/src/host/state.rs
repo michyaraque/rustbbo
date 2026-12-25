@@ -2,11 +2,12 @@ use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
 use proto::protocol::Protocol;
+use render::Lights;
 use ui::edit::Selection;
 
 use crate::content::ClientContent;
 use crate::engine::assets::AssetStore;
-use crate::engine::options::{Display, Lent, Switch};
+use crate::engine::options::{Display, Lent, RoomLighting, Switch};
 use crate::engine::pick::{Hits, Target};
 use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
@@ -52,6 +53,7 @@ pub struct State {
     pub cinematic: crate::wired::cinematic::Cinematic,
     pub spectator: crate::session::spectator::Spectator,
     pub spotlight: crate::widgets::spotlight::Spotlight,
+    pub rests_lights: bool,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_clicks: crate::wired::clicks::WiredClicks,
     pub wired_style: crate::modules::game_wired::style::StyleKind,
@@ -138,6 +140,25 @@ pub struct FurniFilters {
 impl State {
     pub fn language_hotel(&self) -> Option<&str> {
         self.language.or(self.net.hotel.as_deref())
+    }
+
+    fn draws_with_processor(&self) -> bool {
+        self.stats.adapter.as_ref().is_some_and(|adapter| adapter.is_software())
+    }
+
+    fn lacks_lights(&self) -> bool {
+        self.stats.adapter.as_ref().is_some_and(|adapter| adapter.lights == Lights::Missing)
+    }
+
+    pub fn refuses_lights(&self) -> bool {
+        self.lacks_lights() || self.draws_with_processor()
+    }
+
+    pub fn lighting(&self) -> RoomLighting {
+        if self.lacks_lights() {
+            return RoomLighting::Off;
+        }
+        self.options.display.lighting.unwrap_or(if self.rests_lights || self.draws_with_processor() { RoomLighting::Off } else { RoomLighting::Soft })
     }
 
     pub fn shows_chat_input(&self) -> bool {

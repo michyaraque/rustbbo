@@ -23,3 +23,19 @@ pub fn for_hotel(hotel: Option<&str>) -> &'static str {
         Language::English | Language::Polish | Language::Russian | Language::Swedish => ENGLISH,
     }
 }
+
+pub fn slow_lights(hotel: Option<&str>) -> &'static str {
+    match Language::for_hotel(hotel) {
+        Language::Spanish => "Las luces de las salas se han apagado porque el juego iba lento. Puedes encenderlas en Ajustes, en Gráficos.",
+        Language::German => "Das Licht in den Räumen ist jetzt aus, weil das Spiel langsam lief. Du kannst es in den Einstellungen unter Grafik einschalten.",
+        Language::French => "Les lumières des apparts sont éteintes, car le jeu était lent. Tu peux les rallumer dans les Réglages, dans Graphismes.",
+        Language::Italian => "Le luci delle stanze sono spente perché il gioco andava lento. Puoi riaccenderle nelle Impostazioni, in Grafica.",
+        Language::Portuguese => "As luzes dos quartos foram apagadas porque o jogo estava lento. Você pode acendê-las nas Configurações, em Gráficos.",
+        Language::Dutch => "Het licht in de kamers is uit, omdat het spel traag was. Je kunt het bij Instellingen weer aanzetten, onder Beeld.",
+        Language::Finnish => "Huoneiden valot sammutettiin, koska peli toimi hitaasti. Voit sytyttää ne asetusten grafiikkasivulla.",
+        Language::Turkish => "Oyun yavaş çalıştığı için oda ışıkları kapatıldı. Ayarlar'daki Grafik sayfasından açabilirsin.",
+        Language::English | Language::Polish | Language::Russian | Language::Swedish => {
+            "The lights of the rooms are off now, because the game was slow. You can turn them on in Settings, in Graphics."
+        }
+    }
+}

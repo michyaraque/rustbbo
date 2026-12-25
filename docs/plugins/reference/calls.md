@@ -408,7 +408,7 @@ How you see the room. Nobody else sees it, and everything goes back when the plu
 |---|---|---|
 | `Scenery.paint(things: &Things, paint: &Paint)` | Paints some things. `Things::Users.hide()`, `user.tint(…)` and `furni.outline(…)` do the same. |  |
 | `Scenery.clean(things: &Things)` | Takes away what was painted on some things. `Things::Users.clean()` does the same. |  |
-| `Scenery.clean_all()` | Takes away everything the plugin painted, its ghosts, its light and its background. |  |
+| `Scenery.clean_all()` | Takes away everything the plugin painted, its ghosts, its lights, its air and its background. |  |
 | `Scenery.light(color: Color, brightness: u8)` | Lights the room with a colour. The brightness goes from 0 (dark) to 255. |  |
 | `Scenery.usual_light()` | Goes back to the light of the room. |  |
 | `Scenery.background(color: Color)` | Changes the colour behind the room. |  |
@@ -423,6 +423,12 @@ How you see the room. Nobody else sees it, and everything goes back when the plu
 | `Scenery.place_ghost(ghost: &Ghost) -> GhostId` | Puts a ghost in the room, with its height and its paint. `class.ghost(tile).show()` does the same. When the plugin has 200, no more are seen. |  |
 | `Scenery.change_ghost(id: GhostId, ghost: &Ghost)` | Makes a ghost like another one. `id.change(&ghost)` does the same. |  |
 | `Scenery.remove_ghost(id: GhostId)` | Takes away one ghost. `id.remove()` does the same. |  |
+| `Scenery.place_light(light: &Light) -> LightId` | Turns on a light. `Light::on(&user).show()` does the same. When the plugin has 60, no more are seen. Nothing is lit when the processor draws the client because there is no graphics card. |  |
+| `Scenery.change_light(id: LightId, light: &Light)` | Makes a light like another one. `id.change(&light)` does the same. |  |
+| `Scenery.remove_light(id: LightId)` | Turns off one light. `id.remove()` does the same. |  |
+| `Scenery.remove_lights()` | Turns off the lights of the plugin. |  |
+| `Scenery.set_atmosphere(atmosphere: &Atmosphere)` | Gives this air to the room: its darkness, its lamps and its colours. `atmosphere.show()` does the same. |  |
+| `Scenery.usual_atmosphere()` | Goes back to the air the player has. |  |
 
 ## Shop
 

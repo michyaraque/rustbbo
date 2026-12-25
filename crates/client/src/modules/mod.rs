@@ -70,6 +70,8 @@ pub fn register(modules: &mut Modules) {
         .register::<client_presence::Presence>()
         .register::<client_stats::PerfOverlay>()
         .register::<client_graphics::SoftwareNotice>()
+        .register::<client_graphics::SlowLights>()
+        .register::<client_graphics::NewLights>()
         .register::<client_language::Languages>()
         .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()

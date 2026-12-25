@@ -15,6 +15,7 @@ fn library(model: &str, names: &[&str]) -> Library {
         name: "test".into(),
         borrowed: Default::default(),
         margins: Default::default(),
+        emissions: Default::default(),
         assets,
         sheet: None,
         furni: FurniModel::from_json(serde_json::from_str(model).unwrap()),

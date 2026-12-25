@@ -136,6 +136,57 @@ Scenery.background(Color::rgb(20, 10, 60));
 Scenery.hide_walls();
 ```
 
+### Lights and air
+
+A `Light` lights the floor, the walls, the furni and the users around it. It goes on a tile, a user, a bot, a pet or a furni, and
+follows them:
+
+```rust
+#[plugin]
+struct Lantern {
+    #[skip]
+    light: Option<LightId>,
+}
+
+#[actions]
+impl Lantern {
+    /// Turns your lantern on or off.
+    #[command("lantern")]
+    fn toggle(&mut self) {
+        if let Some(light) = self.light.take() {
+            return light.remove();
+        }
+        let Some(me) = Me.user() else { return };
+        self.light = Some(Light::on(&me).color(Color::rgb(255, 170, 80)).reach(5.0).flicker(20).show());
+    }
+}
+```
+
+| | |
+|---|---|
+| `.color(…)`, `.strength(percent)` | 100 is like a lamp, and 200 is the most |
+| `.reach(tiles)`, `.height(tiles)` | how far it reaches, and how high it is over what it is on |
+| `.flicker(percent)` | how much it trembles, like a flame |
+
+`show` gives back the light that is in the room: `light.change(&other)` moves or changes it, and `light.remove()` turns it off.
+
+An `Atmosphere` is the air of the whole room. What it does not say stays as the player has it:
+
+```rust
+Atmosphere::new().ambient(Color::rgb(110, 140, 255), 105).contrast(108).vignette(35).show();
+Scenery.usual_atmosphere();
+```
+
+| | |
+|---|---|
+| `.ambient(color, brightness)` | the light where no lamp reaches, from 0 (dark) to 255 |
+| `.lamps(percent)`, `.halo(percent)` | how strong the lamps of the room are, and how much they glow |
+| `.brightness(…)`, `.contrast(…)`, `.saturation(…)` | 100 is as usual, up to 200 |
+| `.tint(color)`, `.vignette(percent)` | a glass of that colour, and dark edges |
+
+They work even when the player has the lights of the rooms off, but not in a computer without a graphics card.
+`Scenery.light(color, brightness)` is like the dimmer of the room.
+
 `Scenery.clean_all()` puts everything as it was. And `Camera` moves and turns the view: `Camera.set_zoom(Zoom::Double)`,
 `user.follow()`.
 

@@ -150,6 +150,32 @@ impl InterfaceScale {
     }
 }
 
+pub const FULL_LIGHT: u8 = 100;
+pub const LIGHT_STRENGTHS: [u8; 4] = [50, 75, FULL_LIGHT, 150];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoomLighting {
+    Off,
+    Soft,
+    Night,
+}
+
+impl RoomLighting {
+    pub const ALL: [Self; 3] = [Self::Off, Self::Soft, Self::Night];
+
+    pub fn tag(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Soft => "soft",
+            Self::Night => "night",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|lighting| lighting.tag() == name)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GraphicsApi {
     Automatic,
@@ -224,6 +250,8 @@ pub struct Display {
     pub api: GraphicsApi,
     pub image_memory: u32,
     pub performance: bool,
+    pub lighting: Option<RoomLighting>,
+    pub light_strength: u8,
 }
 
 impl Default for Display {
@@ -237,6 +265,8 @@ impl Default for Display {
             api: GraphicsApi::Automatic,
             image_memory: 192,
             performance: false,
+            lighting: None,
+            light_strength: FULL_LIGHT,
         }
     }
 }
@@ -268,6 +298,7 @@ pub struct Options {
     pub shortcuts: Shortcuts,
     pub updates: Updates,
     pub software_told: Option<String>,
+    pub lights_told: bool,
 }
 
 fn pick<T: Copy>(choices: &[T], encode: impl Fn(T) -> String, value: &str) -> Option<T> {
@@ -280,7 +311,7 @@ fn line(out: &mut String, key: &str, value: impl std::fmt::Display) {
 
 impl Options {
     fn encode(&self) -> String {
-        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told, lights_told } = self;
         let mut out = String::new();
         line(&mut out, "fullscreen", display.fullscreen);
         line(&mut out, "vsync", display.vsync);
@@ -290,6 +321,10 @@ impl Options {
         line(&mut out, "graphics_api", display.api.tag());
         line(&mut out, "image_memory", display.image_memory);
         line(&mut out, "performance", display.performance);
+        if let Some(lighting) = display.lighting {
+            line(&mut out, "lighting", lighting.tag());
+        }
+        line(&mut out, "light_strength", display.light_strength);
         line(&mut out, "volume", audio.volume);
         line(&mut out, "mute_in_background", audio.mute_in_background);
         if let Some(device) = &audio.device {
@@ -302,6 +337,9 @@ impl Options {
         }
         if let Some(name) = software_told {
             line(&mut out, "software_told", name);
+        }
+        if *lights_told {
+            line(&mut out, "lights_told", lights_told);
         }
         updates.encode(|key, value| line(&mut out, key, value));
         out
@@ -316,7 +354,7 @@ impl Options {
     }
 
     fn read(&mut self, key: &str, value: &str) {
-        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates, software_told, lights_told } = self;
         let on = value == "true";
         match key {
             "fullscreen" => display.fullscreen = on,
@@ -331,10 +369,15 @@ impl Options {
                 display.image_memory = pick(&IMAGE_MEMORY, |memory| memory.to_string(), value).unwrap_or(display.image_memory);
             }
             "performance" => display.performance = on,
+            "lighting" => display.lighting = RoomLighting::named(value),
+            "light_strength" => {
+                display.light_strength = pick(&LIGHT_STRENGTHS, |strength| strength.to_string(), value).unwrap_or(display.light_strength);
+            }
             "volume" => audio.volume = value.parse().map_or(audio.volume, |volume: u8| volume.min(FULL_VOLUME)),
             "mute_in_background" => audio.mute_in_background = on,
             "audio_device" => audio.device = Some(value.to_string()).filter(|device| !device.is_empty()),
             "software_told" => *software_told = Some(value.to_string()),
+            "lights_told" => *lights_told = value == "true",
             "click_through_avatars" => *click_through_avatars = on,
             _ => {
                 if let Some(key) = key.strip_prefix("updates.") {
@@ -390,6 +433,8 @@ mod tests {
                 api: GraphicsApi::Vulkan,
                 image_memory: 512,
                 performance: true,
+                lighting: Some(RoomLighting::Night),
+                light_strength: 150,
             },
             audio: Audio { volume: 40, mute_in_background: true, device: Some("Speakers = front".into()) },
             click_through_avatars: true,
@@ -402,6 +447,7 @@ mod tests {
                 looked_ms: Some(1_000_000_000_000),
             },
             software_told: Some("llvmpipe".into()),
+            lights_told: true,
         };
         assert_eq!(Options::decode(&options.encode()), options);
         assert_eq!(Options::decode(&Options::default().encode()), Options::default());

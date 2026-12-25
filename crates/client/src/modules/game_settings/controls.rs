@@ -1,3 +1,4 @@
+use super::place::Section;
 use crate::engine::keybinds::Shortcut;
 use crate::engine::options::Switch;
 
@@ -22,6 +23,19 @@ impl Page {
         &Self::ALL[..Self::ALL.len() - hidden]
     }
 
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Graphics => "graphics",
+            Self::Sound => "sound",
+            Self::Chat => "chat",
+            Self::Controls => "controls",
+            Self::Room => "room",
+            Self::Privacy => "privacy",
+            Self::Account => "account",
+            Self::Updates => "updates",
+        }
+    }
+
     pub fn icon(self) -> &'static str {
         match self {
             Self::Graphics => "forum_forum_list1",
@@ -42,6 +56,7 @@ pub enum Choice {
     FrameLimit,
     BackgroundRate,
     InterfaceScale,
+    RoomLights,
     GraphicsApi,
     AudioDevice,
     ChatMode,
@@ -54,11 +69,12 @@ pub enum Choice {
 }
 
 impl Choice {
-    const ALL: [Choice; 13] = [
+    const ALL: [Choice; 14] = [
         Self::WindowMode,
         Self::FrameLimit,
         Self::BackgroundRate,
         Self::InterfaceScale,
+        Self::RoomLights,
         Self::GraphicsApi,
         Self::AudioDevice,
         Self::ChatMode,
@@ -76,6 +92,7 @@ impl Choice {
             Self::FrameLimit => "menu_frame_limit",
             Self::BackgroundRate => "menu_background_rate",
             Self::InterfaceScale => "menu_interface_scale",
+            Self::RoomLights => "menu_room_lights",
             Self::GraphicsApi => "menu_graphics_api",
             Self::AudioDevice => "menu_audio_device",
             Self::ChatMode => "menu_chat_mode",
@@ -106,6 +123,7 @@ impl Segments {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Slider {
     ImageMemory,
+    LightStrength,
     General,
     Interface,
     Furni,
@@ -114,7 +132,8 @@ pub enum Slider {
 }
 
 impl Slider {
-    const ALL: [Slider; 6] = [Self::ImageMemory, Self::General, Self::Interface, Self::Furni, Self::Trax, Self::Wired];
+    const ALL: [Slider; 7] =
+        [Self::ImageMemory, Self::LightStrength, Self::General, Self::Interface, Self::Furni, Self::Trax, Self::Wired];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -249,7 +268,7 @@ impl Access {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Line {
-    Section(&'static str),
+    Section(Section, &'static str),
     Setting { title: String, detail: String, control: Control, access: Access },
 }
 

@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2672 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 369 801 |
-| largest file | | 1273 lines; 11 files over the 600 hard limit, see phase E |
+| files | 6411 | 2683 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 372 160 |
+| largest file | | 1273 lines; 12 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) the terminal of Windows and what only the system knows about the process (memory, time and priority, on Windows and macOS) |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,

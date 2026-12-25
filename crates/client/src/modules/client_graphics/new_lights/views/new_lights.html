@@ -1,0 +1,214 @@
+<template id="light-card">
+  <ui-region id="${id}" class="card" params="input_event_processor use_parent_graphic_context">
+    <ui-shape id="${id}_shadow" class="shadow skin-3" radius="6" shape="round_rectangle" params="use_parent_graphic_context"/>
+    <ui-shape id="${id}_frame" class="frame skin-3" radius="6" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2" params="use_parent_graphic_context"/>
+    <img id="${id}_picture" class="picture" src="${picture}" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    <p id="${id}_name" class="name skin-3 weight-bold" params="use_parent_graphic_context">name</p>
+    <p id="${id}_hint" class="hint skin-3 wrap" params="use_parent_graphic_context">hint</p>
+  </ui-region>
+</template>
+
+<ui-window id="new_lights" class="skin-3" theme="classic" title="" draggable>
+  <div id="banner" params="use_parent_graphic_context">
+    <div id="banner_fill" params="use_parent_graphic_context">
+      <img id="pattern_left" class="pattern" src="group_groups_details_header_pattern" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <img id="pattern_right" class="pattern" src="group_groups_details_header_pattern" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    </div>
+    <p id="headline" class="skin-3 weight-bold" params="use_parent_graphic_context">headline</p>
+    <p id="summary" class="skin-3 wrap" params="use_parent_graphic_context">summary</p>
+  </div>
+  <main params="use_parent_graphic_context">
+    <div id="ask" params="use_parent_graphic_context">
+      <p id="choose" class="skin-3 weight-bold" params="use_parent_graphic_context">choose</p>
+      <p id="at_once" class="skin-3" params="use_parent_graphic_context">at once</p>
+    </div>
+    <div id="cards" params="use_parent_graphic_context">
+      <light-card id="off" picture="new_lights_off"/>
+      <light-card id="soft" picture="new_lights_soft"/>
+      <light-card id="night" picture="new_lights_night"/>
+    </div>
+    <ui-border id="tip" class="skin-14" params="use_parent_graphic_context">
+      <img id="tip_image" src="reward_track_frank_tips" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <p id="tip_own" class="tip_line skin-3 wrap" params="use_parent_graphic_context">own</p>
+      <p id="tip_slow" class="tip_line skin-3 wrap" params="use_parent_graphic_context">slow</p>
+      <p id="tip_later" class="tip_line skin-3 wrap" params="use_parent_graphic_context">later</p>
+    </ui-border>
+  </main>
+  <footer params="use_parent_graphic_context">
+    <button id="more" class="skin-3 button-shiny-regular">more</button>
+    <button id="done" class="skin-6 button-shiny-regular">done</button>
+  </footer>
+</ui-window>
+
+<style>
+#new_lights {
+  width: 702px;
+  --color: #418db0ff;
+}
+
+#banner {
+  width: 700px;
+  height: 74px;
+  background-color: #486f81ff;
+}
+
+#banner_fill {
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 696px;
+  height: 70px;
+  background-color: #235061ff;
+}
+
+.pattern {
+  position: absolute;
+  top: 0;
+  height: 70px;
+  opacity: 0.4;
+}
+
+#pattern_left {
+  left: 0;
+  width: 424px;
+}
+
+#pattern_right {
+  left: 424px;
+  width: 272px;
+}
+
+#headline {
+  position: absolute;
+  left: 18px;
+  top: 11px;
+  width: 664px;
+  height: 28px;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#summary {
+  position: absolute;
+  left: 18px;
+  top: 41px;
+  width: 664px;
+  height: 18px;
+  font-size: 12px;
+  color: #c3d8df;
+}
+
+main {
+  padding: 12px 15px 0 15px;
+  gap: 4px;
+}
+
+#ask {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+#choose {
+  font-size: 14px;
+  color: #397a91;
+}
+
+#at_once {
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#cards {
+  flex-direction: row;
+  gap: 11px;
+}
+
+.card {
+  width: 216px;
+  height: 278px;
+}
+
+.shadow {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 216px;
+  height: 268px;
+  opacity: 0.08;
+  --color: #00000000;
+}
+
+.frame {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 216px;
+  height: 268px;
+  --color: #ffffff00;
+}
+
+.picture {
+  position: absolute;
+  left: 3px;
+  top: 8px;
+  width: 210px;
+  height: 202px;
+}
+
+.name {
+  position: absolute;
+  left: 11px;
+  top: 215px;
+  width: 196px;
+  height: 18px;
+  font-size: 14px;
+  color: #000000;
+}
+
+.hint {
+  position: absolute;
+  left: 11px;
+  top: 234px;
+  width: 196px;
+  height: 32px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#tip {
+  width: 670px;
+  height: 82px;
+  gap: 5px;
+  padding: 10px 12px 8px 66px;
+  --color: #e9e9e900;
+}
+
+#tip_image {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  width: 52px;
+  height: 78px;
+}
+
+.tip_line {
+  width: 590px;
+  font-size: 12px;
+  color: #333333;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 15px 14px 15px;
+}
+
+footer button {
+  width: 190px;
+  min-width: 190px;
+  max-width: 190px;
+  height: 30px;
+}
+</style>

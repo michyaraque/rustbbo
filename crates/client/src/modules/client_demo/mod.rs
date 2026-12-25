@@ -29,6 +29,7 @@ mod group_manage;
 mod groups;
 mod habbicons;
 mod help;
+mod lamps;
 mod landing;
 mod landing_promos;
 mod leaderboard;
@@ -176,6 +177,10 @@ impl Module<Client> for Demo {
         if boot.gamedata.variables.get(crowd::QUIET).is_some_and(|v| v == "true") {
             room = room.quieted(furnidata);
         }
+        if boot.gamedata.variables.get(lamps::LAMPS).is_some_and(|v| v == "true") {
+            room = room.with_lamps(furnidata, boot.gamedata.variables.get(lamps::DIMMED).as_deref());
+        }
+        lamps::choose(&boot.gamedata.variables, &mut ctx.state.options.display);
         room.badges = count(badges::TOTAL);
         room.shop_silence = count(catalog::SILENCE);
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");

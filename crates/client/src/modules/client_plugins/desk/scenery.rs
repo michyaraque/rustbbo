@@ -1,7 +1,7 @@
 use plugins::api::SceneryHost;
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::{Direction, Ghost, GhostId, Guise, Paint, Things};
+use plugins::room::{Atmosphere, Direction, Ghost, GhostId, Guise, Light as Lamp, LightId, Paint, Things};
 
 use super::Desk;
 use crate::scene::dressing::{Light, Visibility};
@@ -73,5 +73,29 @@ impl SceneryHost for Desk<'_, '_> {
 
     fn remove_ghost(&mut self, id: GhostId) {
         self.kept.decor.remove_ghost(id.0);
+    }
+
+    fn place_light(&mut self, light: &Lamp) -> LightId {
+        LightId(self.kept.decor.place_lamp(*light))
+    }
+
+    fn change_light(&mut self, id: LightId, light: &Lamp) {
+        self.kept.decor.change_lamp(id.0, *light);
+    }
+
+    fn remove_light(&mut self, id: LightId) {
+        self.kept.decor.remove_lamp(id.0);
+    }
+
+    fn remove_lights(&mut self) {
+        self.kept.decor.remove_lamps();
+    }
+
+    fn set_atmosphere(&mut self, atmosphere: &Atmosphere) {
+        self.kept.decor.atmosphere(*atmosphere);
+    }
+
+    fn usual_atmosphere(&mut self) {
+        self.kept.decor.atmosphere(Atmosphere::new());
     }
 }

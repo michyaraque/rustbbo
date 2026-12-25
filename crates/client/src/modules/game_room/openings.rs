@@ -4,6 +4,7 @@ use std::sync::Arc;
 use ahash::AHasher;
 use glam::DVec3;
 use render::{ComposeKind, Quad, TexRect};
+use room::geometry::RoomGeometry;
 use room::materials::{Area, DOOR, MissingTexture, Piece, PlaneTexture};
 use room::planes::{PlaneData, PlaneKind};
 use room::scene::{PlaneShape, plane_shape, texture_size};
@@ -58,6 +59,15 @@ pub struct Sources<'a> {
     pub assets: &'a mut AssetStore,
     pub compositions: &'a mut Compositions,
     pub white: TexRect,
+}
+
+pub fn opening_area(content: &ClientContent, assets: &mut AssetStore, geometry: &RoomGeometry, mask: &str, facing: DVec3) -> Option<Area> {
+    let name = content.materials.masks().asset(mask, geometry.scale() as u16, geometry.coordinate_position(facing))?;
+    let asset = content.room_assets.get(name)?;
+    let texture = assets.image(&asset.source, || content.room.url(&asset.source)).filter(|image| image.w > 0 && image.h > 0)?;
+    let extent = (i32::from(texture.w), i32::from(texture.h));
+    let (x, y) = asset.offset(extent);
+    Some(Area::new(x, y, extent.0, extent.1))
 }
 
 fn image_key(room: i32, patch: usize) -> ImageKey {

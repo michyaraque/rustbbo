@@ -16,6 +16,21 @@ impl Hardware {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Lights {
+    Supported,
+    Missing,
+}
+
+impl Lights {
+    pub fn of(adapter: &wgpu::Adapter) -> Self {
+        let offered = adapter.get_texture_format_features(crate::lighting::POSITIONS);
+        let usages = wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING;
+        let flags = wgpu::TextureFormatFeatureFlags::BLENDABLE | wgpu::TextureFormatFeatureFlags::FILTERABLE;
+        if offered.allowed_usages.contains(usages) && offered.flags.contains(flags) { Self::Supported } else { Self::Missing }
+    }
+}
+
 pub fn settled<T>(answer: impl Future<Output = T>) -> Option<T> {
     match std::pin::pin!(answer).poll(&mut Context::from_waker(Waker::noop())) {
         Poll::Ready(value) => Some(value),

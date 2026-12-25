@@ -4,6 +4,7 @@ use ahash::{AHashMap, AHashSet};
 use bytes::Bytes;
 use serde::Deserialize;
 
+use crate::emission::{Emission, Emissions};
 use crate::furni::{FurniJson, FurniModel};
 use crate::hab::{HabArchive, HabError};
 use crate::palette::{Palette, parse_palettes};
@@ -161,6 +162,7 @@ pub struct Library {
     pub furni: Option<FurniModel>,
     pub palettes: Vec<Palette>,
     pub animations: Option<serde_json::Value>,
+    pub emissions: AHashMap<(u16, u16), Emissions>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -271,7 +273,7 @@ impl Library {
         assets.shrink_to_fit();
         let animations = doc.animations.filter(|_| doc.furni.visualizations.is_none());
         let furni = FurniModel::from_json(doc.furni);
-        Self { name: name.into(), assets, borrowed, margins, sheet, furni, palettes: Vec::new(), animations }
+        Self { name: name.into(), assets, borrowed, margins, sheet, furni, palettes: Vec::new(), animations, emissions: AHashMap::new() }
     }
 
     pub fn asset(&self, name: &str) -> Option<&AssetFrame> {
@@ -293,6 +295,8 @@ impl Library {
             + self.assets.keys().chain(&self.borrowed).chain(self.margins.keys()).map(|k| k.len()).sum::<usize>()
             + self.sheet.as_ref().map_or(0, |s| s.len())
             + self.furni.as_ref().map_or(0, FurniModel::heap_bytes)
+            + self.emissions.capacity() * std::mem::size_of::<((u16, u16), Emissions)>()
+            + self.emissions.values().map(|e| (e.whole.len() + e.vivid.len()) * std::mem::size_of::<Emission>()).sum::<usize>()
             + self.palettes.iter().map(|p| p.colors.len() * 4).sum::<usize>()
     }
 

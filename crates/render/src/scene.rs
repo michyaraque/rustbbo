@@ -1,8 +1,13 @@
 use std::ops::Range;
+use std::sync::Arc;
 
 use bytemuck::{Pod, Zeroable};
 
+use crate::lamps::Lamp;
+use crate::lighting::{Grade, Lighting, Surface};
+use crate::relief::Relief;
 use crate::quad::{Blend, Clip, Quad};
+use crate::silhouettes::Caster;
 
 const SHRINK: u32 = 4;
 const BLUR_QUALITY: usize = 2;
@@ -24,11 +29,17 @@ pub struct Darkness {
 pub struct SceneFilter {
     pub blur: f32,
     pub darkness: Option<Darkness>,
+    pub lighting: Option<Lighting>,
+    pub grade: Option<Grade>,
 }
 
 impl SceneFilter {
     pub fn is_active(&self) -> bool {
-        self.blur > 0.0 || self.darkness.is_some()
+        self.blur > 0.0 || self.darkness.is_some() || self.repaints()
+    }
+
+    pub(crate) fn repaints(&self) -> bool {
+        self.lighting.is_some() || self.grade.is_some()
     }
 }
 
@@ -37,6 +48,11 @@ pub struct Scene {
     pub quads: Range<usize>,
     pub filter: SceneFilter,
     pub lights: Vec<u8>,
+    pub surfaces: Vec<Surface>,
+    pub lamps: Vec<Lamp>,
+    pub casters: Vec<Caster>,
+    pub casts: Vec<u8>,
+    pub relief: Option<Arc<Relief>>,
 }
 
 impl Scene {
@@ -44,6 +60,11 @@ impl Scene {
         self.quads = 0..0;
         self.filter = SceneFilter::default();
         self.lights.clear();
+        self.surfaces.clear();
+        self.lamps.clear();
+        self.casters.clear();
+        self.casts.clear();
+        self.relief = None;
     }
 
     pub(crate) fn lit<'a>(&'a self, quads: &'a [Quad]) -> impl Iterator<Item = Quad> + 'a {

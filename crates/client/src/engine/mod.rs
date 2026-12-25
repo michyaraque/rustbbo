@@ -23,6 +23,7 @@ use render::{DrawList, Renderer, Timing};
 
 use self::assets::AssetStore;
 use self::keybinds::{Action, Binding, Key, Mods, Press, Shortcut};
+use crate::scene::lighting::{Wishes, projection, turn_on};
 use self::options::{InterfaceScale, Switch, Options, OptionsFile};
 use crate::host::{Access, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State, ToolbarIcon};
 use crate::windows::editing::{FieldId, FieldMemory};
@@ -96,6 +97,7 @@ impl Engine {
             lent: Default::default(),
             spectator: Default::default(),
             spotlight: Default::default(),
+            rests_lights: false,
             cinematic: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),
@@ -546,7 +548,22 @@ impl Engine {
         self.begin_editing();
         self.blink_caret();
         let start = Instant::now();
+        let wishes = Wishes {
+            lighting: self.state.lighting(),
+            strength: self.state.options.display.light_strength,
+            air: &self.state.dressing.air,
+            has_own_lamps: !self.state.dressing.lamps.is_empty(),
+            is_slow: self.state.refuses_lights(),
+        };
+        let room = self.state.room.as_ref().map(|room| room.room_id);
+        self.frame.painter.room_lights.start(&wishes, room, dt);
         self.modules.draw(&mut self.state, &mut self.frame);
+        if let Some(view) = self.state.room.as_ref() {
+            let screen = &self.state.screen;
+            self.frame.painter.room_lights.look_from(projection(view, screen.center(), screen.room_factor()));
+            self.frame.painter.room_lights.rise((view.room_id, view.revision()), view.floor_map());
+            turn_on(&mut self.frame.painter.room_lights, &self.state, self.modules.bus.time);
+        }
         self.end_editing();
         self.state.stats.record(Phase::Draw, start);
         let start = Instant::now();

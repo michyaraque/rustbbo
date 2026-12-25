@@ -5,6 +5,7 @@ pub mod capture;
 pub mod chooser_highlight;
 pub mod dressing;
 pub mod holder_highlight;
+pub mod lighting;
 pub mod painter;
 pub mod path;
 pub mod placement;

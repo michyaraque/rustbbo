@@ -24,6 +24,17 @@ pub fn unit(w: &mut Writer, u: UnitSpec) {
 }
 
 impl DemoRoom {
+    fn hang(&self, out: &mut impl Sink) -> Result<(), String> {
+        out.send("Items", |w| {
+            w.int(1).int(1).str("Demo");
+            let hung = || self.wall.iter().enumerate().filter(|(_, (type_id, _, _))| *type_id != super::super::stickies::REMOVED);
+            w.int(hung().count() as i32);
+            for (i, (type_id, at, state)) in hung() {
+                w.str(&(2000 + i).to_string()).int(*type_id).str(at).str(state).int(-1).int(2).int(1);
+            }
+        })
+    }
+
     pub fn ring_doorbell(&self, out: &mut impl Sink) -> Result<(), String> {
         if !self.doorbell {
             return Ok(());
@@ -83,19 +94,16 @@ impl DemoRoom {
         })?;
         if self.quiet {
             self.crowd.enter_alone(out, self.me)?;
+            if self.is_lit {
+                self.hang(out)?;
+                super::super::lamps::visit(out)?;
+            }
             return self.status(out, None);
         }
         super::super::wired_variable_fx::enter(out, &self.wired.boxes)?;
         super::super::room_selectors::enter(out, &self.wired)?;
         self.wired.contracts.enter(out)?;
-        out.send("Items", |w| {
-            w.int(1).int(1).str("Demo");
-            let hung = || self.wall.iter().enumerate().filter(|(_, (type_id, _, _))| *type_id != super::super::stickies::REMOVED);
-            w.int(hung().count() as i32);
-            for (i, (type_id, at, state)) in hung() {
-                w.str(&(2000 + i).to_string()).int(*type_id).str(at).str(state).int(-1).int(2).int(1);
-            }
-        })?;
+        self.hang(out)?;
         out.send("Users", |w| {
             w.int(6);
             let figure = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";

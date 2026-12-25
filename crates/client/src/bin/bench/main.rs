@@ -23,7 +23,7 @@ const STEP: f32 = 1.0 / 60.0;
 const PATIENCE: Duration = Duration::from_secs(120);
 const SETTLING_FRAMES: usize = 420;
 const USAGE: &str =
-    "usage: bench [--frames <count>] [--var <name=value>] [--plugins <folder>] [--backend <api>] [--scale <percent>] [--software] [--only-changes] [--copy] [--wait] [<scene>…]";
+    "usage: bench [--frames <count>] [--var <name=value>] [--plugins <folder>] [--backend <api>] [--scale <percent>] [--software] [--card <name>] [--only-changes] [--copy] [--wait] [<scene>…]";
 
 struct Options {
     frames: usize,
@@ -32,6 +32,7 @@ struct Options {
     scenes: Vec<&'static Scene>,
     backend: GraphicsApi,
     hardware: Option<Hardware>,
+    card: Option<String>,
     redraw: Redraw,
     scale: Magnification,
     finish: Finish,
@@ -52,6 +53,7 @@ fn options() -> Result<Options, String> {
         scenes: Vec::new(),
         backend: GraphicsApi::Automatic,
         hardware: None,
+        card: None,
         redraw: Redraw::Everything,
         scale: Magnification::default(),
         finish: Finish::Submitted,
@@ -66,6 +68,7 @@ fn options() -> Result<Options, String> {
             "--backend" => options.backend = args.next().and_then(|name| GraphicsApi::named(&name)).ok_or(USAGE)?,
             "--scale" => options.scale = args.next().and_then(|n| n.parse().ok()).map(Magnification::percent).ok_or(USAGE)?,
             "--software" => options.hardware = Some(Hardware::Software),
+            "--card" => options.card = Some(args.next().ok_or(USAGE)?),
             "--only-changes" => options.redraw = Redraw::OnlyChanges,
             "--copy" => options.target = wgpu::TextureUsages::COPY_DST,
             "--wait" => options.finish = Finish::Drawn,
@@ -105,7 +108,12 @@ impl Stage {
             writes_plugins: options.plugins.is_some(),
             ..Default::default()
         };
-        let mut renderer = render::headless_on(options.backend.backends(), options.hardware).ok_or("no gpu adapter")?;
+        let backends = options.backend.backends();
+        let opened = match &options.card {
+            Some(name) => render::headless_named(backends, name),
+            None => render::headless_on(backends, options.hardware),
+        };
+        let mut renderer = opened.ok_or("no gpu adapter")?;
         renderer.redraw_only(options.redraw);
         let view = target(&renderer, options.target);
         let mut engine = Engine::new(settings, modules::register);

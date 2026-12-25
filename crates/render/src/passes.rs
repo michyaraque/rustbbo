@@ -1,6 +1,7 @@
 use crate::Renderer;
 use crate::canvas::Run;
 use crate::gpu_timer::{Part, Timing};
+use crate::lighting::{LightPass, QuadSource};
 use crate::prepare::SceneCut;
 use crate::quad::Blend;
 
@@ -105,7 +106,10 @@ impl Renderer {
             None => self.draw_room(&mut pass, end),
             Some(cut) => {
                 if self.scene.room_target().is_none() {
-                    self.draw_room(&mut pass, cut.at);
+                    match self.lighting(cut) {
+                        Some((lighting, _)) => lighting.show(&mut pass),
+                        None => self.draw_room(&mut pass, cut.at),
+                    }
                 }
                 self.scene.composite(&mut pass, &cut.filter);
                 self.draw_batches(&mut pass, cut.at..end);
@@ -174,9 +178,25 @@ impl Renderer {
         })
     }
 
+    fn lighting(&self, cut: &SceneCut) -> Option<(&LightPass, &wgpu::TextureView)> {
+        let pass = self.lighting.as_ref().filter(|_| cut.filter.repaints())?;
+        Some((pass, pass.room_target()?))
+    }
+
     fn draw_scene(&self, encoder: &mut wgpu::CommandEncoder, cut: SceneCut) {
-        if let Some(view) = self.scene.room_target() {
+        let lighting = self.lighting(&cut);
+        if let Some((lighting, view)) = lighting {
             self.draw_room(&mut Self::begin_pass(encoder, view, BACKGROUND), cut.at);
+            let range = cut.room.0..cut.room.1;
+            lighting.run(encoder, &QuadSource { pages: self.atlas.bind_group(), instances: self.instances.buffer(), range });
+        }
+        if let Some(view) = self.scene.room_target() {
+            let mut pass = Self::begin_pass(encoder, view, BACKGROUND);
+            match lighting {
+                Some((lighting, _)) => lighting.show(&mut pass),
+                None => self.draw_room(&mut pass, cut.at),
+            }
+            drop(pass);
             self.scene.blur(encoder);
         }
         if let Some(view) = self.scene.mask_target() {

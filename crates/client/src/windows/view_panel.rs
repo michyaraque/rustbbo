@@ -108,6 +108,11 @@ impl Panel {
         self
     }
 
+    pub fn measured(mut self) -> Self {
+        self.unsettled = false;
+        self
+    }
+
     pub fn anchored(mut self) -> Self {
         self.window.anchored = true;
         self.raise = false;

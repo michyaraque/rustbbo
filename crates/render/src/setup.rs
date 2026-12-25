@@ -1,7 +1,8 @@
 use crate::atlas::Atlas;
 use crate::compose::Compositor;
 use crate::filter::FilterTable;
-use crate::instance::{Globals, Instance};
+use crate::instance::{ATTRIBUTES, Globals, Instance};
+use crate::lighting::Staged;
 use crate::loss::Loss;
 use crate::scene::ScenePass;
 use crate::upload::Instances;
@@ -83,9 +84,6 @@ impl Renderer {
             bind_group_layouts: &[Some(&globals_layout), Some(&page_layout)],
             immediate_size: 0,
         });
-        let attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32, 10 => Uint32, 11 => Float32
-        ];
         let make_for = |label: &str, blend: wgpu::BlendState, fragment: &str, format: wgpu::TextureFormat| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
@@ -97,7 +95,7 @@ impl Renderer {
                     buffers: &[Some(wgpu::VertexBufferLayout {
                         array_stride: std::mem::size_of::<Instance>() as u64,
                         step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &attributes,
+                        attributes: &ATTRIBUTES,
                     })],
                 },
                 fragment: Some(wgpu::FragmentState {
@@ -202,6 +200,10 @@ impl Renderer {
             capture,
             proxy,
             scene,
+            globals_layout,
+            lighting: None,
+            staged: Staged::default(),
+            shown_staged: Staged::default(),
             proxy_batches: Vec::new(),
         }
     }

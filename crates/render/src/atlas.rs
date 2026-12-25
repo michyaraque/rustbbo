@@ -267,6 +267,10 @@ impl Atlas {
         self.writes = Writes::TooMany;
     }
 
+    pub(crate) fn layout(&self) -> &wgpu::BindGroupLayout {
+        &self.layout
+    }
+
     fn layer(&self, page: u16) -> Option<u32> {
         self.pages.get(usize::from(page))?.as_ref().map(|page| page.layer)
     }

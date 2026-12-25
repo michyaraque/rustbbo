@@ -1,4 +1,4 @@
-use render::Hardware;
+use render::{Hardware, Lights};
 
 pub const TOP_MODULES: usize = 5;
 
@@ -9,6 +9,7 @@ pub struct Adapter {
     pub name: String,
     pub api: &'static str,
     pub hardware: Hardware,
+    pub lights: Lights,
 }
 
 impl Adapter {

@@ -3,7 +3,9 @@ mod changes;
 mod config;
 mod controls;
 mod lines;
+mod place;
 mod preferences;
+mod spotlight;
 mod texts;
 mod updates;
 mod views;
@@ -23,6 +25,8 @@ use self::config::Config;
 use self::controls::{Access, Button, Choice, Click, Page, Slider, WORD_FIELD};
 use self::lines::{Model, PhoneRow};
 pub use self::preferences::{Preferences, UiFlag};
+use self::place::Place;
+use self::spotlight::Spotlight;
 use self::texts::Texts;
 use self::updates::UpdateState;
 use self::window::{Look, SettingsWindow};
@@ -103,6 +107,7 @@ pub struct Settings {
     seen: Option<Seen>,
     added: Option<u32>,
     performance_clock: f32,
+    spotlight: Option<Spotlight>,
 }
 
 impl ModuleDef<Client> for Settings {
@@ -152,7 +157,7 @@ impl Settings {
     }
 
     fn close(&mut self, ctx: &mut Ctx) {
-        self.view = None;
+        (self.view, self.spotlight) = (None, None);
         self.turn_added(ctx, None);
         self.popup = None;
         self.sliding = None;
@@ -203,6 +208,7 @@ impl Settings {
 
     fn turn(&mut self, ctx: &mut Ctx, page: Page) {
         self.turn_added(ctx, None);
+        self.spotlight = None;
         let Some(view) = self.view.as_mut() else { return };
         view.turn(page, texts(ctx.state));
         self.seen = None;
@@ -355,6 +361,7 @@ impl Settings {
             native_zoom: state.screen.native_zoom,
             camera: Access::open_if(!state.cinematic.controls_camera()),
             update: UpdateState::of(state),
+            lighting: state.lighting(),
             phone: if state.phone.can_restart(&boot.gamedata.variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
         };
         let lines = model.lines(view.page());
@@ -363,6 +370,27 @@ impl Settings {
         view.fill(&lines, &mut Look { ui: &boot.content.ui, cache: &mut state.text, draft: &self.account.draft, editing_word });
         let (x, y) = state.ui.mouse;
         view.window.hover(x, y, false);
+    }
+}
+
+impl Settings {
+    fn show(&mut self, ctx: &mut Ctx, place: Place) {
+        if self.view.is_none() {
+            self.toggle(ctx);
+        }
+        self.turn(ctx, place.page);
+        self.spotlight = place.section.map(Spotlight::on);
+    }
+
+    fn point_out(&mut self) {
+        let (Some(spotlight), Some(view)) = (self.spotlight.as_mut(), self.view.as_mut()) else { return };
+        if spotlight.is_new() {
+            view.scroll_to(spotlight.section);
+        }
+        view.paint_rows(spotlight.section, spotlight.color);
+        if spotlight.is_over() {
+            self.spotlight = None;
+        }
     }
 }
 
@@ -403,6 +431,9 @@ impl Module<Client> for Settings {
         {
             self.account.draft.clone_from(&focus.text);
         }
+        if let Some(spotlight) = self.spotlight.as_mut() {
+            spotlight.advance(dt);
+        }
         let Some(view) = self.view.as_mut().filter(|view| view.page() == Page::Graphics) else { return };
         self.performance_clock -= dt;
         if self.performance_clock <= 0.0 {
@@ -414,6 +445,11 @@ impl Module<Client> for Settings {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ToggleSettings => self.toggle(ctx),
+            Event::ClientLink(link) => {
+                if let Some(place) = Place::linked(link) {
+                    self.show(ctx, place);
+                }
+            }
             Event::LanguageChanged => self.reopen(ctx),
             Event::WiredWarningOptOut(OptOut::Accepted) => changes::ignore_wired_warning(ctx),
             Event::Confirmed(ConfirmAction::UnlinkAccount) => {
@@ -444,6 +480,7 @@ impl Module<Client> for Settings {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
         self.refresh(state);
+        self.point_out();
         let Some(view) = self.view.as_mut() else { return };
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         let bitmaps: Vec<(&str, &[render::Quad])> = match state.additions.settings.shown() {

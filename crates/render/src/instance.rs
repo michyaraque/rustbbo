@@ -26,6 +26,10 @@ pub(crate) struct Globals {
     pub(crate) offset: [f32; 2],
 }
 
+pub(crate) const ATTRIBUTES: [wgpu::VertexAttribute; 12] = wgpu::vertex_attr_array![
+    0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32, 10 => Uint32, 11 => Float32
+];
+
 impl Instance {
     pub(crate) fn of(q: &Quad, page_size: u32, layer: u32, filter: u32) -> Self {
         let (clip, clip_mode) = q.clip.encode();

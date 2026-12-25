@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Effect](#effect) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Price](#price) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -21,6 +21,24 @@ An achievement and how far you are.
 | `done: i32` | What you have done of this level. |
 | `needed: i32` | What this level needs. |
 | `is_finished: bool` | Whether you have its last level. |
+
+## Atmosphere
+
+The air of the room, only for you: `Atmosphere::new().ambient(Color::BLUE, 90).contrast(110).show()`. What is not said stays as the player has it.
+
+| Method | What it does |
+|---|---|
+| `Atmosphere::new() -> Self` | The one the player has. |
+| `ambient(color: Color, brightness: u8) -> Self` | The light where no lamp reaches: its colour, and from 0 (dark) to 255. The lamps shine over it. |
+| `lamps(percent: u8) -> Self` | How strong the lamps of the room are: 100 is as usual, 0 turns them off and 200 is the most. |
+| `halo(percent: u8) -> Self` | How much what shines glows around it, from 0 to 200. |
+| `brightness(percent: u8) -> Self` | The brightness of the picture: 100 is as usual, up to 200. |
+| `contrast(percent: u8) -> Self` | The contrast of the picture: 100 is as usual, up to 200. |
+| `saturation(percent: u8) -> Self` | How vivid the colours are: 100 is as usual, 0 is black and white and 200 is the most. |
+| `tint(color: Color) -> Self` | The picture seen as through a glass of this colour. |
+| `vignette(percent: u8) -> Self` | How dark the edges of the screen are, from 0 to 100. |
+| `over(last: Self) -> Self` | This one with what another one says over it. |
+| `show()` | Gives this air to the room. `Scenery.usual_atmosphere()` goes back to the one of the player. |
 
 ## BannedUser
 
@@ -455,6 +473,29 @@ What a user, a bot and a pet of the room have in common.
 ## Index
 
 The place in the room of a user, a bot or a pet: `user.index`.
+
+## Light
+
+A light that only you see: `Light::on((4, 7)).color(Color::ORANGE).show()`. It lights the floor, the walls, the furni and the users around it, and follows the user or the furni it is on. It goes away when you leave the room or when the plugin stops.
+
+| Method | What it does |
+|---|---|
+| `Light::on(place: impl Into<Anchor>) -> Self` | A white one on a tile, a user, a bot, a pet or a furni: `Light::on(&user)`. A corner has no light. |
+| `color(color: Color) -> Self` | Its colour. |
+| `strength(percent: u8) -> Self` | How strong it is: 100 is like a lamp, 0 is off and 200 is the most. |
+| `reach(tiles: f32) -> Self` | How far it reaches, in tiles, up to 12. |
+| `height(tiles: f32) -> Self` | How high it is over what it is on, in tiles. |
+| `flicker(percent: u8) -> Self` | How much it trembles, like a flame, from 0 to 100. |
+| `show() -> LightId` | Turns it on. What it gives back moves it, changes it or turns it off. |
+
+## LightId
+
+A light that is in the room.
+
+| Method | What it does |
+|---|---|
+| `change(light: &Light)` | Makes it like this other one, also in another place. |
+| `remove()` | Turns it off. |
 
 ## Look
 

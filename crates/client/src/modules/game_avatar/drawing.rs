@@ -1,6 +1,7 @@
 use avatar::compose::{Composer, Scale};
 use avatar::figure::parse_figure;
-use render::Quad;
+use glam::DVec3;
+use render::{Caster, Quad, Shape, Surface};
 use room::motion::MovingObject;
 use room::wired_effect::Look as WiredLook;
 
@@ -14,10 +15,12 @@ use super::{Avatars, Unit, Units, experience, habbicon, overhead};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Frame, State};
 use crate::modules::game_room::RoomView;
+use crate::scene::lighting::{self, Footprint, carried_flame, glows_of_effect};
 use crate::scene::painter::{Owner, UNDYED};
 use crate::wired::effects::EffectTarget;
 
 const SMALL_SCALE_LIMIT: i32 = 48;
+const HALF_WIDTH: f32 = 0.25;
 
 struct Bodies<'a> {
     avatars: AvatarPainter<'a>,
@@ -28,6 +31,22 @@ struct Bodies<'a> {
 }
 
 impl Bodies<'_> {
+    fn shine(&mut self, unit: &Unit, place: DVec3) {
+        let AvatarPainter { painting, painter, .. } = &mut self.avatars;
+        if !painter.room_lights.is_on() {
+            return;
+        }
+        let target = Target::Unit(unit.info.index);
+        let footprint = Footprint::standing(place, [1.0; 3], 0, self.scale as u16);
+        for sprite in &unit.look.composed.sprites {
+            let Some(loaded) = painting.assets.peek(painting.content.map.name(sprite.library)) else { continue };
+            glows_of_effect(sprite, &loaded.library.emissions, footprint, target).for_each(|source| painter.room_lights.add(source));
+        }
+        if let Some(source) = unit.carry.and_then(|carried| carried_flame(carried.item, place, target)) {
+            painter.room_lights.add(source);
+        }
+    }
+
     fn paint(&mut self, unit: &mut Unit, spot: Spot, wired: WiredLook) -> Option<SpriteBounds> {
         let Spot { at, depth, .. } = spot;
         let avatars = &mut self.avatars;
@@ -162,7 +181,13 @@ impl Avatars {
             if let Some(direction) = dress.and_then(|dress| dress.direction) {
                 (unit.body, unit.head) = (direction, direction);
             }
+            let at = spot.place.to_array().map(|value| value as f32);
+            let cast = bodies.avatars.painter.room_lights.cast(target, Caster { at, half_width: HALF_WIDTH, shape: Shape::Body });
+            bodies.avatars.painter.stand(lighting::upright(spot.place));
+            bodies.avatars.painter.cast(cast);
+            bodies.shine(unit, spot.place);
             unit.bounds = bodies.paint(unit, spot, wired);
+            bodies.avatars.painter.stand(Surface::UNLIT);
             (unit.body, unit.head) = sides;
             if let Some(dress) = &mut dress {
                 dress.exchange(unit);
@@ -195,7 +220,7 @@ impl Avatars {
         }
         self.icon.clear();
         bodies.avatars.painter = &mut self.icon;
-        let bounds = bodies.paint(unit, Spot { at: [0.0, 0.0], depth: 0.0, light: 0 }, look(1.0));
+        let bounds = bodies.paint(unit, Spot { at: [0.0, 0.0], depth: 0.0, light: 0, place: DVec3::ZERO }, look(1.0));
         if let Some(bounds) = bounds {
             let start = frame.overlay.quads.len();
             self.icon.finish(&mut frame.overlay, [0.0, 0.0], 1.0, None);

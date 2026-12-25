@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use ui::layout::Node;
@@ -5,6 +7,7 @@ use ui::skin::State as WidgetState;
 use ui::window::Window;
 
 use super::controls::{Access, Click, Control, KeyLook, Line, Page, WORD_FIELD};
+use super::place::Section;
 use super::texts::Texts;
 use crate::additions::AddedTab;
 use crate::content::UiContent;
@@ -19,6 +22,7 @@ const CONTROLS: &str = "settings_controls";
 const ROWS: &str = "rows";
 const RESET: &str = "reset";
 const TIP: &str = "tip";
+const HEADING: &str = "section_of_";
 const PAGE_TEMPLATE: &str = "page_template";
 const PAGE_SELECTED: &str = "page_selected";
 const ADDED_ICON: &str = "reward_track_tasks_place_item";
@@ -79,6 +83,17 @@ fn width(node: &mut Node, width: i32) {
     node.resize(width, height);
 }
 
+fn heading(section: Section) -> String {
+    format!("{HEADING}{}", section.slug())
+}
+
+fn rows_of(lines: &[Node], section: Section) -> Range<usize> {
+    let heading = heading(section);
+    let Some(start) = lines.iter().position(|line| *line.name == *heading).map(|at| at + 1) else { return 0..0 };
+    let rows = lines[start..].iter().take_while(|line| !line.name.starts_with(HEADING)).count();
+    start..start + rows
+}
+
 struct Builder<'a> {
     templates: &'a Node,
     ui: &'a UiContent,
@@ -91,8 +106,9 @@ impl Builder<'_> {
         self.templates.find(name).cloned().unwrap_or_default()
     }
 
-    fn section(&mut self, title: &str) -> Node {
+    fn section(&mut self, own: Section, title: &str) -> Node {
         let mut section = self.template("section");
+        section.name = heading(own).into();
         caption(&mut section, "section_title", title);
         let measured = section.find("section_title").map_or(0, |node| text_width(self.ui, self.cache, node));
         if let Some(label) = section.find_mut("section_label") {
@@ -341,7 +357,7 @@ impl SettingsWindow {
         let rows = lines
             .iter()
             .map(|line| match line {
-                Line::Section(title) => builder.section(title),
+                Line::Section(section, title) => builder.section(*section, title),
                 Line::Setting { title, detail, control, access } => builder.setting(title, detail, control, *access),
             })
             .collect();
@@ -349,6 +365,24 @@ impl SettingsWindow {
             items.children = rows;
         }
         self.window.caption(WORD_FIELD, look.draft);
+        self.window.arrange();
+    }
+
+    pub fn paint_rows(&mut self, section: Section, color: u32) {
+        if let Some(items) = lists::items_mut(&mut self.window.root, ROWS) {
+            let rows = rows_of(&items.children, section);
+            items.children[rows].iter_mut().for_each(|row| row.color = Some(color));
+        }
+    }
+
+    pub fn scroll_to(&mut self, section: Section) {
+        let Some(items) = lists::items_mut(&mut self.window.root, ROWS) else { return };
+        let rows = &items.children[rows_of(&items.children, section)];
+        let (Some(first), Some(last)) = (rows.first(), rows.last()) else { return };
+        let (top, bottom, room) = (first.rect.y, last.rect.y + last.rect.h, items.rect.h);
+        if bottom > room {
+            items.scroll = top - (room - (bottom - top)).max(first.rect.h) / 2;
+        }
         self.window.arrange();
     }
 
@@ -401,5 +435,18 @@ impl SettingsWindow {
         let track = self.window.rect_at(&[area, slider::TRACK])?;
         let knob = self.window.rect_at(&[area, slider::KNOB])?;
         Some(slider::position(track.x, track.w, knob.w, x))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_section_has_the_rows_up_to_the_next_one() {
+        let line = |name: String| Node { name: name.into(), ..Node::default() };
+        let row = || line("setting".into());
+        let lines = [line(heading(Section::Screen)), row(), line(heading(Section::Lighting)), row(), row()];
+        assert_eq!([Section::Screen, Section::Lighting, Section::Wired].map(|section| rows_of(&lines, section)), [1..2, 3..5, 0..0]);
     }
 }

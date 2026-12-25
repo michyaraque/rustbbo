@@ -2,6 +2,7 @@ use crate::atlas::Writes;
 use crate::canvas::Redraw;
 use crate::damage::{Drawn, Placed};
 use crate::instance::{Globals, Instance};
+use crate::lighting::{Frame, LightPass, QuadLayouts};
 use crate::quad::{Blend, DrawList, Quad};
 use crate::scene::SceneFilter;
 use crate::stretch::{Change, Fitted, Magnification};
@@ -18,6 +19,7 @@ pub(crate) struct SceneCut {
     pub(crate) at: usize,
     pub(crate) filter: SceneFilter,
     pub(crate) lit: (u32, u32),
+    pub(crate) room: (u32, u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,6 +68,25 @@ impl Renderer {
         true
     }
 
+    fn place(&mut self, list: &DrawList, index: usize) {
+        let Some(lighting) = &list.scene.filter.lighting else { return };
+        let own = index.checked_sub(list.scene.quads.start).and_then(|own| list.scene.surfaces.get(own));
+        let quad = index.checked_sub(list.scene.quads.start);
+        self.staged.surface(&lighting.projection, own.copied().unwrap_or_default(), quad, list.quads[index].blend);
+    }
+
+    fn prepare_lighting(&mut self, frame: Frame) {
+        let Some(cut) = self.scene_cut.as_ref().filter(|cut| cut.filter.repaints()) else {
+            if let Some(pass) = &mut self.lighting {
+                pass.release();
+            }
+            return;
+        };
+        let layouts = QuadLayouts { globals: &self.globals_layout, pages: self.atlas.layout(), filters: &self.filters };
+        let pass = self.lighting.get_or_insert_with(|| LightPass::new(&self.device, self.format, &layouts));
+        pass.prepare(&self.device, &self.queue, frame, cut.filter.lighting.as_ref(), cut.filter.grade.as_ref(), &self.staged);
+    }
+
     fn follow_on_canvas(&mut self, shown: Shown, filters_changed: bool) {
         let canvas = &mut self.canvas;
         if !shown.is_whole() {
@@ -92,6 +113,8 @@ impl Renderer {
         self.atlas.shrink(&self.device, &self.queue);
         std::mem::swap(&mut self.staging, &mut self.shown_staging);
         std::mem::swap(&mut self.batches, &mut self.shown_batches);
+        std::mem::swap(&mut self.staged, &mut self.shown_staged);
+        self.staged.clear();
         std::mem::swap(&mut self.proxy_batches, &mut self.shown_proxy_batches);
         std::mem::swap(&mut self.canvas.placed, &mut self.canvas.shown_placed);
         self.canvas.placed.clear();
@@ -101,12 +124,15 @@ impl Renderer {
         self.filter_table.sync(list.filters());
         let proxy = list.proxy.as_ref().filter(|h| !h.quads.is_empty() && h.quads.end <= list.quads.len());
         if let Some(h) = proxy {
-            for q in &list.quads[h.quads.clone()] {
-                self.stage(q, false, true);
+            for index in h.quads.clone() {
+                if self.stage(&list.quads[index], false, true) {
+                    self.place(list, index);
+                }
             }
         }
         let keeps_canvas = self.redraw == Redraw::OnlyChanges;
         let filtered = Some(&list.scene).filter(|s| s.filter.is_active() && s.quads.end <= list.quads.len());
+        let mut room = proxy.map_or((u32::MAX, 0), |_| (0, self.staging.len() as u32));
         let (mut composite_at, mut scene_at) = (None, None);
         for (index, q) in list.quads.iter().enumerate() {
             if proxy.is_some_and(|h| h.quads.contains(&index)) {
@@ -121,8 +147,16 @@ impl Renderer {
                 scene_at = Some(self.batches.len());
                 split = true;
             }
-            if self.stage(q, split, false) && keeps_canvas {
+            let is_staged = self.stage(q, split, false);
+            if is_staged && keeps_canvas {
                 self.canvas.placed.push(Placed::of(q, zoom, size));
+            }
+            if is_staged && scene_at.is_none() && filtered.is_some() {
+                self.place(list, index);
+                if proxy.is_none() && list.scene.quads.contains(&index) {
+                    let own = self.staging.len() as u32 - 1;
+                    room = (room.0.min(own), own + 1);
+                }
             }
         }
         self.composite_at = proxy.map(|_| composite_at.unwrap_or(self.batches.len()));
@@ -132,7 +166,11 @@ impl Renderer {
                 let q = proxy.map_or(q, |h| scene::scaled_about(q, h.pivot, h.scale));
                 self.staging.extend(self.atlas.instance(&q, 0));
             }
-            SceneCut { at: scene_at.unwrap_or(self.batches.len()), filter: scene.filter, lit: (first, self.staging.len() as u32) }
+            if let Some(lighting) = &scene.filter.lighting {
+                self.staged.light(&lighting.projection, proxy.map(|h| (h.pivot, h.scale)), scene, &list.quads);
+            }
+            let lit = (first, self.staging.len() as u32);
+            SceneCut { at: scene_at.unwrap_or(self.batches.len()), filter: scene.filter, lit, room: (room.0.min(room.1), room.1) }
         });
         let shown = Shown {
             size,
@@ -147,6 +185,7 @@ impl Renderer {
             && self.shown == Some(shown)
             && self.batches == self.shown_batches
             && self.proxy_batches == self.shown_proxy_batches
+            && self.staged.is_same(&self.shown_staged)
             && bytemuck::cast_slice::<Instance, u8>(&self.staging) == bytemuck::cast_slice::<Instance, u8>(&self.shown_staging);
         let filters_changed = filters.is_some();
         if let Some(bytes) = filters {
@@ -182,6 +221,7 @@ impl Renderer {
             }
             None => self.scene.release(),
         }
+        self.prepare_lighting(Frame { size, zoom, turned: proxy.map(|h| (h.pivot, h.scale)) });
         true
     }
 }

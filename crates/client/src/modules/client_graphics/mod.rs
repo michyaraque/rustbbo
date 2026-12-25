@@ -1,4 +1,9 @@
+mod lights;
+mod new_lights;
 mod texts;
+
+pub use self::lights::SlowLights;
+pub use self::new_lights::NewLights;
 
 use framework::{Manifest, Module, ModuleDef};
 
@@ -37,12 +42,14 @@ impl Module<Client> for SoftwareNotice {
 
 #[cfg(test)]
 mod tests {
-    use super::texts::for_hotel;
+    use super::texts::{for_hotel, slow_lights};
 
     #[test]
     fn every_language_names_the_settings_and_has_its_own_text() {
         let hotels = ["es", "de", "fr", "it", "com.br", "nl", "fi", "com.tr", "com"];
         let texts: std::collections::HashSet<&str> = hotels.iter().map(|hotel| for_hotel(Some(hotel))).collect();
         assert_eq!(texts.len(), hotels.len());
+        let slow: std::collections::HashSet<&str> = hotels.iter().map(|hotel| slow_lights(Some(hotel))).collect();
+        assert_eq!(slow.len(), hotels.len());
     }
 }

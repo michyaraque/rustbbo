@@ -13,7 +13,7 @@ use proto::messages::{
     WiredCinematicSkip, WiredCinematicSpeechResult,
 };
 use proto::wire::Reader;
-use render::{Quad, SceneFilter};
+use render::Quad;
 use ui::layout::localize;
 use ui::skin::Rect;
 use ui::window::{Context, Pointer, Window};
@@ -385,7 +385,7 @@ impl Module<Client> for Cinematics {
         let (center, unit) = (state.screen.center().map(f64::from), unit_size(state));
         let view = View { origin: center, scale: state.screen.room_factor().into(), unit };
         let darkness = self.dark.as_ref().map(|dark| dark.filter(objects::anchor(state, dark.target), view));
-        frame.painter.set_scene(SceneFilter { blur: overlay::blur(self.effects.iter()), darkness: darkness.filter(|d| d.opacity > 0.0) });
+        frame.painter.set_cinema(overlay::blur(self.effects.iter()), darkness.filter(|d| d.opacity > 0.0));
         let size = state.screen.size();
         let bar = bar_height(size.1, self.bars);
         let mut overlay = Overlay { out: &mut frame.overlay, white: state.screen.white, size };

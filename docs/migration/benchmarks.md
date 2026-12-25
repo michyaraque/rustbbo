@@ -200,6 +200,20 @@ from the noise.
 - The furni are cheap in a release build: 107 µs with 300 more and 232 µs with 1500. The 1.7 ms written down before were of the
   development profile, which compiles the workspace at level 1.
 
+## Lights in the rooms
+
+`crowded`, 100 avatars and 300 furni, with the wait for the graphics card (RTX 4090, dev profile, median µs):
+
+| Lights | Frame | Prepare | Submit and draw |
+| --- | --- | --- | --- |
+| off | 2182 | 54 | 1088 |
+| night | 4220 | 327 | 2333 |
+
+The same room at 1920x1080 on an integrated card (Intel UHD 770, `--card UHD`, median µs of a whole frame): 11759 off and 17877 at
+night. The light is worked out once for each two pixels of the drawing and shared between its neighbours of the same surface.
+
+Off, nothing of them runs or is kept in memory. Drawing with the processor they do not finish in a reasonable time, so they begin off.
+
 ## Known costs
 
 - `submit` is almost all fixed cost of the driver for encoding and submitting one pass (about 170 µs), and the rest is the copy of the quads that changed.

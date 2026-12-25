@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use render::{DrawList, Hardware, Redraw, Renderer, device_request, instance_request, settled};
+use render::{DrawList, Hardware, Lights, Redraw, Renderer, device_request, instance_request, settled};
 use winit::event_loop::OwnedDisplayHandle;
 use winit::window::Window;
 
@@ -166,7 +166,7 @@ impl Opening<'_> {
         config.present_mode = present_mode(self.display.vsync);
         let mut renderer = checked(&device, || Renderer::new(device.clone(), queue, config.format)).await?;
         let info = adapter.get_info();
-        let adapter = Adapter { hardware: Hardware::of(&info), api: api_name(info.backend), name: info.name };
+        let adapter = Adapter { hardware: Hardware::of(&info), lights: Lights::of(&adapter), api: api_name(info.backend), name: info.name };
         let is_slow = adapter.hardware == Hardware::Software || (info.backend == wgpu::Backend::Gl && !platform::RUNS_IN_A_PAGE);
         if is_slow && caps.usages.contains(wgpu::TextureUsages::COPY_DST) {
             config.usage |= wgpu::TextureUsages::COPY_DST;

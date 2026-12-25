@@ -1,6 +1,7 @@
 use std::cell::Cell;
 
 use ::assets::aliases::ObjectAliases;
+use ::assets::emission::measure;
 use ::assets::fetch::{Decode, FetchError, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
 use ::assets::image::{Rgba, average_color, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
@@ -16,6 +17,7 @@ use super::pick::HitMasks;
 
 mod origin;
 
+const BODY_PARTS: &str = "hh_human";
 const IDLE_FRAMES: u64 = 1800;
 const KEEP_ALIVE_FRAMES: u64 = IDLE_FRAMES / 2;
 const SETTLING_FRAMES: u64 = 300;
@@ -35,6 +37,9 @@ fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
         }
         None => (None, None),
     };
+    if let Some(sheet) = pixels.as_ref().filter(|_| !library.name.starts_with(BODY_PARTS)) {
+        library.emissions = measure(&library, sheet);
+    }
     let source = png.filter(|_| !library.palettes.is_empty()).map(|png| SheetSource { png, packing });
     Ok(Decoded::Library(Box::new(library), pixels, source))
 }

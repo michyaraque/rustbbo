@@ -4,6 +4,7 @@ use glam::DVec3;
 use room::furni::{FurniState, FurniVisualization};
 use room::wired_effect::{HighlightLook, HighlightType, Look};
 
+use super::lighting::{Air, OwnLamp};
 use super::painter::UNDYED;
 use crate::engine::pick::Target;
 use crate::modules::game_avatar::Unit;
@@ -140,6 +141,8 @@ pub struct Dressing {
     pub wall: AHashMap<i32, Dress>,
     pub light: Option<Light>,
     pub background: Option<u32>,
+    pub lamps: Vec<OwnLamp>,
+    pub air: Air,
     pub walls: Visibility,
     pub ground: Visibility,
     pub ghosts: Vec<Ghost>,

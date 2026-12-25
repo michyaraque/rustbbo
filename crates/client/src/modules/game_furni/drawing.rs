@@ -1,5 +1,6 @@
 use assets::furni::{FurniModel, Visualization};
 use assets::gamedata::{base_class, color_index};
+use render::{Caster, Shape, Surface};
 use room::furni::{FurniState, cuboid, gift, pushable};
 
 use super::furni_labels::LabelLogic;
@@ -9,11 +10,13 @@ use crate::host::{Ctx, Event, Frame, Placement};
 use crate::imaging::furni_image::IconLook;
 use crate::imaging::mannequin_image;
 use crate::scene::dressing::{Place, Visibility};
+use crate::scene::lighting::{Footprint, Obstacle, glows_of, is_lamp, is_lit, is_window};
 use crate::scene::painter::{PlaneFill, UNDYED};
 use crate::scene::placement::PurchaseSpot;
 use crate::wired::effects::{EffectTarget, LayerSet, sprite_filter};
 
 const FLOOR_HOLE: &str = "furniture_floor_hole";
+const STILL_SHINING_MS: f64 = 1500.0;
 const HIGH_SCORE: &str = "furniture_high_score";
 
 impl FurniLayer {
@@ -65,6 +68,10 @@ impl FurniLayer {
                 let tiles = |m: &FurniModel| (f64::from(m.dimensions[0]), f64::from(m.dimensions[1]));
                 f.step_on = model.filter(|m| &*m.logic_type == step_on::LOGIC).map(tiles);
                 f.cuboid = model.filter(|m| m.visualization == Visualization::Cuboid).map(tiles);
+                let kind = boot.gamedata.furnidata.floor(f.object.type_id);
+                f.is_window = kind.is_some_and(|kind| is_window(&kind.category, &kind.classname));
+                f.is_lamp = kind.is_some_and(is_lamp);
+                f.is_walked_on = kind.is_some_and(|kind| kind.canstandon);
                 f.pushable = logic_type == Some(pushable::LOGIC_TYPE);
                 f.high_score = logic_type == Some(HIGH_SCORE);
                 if f.high_score {
@@ -134,6 +141,42 @@ impl FurniLayer {
                 f.visual.set_thumbnail(Some((slot.width, slot.height)));
             }
             f.visual.update(content.kind, &content.loaded.library, size, now);
+            let (mut surface, mut cast) = (Surface::UNLIT, 0);
+            if frame.painter.room_lights.is_on() && faded != Some(false) {
+                let dimensions = content.loaded.library.furni.as_ref().map_or([1.0; 3], |model| model.dimensions);
+                let footprint = Footprint::standing(position, dimensions, f.visual.look().direction_degrees, scale);
+                let state = f.object.data.state_number();
+                let is_lamp = f.is_lamp && content.loaded.library.furni.as_ref().is_some_and(|model| is_lit(model, state));
+                for source in glows_of(f.visual.layers(), &content.loaded.library.emissions, is_lamp, footprint, Target::Furni(id)) {
+                    frame.painter.room_lights.add(source);
+                    f.shone_ms = now;
+                }
+                let shines = now - f.shone_ms < STILL_SHINING_MS;
+                let ground = f.is_walked_on.then(|| footprint.ground(f.visual.layers(), dimensions[2])).flatten();
+                surface = ground.map_or_else(|| footprint.surface(f.visual.layers()), |ground| ground.surface);
+                let window = f.is_window.then(|| footprint.window(f.visual.layers(), |x, y| view.floor_z(x, y))).flatten();
+                let is_floor = |x, y| view.room_tile_height(x, y).is_some();
+                let window = window.filter(|(_, opening)| footprint.is_outside(is_floor, opening.facing_x));
+                if let Some((middle, opening)) = window {
+                    let pane = Caster { at: middle.to_array().map(|value| value as f32), half_width: 0.0, shape: Shape::Pane };
+                    if Footprint::has_glass(f.visual.layers(), &content.loaded.library.emissions) {
+                        cast = frame.painter.room_lights.cast(Target::Furni(id), pane);
+                    }
+                    frame.painter.room_lights.open_window(middle, opening, cast);
+                }
+                if shines {
+                    surface = surface.shining();
+                } else if let Some(ground) = ground {
+                    ground.block.into_iter().for_each(|block| frame.painter.room_lights.block(block));
+                } else if window.is_none()
+                    && let Some(obstacle) = footprint.obstacle(f.visual.layers(), dimensions, f.visual.look().direction_degrees)
+                {
+                    if let Some(caster) = footprint.caster(f.visual.layers()) {
+                        cast = frame.painter.room_lights.cast(Target::Furni(id), caster);
+                    }
+                    frame.painter.room_lights.block(Obstacle { caster: cast, ..obstacle });
+                }
+            }
             let image = match (image, slot) {
                 (Some(badge), Some(slot)) => Some(self.composed.thumbnail(&mut state.compositions, badge, id, slot)),
                 _ => image,
@@ -159,8 +202,11 @@ impl FurniLayer {
             let filter = state.chooser.over_object(Target::Furni(id), filter);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.set_light(state.cinematic.light(Target::Furni(id), [sx, sy]));
+            frame.painter.stand(surface);
+            frame.painter.cast(cast);
             if f.is_halved {
                 self.halved.draw(&mut frame.painter, &mut state.compositions, id, sheet, at, depth, f.visual.layers());
+                frame.painter.stand(Surface::UNLIT);
                 continue;
             }
             match faded {
@@ -170,6 +216,7 @@ impl FurniLayer {
                     self.layers.extend_from_slice(f.visual.layers());
                     crate::scene::placement::fade(&mut self.layers);
                     frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
+                    frame.painter.stand(Surface::UNLIT);
                     continue;
                 }
                 None if see_through => {
@@ -194,6 +241,7 @@ impl FurniLayer {
                 let spot = chest_icons::Spot { id, at, depth, direction, layers, scale: i32::from(scale), time_ms: now };
                 self.chest_icons.draw(&mut frame.painter, &spot, visuals, &boot.gamedata, &mut state.assets, &mut state.compositions);
             }
+            frame.painter.stand(Surface::UNLIT);
             let set = LayerSet { layers: f.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Floor(id), f.visual.wired_look(), set);
         }

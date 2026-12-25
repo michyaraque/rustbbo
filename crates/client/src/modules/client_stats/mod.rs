@@ -139,7 +139,7 @@ impl Module<Client> for PerfOverlay {
 mod tests {
     use super::*;
     use crate::host::Adapter;
-    use render::Hardware;
+    use render::{Hardware, Lights};
 
     #[test]
     fn lines_show_every_metric_and_reuse_their_buffers() {
@@ -152,7 +152,7 @@ mod tests {
             atlas_pages: 2,
             quads: 1200,
             draw_calls: 9,
-            adapter: Some(Adapter { name: "Test GPU".into(), api: "Vulkan", hardware: Hardware::Software }),
+            adapter: Some(Adapter { name: "Test GPU".into(), api: "Vulkan", hardware: Hardware::Software, lights: Lights::Supported }),
             ..Stats::default()
         };
         let mut lines = Vec::new();

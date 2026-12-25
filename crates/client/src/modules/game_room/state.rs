@@ -202,6 +202,10 @@ impl RoomView {
         }
     }
 
+    pub fn floor_map(&self) -> Option<&FloorMap> {
+        self.map.as_ref()
+    }
+
     pub fn revision(&self) -> u64 {
         self.revision
     }

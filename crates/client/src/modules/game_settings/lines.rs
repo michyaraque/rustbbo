@@ -5,10 +5,11 @@ use super::account::Account;
 use super::config::Config;
 use super::controls::{Access, Button, Choice, Control, KeyLook, Line, Page, Segments, Slider};
 use super::preferences::{Preferences, UiFlag};
+use super::place::Section;
 use super::texts::{Entry, Texts};
 use super::updates::UpdateState;
 use crate::engine::keybinds::Shortcut;
-use crate::engine::options::{BackgroundRate, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, Lent, Options, Switch};
+use crate::engine::options::{BackgroundRate, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, LIGHT_STRENGTHS, Lent, Options, RoomLighting, Switch};
 use crate::modules::game_chat::translate::engine::{Language, Settings as Translation};
 use crate::modules::game_sound::Volumes;
 
@@ -38,6 +39,7 @@ pub struct Model<'a> {
     pub camera: Access,
     pub phone: PhoneRow,
     pub update: UpdateState,
+    pub lighting: RoomLighting,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -116,7 +118,7 @@ impl Model<'_> {
         });
         let apis = GraphicsApi::available();
         let mut lines = vec![
-            Line::Section(texts.screen),
+            Line::Section(Section::Screen, texts.screen),
             setting(
                 texts.window_mode,
                 Control::Menu {
@@ -142,7 +144,7 @@ impl Model<'_> {
                     selected: position(&BackgroundRate::CHOICES, &display.background_rate),
                 },
             ),
-            Line::Section(texts.interface),
+            Line::Section(Section::Interface, texts.interface),
             setting(
                 texts.scale,
                 Control::Menu {
@@ -151,7 +153,25 @@ impl Model<'_> {
                     selected: sizes.iter().position(|&scale| scale == display.scale).unwrap_or(sizes.len() - 1),
                 },
             ),
-            Line::Section(texts.performance),
+            Line::Section(Section::Lighting, texts.lighting),
+            setting(
+                texts.room_lights,
+                Control::Menu {
+                    choice: Choice::RoomLights,
+                    items: strings(&texts.room_light_modes),
+                    selected: position(&RoomLighting::ALL, &self.lighting),
+                },
+            ),
+            guarded(
+                texts.light_strength,
+                Control::Slider {
+                    slider: Slider::LightStrength,
+                    position: position(&LIGHT_STRENGTHS, &display.light_strength) as f32 / (LIGHT_STRENGTHS.len() - 1) as f32,
+                    label: format!("{} %", display.light_strength),
+                },
+                Access::open_if(self.lighting != RoomLighting::Off),
+            ),
+            Line::Section(Section::Performance, texts.performance),
         ];
         if apis.len() > 1 {
             let items = apis.iter().map(|&api| if api == GraphicsApi::Automatic { texts.automatic } else { api.name() }.to_string());
@@ -184,13 +204,13 @@ impl Model<'_> {
         devices.extend_from_slice(self.devices);
         let selected = audio.device.as_ref().map_or(0, |device| position(&devices, device));
         vec![
-            Line::Section(texts.volume),
+            Line::Section(Section::Volume, texts.volume),
             self.volume(texts.volume_general, Slider::General, f32::from(audio.volume) / f32::from(FULL_VOLUME)),
             self.volume(texts.volume_interface, Slider::Interface, volumes.generic),
             self.volume(texts.volume_furni, Slider::Furni, volumes.furni),
             self.volume(texts.volume_trax, Slider::Trax, volumes.trax),
             self.volume(texts.volume_wired, Slider::Wired, volumes.samples),
-            Line::Section(texts.behaviour),
+            Line::Section(Section::Behaviour, texts.behaviour),
             setting(texts.mute_in_background, self.switch(Switch::MuteInBackground, audio.mute_in_background)),
             setting(texts.audio_device, Control::Menu { choice: Choice::AudioDevice, items: devices, selected }),
         ]
@@ -207,7 +227,7 @@ impl Model<'_> {
             available: labels.len(),
         };
         vec![
-            Line::Section(texts.bubbles),
+            Line::Section(Section::Bubbles, texts.bubbles),
             setting(
                 texts.chat_mode,
                 Control::Menu {
@@ -218,7 +238,7 @@ impl Model<'_> {
             ),
             setting(texts.bubble_width, segments(Segments::BubbleWidth, &texts.widths, position(&BUBBLE_WIDTHS, &chat.bubble_width))),
             setting(texts.scroll_speed, segments(Segments::ScrollSpeed, &texts.speeds, position(&SCROLL_SPEEDS, &chat.scroll_speed))),
-            Line::Section(texts.translation),
+            Line::Section(Section::Translation, texts.translation),
             setting(texts.translator, self.switch(Switch::Translator, translation.enabled)),
             guarded(texts.incoming, self.switch(Switch::Incoming, translation.incoming), translating),
             guarded(
@@ -238,7 +258,7 @@ impl Model<'_> {
     fn controls(&self) -> Vec<Line> {
         let texts = self.texts;
         let mut lines = vec![
-            Line::Section(texts.keyboard),
+            Line::Section(Section::Keyboard, texts.keyboard),
             setting(
                 texts.keyboard_layout,
                 Control::Menu {
@@ -247,7 +267,7 @@ impl Model<'_> {
                     selected: usize::try_from(self.preferences.keyboard_layout).unwrap_or(0),
                 },
             ),
-            Line::Section(texts.shortcuts),
+            Line::Section(Section::Shortcuts, texts.shortcuts),
         ];
         lines.extend(Shortcut::ALL.into_iter().zip(texts.shortcut).map(|(shortcut, entry)| {
             let (label, look) = match self.options.shortcuts.chord(shortcut) {
@@ -266,7 +286,7 @@ impl Model<'_> {
 
     fn room(&self) -> Vec<Line> {
         let texts = self.texts;
-        let mut lines = vec![Line::Section(texts.avatars)];
+        let mut lines = vec![Line::Section(Section::Avatars, texts.avatars)];
         if self.config.flag(CAMERA_FOLLOW) {
             let follows = self.switch(Switch::CameraFollow, !self.preferences.camera_follow_disabled);
             lines.push(guarded(texts.camera_follow, follows, self.camera));
@@ -274,7 +294,7 @@ impl Model<'_> {
         lines.push(setting(texts.click_through, self.switch(Switch::ClickThrough, self.options.click_through_avatars)));
         if self.config.flag_unless_unset(WIRED_WARNING) {
             let warns = !self.preferences.has_flag(UiFlag::WiredWarningIgnored);
-            lines.extend([Line::Section(texts.wired), setting(texts.wired_warning, self.switch(Switch::WiredWarning, warns))]);
+            lines.extend([Line::Section(Section::Wired, texts.wired), setting(texts.wired_warning, self.switch(Switch::WiredWarning, warns))]);
         }
         lines
     }
@@ -282,7 +302,7 @@ impl Model<'_> {
     fn privacy(&self) -> Vec<Line> {
         let texts = self.texts;
         vec![
-            Line::Section(texts.friends),
+            Line::Section(Section::Friends, texts.friends),
             setting(texts.invites, self.switch(Switch::Invites, !self.preferences.room_invites_ignored)),
             setting(
                 texts.online,
@@ -298,11 +318,11 @@ impl Model<'_> {
     fn account(&self) -> Vec<Line> {
         let (texts, account) = (self.texts, self.account);
         let button = |button, label| Control::Button { button, label };
-        let mut lines = vec![Line::Section(texts.session), setting(texts.log_out, button(Button::LogOut, texts.log_out_button))];
+        let mut lines = vec![Line::Section(Section::Session, texts.session), setting(texts.log_out, button(Button::LogOut, texts.log_out_button))];
         if self.phone == PhoneRow::Shown && !account.phone_reset {
             lines.push(setting(texts.phone, button(Button::VerifyPhone, texts.phone_button)));
         }
-        lines.push(Line::Section(texts.accounts));
+        lines.push(Line::Section(Section::Accounts, texts.accounts));
         let plain = |title: &str, detail: &str| Line::Setting {
             title: title.into(),
             detail: detail.into(),
@@ -323,7 +343,7 @@ impl Model<'_> {
             lines.push(plain(status, ""));
         }
         if word_filter_enabled(&self.config) {
-            lines.extend([Line::Section(texts.words), setting(texts.add_word, Control::Word { label: texts.add })]);
+            lines.extend([Line::Section(Section::Words, texts.words), setting(texts.add_word, Control::Word { label: texts.add })]);
             lines.extend(account.words.iter().enumerate().map(|(index, word)| Line::Setting {
                 title: word.clone(),
                 detail: String::new(),
@@ -363,6 +383,7 @@ mod tests {
             native_zoom: Magnification::percent(150),
             camera: Access::Locked,
             update: UpdateState::default(),
+            lighting: options.display.lighting.unwrap_or(RoomLighting::Soft),
             phone: if PhoneVerification::default().can_restart(&variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
         };
         model.lines(page)
@@ -377,7 +398,7 @@ mod tests {
             .iter()
             .filter_map(|line| match line {
                 Line::Setting { control, .. } => Some(control),
-                Line::Section(_) => None,
+                Line::Section(..) => None,
             })
             .collect()
     }
@@ -389,6 +410,20 @@ mod tests {
         assert!(matches!(controls[2], Control::Menu { items, .. } if items[0] == "Monitor (144 Hz)"));
         let Control::Menu { items, selected: 0, .. } = &controls[4] else { panic!("{:?}", controls[4]) };
         assert_eq!((items[0].as_str(), items.last().map(String::as_str)), ("Automatic (150 %)", Some("200 %")));
+    }
+
+    #[test]
+    fn the_strength_of_the_lights_is_locked_while_they_are_off() {
+        let access = |lighting| {
+            let mut options = Options::default();
+            options.display.lighting = Some(lighting);
+            let lines = lines(Page::Graphics, "", &Account::default(), &options);
+            lines.into_iter().find_map(|line| match line {
+                Line::Setting { control: Control::Slider { slider: Slider::LightStrength, .. }, access, .. } => Some(access),
+                _ => None,
+            })
+        };
+        assert_eq!((access(RoomLighting::Off), access(RoomLighting::Night)), (Some(Access::Locked), Some(Access::Open)));
     }
 
     #[test]
