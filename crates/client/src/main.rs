@@ -105,7 +105,7 @@ fn options() -> Result<Options, String> {
     let mut settings = Settings {
         gamedata: String::new(),
         client_assets: client::content::DEFAULT_CLIENT_ASSETS.into(),
-        cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(PathBuf::from("cache"))),
+        cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(client::shell::folders::cache())),
         plugins_dir: Some(client::shell::folders::plugins()),
         ticket: std::env::var("OC_TICKET").ok(),
         fingerprint: std::env::var("OC_FINGERPRINT").ok(),

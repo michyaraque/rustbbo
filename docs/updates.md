@@ -35,6 +35,8 @@ replace the secrets. Clients that skip that release have to download the next on
 - a tag `v<major>.<minor>.<patch>`, not a draft or a prerelease;
 - packages named `rustbbo-v<version>-<system>.zip` or `.tar.gz` with the executable at their root, and the SHA-256
   GitHub publishes for them;
+- on macOS, both `macos-arm64` and `macos-x64`: the clients update from the one of their processor, also inside
+  `Rustbbo.app`. `macos-universal.zip` is the app to download by hand, for any Mac, and no client asks for it;
 - `<package>.minisig`, whose trusted comment is the exact name of the package, so that an old package cannot be
   passed off as a new version;
 - an executable that answers `--version` with its own version.
