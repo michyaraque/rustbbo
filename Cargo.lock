@@ -2774,6 +2774,7 @@ dependencies = [
  "flate2",
  "futures-util",
  "js-sys",
+ "libc",
  "log",
  "pollster",
  "rustls-native-certs",

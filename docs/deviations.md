@@ -222,7 +222,8 @@ These windows open in the centre the first time instead of at a fixed place:
 ### The performance panel
 
 - **Here**: a panel of our own at the top left, hidden at first, shown with `:debug`. The command is never sent to the
-  hotel.
+  hotel. The memory is the one of the client alone, as the task manager of each system shows it, and the processor is told
+  for the whole computer and for one core, over two seconds.
 - **Reference**: it has none like it.
 - **Option**: Settings, Graphics, performance panel.
 - **Code**: `client_stats`.

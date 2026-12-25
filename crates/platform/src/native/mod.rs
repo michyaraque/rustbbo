@@ -8,6 +8,7 @@ pub mod files;
 pub mod http;
 pub mod language;
 pub mod local;
+mod memory;
 pub mod notice;
 pub mod program;
 pub mod socket;

@@ -1,7 +1,7 @@
 use std::fmt::Write;
 
 use framework::{Manifest, Module, ModuleDef};
-use platform::usage::{Meter, Usage};
+use platform::usage::{Load, Meter, Usage};
 use render::Quad;
 
 use crate::engine::options::Switch;
@@ -56,7 +56,10 @@ fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, usage: 
         None => write!(lines[5], "Atlas {:.1} MiB / {} pages", mib(stats.atlas_bytes), stats.atlas_pages),
     };
     let _ = match usage.cpu {
-        Some(cpu) => write!(lines[6], "RAM {:.1} MiB  CPU {cpu:.0}%", mib(usage.memory)),
+        Some(cpu) => {
+            let Load { of_a_core, of_the_machine } = cpu;
+            write!(lines[6], "RAM {:.1} MiB  CPU {of_the_machine:.1}% ({of_a_core:.0}% of a core)", mib(usage.memory))
+        }
         None => write!(lines[6], "RAM {:.1} MiB", mib(usage.memory)),
     };
     let _ = write!(lines[7], "Quads {}  draws {}", stats.quads, stats.draw_calls);
@@ -153,7 +156,7 @@ mod tests {
             ..Stats::default()
         };
         let mut lines = Vec::new();
-        compose(&mut lines, &stats, Some(42), Usage { memory: 300 << 20, cpu: Some(12.0) });
+        compose(&mut lines, &stats, Some(42), Usage { memory: 300 << 20, cpu: Some(Load { of_a_core: 12.0, of_the_machine: 1.5 }) });
         assert_eq!(
             lines[..9],
             [
@@ -163,7 +166,7 @@ mod tests {
                 "Ping 42 ms",
                 "GPU 4.00 ms (25%)",
                 "VRAM 64.0 MiB  atlas 8.0 MiB / 2",
-                "RAM 300.0 MiB  CPU 12%",
+                "RAM 300.0 MiB  CPU 1.5% (12% of a core)",
                 "Quads 1200  draws 9",
                 "Test GPU (Vulkan, software)",
             ]

@@ -5,7 +5,7 @@ use std::time::Duration;
 use windows_sys::Win32::Foundation::{FILETIME, HANDLE};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Memory::{PrefetchVirtualMemory, WIN32_MEMORY_RANGE_ENTRY};
-use windows_sys::Win32::System::ProcessStatus::{K32GetModuleInformation, K32GetProcessMemoryInfo, MODULEINFO, PROCESS_MEMORY_COUNTERS};
+use windows_sys::Win32::System::ProcessStatus::{K32GetModuleInformation, K32GetProcessMemoryInfo, MODULEINFO, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX2};
 use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, GetCurrentThread, GetProcessTimes, GetThreadTimes, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
     PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE, ProcessPowerThrottling, SetProcessInformation,
@@ -42,6 +42,14 @@ pub fn vitals() -> Option<Vitals> {
         page_faults: memory.PageFaultCount,
         resident: memory.WorkingSetSize as u64,
     })
+}
+
+pub fn private_memory() -> Option<u64> {
+    let size = size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32;
+    let mut memory = PROCESS_MEMORY_COUNTERS_EX2 { cb: size, ..Default::default() };
+    // SAFETY: the pseudo handle needs no closing, and `memory` starts with the basic counters and is as large as the size told.
+    let told = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut memory).cast(), size) };
+    (told != 0).then_some(memory.PrivateWorkingSetSize as u64)
 }
 
 pub fn read_program() -> usize {

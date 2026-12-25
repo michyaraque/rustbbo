@@ -81,9 +81,15 @@ pub enum Failure {
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Load {
+    pub of_a_core: f32,
+    pub of_the_machine: f32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Usage {
     pub memory: u64,
-    pub cpu: Option<f32>,
+    pub cpu: Option<Load>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

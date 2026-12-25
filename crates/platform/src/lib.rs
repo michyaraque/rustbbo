@@ -85,7 +85,7 @@ pub mod vitals {
 }
 
 pub mod usage {
-    pub use crate::exchange::Usage;
+    pub use crate::exchange::{Load, Usage};
     pub use crate::imp::usage::Meter;
 }
 
