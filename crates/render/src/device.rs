@@ -39,6 +39,7 @@ pub fn device_request(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static
     wgpu::DeviceDescriptor {
         required_features: adapter.features() & timestamps,
         required_limits: least_limits(adapter.limits()),
+        memory_hints: wgpu::MemoryHints::MemoryUsage,
         ..Default::default()
     }
 }

@@ -68,6 +68,15 @@ Quads and draw calls that changed, and atlas pages:
 Caches after 600 frames of `windows`: texts 1.0 MiB, hit masks 2.5 MiB, composed images 0.8 MiB, atlas 96 MiB resident, process
 247 → 255 MiB.
 
+Memory reserved in the card, as Windows counts it, before and after asking wgpu for small blocks (`MemoryHints::MemoryUsage`) instead
+of blocks of 128 to 256 MiB. The time per frame stays the same (median of `crowded`, five runs of each: 1370 and 1225 µs).
+
+| Scene | Before → after (MiB) |
+| --- | --- |
+| crowded, Vulkan | 527 → 209 |
+| windows, Vulkan | 543 → 241 |
+| crowded, DirectX 12 | 438 → 143 |
+
 What each change gave, measured alone:
 
 | Change | Where | Before → after (median µs) |
