@@ -564,7 +564,7 @@ impl Images {
             let Some(sheet) = paint.assets.peek(name).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(sprite.frame.x, sprite.frame.y, sprite.frame.w, sprite.frame.h) else { continue };
             let blend = if sprite.additive { Blend::Add } else { Blend::Normal };
-            let quad = Quad::sprite(tex, (sprite.x * PREVIEW_ZOOM) as f32, (sprite.y * PREVIEW_ZOOM) as f32, sprite.mirrored)
+            let quad = Quad::sprite(tex, (sprite.x * PREVIEW_ZOOM) as f32, (sprite.y * PREVIEW_ZOOM) as f32, false)
                 .scaled((tex.w as i32 * PREVIEW_ZOOM) as f32, (tex.h as i32 * PREVIEW_ZOOM) as f32)
                 .blend(blend);
             quads.push(quad);

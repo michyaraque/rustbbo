@@ -46,6 +46,14 @@ impl AssetSource for Fake {
     }
 }
 
+struct Linked<'a>(&'a Fake);
+
+impl AssetSource for Linked<'_> {
+    fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
+        self.0.frame(library, asset).map(|frame| AssetFrame { flip_h: true, ..frame })
+    }
+}
+
 #[derive(Default)]
 struct Recorder(RefCell<Vec<String>>);
 
@@ -219,6 +227,23 @@ fn torch_effect_adds_its_hand_item_and_sprite() {
     assert_eq!(world.map.name(sprite.library), "Torch");
     assert_eq!((sprite.x, sprite.y, sprite.additive), (22 - 32 - 18, -50 + 11, true));
     assert!((sprite.depth + 0.013).abs() < 1e-9);
+}
+
+#[test]
+fn a_picture_linked_as_its_mirror_is_drawn_as_it_is() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let pose = Pose { effect: Some(EffectPose { id: 5, start: 0 }), ..stand(2) };
+    let places = |source: &dyn Fn(&mut Composer, &mut Vec<Placed>)| {
+        let (mut composer, mut out) = (Composer::default(), Vec::new());
+        source(&mut composer, &mut out);
+        let parts: Vec<_> = out.iter().map(|part| (part.x, part.y, part.mirrored, part.picture)).collect();
+        (parts, composer.sprites().iter().map(|sprite| (sprite.x, sprite.y)).collect::<Vec<_>>())
+    };
+    let own = places(&|composer, out| composer.compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, pose, out));
+    let linked = places(&|composer, out| composer.compose(&world.inputs(), &Linked(&Fake(BODY_ASSETS)), &figure, pose, out));
+    assert!(!own.0.is_empty() && !own.1.is_empty());
+    assert_eq!(own, linked);
 }
 
 #[test]

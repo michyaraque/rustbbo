@@ -213,7 +213,7 @@ impl AvatarPainter<'_> {
         for s in &unit.look.effects {
             let y = s.y + if s.static_y { base_y } else { 0 };
             let blend = if s.additive { Blend::Add } else { Blend::Normal };
-            let sprite = Quad::sprite(s.tex, at[0] + s.x as f32, at[1] + y as f32, s.mirrored);
+            let sprite = Quad::sprite(s.tex, at[0] + s.x as f32, at[1] + y as f32, false);
             let sprite = if s.is_halved { sprite.scaled(f32::from(s.tex.w / 2), f32::from(s.tex.h / 2)) } else { sprite };
             let quad = sprite
                 .blend(blend)

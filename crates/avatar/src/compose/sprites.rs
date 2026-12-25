@@ -13,7 +13,6 @@ pub struct EffectSprite {
     pub frame: AssetFrame,
     pub x: i32,
     pub y: i32,
-    pub mirrored: bool,
     pub static_y: bool,
     pub depth: f64,
     pub additive: bool,
@@ -81,14 +80,11 @@ impl Composer {
                 let is_halved = own.is_none() && scale == Scale::Small;
                 let Some((library, found)) = own.or_else(|| if is_halved { find(Scale::Large) } else { None }) else { continue };
                 let divisor = if is_halved { 2 } else { 1 };
-                let w = found.w as i32;
-                let rx = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 } / divisor;
                 self.sprites.push(EffectSprite {
                     library,
                     frame: found,
-                    x: scaled(-rx - size / 2, dx),
+                    x: scaled(-(found.reg_x as i32) / divisor - size / 2, dx),
                     y: scaled(-(found.reg_y as i32) / divisor + if sprite.static_y { 0 } else { self.lift }, dy),
-                    mirrored: found.flip_h,
                     static_y: sprite.static_y,
                     depth: resting - SPRITE_DEPTH * layers as f64 * f64::from(oz),
                     additive: sprite.ink == 33,

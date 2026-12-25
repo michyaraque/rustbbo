@@ -72,7 +72,7 @@ impl EffectPreview {
             let Some(sheet) = assets.peek(map.name(sprite.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(sprite.frame.x, sprite.frame.y, sprite.frame.w, sprite.frame.h) else { continue };
             let blend = if sprite.additive { Blend::Add } else { Blend::Normal };
-            let quad = Quad::sprite(tex, sprite.x as f32, sprite.y as f32, sprite.mirrored).blend(blend);
+            let quad = Quad::sprite(tex, sprite.x as f32, sprite.y as f32, false).blend(blend);
             self.order.push((sprite.depth, quad));
         }
         self.order.sort_by(|a, b| b.0.total_cmp(&a.0));

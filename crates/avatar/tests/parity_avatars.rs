@@ -263,7 +263,7 @@ fn composed(library: &Library, composer: &Composer, parts: &[Placed]) -> Vec<Str
     out.push(format!("at {x},{y} {}x{} {}", canvas.width, canvas.height, depth(composer.depth())));
     for s in composer.sprites() {
         let add = format!(" {}{}", depth(s.depth), if s.additive { " add" } else { "" });
-        out.push(format!("sprite {}", shown(library, s.frame.x as usize, s.x, s.y, s.mirrored, &add)));
+        out.push(format!("sprite {}", shown(library, s.frame.x as usize, s.x, s.y, false, &add)));
     }
     if let Some(tint) = composer.tint() {
         out.push(format!("tinted map {} ghost {}", tint.grayscale(), !tint.grayscale()));

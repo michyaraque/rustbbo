@@ -243,8 +243,7 @@ impl Composer {
             let Some((library, found)) = self.resolve(inputs, source, c, (scale, apd, base), (asset_kind, asset_dir, number)) else {
                 continue;
             };
-            let w = found.w as i32;
-            let ox = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 };
+            let ox = found.reg_x as i32;
             let ox =
                 if exception { ox + if self.is_halved { 2 * Scale::Small.exception_shift() } else { scale.exception_shift() } } else { ox };
             let laid = apd == "lay";
@@ -280,7 +279,7 @@ impl Composer {
                 frame: d.frame,
                 x: room_x + px + x,
                 y: room_y + py - top - d.reg.1,
-                mirrored: (flipped != d.exception) != d.frame.flip_h,
+                mirrored: flipped != d.exception,
                 tint: d.tint,
                 alpha: d.alpha,
                 picture: (picture_x + offset.0, offset.1 - d.reg.1),

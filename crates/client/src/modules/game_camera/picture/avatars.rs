@@ -57,7 +57,7 @@ pub(super) fn found(avatar: &PaintedAvatar, state: &State, map: &FigureMap, area
                 x: left + placed.picture.0,
                 y: bottom + placed.picture.1,
                 z: depth + PART_DEPTH * order as f64,
-                flip_h: (placed.mirrored != placed.frame.flip_h).then_some(true),
+                flip_h: placed.mirrored.then_some(true),
                 color: placed.tint.filter(|&tint| tint != WHITE),
                 ..Default::default()
             },
