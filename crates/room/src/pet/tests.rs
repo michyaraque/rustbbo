@@ -104,6 +104,15 @@ fn posture_and_gesture_animate_in_parallel_with_the_head_turned() {
 }
 
 #[test]
+fn a_pet_that_was_told_no_posture_takes_the_default_one() {
+    let model = MODEL.replace(r#""postures":{"postures""#, r#""postures":{"defaultPosture":"sit","postures""#);
+    let lib = Library { furni: FurniModel::from_json(serde_json::from_str(&model).unwrap()), ..library() };
+    let mut vis = PetVisualization::new(4);
+    vis.update("pet", &lib, &PetObject::new("0 3 ff0000", 90, false), 64, 0.0);
+    assert_eq!(names(&vis, &lib)[..2], [("pet_64_a_2_10".into(), Some(3)), ("pet_64_b_2_10".into(), None)]);
+}
+
+#[test]
 fn head_only_hides_the_body_and_the_shadow() {
     let lib = library();
     let pet = PetObject::new("0 3 ff0000 head", 90, false);

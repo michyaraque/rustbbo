@@ -33,7 +33,7 @@ pub struct PetVisualization {
     clock: UpdateClock,
     states: [AnimationState; 2],
     animation_over: bool,
-    validated_posture: String,
+    validated_posture: Option<String>,
     validated_gesture: String,
     head_direction: i32,
     palette: Option<i32>,
@@ -63,7 +63,7 @@ impl PetVisualization {
             clock: UpdateClock::default(),
             states: [AnimationState::default(), AnimationState::default()],
             animation_over: false,
-            validated_posture: String::new(),
+            validated_posture: None,
             validated_gesture: String::new(),
             head_direction: 0,
             palette: Some(-1),
@@ -151,9 +151,8 @@ impl PetVisualization {
 
     fn validate_actions(&mut self, model: &FurniModel, posture: &str, gesture: &str) {
         let pet = size_data(model, self.visualization_scale).and_then(|s| s.pet.as_ref());
-        if posture != self.validated_posture {
-            self.validated_posture.clear();
-            self.validated_posture.push_str(posture);
+        if self.validated_posture.as_deref() != Some(posture) {
+            self.validated_posture = Some(posture.to_owned());
             let id = pet.map_or(NOT_DEFINED, |p| p.animation_for_posture(posture));
             self.set_animation_for_index(model, POSTURE_INDEX, id);
         }
