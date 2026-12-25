@@ -153,6 +153,7 @@ pub struct AssetStore {
     frame: u64,
     evict_after: u64,
     idle: Vec<(u64, Box<str>)>,
+    homeless: Vec<Box<str>>,
     evictions: u64,
     arrivals: u64,
     pub gpu_budget: u64,
@@ -173,6 +174,7 @@ impl AssetStore {
             frame: 0,
             evict_after: 0,
             idle: Vec::new(),
+            homeless: Vec::new(),
             evictions: 0,
             arrivals: 0,
             gpu_budget,
@@ -337,10 +339,14 @@ impl AssetStore {
         {
             arrived += self.settle(done.key.into(), done.result, renderer);
         }
-        if renderer.atlas.used_bytes() > self.gpu_budget && self.frame >= self.evict_after {
+        if self.is_crowded(renderer) && self.frame >= self.evict_after {
             self.evict(renderer);
         }
         arrived
+    }
+
+    fn is_crowded(&self, renderer: &Renderer) -> bool {
+        !self.homeless.is_empty() || renderer.atlas.used_bytes() > self.gpu_budget
     }
 
     fn settle(&mut self, key: Box<str>, result: Result<Decoded, FetchError>, renderer: &mut Renderer) -> usize {
@@ -360,6 +366,7 @@ impl AssetStore {
                         let region = pixels.as_ref().and_then(|p| upload(p, renderer));
                         if let (None, Some(p)) = (&region, &pixels) {
                             log::warn!("asset {key}: its sheet of {}x{} does not fit in the graphics memory", p.width, p.height);
+                            self.homeless.push(key.clone());
                         }
                         if let (Some(r), Some(p)) = (&region, &pixels) {
                             self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
@@ -369,6 +376,9 @@ impl AssetStore {
                     }
                     Decoded::Image(pixels) => {
                         let region = upload(&pixels, renderer);
+                        if region.is_none() {
+                            self.homeless.push(key.clone());
+                        }
                         let rect = region.as_ref().map(|r| r.rect).unwrap_or_default();
                         self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
                         let average = if is_small(&pixels) { average_color(&pixels) } else { NO_AVERAGE };
@@ -399,14 +409,18 @@ impl AssetStore {
     fn evict(&mut self, renderer: &mut Renderer) {
         let mut idle = std::mem::take(&mut self.idle);
         let busy_since = self.find_idle(&mut idle);
+        let evictions = self.evictions;
         for (_, key) in idle.drain(..) {
-            if renderer.atlas.used_bytes() <= self.gpu_budget {
+            if !self.is_crowded(renderer) {
                 break;
             }
             self.drop_slot(&key, renderer);
         }
         self.idle = idle;
-        if renderer.atlas.used_bytes() > self.gpu_budget {
+        if self.evictions != evictions {
+            self.rehouse();
+        }
+        if self.is_crowded(renderer) {
             self.evict_after = busy_since.saturating_add(IDLE_FRAMES + 1);
         }
     }
@@ -457,6 +471,25 @@ mod tests {
         assert_eq!(offset_in(sheet, TexRect { page: 1, x: 12, y: 25, w: 5, h: 5 }), Some((2, 5)));
         assert_eq!(offset_in(sheet, TexRect { page: 1, x: 38, y: 25, w: 5, h: 5 }), None);
         assert_eq!(offset_in(sheet, TexRect { page: 0, x: 12, y: 25, w: 5, h: 5 }), None);
+    }
+
+    #[test]
+    fn a_picture_without_room_waits_with_its_pixels_and_a_downloaded_one_is_asked_for_again() {
+        let mut assets = AssetStore::new(Http::new(None), 0, 0);
+        let homeless = |origin| Slot::Ready {
+            content: Content::Image { rect: TexRect::default(), average: 0 },
+            region: None,
+            last_used: Cell::new(0),
+            origin,
+        };
+        let pixels = Rgba { width: 1, height: 1, pixels: vec![255; 4] };
+        assets.slots.insert("ours".into(), homeless(Origin::Pixels(pixels)));
+        assets.slots.insert("of the hotel".into(), homeless(Origin::Url { url: "file:///a.png".into(), decode: decode_image }));
+        assets.homeless = vec!["ours".into(), "of the hotel".into(), "gone".into()];
+        assets.rehouse();
+        assert!(assets.homeless.is_empty() && !assets.contains("of the hotel"));
+        assert!(matches!(assets.slots.get("ours"), Some(Slot::Loading(None))));
+        assert!(matches!(assets.adopted.as_slice(), [(key, Decoded::Image(image))] if &**key == "ours" && image.width == 1));
     }
 
     #[test]

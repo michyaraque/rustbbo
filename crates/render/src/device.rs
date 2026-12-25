@@ -1,3 +1,5 @@
+use std::task::{Context, Poll, Waker};
+
 const SOFTWARE_NAMES: [&str; 5] = ["llvmpipe", "softpipe", "swrast", "software rasterizer", "swiftshader"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -11,6 +13,13 @@ impl Hardware {
         let name = info.name.to_lowercase();
         let software = info.device_type == wgpu::DeviceType::Cpu || SOFTWARE_NAMES.iter().any(|known| name.contains(known));
         if software { Self::Software } else { Self::Card }
+    }
+}
+
+pub fn settled<T>(answer: impl Future<Output = T>) -> Option<T> {
+    match std::pin::pin!(answer).poll(&mut Context::from_waker(Waker::noop())) {
+        Poll::Ready(value) => Some(value),
+        Poll::Pending => None,
     }
 }
 

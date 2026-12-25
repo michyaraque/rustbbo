@@ -1,8 +1,7 @@
 use std::sync::Arc;
-use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
-use render::{DrawList, Hardware, Redraw, Renderer, device_request, instance_request};
+use render::{DrawList, Hardware, Redraw, Renderer, device_request, instance_request, settled};
 use winit::event_loop::OwnedDisplayHandle;
 use winit::window::Window;
 
@@ -57,13 +56,6 @@ fn api_name(backend: wgpu::Backend) -> &'static str {
         wgpu::Backend::Gl => GraphicsApi::OpenGl.name(),
         wgpu::Backend::BrowserWebGpu => "WebGPU",
         wgpu::Backend::Noop => "none",
-    }
-}
-
-fn settled<T>(answer: impl Future<Output = T>) -> Option<T> {
-    match std::pin::pin!(answer).poll(&mut Context::from_waker(Waker::noop())) {
-        Poll::Ready(value) => Some(value),
-        Poll::Pending => None,
     }
 }
 

@@ -1,5 +1,7 @@
 use etagere::{AllocId, AtlasAllocator, size2};
 
+use crate::device::settled;
+
 const PAD: i32 = 1;
 
 #[derive(Debug, PartialEq)]
@@ -77,6 +79,7 @@ pub struct Atlas {
     bind_group: wgpu::BindGroup,
     capacity: u32,
     max_layers: u32,
+    refused: Option<u32>,
     pub page_size: u32,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
@@ -99,6 +102,16 @@ fn layer_texture(device: &wgpu::Device, size: u32, layers: u32) -> wgpu::Texture
         view_formats: &[],
         texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2Array),
     })
+}
+
+fn accepted_texture(device: &wgpu::Device, size: u32, layers: u32) -> Option<wgpu::Texture> {
+    let scopes = [wgpu::ErrorFilter::OutOfMemory, wgpu::ErrorFilter::Validation].map(|filter| device.push_error_scope(filter));
+    let texture = layer_texture(device, size, layers);
+    let refusals: Vec<_> = scopes.into_iter().rev().filter_map(|scope| settled(scope.pop()).flatten()).collect();
+    for refusal in &refusals {
+        log::warn!("no graphics memory for {layers} pages of images: {refusal}");
+    }
+    refusals.is_empty().then_some(texture)
 }
 
 fn bind(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, texture: &wgpu::Texture) -> wgpu::BindGroup {
@@ -136,6 +149,7 @@ impl Atlas {
             bind_group,
             capacity,
             max_layers,
+            refused: None,
             page_size,
             layout,
             sampler,
@@ -161,8 +175,19 @@ impl Atlas {
         self.capacity as u64 * (self.page_size as u64).pow(2) * 4
     }
 
-    fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, capacity: u32) {
-        let texture = layer_texture(device, self.page_size, capacity);
+    pub fn refused_pages(&self) -> Option<u32> {
+        self.refused
+    }
+
+    #[must_use]
+    fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, capacity: u32) -> bool {
+        if self.refused.is_some_and(|refused| capacity >= refused) {
+            return false;
+        }
+        let Some(texture) = accepted_texture(device, self.page_size, capacity) else {
+            self.refused = Some(capacity);
+            return false;
+        };
         let kept = self.capacity.min(capacity);
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("atlas resize") });
         encoder.copy_texture_to_texture(
@@ -174,16 +199,16 @@ impl Atlas {
         self.bind_group = bind(device, &self.layout, &self.sampler, &texture);
         self.texture = texture;
         self.capacity = capacity;
+        self.refused = None;
         self.generation += 1;
+        true
     }
 
     fn open_layer(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<usize> {
         let slot = self.layers.iter().position(Option::is_none).unwrap_or(self.layers.len());
-        if slot as u32 >= self.capacity {
-            if self.capacity >= self.max_layers {
-                return None;
-            }
-            self.resize(device, queue, (self.capacity + GROW).min(self.max_layers));
+        let is_full = slot as u32 >= self.capacity;
+        if is_full && (self.capacity >= self.max_layers || !self.resize(device, queue, (self.capacity + GROW).min(self.max_layers))) {
+            return None;
         }
         let s = self.page_size as i32;
         let layer = Layer { alloc: AtlasAllocator::new(size2(s, s)), live: 0 };
@@ -295,7 +320,7 @@ impl Atlas {
     pub fn shrink(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
         let needed = (self.layers.len() as u32).max(1).next_multiple_of(GROW);
         if needed + GROW <= self.capacity {
-            self.resize(device, queue, needed);
+            let _ = self.resize(device, queue, needed);
         }
     }
 
@@ -317,5 +342,26 @@ pub fn premultiply(rgba: &mut [u8]) {
         px[0] = ((px[0] as u16 * a + 127) / 255) as u8;
         px[1] = ((px[1] as u16 * a + 127) / 255) as u8;
         px[2] = ((px[2] as u16 * a + 127) / 255) as u8;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{DrawList, Quad, headless};
+
+    #[test]
+    fn a_page_the_card_refuses_leaves_the_pictures_that_were_there() {
+        let Some(mut renderer) = headless() else { return };
+        let picture = renderer.upload(1, 1, &[255; 4]).expect("upload").rect;
+        let (device, queue) = (renderer.device.clone(), renderer.queue.clone());
+        let too_many = device.limits().max_texture_array_layers + 1;
+        let before = renderer.atlas.capacity;
+        assert!(!renderer.atlas.resize(&device, &queue, too_many));
+        assert_eq!((renderer.atlas.capacity, renderer.atlas.refused_pages()), (before, Some(too_many)));
+        let mut list = DrawList::default();
+        list.push(Quad::sprite(picture, 0.0, 0.0, false));
+        assert_eq!(renderer.render_to_rgba((1, 1), 1, &list), [255; 4]);
+        assert!(renderer.atlas.resize(&device, &queue, before + 1), "a smaller one can still be asked for");
+        assert_eq!(renderer.atlas.refused_pages(), None);
     }
 }

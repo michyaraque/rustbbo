@@ -128,6 +128,7 @@ pub struct App {
     standing: Option<Standing>,
     left: Option<Instant>,
     server_silent: bool,
+    refused_pages: Option<u32>,
 }
 
 impl App {
@@ -143,6 +144,7 @@ impl App {
             standing: None,
             left: None,
             server_silent: false,
+            refused_pages: None,
             engine,
             settings,
             title: (None, None),
@@ -445,6 +447,15 @@ impl App {
         }
     }
 
+    fn note_refused_pages(&mut self) {
+        let refused = self.gpu.as_ref().and_then(|gpu| gpu.renderer.atlas.refused_pages());
+        if std::mem::replace(&mut self.refused_pages, refused) != refused
+            && let Some(pages) = refused
+        {
+            self.journal.note(&format!("the graphics card has no memory for {pages} pages of images, the unused ones make room"));
+        }
+    }
+
     fn follow_absence(&mut self, focused: bool) {
         if !focused {
             self.left.get_or_insert_with(Instant::now);
@@ -510,6 +521,7 @@ impl ApplicationHandler for App {
             self.note_slow_frame(now);
             self.rhythm.enter(Stage::Events);
             self.note_silence();
+            self.note_refused_pages();
             let left = self.finish(event_loop);
             self.record_turn(&shown);
             if left {

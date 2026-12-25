@@ -83,6 +83,22 @@ impl AssetStore {
         }
     }
 
+    pub(super) fn rehouse(&mut self) {
+        for key in std::mem::take(&mut self.homeless) {
+            match self.slots.remove(&key) {
+                Some(Slot::Ready { region: None, origin: Origin::Pixels(pixels), .. }) => self.adopt(&key, Decoded::Image(pixels)),
+                Some(Slot::Ready { region: None, origin: Origin::Sheet, content: Content::Library(loaded), .. }) => {
+                    let pixels = loaded.source.as_ref().and_then(SheetSource::pixels);
+                    self.adopt(&key, Decoded::Library(Box::new(loaded.library), pixels, loaded.source));
+                }
+                Some(settled @ (Slot::Loading(_) | Slot::Ready { region: Some(_), .. })) => {
+                    self.slots.insert(key, settled);
+                }
+                _ => {}
+            }
+        }
+    }
+
     pub fn forget_drawings(&mut self) {
         self.evictions += 1;
     }

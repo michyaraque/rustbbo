@@ -30,7 +30,7 @@ pub use canvas::Redraw;
 pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
-pub use device::{Hardware, device_request, instance_request, least_limits};
+pub use device::{Hardware, device_request, instance_request, least_limits, settled};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 pub use gpu_timer::Timing;
