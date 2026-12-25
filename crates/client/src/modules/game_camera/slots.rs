@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use assets::image::Rgba;
-use proto::messages::RoomPicture;
+use proto::messages::{PictureZoom, RoomPicture};
 
 pub const SLOTS: usize = 5;
 
@@ -9,6 +9,7 @@ pub const SLOTS: usize = 5;
 pub struct Photo {
     pub image: Rc<Rgba>,
     pub picture: Rc<RoomPicture>,
+    pub zoom: PictureZoom,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +71,7 @@ mod tests {
 
     fn photo() -> Photo {
         let picture = RoomPicture::new(&[], &[], 1, 0, 0).unwrap();
-        Photo { image: Rc::new(Rgba { width: 1, height: 1, pixels: vec![0; 4] }), picture: Rc::new(picture) }
+        Photo { image: Rc::new(Rgba { width: 1, height: 1, pixels: vec![0; 4] }), picture: Rc::new(picture), zoom: PictureZoom::Normal }
     }
 
     #[test]

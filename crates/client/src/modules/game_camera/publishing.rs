@@ -1,4 +1,4 @@
-use proto::messages::{PhotoCompetition, PublishPhoto, PurchasePhoto};
+use proto::messages::{PhotoCompetition, PictureZoom, PublishPhoto, PurchasePhoto};
 
 use super::purchase::{Loading, PurchaseDialog, Request, Sections, UNKNOWN_PRICES};
 use super::tracking::Tracked;
@@ -27,7 +27,9 @@ impl Camera {
         let sections = Sections::configured(&boot.gamedata.variables);
         let screen = ctx.state.screen.size();
         let mut dialog = PurchaseDialog::new(&ui.camera.purchase.root, sections, self.prices, screen, ui, &mut ctx.state.text);
-        let sent = lab.photo().picture.photo(&lab.filters(), lab.zoom());
+        let photo = lab.photo();
+        let zoom = if photo.zoom == PictureZoom::Double { PictureZoom::Double } else { lab.zoom() };
+        let sent = photo.picture.photo(&lab.filters(), zoom);
         ctx.state.ui.activate(dialog.window.id());
         tracking::log(ctx, Tracked::PurchaseOpened);
         match sent {

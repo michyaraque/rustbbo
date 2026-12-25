@@ -346,6 +346,14 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: the editor opens beside the clicked note.
 - **Reference**: it opens at (100, 100).
 
+### Photos of a zoomed in room
+
+- **Here**: the photo the hotel draws has the same middle as the finder at any zoom. From double size on it is sent with the zoom
+  of the photo editor, which is the largest the hotel draws.
+- **Reference**: the more the room is zoomed in, the further the photo is from what the finder shows, until it is only the
+  background.
+- **Code**: `Area::seen_through`.
+
 ### Saving pictures tells what happened
 
 - **Here**: a notice tells when a photo of the camera or a `:screenshot` is saved, or why it could not be. The file of

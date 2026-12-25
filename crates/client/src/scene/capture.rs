@@ -71,7 +71,7 @@ pub struct RoomShot {
     pub planes_tint: u32,
     pub background: u32,
     pub center: [f32; 2],
-    pub shift: [f32; 2],
+    pub scale: f32,
 }
 
 #[derive(Default)]
@@ -179,8 +179,6 @@ impl RoomCapture {
             let size = (view.w.max(1) as u32, view.h.max(1) as u32);
             let readback = renderer.capture_pixels(list, &self.scene_at(view), size);
             let center = screen.center();
-            let half = [(screen.width / 2) as f32, (screen.height / 2) as f32];
-            let shift = |axis: usize| half[axis] * (1.0 - screen.room_scale);
             let shot = RoomShot {
                 view,
                 image: Rgba { width: size.0, height: size.1, pixels: Vec::new() },
@@ -189,7 +187,7 @@ impl RoomCapture {
                 planes_tint: self.scene.colors.planes,
                 background: self.scene.colors.background,
                 center,
-                shift: [shift(0), shift(1)],
+                scale: screen.room_scale,
             };
             self.developing = readback.map(|readback| (finder, shot, readback));
         }

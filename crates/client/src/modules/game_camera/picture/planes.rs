@@ -110,10 +110,7 @@ pub fn drawn(
     area: &Area,
 ) -> Vec<PicturePlane> {
     let size = DVec2::new(f64::from(area.view.w), f64::from(area.view.h));
-    let shift = DVec2::new(
-        f64::from(shot.center[0] + area.shift[0]) - f64::from(area.view.x),
-        f64::from(shot.center[1] + area.shift[1]) - f64::from(area.view.y),
-    );
+    let shift = DVec2::new(f64::from(shot.center[0] - area.corner[0]), f64::from(shot.center[1] - area.corner[1]));
     let scale = view.geometry.scale();
     let mut planes = Vec::new();
     let mut shapes: Vec<PlaneShape> = landscapes(view).chain(view.shapes().iter().copied()).collect();

@@ -1,4 +1,4 @@
-use proto::messages::{Achievement, RequestCameraConfiguration};
+use proto::messages::{Achievement, PictureZoom, RequestCameraConfiguration};
 use std::rc::Rc;
 
 use super::finder::{Mode, ViewFinder};
@@ -9,12 +9,17 @@ use crate::host::{CameraOrigin, Ctx, Event, LockedWindow};
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::scene::capture::Finder;
 
+const DOUBLE: f32 = 2.0;
 const IMAGE_LIBRARY: &str = "image.library.url";
 const PHOTO_ACHIEVEMENT: &str = "ACH_CameraPhotoCount";
 const ACHIEVEMENT_CATEGORIES: [&str; 2] = ["explore", "archive"];
 
 pub(super) fn cannot_photograph(ctx: &Ctx) -> bool {
     ctx.state.screen.room_scale < 1.0 || ctx.state.screen.mirrored
+}
+
+fn zoom_of(scale: f32) -> PictureZoom {
+    if scale < DOUBLE { PictureZoom::Normal } else { PictureZoom::Double }
 }
 
 fn photo_level(achievements: &[Achievement]) -> i32 {
@@ -108,7 +113,7 @@ impl Camera {
             return alert(ctx, ALERT_TITLE, TOO_MUCH);
         };
         let filled = self.slots.active();
-        let stored = self.slots.store(Photo { image: Rc::new(shot.image), picture: Rc::new(picture) });
+        let stored = self.slots.store(Photo { image: Rc::new(shot.image), picture: Rc::new(picture), zoom: zoom_of(shot.scale) });
         finder.refresh_slot(&self.slots, filled, &mut ctx.state.assets);
         finder.mark_active(self.slots.active());
         finder.show_slots();
