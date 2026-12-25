@@ -100,23 +100,7 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
         Target::Furni(id) if logic_of(ctx.state, id) == Some(BACKGROUND_COLOR_LOGIC) => {
             ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::BackgroundColor });
         }
-        Target::Furni(id) if logic_of(ctx.state, id) == Some(ONE_WAY_DOOR_LOGIC) => ctx.send("EnterOneWayDoor", |w| {
-            w.int(id);
-        }),
-        Target::Furni(id) if logic_of(ctx.state, id) == Some(RANDOM_STATE_LOGIC) => {
-            if ctx.state.may_change_state(target) {
-                ctx.send("SetRandomState", |w| {
-                    w.int(id).int(0);
-                });
-            }
-        }
         Target::Furni(id) if logic_of(ctx.state, id) == Some(LOOT_BOX_LOGIC) && !is_in_state(ctx.state, id, LOOT_BOX_CLOSED) => {}
-        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
-            w.int(id);
-        }),
-        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(WHEEL_LOGIC) => ctx.send("SpinWheelOfFortune", |w| {
-            w.int(id);
-        }),
         Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(EXTERNAL_IMAGE_LOGIC) => {
             ctx.emit(Event::OpenWallPhoto { id });
             use_object(ctx, target);
@@ -150,6 +134,23 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(CLOTHING_LOGIC) => ctx.emit(Event::ClothingFurniUsed { furni_id: id }),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(PLANT_SEED_LOGIC) => ctx.emit(Event::Pet(PetRequest::PlantSeed { furni_id: id })),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(PET_PRODUCT_LOGIC) => ctx.emit(Event::Pet(PetRequest::UseFurni { furni_id: id })),
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(ONE_WAY_DOOR_LOGIC) => ctx.send("EnterOneWayDoor", |w| {
+            w.int(id);
+        }),
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(RANDOM_STATE_LOGIC) => {
+            if ctx.state.may_change_state(target) {
+                ctx.send("SetRandomState", |w| {
+                    w.int(id).int(0);
+                });
+            }
+        }
+        Target::Furni(id) if let Some(state) = logic_of(ctx.state, id).and_then(clicks::state_when_used) => change_state(ctx, target, state),
+        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
+            w.int(id);
+        }),
+        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(WHEEL_LOGIC) => ctx.send("SpinWheelOfFortune", |w| {
+            w.int(id);
+        }),
         _ => change_state(ctx, target, state),
     }
 }

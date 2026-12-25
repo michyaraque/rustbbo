@@ -39,6 +39,14 @@ pub fn double_clicked(logic: &str, tag: SpriteTag, state: i32) -> Option<Use> {
     })
 }
 
+pub fn state_when_used(logic: &str) -> Option<i32> {
+    match logic {
+        COUNTER_CLOCK_LOGIC => Some(START_STOP),
+        HOCKEY_SCORE_LOGIC => Some(SWITCH_OFF),
+        _ => None,
+    }
+}
+
 pub fn clicked(logic: &str, tag: SpriteTag) -> Option<i32> {
     match (logic, tag) {
         (HOCKEY_SCORE_LOGIC, SpriteTag::Increase) => Some(INCREASE),
@@ -89,6 +97,11 @@ pub fn single_click(ctx: &mut Ctx, x: f32, y: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_use_button_starts_a_clock_and_turns_a_score_off() {
+        assert_eq!([COUNTER_CLOCK_LOGIC, HOCKEY_SCORE_LOGIC, FIREWORKS_LOGIC].map(state_when_used), [Some(1), Some(3), None]);
+    }
 
     #[test]
     fn clocks_and_fireworks_read_the_button_under_the_pointer() {

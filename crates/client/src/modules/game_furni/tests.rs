@@ -86,14 +86,18 @@ fn updates_never_bring_back_furni_that_left_the_room() {
 }
 
 mod play_test {
+    use assets::gamedata::base_class;
+    use assets::library::Library;
     use proto::messages::{FloorObject, StuffData};
     use proto::wire::Writer;
 
     use super::super::{FurniLayer, actions};
     use crate::engine::Engine;
+    use crate::engine::assets::Decoded;
     use crate::engine::pick::Target;
     use crate::host::{Ctx, Settings};
     use crate::modules::game_room::{Room, RoomView};
+    use room::furni::SpriteTag;
 
     const OWNER_LEVEL: i32 = 4;
     const CONTROLLERS_USE: i32 = 1;
@@ -159,6 +163,22 @@ mod play_test {
         let mut engine = testing_room();
         assert!(sent(&mut engine, |ctx| actions::use_object(ctx, LOCKED)).is_empty());
         assert_eq!(sent(&mut engine, |ctx| actions::use_object(ctx, PUBLIC)), ["UseFurniture"]);
+    }
+
+    #[test]
+    fn the_use_button_does_the_same_as_a_double_click() {
+        for (logic, message) in [("furniture_one_way_door", "EnterOneWayDoor"), ("furniture_randomstate", "SetRandomState")] {
+            let mut engine = testing_room();
+            engine.state.preferences.wired.play_test = false;
+            let class = engine.state.furni.floor[&7].class.clone();
+            let json = format!(r#"{{"name":"{class}","logicType":"{logic}","visualizationType":"furniture_static"}}"#);
+            let library = Library::from_parts(&class, json.as_bytes(), None).expect("a library");
+            engine.state.assets.adopt(base_class(&class), Decoded::Library(Box::new(library), None, None));
+            let Some(mut renderer) = render::headless() else { return };
+            engine.state.assets.pump(&mut renderer);
+            assert_eq!(sent(&mut engine, |ctx| actions::use_object(ctx, LOCKED)), [message]);
+            assert_eq!(sent(&mut engine, |ctx| actions::double_click(ctx, LOCKED, SpriteTag::Plain)), [message]);
+        }
     }
 
     #[test]
