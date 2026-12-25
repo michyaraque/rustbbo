@@ -2,12 +2,13 @@ use proto::messages::{PermanentVariables, VariableOwnersPage, WiredLogPage, Wire
 use ui::window::Window;
 
 use super::holder::{HolderAction, HolderView, VALUE_INPUT as HOLDER_VALUE};
+use super::inspection::VALUE_INPUT;
 use super::logs::{self, LogsAction};
 use super::owners::OwnersAction;
 use super::paged::{Nav, PAGE_INPUT};
 use crate::modules::game_wired::variables::Listener;
 use crate::modules::game_wired::varpick::{PickerEvent, VariablePicker};
-use super::{Env, NAME, WiredMenu};
+use super::{Env, NAME, WiredMenu, search};
 use crate::windows::dropdown::DropPopup;
 use crate::host::{Ctx, Focus};
 use crate::session::notification::{Notification, NotificationStyle};
@@ -65,11 +66,25 @@ impl Field {
         }
     }
 
+    fn input(self) -> Option<(Win, &'static str)> {
+        match self {
+            Self::Value => Some((Win::Main, VALUE_INPUT)),
+            Self::Search => Some((Win::Main, search::INPUT)),
+            Self::LogsPage => Some((Win::Logs, PAGE_INPUT)),
+            Self::LogsFilter => Some((Win::Logs, logs::FILTER_INPUT)),
+            Self::OwnersPage => Some((Win::Owners, PAGE_INPUT)),
+            Self::HolderValue => Some((Win::Holder, HOLDER_VALUE)),
+            Self::TransactionPage => Some((Win::Transactions, PAGE_INPUT)),
+            Self::Cell | Self::Picker | Self::HolderPicker => None,
+        }
+    }
+
     fn digits_only(self) -> bool {
         matches!(self, Self::LogsPage | Self::OwnersPage | Self::TransactionPage)
     }
 }
 
+const CARET: &str = "caret";
 const WHEEL_STEP: i32 = 20;
 
 fn picker_texts<'e>(env: &'e Env<'_, '_>) -> impl Fn(&str) -> String + 'e {
@@ -78,13 +93,29 @@ fn picker_texts<'e>(env: &'e Env<'_, '_>) -> impl Fn(&str) -> String + 'e {
 
 impl WiredMenu {
     pub(super) fn focus(&mut self, ctx: &mut Ctx, field: Field, text: String) {
+        if let Some(left) = self.field.replace(field).filter(|left| *left != field) {
+            self.blurred(ctx, left);
+        }
         ctx.state.focus = Some(Focus::new(NAME, field.name(), text));
-        self.field = Some(field);
+        self.show_caret(field);
+    }
+
+    fn show_caret(&mut self, field: Field) {
+        let Some((win, name)) = field.input() else { return };
+        if let Some(input) = self.window_mut(win).and_then(|window| window.root.find_mut(name)) {
+            input.vars.insert(CARET.into(), "true".into());
+        }
+    }
+
+    fn hide_caret(&mut self, field: Field) {
+        let Some((win, name)) = field.input() else { return };
+        if let Some(input) = self.window_mut(win).and_then(|window| window.root.find_mut(name)) {
+            input.vars.remove(CARET);
+        }
     }
 
     pub(super) fn focus_search(&mut self, ctx: &mut Ctx) {
-        let Some(view) = self.view.as_mut() else { return };
-        view.focus_search();
+        let Some(view) = self.view.as_ref() else { return };
         let text = view.searched().to_owned();
         self.focus(ctx, Field::Search, text);
     }
@@ -464,9 +495,6 @@ impl WiredMenu {
             && w.root.find(name).is_some_and(|n| n.caption != text)
         {
             super::set_caption(&mut w.root, name, text);
-            if let Some(n) = w.root.find_mut(name) {
-                n.vars.insert("caret".into(), "true".into());
-            }
         }
     }
 
@@ -491,15 +519,7 @@ impl WiredMenu {
             }
             _ => {}
         }
-        for win in [Win::Logs, Win::Owners, Win::Holder, Win::Transactions, Win::TransactionDetails, Win::Main] {
-            if let Some(w) = self.window_mut(win) {
-                for name in [PAGE_INPUT, logs::FILTER_INPUT, HOLDER_VALUE, super::inspection::VALUE_INPUT, super::search::INPUT] {
-                    if let Some(n) = w.root.find_mut(name) {
-                        n.vars.remove("caret");
-                    }
-                }
-            }
-        }
+        self.hide_caret(field);
     }
 
     pub(super) fn cancel_cell(&mut self) {
@@ -615,4 +635,17 @@ impl WiredMenu {
 
 pub(super) fn focus_of(f: &Focus) -> Option<Field> {
     (f.owner == NAME).then(|| Field::ALL.iter().copied().find(|x| x.name() == f.field)).flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_field_that_is_an_input_of_a_window_has_a_caret() {
+        let without: Vec<Field> = Field::ALL.into_iter().filter(|field| field.input().is_none()).collect();
+        assert_eq!(without, [Field::Cell, Field::Picker, Field::HolderPicker], "these draw their own");
+        assert_eq!(Field::Value.input(), Some((Win::Main, "value_input")));
+        assert_eq!(Field::HolderValue.input(), Some((Win::Holder, "value_input")));
+    }
 }

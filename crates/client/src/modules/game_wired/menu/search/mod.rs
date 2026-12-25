@@ -12,7 +12,6 @@ pub const INPUT: &str = "variable_search_input";
 pub const CLEAR: &str = "clear_variable_search";
 const HINT: &str = "variable_search_hint";
 const COUNT: &str = "variable_search_count";
-const CARET: &str = "caret";
 const GAP: i32 = 2;
 
 pub type Marks = Rc<[String]>;
@@ -96,12 +95,6 @@ impl VariableSearch {
         if let Some(input) = node.find_mut(INPUT) {
             input.rect.w = if is_counted { count.x - GAP - input.rect.x } else { hint.w };
         }
-    }
-}
-
-pub fn show_caret(node: &mut Node) {
-    if let Some(input) = node.find_mut(INPUT) {
-        input.vars.insert(CARET.into(), "true".into());
     }
 }
 

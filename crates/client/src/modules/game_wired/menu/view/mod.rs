@@ -180,10 +180,6 @@ impl View {
         self.inspection.search.text()
     }
 
-    pub fn focus_search(&mut self) {
-        with_tab!(self, TabId::Inspection, |node| super::search::show_caret(node));
-    }
-
     pub fn type_search(&mut self, env: &Env, text: &str) {
         with_tab!(self, TabId::Inspection, |node| self.inspection.type_search(env, node, text));
     }
