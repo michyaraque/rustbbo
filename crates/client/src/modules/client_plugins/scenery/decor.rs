@@ -1,11 +1,10 @@
+use plugins::limits::{LONGEST_SCENERY_TEXT, MOST_GHOSTS};
 use plugins::objects::Dance;
-use plugins::room::{Direction, Guise, Paint, Things};
+use plugins::room::{Direction, Ghost, Guise, Paint, Things};
 
 use crate::scene::dressing::{Light, Visibility};
 
 const MOST_PAINTS: usize = 2000;
-const MOST_GHOSTS: usize = 200;
-const LONGEST_WORDS: usize = 500;
 
 fn words_of(things: &Things) -> usize {
     match things {
@@ -15,12 +14,19 @@ fn words_of(things: &Things) -> usize {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GhostFurni {
     pub code: String,
     pub at: (i32, i32),
     pub degrees: i32,
     pub state: i32,
+    pub height: Option<f32>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintedGhost {
+    pub furni: GhostFurni,
+    pub costume: Costume,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -58,14 +64,15 @@ pub struct Layer {
     pub is_bare: bool,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Decor {
     pub(super) paints: Vec<Layer>,
     pub(super) light: Option<Light>,
     pub(super) background: Option<u32>,
     pub(super) walls: Visibility,
     pub(super) ground: Visibility,
-    pub(super) ghosts: Vec<GhostFurni>,
+    pub(super) ghosts: Vec<PaintedGhost>,
+    last_ghost: u64,
     pub(super) followed: Option<i32>,
     pub(super) has_own_size: bool,
     pub(super) turned_from: Option<bool>,
@@ -89,7 +96,10 @@ impl Decor {
     }
 
     fn dress(&mut self, things: &Things, costume: Costume) {
-        if words_of(things) > LONGEST_WORDS {
+        if let Things::Ghost(ghost) = things {
+            return self.dress_ghost(*ghost, Some(costume));
+        }
+        if words_of(things) > LONGEST_SCENERY_TEXT {
             return;
         }
         let before = self.paints.iter().find(|layer| layer.things == *things);
@@ -109,6 +119,9 @@ impl Decor {
     }
 
     pub fn clean(&mut self, things: &Things) {
+        if let Things::Ghost(ghost) = things {
+            return self.dress_ghost(*ghost, None);
+        }
         let is_alone = matches!(things, Things::One(_) | Things::OneFurni(_));
         if is_alone && self.paints.iter().any(|layer| layer.things != *things) {
             return self.cover(Layer { things: things.clone(), costume: Costume::default(), is_bare: true });
@@ -124,6 +137,7 @@ impl Decor {
 
     pub fn clean_all(&mut self) {
         *self = Self {
+            last_ghost: self.last_ghost,
             followed: self.followed,
             has_own_size: self.has_own_size,
             turned_from: self.turned_from,
@@ -161,11 +175,22 @@ impl Decor {
         Self::change(&mut self.turned_from, Some(before), &mut self.revision);
     }
 
-    pub fn show_ghost(&mut self, code: &str, at: (i32, i32), degrees: i32, state: i32) {
-        if self.ghosts.len() < MOST_GHOSTS && code.len() <= LONGEST_WORDS {
-            self.ghosts.push(GhostFurni { code: code.to_owned(), at, degrees, state });
-            self.revision += 1;
+    pub fn show_ghost(&mut self, code: &str, at: (i32, i32), degrees: i32, state: i32, height: Option<f32>) -> Option<Ghost> {
+        if self.ghosts.len() >= MOST_GHOSTS || code.len() > LONGEST_SCENERY_TEXT || height.is_some_and(|z| !z.is_finite()) {
+            return None;
         }
+        self.last_ghost = self.last_ghost.checked_add(1)?;
+        let furni = GhostFurni { code: code.to_owned(), at, degrees, state, height };
+        self.ghosts.push(PaintedGhost { furni, costume: Costume::default() });
+        self.revision += 1;
+        Some(Ghost { id: self.last_ghost })
+    }
+
+    fn dress_ghost(&mut self, ghost: Ghost, costume: Option<Costume>) {
+        let Some(distance) = self.last_ghost.checked_sub(ghost.id).and_then(|n| usize::try_from(n).ok()) else { return };
+        let Some(furni) = self.ghosts.iter_mut().rev().nth(distance) else { return };
+        let next = costume.map_or_else(Costume::default, |last| furni.costume.over(last));
+        Self::change(&mut furni.costume, next, &mut self.revision);
     }
 
     pub fn remove_ghosts(&mut self) {

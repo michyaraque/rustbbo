@@ -6,6 +6,41 @@ use crate::api::{Date, Furniture, Me};
 use crate::color::Color;
 use crate::objects::Tile;
 
+/// One local copy of a furni. Paint it with `ghost.opacity(75)`, `ghost.outline(Color::GREEN)` or `ghost.paint(&paint)`.
+/// It always lets clicks through. Removing the ghosts, leaving the room or stopping the plugin ends its lifetime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Ghost {
+    /// Identifies this copy within the plugin.
+    pub id: u64,
+}
+
+/// Where to show a ghost. Use a tile, `(x, y)`, `(x, y, z)` or a tile paired with an optional height.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GhostPosition {
+    /// The floor tile or the tile in front of the wall.
+    pub tile: Tile,
+    /// The absolute floor height. With `None`, the ghost rests on the stack.
+    pub height: Option<f32>,
+}
+
+impl<T: Into<Tile>> From<T> for GhostPosition {
+    fn from(tile: T) -> Self {
+        Self { tile: tile.into(), height: None }
+    }
+}
+
+impl From<(i32, i32, f32)> for GhostPosition {
+    fn from((x, y, z): (i32, i32, f32)) -> Self {
+        Self { tile: Tile { x, y }, height: Some(z) }
+    }
+}
+
+impl<T: Into<Tile>> From<(T, Option<f32>)> for GhostPosition {
+    fn from((tile, height): (T, Option<f32>)) -> Self {
+        Self { tile: tile.into(), height }
+    }
+}
+
 /// What tells a furni from the others of the room.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct FurniId {
@@ -139,11 +174,10 @@ impl FurniClass {
         Furniture.shape(&self.code)
     }
 
-    /// Shows one in the room that only you see and nobody can touch. It goes away with `remove_ghosts`, when you leave
-    /// the room or when the plugin stops. One of the wall hangs on the wall behind the tile: on the left one when it looks to
-    /// the `East`, and on the right one to the `South`.
-    pub fn show_ghost(&self, tile: impl Into<Tile>, direction: Direction, state: i32) {
-        crate::api::Scenery.show_ghost(&self.code, tile, direction, state);
+    /// Shows a local copy you can paint. Pass a tile or `(x, y)` for the stack height, or `(x, y, z)` for an absolute
+    /// floor height. Wall furni keep their usual position. Returns `None` for invalid input or after 200 ghosts.
+    pub fn show_ghost(&self, position: impl Into<GhostPosition>, direction: Direction, state: i32) -> Option<Ghost> {
+        crate::api::Scenery.show_ghost(&self.code, position, direction, state)
     }
 }
 

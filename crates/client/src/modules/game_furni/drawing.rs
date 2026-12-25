@@ -199,17 +199,25 @@ impl FurniLayer {
         }
         self.sync_guild_badges(&state.furni);
         frame.painter.set_light(0);
-        frame.painter.set_dye(UNDYED);
         for ghost in &mut state.dressing.ghosts {
+            if ghost.look.alpha_multiplier == 0.0 {
+                continue;
+            }
             let Some(content) = state.assets.furni(&ghost.class, &boot.gamedata) else { continue };
             let spot = match ghost.place {
                 Place::Floor(location) => view.screen(location),
                 Place::Wall(location) => view.wall_screen(location),
             };
             let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, spot) else { continue };
+            ghost.visual.set_wired_look(ghost.look);
             ghost.visual.update(content.kind, &content.loaded.library, i32::from(scale), now);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, ghost.visual.layers(), None);
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            frame.painter.set_dye(ghost.dye);
+            frame.painter.layers(sheet, at, depth, ghost.visual.layers(), None);
+            let set = LayerSet { layers: ghost.visual.body_layers(), sheet, image: None, at, depth };
+            self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Ghost(ghost.slot), &ghost.look, set);
         }
+        frame.painter.set_dye(UNDYED);
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
         self.screens.retain(&mut state.assets, state.furni.revision, |id| state.furni.floor.contains_key(&id));
         self.composed.retain(state.furni.revision, |id| state.furni.floor.contains_key(&id));

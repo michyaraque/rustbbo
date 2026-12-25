@@ -110,6 +110,30 @@ fn client() -> Client<Porter> {
 }
 
 #[test]
+fn asking_about_a_ghost_does_not_create_another_one() {
+    let mut client = client();
+    let chair = FurniClass { code: "chair".into(), ..FurniClass::default() };
+    let stack = || chair.show_ghost((2, 3), Direction::East, 0);
+    let raised = || Scenery.show_ghost("chair", (2, 3, 1.5), Direction::East, 0);
+    assert!(!client.did(stack));
+    let first = stack().expect("stack");
+    assert!(client.did(stack));
+    assert!(!client.did(raised));
+    assert_eq!(chair.show_ghost((2, 3, f32::NAN), Direction::East, 0), None);
+    for _ in 1..plugins::limits::MOST_GHOSTS {
+        assert!(raised().is_some());
+    }
+    assert!(client.did(raised));
+    assert_eq!(stack(), None);
+    Scenery.remove_ghosts();
+    assert_ne!(stack().expect("after clearing"), first);
+    Scenery.clean_all();
+    assert!(raised().is_some());
+    client.enter_room("Another room");
+    assert!(stack().is_some());
+}
+
+#[test]
 fn events_are_changed_and_cancelled() {
     let mut client = client();
     let step = client.walk((4, 5));

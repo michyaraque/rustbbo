@@ -4,10 +4,10 @@ use std::time::Duration;
 use super::calendar;
 use super::steps::DOOR;
 use crate::api::{
-    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, Friend, FriendRequest, FriendsCall, FurnitureCall,
-    HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
-    RandomCall, RoomCall, RoomRights, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
-    WiredOwner, WiredValue,
+    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, Friend, FriendRequest,
+    FriendsCall, FurnitureCall, HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall,
+    PastLine, PointerCall, PurseCall, RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall,
+    UsersCall, WebCall, WindowsCall, WiredCall, WiredOwner, WiredValue,
 };
 use crate::belongings::{Currency, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
 use crate::bubbles::{Bubble, Voice};
@@ -15,10 +15,10 @@ use crate::events::Speech;
 use crate::files;
 use crate::guest::native::Reply;
 use crate::keys::Modifier;
-use crate::limits::{LONGEST_MOTTO, LONGEST_SPEECH, MOST_CALLS, MOST_TIMERS, SHORTEST_WAIT};
+use crate::limits::{LONGEST_MOTTO, LONGEST_SCENERY_TEXT, LONGEST_SPEECH, MOST_CALLS, MOST_GHOSTS, MOST_TIMERS, SHORTEST_WAIT};
 use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
-use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
+use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Ghost, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
 
@@ -76,6 +76,7 @@ pub struct World {
     pub users: Vec<User>,
     pub room: RoomInfo,
     pub room_furni: Vec<Furni>,
+    pub ghosts: usize,
     pub room_bots: Vec<Bot>,
     pub room_pets: Vec<Pet>,
     pub spots: BTreeMap<i32, Spot>,
@@ -124,6 +125,7 @@ pub struct World {
     told: Vec<(Call, Vec<u8>)>,
     capture: Capture,
     chance: u64,
+    last_ghost: u64,
 }
 
 impl Default for World {
@@ -185,6 +187,8 @@ impl Default for World {
             told: Vec::new(),
             capture: Capture::Off,
             chance: 0,
+            last_ghost: 0,
+            ghosts: 0,
         }
     }
 }
@@ -276,10 +280,15 @@ impl World {
     /// # Errors
     /// Why it cannot be answered, for whoever writes the test.
     pub fn answer(&mut self, call: Call) -> Reply {
+        let shows_ghost = matches!(call, Call::Scenery(SceneryCall::ShowGhostWithHandle { .. }));
         if let Capture::On { calls, reply } = &mut self.capture {
             if let Some(reply) = reply {
                 calls.push(call);
                 return Ok(reply.clone());
+            }
+            if shows_ghost {
+                calls.push(call);
+                return Ok(wire::encode(&None::<Ghost>));
             }
             if !call.is_read() {
                 calls.push(call);
@@ -296,6 +305,9 @@ impl World {
         }
         let told = self.told.iter().find(|(question, _)| *question == call).map(|(_, reply)| reply.clone());
         let reply = told.or_else(|| self.known(&call));
+        if shows_ghost {
+            self.done.push(call.clone());
+        }
         if !call.is_read() {
             self.follow(&call);
             if !matches!(call, Call::Clock(_)) {
@@ -380,6 +392,14 @@ impl World {
             Call::Room(RoomCall::CanLike {}) => wire::encode(&false),
             Call::Room(RoomCall::Pets {}) => wire::encode(&self.room_pets),
             Call::Room(RoomCall::FloorHeight { .. }) => wire::encode(&Some(0.0f32)),
+            Call::Scenery(SceneryCall::ShowGhostWithHandle { code, height, .. }) => {
+                let valid = self.ghosts < MOST_GHOSTS && code.len() <= LONGEST_SCENERY_TEXT && height.is_none_or(f32::is_finite);
+                wire::encode(&valid.then(|| {
+                    self.ghosts += 1;
+                    self.last_ghost += 1;
+                    Ghost { id: self.last_ghost }
+                }))
+            }
             Call::Wired(WiredCall::CanEdit {}) => wire::encode(&self.room.is_mine()),
             Call::Furniture(FurnitureCall::Shape { .. }) => {
                 wire::encode(&Some(FurniShape { height: 1.0, directions: vec![Direction::North, Direction::East] }))
@@ -434,6 +454,7 @@ impl World {
         match call {
             Call::Chat(ChatCall::Write { text }) => self.written = short(text, LONGEST_SPEECH),
             Call::Chat(ChatCall::ClearHistory {}) => self.history.clear(),
+            Call::Scenery(SceneryCall::RemoveGhosts {} | SceneryCall::CleanAll {}) => self.ghosts = 0,
             Call::Clipboard(ClipboardCall::Write { text }) => self.clipboard = Some(text.clone()),
             Call::Clock(ClockCall::Wake { number, wait, again }) => {
                 let wait = (*wait).max(SHORTEST_WAIT);

@@ -369,6 +369,7 @@ impl<P: Program> Client<P> {
         {
             let mut world = self.world();
             world.wakes.clear();
+            world.ghosts = 0;
             world.open_pages.clear();
             world.selected = None;
         }

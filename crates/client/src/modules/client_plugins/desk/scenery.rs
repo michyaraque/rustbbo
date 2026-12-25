@@ -1,7 +1,7 @@
 use plugins::api::SceneryHost;
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::{Direction, Guise, Paint, Things};
+use plugins::room::{Direction, Ghost, Guise, Paint, Things};
 
 use super::Desk;
 use super::things::degrees;
@@ -53,7 +53,15 @@ impl SceneryHost for Desk<'_, '_> {
     }
 
     fn show_ghost(&mut self, code: &str, tile: Tile, direction: Direction, state: i32) {
-        self.kept.decor.show_ghost(code, (tile.x, tile.y), degrees(direction), state);
+        self.show_ghost_with_handle(code, tile, direction, state, None);
+    }
+
+    fn show_ghost_at_height(&mut self, code: &str, tile: Tile, direction: Direction, state: i32, height: f32) {
+        self.show_ghost_with_handle(code, tile, direction, state, Some(height));
+    }
+
+    fn show_ghost_with_handle(&mut self, code: &str, tile: Tile, direction: Direction, state: i32, height: Option<f32>) -> Option<Ghost> {
+        self.kept.decor.show_ghost(code, (tile.x, tile.y), degrees(direction), state, height)
     }
 
     fn remove_ghosts(&mut self) {

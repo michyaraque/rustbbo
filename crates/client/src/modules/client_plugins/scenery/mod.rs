@@ -3,7 +3,7 @@ mod decor;
 use glam::DVec3;
 use plugins::color::Color;
 use plugins::objects::{Dance, Gender, Look};
-use plugins::room::{FurniId, Things};
+use plugins::room::{FurniId, Paint, Things};
 use proto::messages::UnitKind;
 
 pub use self::decor::Decor;
@@ -44,7 +44,7 @@ impl Person<'_> {
             Things::Wearing(look) => is_other && wears(self.unit, look),
             Things::PointsUpTo(points) => is_other && info.achievement_score <= *points,
             Things::One(index) => info.index == *index,
-            Things::Furni | Things::Adverts | Things::OwnedBy(_) | Things::Class(_) | Things::OneFurni(_) => false,
+            Things::Furni | Things::Adverts | Things::OwnedBy(_) | Things::Class(_) | Things::OneFurni(_) | Things::Ghost(_) => false,
         }
     }
 }
@@ -64,19 +64,26 @@ fn steps_of(dance: Dance) -> Option<u8> {
     (dance != Dance::Stop).then_some(dance as u8)
 }
 
+fn appearance(paint: Paint) -> Dress {
+    Dress {
+        visibility: if paint.hidden == Some(true) { Visibility::Hidden } else { Visibility::Shown },
+        opacity: paint.opacity.map_or(1.0, |percent| f64::from(percent.min(100)) / 100.0),
+        dye: paint.tint.map_or(UNDYED, Color::number),
+        outline: paint.outline.map(|color| color.number()),
+        ..Dress::default()
+    }
+}
+
 fn dress(costume: Costume, now_ms: f64) -> Dress {
     let Costume { paint, direction, dance, state } = costume;
     Dress {
-        visibility: if paint.hidden == Some(true) { Visibility::Hidden } else { Visibility::Shown },
         touch: paint.untouchable.map_or(Touch::Usual, |is_through| if is_through { Touch::Through } else { Touch::Solid }),
-        opacity: paint.opacity.map_or(1.0, |percent| f64::from(percent) / 100.0),
-        dye: paint.tint.map_or(UNDYED, Color::number),
-        outline: paint.outline.map(|color| color.number()),
         effect: paint.effect.map(|id| UnitEffect::worn(id, now_ms)),
         direction: direction.map(degrees),
         dance: dance.map(steps_of),
         state,
         carried: paint.hand_item.map(|id| CarriedItem::received(i32::try_from(id).unwrap_or(0), now_ms)),
+        ..appearance(paint)
     }
 }
 
@@ -221,28 +228,42 @@ impl Scenery {
             if decors().any(|decor| part(decor) == Visibility::Hidden) { Visibility::Hidden } else { Visibility::Shown }
         };
         let (walls, ground) = (hidden(|decor| decor.walls), hidden(|decor| decor.ground));
-        if !decors().flat_map(|decor| &decor.ghosts).eq(&self.ghosts) {
-            self.ghosts = decors().flat_map(|decor| &decor.ghosts).cloned().collect();
+        let ghosts = || decors().flat_map(|decor| &decor.ghosts);
+        let placements = || ghosts().map(|ghost| &ghost.furni);
+        if !placements().eq(&self.ghosts) {
+            self.ghosts = placements().cloned().collect();
             let hangs = |code: &str| {
                 state
                     .boot
                     .as_ref()
                     .is_some_and(|boot| boot.gamedata.furnidata.find_wall(code).is_some() || poster(&boot.gamedata, code).is_some())
             };
-            let shown = self.ghosts.iter().zip(0..).filter_map(|(GhostFurni { code, at, degrees, state: frame }, seed)| {
+            let shown = self.ghosts.iter().enumerate().filter_map(|(slot, ghost)| {
                 let view = state.room.as_ref()?;
-                let (place, degrees) = if hangs(code) {
-                    let wall = view.wall_behind(*at, *degrees)?;
+                let (place, degrees) = if hangs(&ghost.code) {
+                    let wall = view.wall_behind(ghost.at, ghost.degrees)?;
                     (Place::Wall(wall.point), wall.direction)
                 } else {
-                    (Place::Floor(DVec3::new(f64::from(at.0), f64::from(at.1), view.floor_z(at.0, at.1))), *degrees)
+                    let (x, y) = ghost.at;
+                    let z = ghost.height.map_or_else(|| view.floor_z(x, y), f64::from);
+                    (Place::Floor(DVec3::new(f64::from(x), f64::from(y), z)), ghost.degrees)
                 };
-                Some(Ghost::new(code.clone(), place, degrees, *frame, seed))
+                Some(Ghost::new(ghost.code.clone(), place, degrees, ghost.state, slot))
             });
             let shown = shown.collect();
             state.dressing.ghosts = shown;
         }
         let dressing = &mut state.dressing;
+        let mut shown = dressing.ghosts.iter_mut().peekable();
+        for (slot, source) in ghosts().enumerate() {
+            let Some(ghost) = shown.next_if(|item| item.slot == slot) else { continue };
+            let costume = source.costume;
+            ghost.paint(&appearance(costume.paint));
+            ghost.visual.pretend_state(costume.state);
+            if matches!(ghost.place, Place::Floor(_)) {
+                ghost.visual.set_direction(costume.direction.map_or(source.furni.degrees, degrees));
+            }
+        }
         (dressing.walls, dressing.ground) = (walls, ground);
         dressing.light = decors().filter_map(|decor| decor.light).next_back();
         dressing.background = decors().filter_map(|decor| decor.background).next_back();
@@ -255,6 +276,36 @@ mod tests {
     use plugins::room::{Guise, Paint};
 
     use super::*;
+
+    #[test]
+    fn a_ghost_keeps_its_own_paint_until_cleaned_and_old_handles_expire() {
+        let mut decor = Decor::default();
+        let add = |decor: &mut Decor| decor.show_ghost("lamp", (1, 2), 90, 0, None).expect("a ghost");
+        for clear in [Decor::remove_ghosts, Decor::leave_room, Decor::clean_all] {
+            let first = Things::Ghost(add(&mut decor));
+            let second = Things::Ghost(add(&mut decor));
+            let paint = Paint::new().opacity(60).outline(Color::GREEN);
+            decor.paint(&first, paint);
+            decor.paint(&second, Paint::new().hide());
+            let revision = decor.revision;
+            decor.paint(&first, paint);
+            assert_eq!(decor.revision, revision);
+            assert_eq!(decor.ghosts[0].costume.paint, paint);
+            assert_eq!(decor.ghosts[1].costume.paint, Paint::new().hide());
+            decor.clean(&first);
+            assert_eq!(decor.ghosts[0].costume, Costume::default());
+            clear(&mut decor);
+            let current = Things::Ghost(add(&mut decor));
+            decor.paint(&current, paint);
+            let revision = decor.revision;
+            decor.paint(&first, Paint::new().hide());
+            decor.clean(&second);
+            assert_eq!(decor.revision, revision);
+            assert_eq!(decor.ghosts[0].costume.paint, paint);
+            assert!(decor.paints.is_empty());
+            decor.remove_ghosts();
+        }
+    }
 
     #[test]
     fn the_last_paint_of_the_same_things_goes_to_the_end() {
@@ -313,7 +364,7 @@ mod tests {
         let mut decor = Decor::default();
         decor.paint(&Things::Bots, Paint::new().hide());
         decor.paint(&Things::One(3), Paint::new().hide());
-        decor.show_ghost("chair", (1, 2), 90, 0);
+        decor.show_ghost("chair", (1, 2), 90, 0, Some(1.5));
         decor.follow(Some(3));
         decor.leave_room();
         assert_eq!((decor.paints.len(), decor.ghosts.len(), decor.followed), (1, 0, None));

@@ -96,9 +96,11 @@ fn calls(source: &Source) -> Page {
         sheet.title(2, area.name());
         sheet.text(&source.thing(&format!("{}Host", area.name())).help);
         let own = source.things.get(area.name()).into_iter().flat_map(|thing| &thing.methods);
+        let methods = own.clone();
+        let calls = area.entries().iter().filter(|call| !methods.clone().any(|method| method.name == call.name));
         let own = own
             .map(|method| vec![code(&format!("{}.{}", area.name(), method.row.code)), method.row.help.clone(), needs(&method.needs, "")]);
-        sheet.table(&["Call", "What it does", "Permission"], own.chain(area.entries().iter().map(|call| entry(*area, call, source))));
+        sheet.table(&["Call", "What it does", "Permission"], own.chain(calls.map(|call| entry(*area, call, source))));
     }
     Page { path: "reference/calls.md", text: sheet.finish() }
 }

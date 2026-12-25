@@ -6,18 +6,21 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use framework::Bus;
+use glam::DVec3;
 use plugin_host::{About, Machine, Package};
 use plugins::actions::{Action, Argument, Place};
-use plugins::api::{Call, Chat, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
+use plugins::api::{Call, Chat, Notifications, Scenery, Shop, Sounds, Trade, Volume, Web, Windows};
+use plugins::color::Color;
 use plugins::events::{AlertSource, Click, Event as Heard, EventKind, HotelAlert, KeyPress, ModeratorAlert, UserAway};
 use plugins::guest::native::with_client;
 use plugins::keys::Key;
 use plugins::message::{Description, Output};
 use plugins::objects::{Gender, Look, User};
 use plugins::permission::Permission;
-use plugins::room::{Held, Target};
+use plugins::room::{Direction, FurniClass, Ghost, Held, Paint, Painted, Target};
 use plugins::wire;
-use proto::messages::ChangeMotto;
+use proto::messages::{ChangeMotto, HeightMap};
+use room::heightmap::FloorMap;
 use serde_json::json;
 use ui::window::Pointer;
 
@@ -31,7 +34,11 @@ use super::store::Saved;
 use super::{Pace, Plugins};
 use crate::engine::Engine;
 use crate::host::{Client, Ctx, Event};
+use crate::modules::game_room::RoomView;
 use crate::modules::game_sound::{SoundRequest, VolumeKind};
+use crate::scene::dressing::Place as GhostPlace;
+use crate::scene::painter::UNDYED;
+use crate::wired::effects::glow_kind;
 
 const ANSWER_AT: usize = 1024;
 const CALL_AT: usize = 40_000;
@@ -113,11 +120,15 @@ impl Evil {
 }
 
 fn call_of(plugin: impl FnOnce()) -> Call {
+    call_with_reply(plugin, wire::encode(&()))
+}
+
+fn call_with_reply(plugin: impl FnOnce(), reply: Vec<u8>) -> Call {
     let taken = Rc::new(RefCell::new(None));
     let kept = Rc::clone(&taken);
     let client = move |call| {
         *kept.borrow_mut() = Some(call);
-        wire::encode(&())
+        reply.clone()
     };
     with_client(client, plugin);
     let call = taken.borrow_mut().take();
@@ -282,6 +293,76 @@ fn a_plugin_that_only_says_that_it_uses_the_web_reaches_nothing() {
 
 fn asks(times: u32, calls: Vec<Call>) -> Evil {
     Evil { places: vec![Place::Overlay], calls, times, ..Evil::default() }
+}
+
+fn ghost_call(show: impl FnOnce() -> Option<Ghost>) -> Call {
+    let reply = Some(Ghost { id: 91 });
+    call_with_reply(|| assert_eq!(show(), reply), wire::encode(&reply))
+}
+
+#[test]
+fn floor_ghosts_use_the_stack_or_the_height_the_plugin_gives() {
+    let chair = FurniClass { code: "chair".into(), ..FurniClass::default() };
+    let at = |height| ghost_call(|| chair.show_ghost((2, 2, height), Direction::East, 0));
+    let stack = ghost_call(|| Scenery.show_ghost("chair", (2, 2), Direction::East, 0));
+    let calls = vec![stack, at(0.0), at(f32::NAN), at(1.5), at(f32::INFINITY)];
+    let mut bench = Bench::new(&[("preview", asks(1, calls))]);
+    let mut view = RoomView::new(1, "model_test".into());
+    view.set_floor(FloorMap::parse("xxxxx\rx000x\rx000x\rx000x\rxxxxx\r", false, -1));
+    view.set_stack(HeightMap { width: 5, heights: vec![3 * 256; 25] });
+    bench.engine.state.room = Some(view);
+    bench.act();
+    bench.with(|plugins, ctx| plugins.scenery.refresh(ctx, &plugins.running));
+    let places: Vec<_> = bench.engine.state.dressing.ghosts.iter().map(|ghost| ghost.place).collect();
+    assert_eq!(places, [3.0, 0.0, 1.5].map(|z| GhostPlace::Floor(DVec3::new(2.0, 2.0, z))));
+}
+
+#[test]
+fn floor_ghosts_at_any_height_share_the_plugins_limit() {
+    let stack = ghost_call(|| Scenery.show_ghost("table", (2, 2), Direction::East, 0));
+    let raised = ghost_call(|| Scenery.show_ghost("lamp", (2, 2, 1.5), Direction::East, 0));
+    let mut bench = Bench::new(&[("preview", asks(101, vec![stack, raised]))]);
+    bench.engine.state.room = Some(RoomView::new(1, "model_test".into()));
+    bench.act();
+    bench.with(|plugins, ctx| plugins.scenery.refresh(ctx, &plugins.running));
+    let ghosts = &bench.engine.state.dressing.ghosts;
+    assert_eq!(ghosts.len(), 200);
+    assert_eq!(ghosts.iter().filter(|ghost| ghost.class == "lamp").count(), 100);
+}
+
+#[test]
+fn painting_a_ghost_only_changes_that_copy_and_keeps_clicks_going_through() {
+    let make = |height| ghost_call(|| Scenery.show_ghost("chair", ((2, 2), height), Direction::East, 0));
+    let first = Ghost { id: 1 };
+    let calls = vec![
+        make(Some(1.5)),
+        make(None),
+        make(Some(2.0)),
+        make(Some(3.0)),
+        call_of(|| first.paint(&Paint::new().opacity(50).tint(Color::RED).clickable())),
+        call_of(|| first.outline(Color::GREEN)),
+        call_of(|| Ghost { id: 2 }.hide()),
+        call_of(|| Ghost { id: 2 }.show()),
+        call_of(|| Ghost { id: 3 }.opacity(0)),
+        call_of(|| Ghost { id: 4 }.hide()),
+    ];
+    let mut bench = Bench::new(&[("preview", asks(1, calls)), ("other", asks(1, vec![make(Some(1.5))]))]);
+    bench.engine.state.room = Some(RoomView::new(1, "model_test".into()));
+    bench.act();
+    bench.with(|plugins, ctx| {
+        plugins.act(ctx, 1, 0, Argument::Nothing);
+        plugins.scenery.refresh(ctx, &plugins.running);
+    });
+    let ghosts = &bench.engine.state.dressing.ghosts;
+    assert_eq!(ghosts.len(), 5);
+    let look = &ghosts[0].look;
+    assert!(look.click_through && glow_kind(&look.highlight).is_some());
+    assert_eq!((look.layer_alpha(255), ghosts[0].dye, look.highlight.color), (127, Color::RED.number(), Color::GREEN.number()));
+    assert_eq!((ghosts[2].look.layer_alpha(255), ghosts[3].look.layer_alpha(255)), (0, 0));
+    for ghost in [&ghosts[1], &ghosts[4]] {
+        let look = &ghost.look;
+        assert_eq!((look.layer_alpha(255), ghost.dye, glow_kind(&look.highlight).is_some()), (255, UNDYED, false));
+    }
 }
 
 #[test]

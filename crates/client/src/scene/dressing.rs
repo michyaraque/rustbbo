@@ -99,17 +99,28 @@ pub enum Place {
 }
 
 pub struct Ghost {
+    pub slot: usize,
     pub class: String,
     pub place: Place,
     pub visual: FurniVisualization,
+    pub dye: u32,
+    pub look: Look,
 }
 
 impl Ghost {
-    pub fn new(class: String, place: Place, degrees: i32, state: i32, seed: u64) -> Self {
-        let mut visual = FurniVisualization::new(FurniState::new(degrees, state, color_index(&class)), seed);
+    pub fn new(class: String, place: Place, degrees: i32, state: i32, slot: usize) -> Self {
+        let mut visual = FurniVisualization::new(FurniState::new(degrees, state, color_index(&class)), slot as u64);
         visual.receive(state, Default::default());
         visual.set_composed(true);
-        Self { class, place, visual }
+        Self { slot, class, place, visual, dye: UNDYED, look: Look::default() }
+    }
+
+    pub fn paint(&mut self, dress: &Dress) {
+        self.dye = dress.dye;
+        self.look = dress.over_look(Look { click_through: true, ..Look::default() });
+        if dress.visibility == Visibility::Hidden {
+            self.look.alpha_multiplier = 0.0;
+        }
     }
 }
 

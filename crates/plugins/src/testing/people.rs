@@ -358,6 +358,7 @@ impl<P: Program> Client<P> {
             (world.room.id, world.room.name) = (enter.id, name.to_owned());
             world.users.retain(|user| user.is_me);
             world.room_furni.clear();
+            world.ghosts = 0;
             world.room_bots.clear();
             world.room_pets.clear();
             world.selected = None;

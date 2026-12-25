@@ -406,6 +406,7 @@ How you see the room. Nobody else sees it, and everything goes back when the plu
 
 | Call | What it does | Permission |
 |---|---|---|
+| `Scenery.show_ghost(code: impl ToString, position: impl Into<GhostPosition>, direction: Direction, state: i32) -> Option<Ghost>` | Shows a local furni by code. Pass `(x, y)` for the stack height or `(x, y, z)` for an absolute floor height. Returns a ghost you can paint, or `None` for invalid input or when the plugin already has 200 ghosts. |  |
 | `Scenery.paint(things: &Things, paint: &Paint)` | Paints some things. `Things::Users.hide()`, `user.tint(…)` and `furni.outline(…)` do the same. |  |
 | `Scenery.clean(things: &Things)` | Takes away what was painted on some things. `Things::Users.clean()` does the same. |  |
 | `Scenery.clean_all()` | Takes away everything the plugin painted, its ghosts, its light and its background. |  |
@@ -417,7 +418,6 @@ How you see the room. Nobody else sees it, and everything goes back when the plu
 | `Scenery.show_walls()` | Shows the walls again. |  |
 | `Scenery.hide_floor()` | Hides the floor. You can still walk on it. |  |
 | `Scenery.show_floor()` | Shows the floor again. |  |
-| `Scenery.show_ghost(code: impl ToString, tile: impl Into<Tile>, direction: Direction, state: i32)` | Shows a furni that only you see and nobody can touch, by its code. `class.show_ghost(…)` does the same. One of the wall hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`. |  |
 | `Scenery.remove_ghosts()` | Takes away the ghosts of the plugin. |  |
 | `Scenery.pretend(things: &Things, guise: Guise)` | Shows some things as something they are not. `user.pretend_dance(…)` and `furni.pretend_state(…)` do the same. |  |
 

@@ -15,6 +15,7 @@ pub enum EffectTarget {
     Floor(i32),
     Wall(i32),
     Unit(i32),
+    Ghost(usize),
 }
 
 impl EffectTarget {

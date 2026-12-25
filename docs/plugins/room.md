@@ -143,6 +143,29 @@ Scenery.hide_walls();
 ghosts go away when you leave the room. A furni of the wall hangs on the wall behind that tile: on the left one when it looks
 to the `East`, and on the right one when it looks to the `South`.
 
+Pass a tile or `(x, y)` to rest a ghost on the stack. For a floor furni, `(x, y, z)` sets an absolute height, just like
+`Furni.height`. You can also pass `(tile, height)` with an `Option<f32>` when only some items have a fixed height.
+Wall furni keep their usual position.
+
+Both `class.show_ghost(…)` and `Scenery.show_ghost(code, …)` return a handle to the copy you just made, or `None` if
+the input is invalid or you have reached the limit. Keep the handle to paint that copy later.
+
+```rust
+if let Some(tile) = furni.tile {
+    if let Some(base) = furni.class.show_ghost((tile.x, tile.y), furni.direction, furni.state) {
+        base.opacity(60);
+    }
+    let above = (tile.x, tile.y, furni.height + 1.5);
+    if let Some(ghost) = furni.class.show_ghost(above, furni.direction, furni.state) {
+        ghost.paint(&Paint::new().opacity(75).outline(Color::GREEN));
+    }
+}
+```
+
+`ghost.hide()` and `ghost.show()` keep its paint. `ghost.clean()` restores its original appearance. Clicks always go through
+ghosts. Each plugin can have 200 at once, including hidden ones. After `Scenery.remove_ghosts()`, `Scenery.clean_all()` or
+leaving the room, the old handles have no effect. Painting a ghost leaves real furni and other plugins' ghosts alone.
+
 These changes are not saved. Save what the player chose, and ask for them in `settings_changed`:
 
 ```rust

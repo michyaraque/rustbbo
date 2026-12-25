@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::Scenery;
 use crate::color::Color;
 use crate::objects::{Dance, Effect, HandItem, Look, User};
-use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, Pet};
+use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, Ghost, Pet};
 
 /// Which things of the room. What enters later and fits is one of them too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -36,6 +36,8 @@ pub enum Things {
     OneFurni(FurniId),
     /// One user, bot or pet by its place in the room: `user.things()` writes it for you.
     One(i32),
+    /// A single ghost created by this plugin.
+    Ghost(Ghost),
 }
 
 /// How something is seen, only by you: `Paint::new().tint(Color::RED).opacity(50)`.
@@ -244,6 +246,12 @@ impl Painted for Things {
 impl Painted for Furni {
     fn things(&self) -> Things {
         Things::OneFurni(self.id)
+    }
+}
+
+impl Painted for Ghost {
+    fn things(&self) -> Things {
+        Things::Ghost(*self)
     }
 }
 

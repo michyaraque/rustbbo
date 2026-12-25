@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{Direction, Guise, Paint, Things};
+use crate::room::{Direction, Ghost, GhostPosition, Guise, Paint, Things};
 
 /// How you see the room. Nobody else sees it, and everything goes back when the plugin stops.
 #[plugin_macros::calls(Scenery)]
@@ -39,8 +39,9 @@ pub trait SceneryHost {
     /// Shows the floor again.
     fn show_floor(&mut self);
 
-    /// Shows a furni that only you see and nobody can touch, by its code. `class.show_ghost(…)` does the same. One of the wall
-    /// hangs on the wall behind the tile: on the left one when it looks to the `East`, and on the right one to the `South`.
+    /// Shows a local furni by code. Pass `(x, y)` for the stack height or `(x, y, z)` for an absolute floor height.
+    /// Returns a ghost you can paint, or `None` for invalid input or when the plugin already has 200 ghosts.
+    #[manual]
     fn show_ghost(&mut self, code: &str, tile: Tile, direction: Direction, state: i32);
 
     /// Takes away the ghosts of the plugin.
@@ -48,4 +49,23 @@ pub trait SceneryHost {
 
     /// Shows some things as something they are not. `user.pretend_dance(…)` and `furni.pretend_state(…)` do the same.
     fn pretend(&mut self, things: &Things, guise: Guise);
+
+    /// Accepts the early altitude-only plugin's call.
+    #[doc(hidden)]
+    #[manual]
+    fn show_ghost_at_height(&mut self, code: &str, tile: Tile, direction: Direction, state: i32, height: f32);
+
+    /// Creates a paintable ghost with an optional absolute height.
+    #[doc(hidden)]
+    fn show_ghost_with_handle(&mut self, code: &str, tile: Tile, direction: Direction, state: i32, height: Option<f32>) -> Option<Ghost>;
+}
+
+impl Scenery {
+    /// Shows a local furni by code. Pass `(x, y)` for the stack height or `(x, y, z)` for an absolute floor height.
+    /// Returns a ghost you can paint, or `None` for invalid input or when the plugin already has 200 ghosts.
+    #[cfg_attr(not(target_family = "wasm"), track_caller)]
+    pub fn show_ghost(&self, code: impl ToString, position: impl Into<GhostPosition>, direction: Direction, state: i32) -> Option<Ghost> {
+        let GhostPosition { tile, height } = position.into();
+        self.show_ghost_with_handle(code, tile, direction, state, height)
+    }
 }

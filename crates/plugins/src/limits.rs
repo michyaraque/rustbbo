@@ -12,6 +12,10 @@ pub const SHORTEST_WAIT: Duration = Duration::from_millis(50);
 pub const MOST_TIMERS: usize = 64;
 /// How many questions of a plugin wait for the player at the same time.
 pub const MOST_QUESTIONS: usize = 3;
+/// How many ghosts a plugin can have in the room, including hidden ones.
+pub const MOST_GHOSTS: usize = 200;
+/// The most bytes in a ghost's furni code or the text selecting what to paint.
+pub const LONGEST_SCENERY_TEXT: usize = 500;
 /// The letters of the longest thing that is said, or written in the chat box.
 pub const LONGEST_SPEECH: usize = 100;
 /// The letters of the longest motto.

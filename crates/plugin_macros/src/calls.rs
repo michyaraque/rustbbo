@@ -73,6 +73,8 @@ pub fn expand(handle: &Ident, mut item: ItemTrait) -> syn::Result<TokenStream> {
     for (index, entry) in (0u32..).zip(&mut item.items) {
         let TraitItem::Fn(function) = entry else { return Err(syn::Error::new_spanned(entry, "only calls are allowed here")) };
         let permission = take(&mut function.attrs, "needs").first().map(|a| a.parse_args::<Ident>()).transpose()?;
+        let manual = !take(&mut function.attrs, "manual").is_empty();
+        let hidden = function.attrs.iter().any(|a| a.path().is_ident("doc") && a.parse_args::<Ident>().is_ok_and(|word| word == "hidden"));
         let is_drawn = !take(&mut function.attrs, WHILE_DRAWING).is_empty() || is_all_drawn;
         let help = docs(&function.attrs);
         if help.is_empty() {
@@ -99,16 +101,19 @@ pub fn expand(handle: &Ident, mut item: ItemTrait) -> syn::Result<TokenStream> {
             })
         });
         let tracked = if held.is_some() { quote!(#[track_caller]) } else { quote!(#[cfg_attr(not(target_family = "wasm"), track_caller)]) };
-        methods.push(quote! {
-            #[doc = #help]
-            #[allow(clippy::too_many_arguments)]
-            #tracked
-            pub fn #method(&self, #(#parameters),*) -> #reply {
-                #held
-                #(#taken)*
-                crate::guest::request::<crate::permission::gates::#gate, _, _>(&(crate::api::Area::#handle, #index, #(#names,)*))
-            }
-        });
+        if !manual {
+            let visibility = if hidden { quote!(pub(crate)) } else { quote!(pub) };
+            methods.push(quote! {
+                #[doc = #help]
+                #[allow(clippy::too_many_arguments)]
+                #tracked
+                #visibility fn #method(&self, #(#parameters),*) -> #reply {
+                    #held
+                    #(#taken)*
+                    crate::guest::request::<crate::permission::gates::#gate, _, _>(&(crate::api::Area::#handle, #index, #(#names,)*))
+                }
+            });
+        }
         answers.push(quote!(#call::#variant { #(#names),* } => crate::wire::encode(&host.#method(#(#passed),*))));
         let need = permission.as_ref().map_or_else(|| quote!(None), |p| quote!(Some(crate::permission::Permission::#p)));
         needs.push(quote!(Self::#variant { .. } => #need));
@@ -118,7 +123,9 @@ pub fn expand(handle: &Ident, mut item: ItemTrait) -> syn::Result<TokenStream> {
         written.push(quote!(Self::#variant { #(#names),* } => format!(#pattern, #(#names),*)));
         told.push(quote!(Self::#variant { .. } => crate::wire::decode::<#reply>(reply).map(|reply| format!("{reply:?}"))));
         shapes.push(quote!(shapes.shape::<#reply>(#title)));
-        rows.push(quote!(crate::api::Entry { name: #text, description: #help, permission: #need }));
+        if !hidden {
+            rows.push(quote!(crate::api::Entry { name: #text, description: #help, permission: #need }));
+        }
     }
     Ok(quote! {
         #item
