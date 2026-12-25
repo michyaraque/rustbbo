@@ -36,6 +36,7 @@ pub struct Viewer {
     pub effect: u32,
     pub posture_stand: bool,
     pub swim_posture: bool,
+    pub resting: bool,
     pub can_stand_up: bool,
     pub dancing: bool,
     pub name_change: bool,
@@ -86,8 +87,9 @@ pub fn buttons(mode: Mode, v: &Viewer) -> Vec<Button> {
             show("change_name", v.name_change, true, false);
             show("decorate", v.club && (v.controller >= ROOM_CONTROLLER || v.owner), true, false);
             show("change_looks", true, true, false);
-            show("dance_menu", v.club && !riding, !v.effect_on, false);
-            show("dance", !v.club && !v.dancing && !riding, !v.effect_on, false);
+            let can_dance = !riding && !v.resting;
+            show("dance_menu", v.club && can_dance, !v.effect_on, false);
+            show("dance", !v.club && !v.dancing && can_dance, !v.effect_on, false);
             show("dance_stop", !v.club && v.dancing && !riding, true, false);
             if !v.settings.effects_widget_disabled {
                 show("effects", !riding, true, false);
@@ -216,6 +218,14 @@ mod tests {
         assert_eq!(laugh, Button { name: "laugh", enabled: true, vip: true });
         let vip = Viewer { vip: true, effect_on: true, ..viewer() };
         assert_eq!(buttons(Mode::Expressions, &vip)[1], Button { name: "laugh", enabled: false, vip: false });
+    }
+
+    #[test]
+    fn nobody_is_offered_to_dance_while_sitting_or_lying() {
+        for club in [false, true] {
+            let resting = Viewer { club, resting: true, ..viewer() };
+            assert!(!names(&buttons(Mode::Normal, &resting)).iter().any(|name| name.starts_with("dance")), "club {club}");
+        }
     }
 
     #[test]

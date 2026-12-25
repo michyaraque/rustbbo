@@ -85,6 +85,7 @@ impl AvatarMenu {
             effect: unit.map_or(0, |u| u.effect.id),
             posture_stand: posture == "std",
             swim_posture: posture == "swim",
+            resting: matches!(posture, "sit" | "lay"),
             can_stand_up: unit.is_some_and(|u| u.can_stand_up),
             dancing: unit.is_some_and(|u| u.dance.is_some()),
             name_change: me.is_some_and(|m| m.name_change_allowed),

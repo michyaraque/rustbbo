@@ -370,6 +370,11 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: a blocked user who enters the room is hidden.
 - **Reference**: only the ones blocked while in the room are.
 
+### Dancing while sitting
+
+- **Here**: the own menu does not offer to dance while the avatar sits or lies, as it already does while riding.
+- **Reference**: it offers it and nothing happens.
+
 ### Arrows in the menus
 
 - **Here**: the avatar and pet menus show the arrows of the entries that open another list and of the one that goes back.
