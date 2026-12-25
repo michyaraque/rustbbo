@@ -249,7 +249,7 @@ impl LandingView {
         let parts = Parts { background, fixed, slots, separators, movers };
         let root = compose::compose(&kit, &parts, &placement, screen);
         *movers_path = compose::movers_path(&root);
-        let mut composed = Window::new(root).in_context(Context::Widgets);
+        let mut composed = Window::new(root).in_context(Context::Room);
         composed.hover(pointer.0, pointer.1, false);
         *window = Some(composed);
         *dirty = false;
