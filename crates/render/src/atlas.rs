@@ -1,6 +1,8 @@
-use etagere::{AllocId, AtlasAllocator, size2};
+use guillotiere::{AllocId, AtlasAllocator, size2};
 
 use crate::device::settled;
+use crate::instance::Instance;
+use crate::quad::Quad;
 
 const PAD: i32 = 1;
 
@@ -68,13 +70,14 @@ impl Writes {
     }
 }
 
-struct Layer {
+struct Page {
     alloc: AtlasAllocator,
     live: u32,
+    layer: u32,
 }
 
 pub struct Atlas {
-    layers: Vec<Option<Layer>>,
+    pages: Vec<Option<Page>>,
     texture: wgpu::Texture,
     bind_group: wgpu::BindGroup,
     capacity: u32,
@@ -89,6 +92,7 @@ pub struct Atlas {
 }
 
 const GROW: u32 = 2;
+const SPARE: u32 = 2 * GROW;
 
 fn layer_texture(device: &wgpu::Device, size: u32, layers: u32) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
@@ -112,6 +116,10 @@ fn accepted_texture(device: &wgpu::Device, size: u32, layers: u32) -> Option<wgp
         log::warn!("no graphics memory for {layers} pages of images: {refusal}");
     }
     refusals.is_empty().then_some(texture)
+}
+
+fn at_layer(texture: &wgpu::Texture, layer: u32) -> wgpu::TexelCopyTextureInfo<'_> {
+    wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, ..texture.as_image_copy() }
 }
 
 fn bind(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, texture: &wgpu::Texture) -> wgpu::BindGroup {
@@ -144,7 +152,7 @@ impl Atlas {
         let texture = layer_texture(device, page_size, capacity);
         let bind_group = bind(device, &layout, &sampler, &texture);
         Self {
-            layers: Vec::new(),
+            pages: Vec::new(),
             texture,
             bind_group,
             capacity,
@@ -168,7 +176,7 @@ impl Atlas {
     }
 
     pub fn page_count(&self) -> usize {
-        self.layers.iter().filter(|p| p.is_some()).count()
+        self.pages.iter().flatten().count()
     }
 
     pub fn resident_bytes(&self) -> u64 {
@@ -188,13 +196,12 @@ impl Atlas {
             self.refused = Some(capacity);
             return false;
         };
-        let kept = self.capacity.min(capacity);
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("atlas resize") });
-        encoder.copy_texture_to_texture(
-            self.texture.as_image_copy(),
-            texture.as_image_copy(),
-            wgpu::Extent3d { width: self.page_size, height: self.page_size, depth_or_array_layers: kept },
-        );
+        let whole = wgpu::Extent3d { width: self.page_size, height: self.page_size, depth_or_array_layers: 1 };
+        for (layer, page) in (0..).zip(self.pages.iter_mut().flatten()) {
+            let old = std::mem::replace(&mut page.layer, layer);
+            encoder.copy_texture_to_texture(at_layer(&self.texture, old), at_layer(&texture, layer), whole);
+        }
         queue.submit([encoder.finish()]);
         self.bind_group = bind(device, &self.layout, &self.sampler, &texture);
         self.texture = texture;
@@ -204,20 +211,27 @@ impl Atlas {
         true
     }
 
-    fn open_layer(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<usize> {
-        let slot = self.layers.iter().position(Option::is_none).unwrap_or(self.layers.len());
-        let is_full = slot as u32 >= self.capacity;
+    fn free_layer(&self) -> u32 {
+        (0..).find(|&layer| self.pages.iter().flatten().all(|page| page.layer != layer)).unwrap_or(self.capacity)
+    }
+
+    fn open_page(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<usize> {
+        let is_full = self.page_count() as u32 >= self.capacity;
         if is_full && (self.capacity >= self.max_layers || !self.resize(device, queue, (self.capacity + GROW).min(self.max_layers))) {
             return None;
         }
         let s = self.page_size as i32;
-        let layer = Layer { alloc: AtlasAllocator::new(size2(s, s)), live: 0 };
-        if slot == self.layers.len() {
-            self.layers.push(Some(layer));
-        } else {
-            self.layers[slot] = Some(layer);
+        let page = Page { alloc: AtlasAllocator::new(size2(s, s)), live: 0, layer: self.free_layer() };
+        match self.pages.iter().position(Option::is_none) {
+            Some(slot) => {
+                self.pages[slot] = Some(page);
+                Some(slot)
+            }
+            None => {
+                self.pages.push(Some(page));
+                Some(self.pages.len() - 1)
+            }
         }
-        Some(slot)
     }
 
     pub fn insert(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, w: u32, h: u32, rgba: &[u8]) -> Option<Region> {
@@ -233,13 +247,9 @@ impl Atlas {
             return;
         }
         self.writes.note(rect);
+        let Some(place) = self.place(rect) else { return };
         queue.write_texture(
-            wgpu::TexelCopyTextureInfo {
-                texture: &self.texture,
-                mip_level: 0,
-                origin: wgpu::Origin3d { x: u32::from(rect.x), y: u32::from(rect.y), z: u32::from(rect.page) },
-                aspect: wgpu::TextureAspect::All,
-            },
+            place,
             rgba,
             wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
             wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
@@ -251,14 +261,23 @@ impl Atlas {
         self.bind_group = bind(device, &self.layout, &self.sampler, &self.texture);
         self.capacity = lost.capacity;
         self.page_size = lost.page_size;
-        self.layers = lost.layers;
+        self.pages = lost.pages;
         self.used_bytes = lost.used_bytes;
         self.generation = lost.generation + 1;
         self.writes = Writes::TooMany;
     }
 
-    pub(crate) fn texture(&self) -> &wgpu::Texture {
-        &self.texture
+    fn layer(&self, page: u16) -> Option<u32> {
+        self.pages.get(usize::from(page))?.as_ref().map(|page| page.layer)
+    }
+
+    pub(crate) fn place(&self, rect: TexRect) -> Option<wgpu::TexelCopyTextureInfo<'_>> {
+        let origin = wgpu::Origin3d { x: u32::from(rect.x), y: u32::from(rect.y), z: self.layer(rect.page)? };
+        Some(wgpu::TexelCopyTextureInfo { origin, ..self.texture.as_image_copy() })
+    }
+
+    pub(crate) fn instance(&self, q: &Quad, filter: u32) -> Option<Instance> {
+        Some(Instance::of(q, self.page_size, self.layer(q.tex.page)?, filter))
     }
 
     pub fn allocate(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, w: u32, h: u32) -> Option<Region> {
@@ -267,9 +286,9 @@ impl Atlas {
             return None;
         }
         let mut found = None;
-        for (i, layer) in self.layers.iter_mut().enumerate() {
-            if let Some(layer) = layer
-                && let Some(a) = layer.alloc.allocate(size2(pw, ph))
+        for (i, page) in self.pages.iter_mut().enumerate() {
+            if let Some(page) = page
+                && let Some(a) = page.alloc.allocate(size2(pw, ph))
             {
                 found = Some((i, a));
                 break;
@@ -278,12 +297,12 @@ impl Atlas {
         let (index, alloc) = match found {
             Some(f) => f,
             None => {
-                let slot = self.open_layer(device, queue)?;
-                let a = self.layers[slot].as_mut()?.alloc.allocate(size2(pw, ph))?;
+                let slot = self.open_page(device, queue)?;
+                let a = self.pages[slot].as_mut()?.alloc.allocate(size2(pw, ph))?;
                 (slot, a)
             }
         };
-        self.layers[index].as_mut()?.live += 1;
+        self.pages[index].as_mut()?.live += 1;
         self.generation += 1;
         let region = Region {
             id: alloc.id,
@@ -302,30 +321,26 @@ impl Atlas {
 
     pub fn remove(&mut self, region: Region) {
         let index = region.rect.page as usize;
-        let Some(Some(layer)) = self.layers.get_mut(index) else {
+        let Some(Some(page)) = self.pages.get_mut(index) else {
             return;
         };
-        layer.alloc.deallocate(region.id);
-        layer.live -= 1;
+        page.alloc.deallocate(region.id);
+        page.live -= 1;
         self.generation += 1;
         self.used_bytes -= region.rect.w as u64 * region.rect.h as u64 * 4;
-        if layer.live == 0 {
-            self.layers[index] = None;
-            while matches!(self.layers.last(), Some(None)) {
-                self.layers.pop();
+        if page.live == 0 {
+            self.pages[index] = None;
+            while matches!(self.pages.last(), Some(None)) {
+                self.pages.pop();
             }
         }
     }
 
     pub fn shrink(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
-        let needed = (self.layers.len() as u32).max(1).next_multiple_of(GROW);
-        if needed + GROW <= self.capacity {
+        let needed = (self.page_count() as u32).max(1).next_multiple_of(GROW);
+        if needed + SPARE <= self.capacity {
             let _ = self.resize(device, queue, needed);
         }
-    }
-
-    pub fn contains(&self, layer: u16) -> bool {
-        matches!(self.layers.get(layer as usize), Some(Some(_)))
     }
 
     pub(crate) fn bind_group(&self) -> &wgpu::BindGroup {
@@ -348,6 +363,28 @@ pub fn premultiply(rgba: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use crate::{DrawList, Quad, headless};
+
+    #[test]
+    fn an_empty_page_in_the_middle_is_given_back_and_the_others_keep_their_pictures() {
+        let Some(mut renderer) = headless() else { return };
+        let size = super::MAX_PICTURE_SIZE;
+        let colors: Vec<[u8; 4]> = (1..=9).map(|n| [n * 20, 255 - n * 20, n, 255]).collect();
+        let mut pictures: Vec<_> =
+            colors.iter().map(|color| (*color, renderer.upload(size, size, &color.repeat((size * size) as usize)).expect("upload"))).collect();
+        let before = renderer.atlas.capacity;
+        for (_, region) in pictures.drain(1..8) {
+            renderer.free(region);
+        }
+        let mut list = DrawList::default();
+        for (x, (_, region)) in (0u8..).zip(&pictures) {
+            list.push(Quad::sprite(region.rect.sub(0, 0, 1, 1).expect("inside"), f32::from(x), 0.0, false));
+        }
+        assert_eq!(renderer.render_to_rgba((2, 1), 1, &list), [colors[0], colors[8]].concat());
+        assert!(renderer.atlas.capacity + 6 <= before, "{} of {before}", renderer.atlas.capacity);
+        let late = renderer.upload(size, size, &[9; 4].repeat((size * size) as usize)).expect("upload");
+        list.push(Quad::sprite(late.rect.sub(0, 0, 1, 1).expect("inside"), 2.0, 0.0, false));
+        assert_eq!(renderer.render_to_rgba((3, 1), 1, &list)[..8], [colors[0], colors[8]].concat());
+    }
 
     #[test]
     fn a_page_the_card_refuses_leaves_the_pictures_that_were_there() {

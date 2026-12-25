@@ -110,8 +110,7 @@ impl Renderer {
     }
 
     pub fn compose(&mut self, job: &Composite) -> Option<Region> {
-        let page_size = self.atlas.page_size;
-        self.compositor.run(&self.device, &self.queue, &mut self.atlas, page_size, job)
+        self.compositor.run(&self.device, &self.queue, &mut self.atlas, job)
     }
 
     pub fn free(&mut self, region: Region) {

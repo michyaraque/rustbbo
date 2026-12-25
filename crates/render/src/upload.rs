@@ -97,7 +97,7 @@ mod tests {
     use crate::{Quad, TexRect};
 
     fn at(positions: &[f32]) -> Vec<Instance> {
-        positions.iter().map(|&x| Instance::of(&Quad::sprite(TexRect::default(), x, 0.0, false), 16, 0)).collect()
+        positions.iter().map(|&x| Instance::of(&Quad::sprite(TexRect::default(), x, 0.0, false), 16, 0, 0)).collect()
     }
 
     fn ends(runs: &[Range<usize>]) -> Vec<(usize, usize)> {

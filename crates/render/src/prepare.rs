@@ -50,9 +50,9 @@ impl Renderer {
         })
     }
 
-    fn stage(&mut self, q: &Quad, page_size: u32, split: bool, proxied: bool) {
+    fn stage(&mut self, q: &Quad, split: bool, proxied: bool) -> bool {
+        let Some(instance) = self.atlas.instance(q, self.filter_table.index(q.filter)) else { return false };
         let i = self.staging.len() as u32;
-        let instance = Instance::of(q, page_size, self.filter_table.index(q.filter));
         let (instance, blend) = match q.blend {
             Blend::Add => (instance.additive(), Blend::Normal),
             blend => (instance, blend),
@@ -63,6 +63,7 @@ impl Renderer {
             Some(b) if b.blend == blend && b.range.end == i && !split => b.range.end = i + 1,
             _ => batches.push(Batch { blend, range: i..i + 1 }),
         }
+        true
     }
 
     fn follow_on_canvas(&mut self, shown: Shown, filters_changed: bool) {
@@ -89,7 +90,6 @@ impl Renderer {
             self.invalidate();
         }
         self.atlas.shrink(&self.device, &self.queue);
-        let page_size = self.atlas.page_size;
         std::mem::swap(&mut self.staging, &mut self.shown_staging);
         std::mem::swap(&mut self.batches, &mut self.shown_batches);
         std::mem::swap(&mut self.proxy_batches, &mut self.shown_proxy_batches);
@@ -102,9 +102,7 @@ impl Renderer {
         let proxy = list.proxy.as_ref().filter(|h| !h.quads.is_empty() && h.quads.end <= list.quads.len());
         if let Some(h) = proxy {
             for q in &list.quads[h.quads.clone()] {
-                if self.atlas.contains(q.tex.page) {
-                    self.stage(q, page_size, false, true);
-                }
+                self.stage(q, false, true);
             }
         }
         let keeps_canvas = self.redraw == Redraw::OnlyChanges;
@@ -123,19 +121,16 @@ impl Renderer {
                 scene_at = Some(self.batches.len());
                 split = true;
             }
-            if self.atlas.contains(q.tex.page) {
-                self.stage(q, page_size, split, false);
-                if keeps_canvas {
-                    self.canvas.placed.push(Placed::of(q, zoom, size));
-                }
+            if self.stage(q, split, false) && keeps_canvas {
+                self.canvas.placed.push(Placed::of(q, zoom, size));
             }
         }
         self.composite_at = proxy.map(|_| composite_at.unwrap_or(self.batches.len()));
         self.scene_cut = filtered.map(|scene| {
             let first = self.staging.len() as u32;
-            for q in scene.lit(&list.quads).filter(|q| self.atlas.contains(q.tex.page)) {
+            for q in scene.lit(&list.quads) {
                 let q = proxy.map_or(q, |h| scene::scaled_about(q, h.pivot, h.scale));
-                self.staging.push(Instance::of(&q, page_size, 0));
+                self.staging.extend(self.atlas.instance(&q, 0));
             }
             SceneCut { at: scene_at.unwrap_or(self.batches.len()), filter: scene.filter, lit: (first, self.staging.len() as u32) }
         });

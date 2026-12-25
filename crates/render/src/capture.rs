@@ -139,11 +139,12 @@ impl CapturePass {
                 (q.origin[axis] + a.min(0.0) + b.min(0.0), q.origin[axis] + a.max(0.0) + b.max(0.0))
             };
             let ((x0, x1), (y0, y1)) = (reach(0), reach(1));
-            if x1 <= left || x0 >= right || y1 <= top || y0 >= bottom || !atlas.contains(q.tex.page) {
+            if x1 <= left || x0 >= right || y1 <= top || y0 >= bottom {
                 continue;
             }
+            let Some(instance) = atlas.instance(q, filters.index(q.filter)) else { continue };
             let index = self.staging.len() as u32;
-            self.staging.push(Instance::of(q, atlas.page_size, filters.index(q.filter)));
+            self.staging.push(instance);
             match self.batches.last_mut() {
                 Some((blend, range)) if *blend == q.blend => range.end = index + 1,
                 _ => self.batches.push((q.blend, index..index + 1)),
@@ -246,15 +247,9 @@ impl Renderer {
         surface.key = key;
         surface.drawn.clone_from(&self.capture.staging);
         self.capture.upload(&self.device, &self.queue, scene.origin, size);
-        let Some(target) = &self.capture.target else { return };
+        let (Some(target), Some(destination)) = (&self.capture.target, self.atlas.place(rect)) else { return };
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("capture") });
         self.capture.draw(&mut encoder, &self.atlas, target, scene.background);
-        let destination = wgpu::TexelCopyTextureInfo {
-            texture: self.atlas.texture(),
-            mip_level: 0,
-            origin: wgpu::Origin3d { x: u32::from(rect.x), y: u32::from(rect.y), z: u32::from(rect.page) },
-            aspect: wgpu::TextureAspect::All,
-        };
         encoder.copy_texture_to_texture(target.texture.as_image_copy(), destination, extent(size));
         self.queue.submit([encoder.finish()]);
         self.atlas.writes.note(rect);

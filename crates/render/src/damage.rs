@@ -174,7 +174,7 @@ mod tests {
 
     fn damage(old: &[Quad], new: &[Quad], written: &[TexRect]) -> Vec<Area> {
         let stage = |quads: &[Quad]| -> (Vec<Instance>, Vec<Placed>) {
-            quads.iter().map(|q| (Instance::of(q, 2048, 0), Placed::of(q, 1, SIZE))).unzip()
+            quads.iter().map(|q| (Instance::of(q, 2048, 0, 0), Placed::of(q, 1, SIZE))).unzip()
         };
         let ((old_instances, old_placed), (new_instances, new_placed)) = (stage(old), stage(new));
         let mut damage = Damage::default();

@@ -27,7 +27,7 @@ pub(crate) struct Globals {
 }
 
 impl Instance {
-    pub(crate) fn of(q: &Quad, page_size: u32, filter: u32) -> Self {
+    pub(crate) fn of(q: &Quad, page_size: u32, layer: u32, filter: u32) -> Self {
         let (clip, clip_mode) = q.clip.encode();
         Self {
             origin: q.origin,
@@ -40,7 +40,7 @@ impl Instance {
             add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
             clip,
             filter,
-            layer: q.tex.page as u32,
+            layer,
             opacity: q.opacity,
         }
     }

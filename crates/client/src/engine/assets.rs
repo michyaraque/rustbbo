@@ -18,6 +18,7 @@ mod origin;
 
 const IDLE_FRAMES: u64 = 1800;
 const KEEP_ALIVE_FRAMES: u64 = IDLE_FRAMES / 2;
+const SETTLING_FRAMES: u64 = 300;
 
 pub enum Decoded {
     Library(Box<Library>, Option<Rgba>, Option<SheetSource>),
@@ -152,6 +153,8 @@ pub struct AssetStore {
     kept: AHashSet<Box<str>>,
     frame: u64,
     evict_after: u64,
+    moves: u64,
+    moved_at: u64,
     idle: Vec<(u64, Box<str>)>,
     homeless: Vec<Box<str>>,
     evictions: u64,
@@ -173,6 +176,8 @@ impl AssetStore {
             kept: AHashSet::new(),
             frame: 0,
             evict_after: 0,
+            moves: 0,
+            moved_at: 0,
             idle: Vec::new(),
             homeless: Vec::new(),
             evictions: 0,
@@ -421,8 +426,28 @@ impl AssetStore {
             self.rehouse();
         }
         if self.is_crowded(renderer) {
-            self.evict_after = busy_since.saturating_add(IDLE_FRAMES + 1);
+            self.evict_after = self.next_eviction(busy_since);
         }
+    }
+
+    pub fn enter_room(&mut self) {
+        self.moves += 1;
+        self.moved_at = self.frame;
+        self.evict_after = self.evict_after.min(self.settled_at());
+    }
+
+    fn settled_at(&self) -> u64 {
+        self.moved_at + SETTLING_FRAMES + 1
+    }
+
+    fn next_eviction(&self, busy_since: u64) -> u64 {
+        let unused = busy_since.saturating_add(IDLE_FRAMES + 1);
+        if self.frame < self.settled_at() { unused.min(self.settled_at()) } else { unused }
+    }
+
+    fn is_idle(&self, last_used: u64) -> bool {
+        let is_left_behind = last_used < self.moved_at && self.frame >= self.settled_at();
+        is_left_behind || self.frame.saturating_sub(last_used) > IDLE_FRAMES
     }
 
     fn find_idle(&self, idle: &mut Vec<(u64, Box<str>)>) -> u64 {
@@ -433,7 +458,7 @@ impl AssetStore {
             if self.kept.contains(key) {
                 continue;
             }
-            if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES {
+            if self.is_idle(last_used.get()) {
                 idle.push((last_used.get(), key.clone()));
             } else {
                 busy_since = busy_since.min(last_used.get());
@@ -448,7 +473,7 @@ impl AssetStore {
     }
 
     pub fn epoch(&self) -> u64 {
-        self.evictions.wrapping_add(self.frame / KEEP_ALIVE_FRAMES)
+        self.evictions.wrapping_add(self.frame / KEEP_ALIVE_FRAMES).wrapping_add(self.moves)
     }
 
     pub fn evictions(&self) -> u64 {
@@ -490,6 +515,23 @@ mod tests {
         assert!(assets.homeless.is_empty() && !assets.contains("of the hotel"));
         assert!(matches!(assets.slots.get("ours"), Some(Slot::Loading(None))));
         assert!(matches!(assets.adopted.as_slice(), [(key, Decoded::Image(image))] if &**key == "ours" && image.width == 1));
+    }
+
+    #[test]
+    fn what_was_only_used_before_entering_a_room_is_idle_soon() {
+        let mut assets = AssetStore::new(Http::new(None), 0, 0);
+        assets.frame = 1000;
+        let epoch = assets.epoch();
+        assets.enter_room();
+        assert_ne!(assets.epoch(), epoch, "what is still shown is asked for again");
+        assets.frame += SETTLING_FRAMES;
+        assert!(!assets.is_idle(999));
+        assert_eq!(assets.next_eviction(999), assets.frame + 1);
+        assets.frame += 1;
+        assert!(assets.is_idle(999) && !assets.is_idle(1000));
+        assert_eq!(assets.next_eviction(1000), 1001 + IDLE_FRAMES);
+        assets.frame = 1001 + IDLE_FRAMES;
+        assert!(assets.is_idle(1000));
     }
 
     #[test]

@@ -326,7 +326,6 @@ impl Compositor {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         atlas: &mut Atlas,
-        page_size: u32,
         job: &Composite,
     ) -> Option<Region> {
         let (w, h) = (job.width.max(1), job.height.max(1));
@@ -336,8 +335,9 @@ impl Compositor {
         self.ensure_targets(device, sw, sh);
         self.staging.clear();
         self.darkening.clear();
-        for q in job.quads.iter().filter(|q| atlas.contains(q.tex.page)) {
-            self.staging.push(crate::Instance::of(q, page_size, 0));
+        for q in job.quads {
+            let Some(instance) = atlas.instance(q, 0) else { continue };
+            self.staging.push(instance);
             self.darkening.push(q.blend == Blend::Darken);
         }
         let needed = self.staging.len() as u64;
@@ -457,12 +457,7 @@ impl Compositor {
         let targets = self.targets.as_ref().expect("compose targets");
         encoder.copy_texture_to_texture(
             targets.textures[result].as_image_copy(),
-            wgpu::TexelCopyTextureInfo {
-                texture: atlas.texture(),
-                mip_level: 0,
-                origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: region.rect.page as u32 },
-                aspect: wgpu::TextureAspect::All,
-            },
+            atlas.place(region.rect)?,
             wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
         );
         queue.submit([encoder.finish()]);

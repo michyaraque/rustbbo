@@ -43,6 +43,7 @@ impl Room {
             Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
             Event::Hover { x, y } => self.hover(ctx, x, y),
             Event::RoomEntered { .. } => {
+                ctx.state.assets.enter_room();
                 self.hover = None;
                 self.tile_cursor = None;
             }
