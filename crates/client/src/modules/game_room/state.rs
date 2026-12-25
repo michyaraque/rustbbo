@@ -412,9 +412,7 @@ impl RoomView {
         self.revision += 1;
         self.door = map.door(self.entry).filter(|_| self.surroundings == Surroundings::Hotel);
         if let Some(d) = self.door {
-            let offset = if d.direction == 90 { DVec3::new(-2000.0, 0.0, 0.0) } else { DVec3::new(0.0, -2000.0, 0.0) };
-            let tile = if d.direction == 90 { DVec3::new(d.x - 0.5, d.y, d.z) } else { DVec3::new(d.x, d.y - 0.5, d.z) };
-            self.geometry.set_displacement(tile, offset);
+            self.geometry.set_displacement(d.tile(), d.recess());
         }
         let (wall, floor) = (thickness(self.wall_thickness), thickness(self.floor_thickness));
         let walls_hidden = self.walls_hidden;

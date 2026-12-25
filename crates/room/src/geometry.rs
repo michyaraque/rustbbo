@@ -37,6 +37,15 @@ fn basis(degrees: DVec3) -> (DVec3, DVec3, DVec3) {
     (x, y, z)
 }
 
+pub fn round_up(value: f64) -> f64 {
+    (value + 0.5).floor()
+}
+
+fn tile_of(at: DVec3) -> (i32, i32, i32) {
+    let [x, y, z] = at.to_array().map(|value| round_up(value) as i32);
+    (x, y, z)
+}
+
 impl RoomGeometry {
     pub const ZOOMED_IN: f64 = 64.0;
     pub const ZOOMED_OUT: f64 = 32.0;
@@ -77,7 +86,7 @@ impl RoomGeometry {
     }
 
     pub fn set_displacement(&mut self, tile: DVec3, offset: DVec3) {
-        let key = (tile.x.round() as i32, tile.y.round() as i32, tile.z.round() as i32);
+        let key = tile_of(tile);
         self.displacements.retain(|(k, _)| *k != key);
         self.displacements.push((key, offset));
     }
@@ -88,7 +97,7 @@ impl RoomGeometry {
     }
 
     pub fn depth(&self, w: DVec3) -> f64 {
-        let key = (w.x.round() as i32, w.y.round() as i32, w.z.round() as i32);
+        let key = tile_of(w);
         let w = match self.displacements.iter().find(|(k, _)| *k == key) {
             Some((_, d)) => w + *d,
             None => w,

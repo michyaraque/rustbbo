@@ -1,6 +1,6 @@
 use glam::{DVec2, DVec3};
 
-use crate::geometry::RoomGeometry;
+use crate::geometry::{RoomGeometry, round_up};
 use crate::planes::{PlaneData, PlaneKind};
 
 const OVER_ITS_PLANE: f64 = 0.01;
@@ -161,8 +161,9 @@ pub fn tile_shape(geometry: &RoomGeometry, (x, y): (i32, i32), height: f64) -> O
 
 pub fn object_depth(geometry: &RoomGeometry, loc: DVec3, accurate_z: bool) -> Option<(f64, f64, f64)> {
     let mut s = geometry.screen(loc)?;
-    if !accurate_z && (loc.x.round() != loc.x || loc.y.round() != loc.y) {
-        s.depth = geometry.screen(DVec3::new(loc.x.round(), loc.y.round(), loc.z))?.depth;
+    let tile = DVec3::new(round_up(loc.x), round_up(loc.y), loc.z);
+    if !accurate_z && tile != loc {
+        s.depth = geometry.screen(tile)?.depth;
     }
     Some((s.x.round(), s.y.round(), s.depth + s.x.round().abs() * 12e-8))
 }

@@ -1,4 +1,9 @@
+use glam::DVec3;
+
 use crate::planes::{FloorHole, RoomPlanes, TILE_BLOCKED};
+
+const TO_THE_RIGHT: u16 = 90;
+const RECESS: f64 = 2000.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Door {
@@ -6,6 +11,17 @@ pub struct Door {
     pub y: f64,
     pub z: f64,
     pub direction: u16,
+}
+
+impl Door {
+    pub fn tile(&self) -> DVec3 {
+        let half = if self.direction == TO_THE_RIGHT { DVec3::new(0.5, 0.0, 0.0) } else { DVec3::new(0.0, 0.5, 0.0) };
+        DVec3::new(self.x, self.y, self.z) - half
+    }
+
+    pub fn recess(&self) -> DVec3 {
+        if self.direction == TO_THE_RIGHT { DVec3::new(-RECESS, 0.0, 0.0) } else { DVec3::new(0.0, -RECESS, 0.0) }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -101,8 +117,12 @@ pub fn thickness(setting: i32) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    use glam::DVec3;
+
     use super::*;
+    use crate::geometry::RoomGeometry;
     use crate::planes::PlaneKind;
+    use crate::scene::{PlaneShape, object_depth, plane_shapes};
 
     const MODEL: &str = "xxxxx\rx000x\r0000x\rx000x\rxxxxx\r";
 
@@ -130,6 +150,33 @@ mod tests {
         assert_eq!(m.door(Some((0, 1))), Some(Door { x: 0.5, y: 1.0, z: 0.0, direction: 90 }));
         let corner = FloorMap::parse("0xx\rx00\rx00\r", false, -1);
         assert_eq!(corner.door(None), None);
+    }
+
+    #[test]
+    fn whoever_stands_in_the_door_is_in_front_of_its_floor() {
+        let doors = [
+            ("xxxxxx\rxx000x\rx0000x\rxx000x\rxxxxxx\r", 90),
+            ("xxxxx\rx000x\r0000x\rx000x\rxxxxx\r", 90),
+            ("xxxxx\rxx0xx\rx000x\rx000x\rxxxxx\r", 180),
+            ("xx0xx\rx000x\rx000x\rx000x\rxxxxx\r", 180),
+        ];
+        for (map, direction) in doors {
+            let map = FloorMap::parse(map, false, -1);
+            let door = map.door(None).unwrap();
+            assert_eq!(door.direction, direction);
+            let mut geometry = RoomGeometry::new(64.0);
+            geometry.set_displacement(door.tile(), door.recess());
+            let standing = object_depth(&geometry, door.tile(), false).unwrap().2 - geometry.depth(DVec3::ZERO);
+            let planes = map.planes(1.0, 1.0);
+            let on_the_door = |shape: &&PlaneShape| {
+                let plane = &planes.planes[shape.index];
+                let corner = door.tile() + DVec3::new(0.5, 0.5, 0.0);
+                plane.kind == PlaneKind::Floor && plane.normal.z > 0.0 && plane.loc == corner
+            };
+            let shapes = plane_shapes(&geometry, &planes.planes);
+            let floor = shapes.iter().find(on_the_door).unwrap();
+            assert!(floor.sort > standing, "{door:?}: {} {standing}", floor.sort);
+        }
     }
 
     #[test]
