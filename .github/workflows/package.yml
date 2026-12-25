@@ -55,6 +55,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
 
+      - name: Install the assembler 32-bit Windows needs
+        if: contains(inputs.targets, 'i686-pc-windows-msvc')
+        env:
+          NASM: nasm-2.16.03
+          NASM_SHA256: 3ee4782247bcb874378d02f7eab4e294a84d3d15f3f6ee2de2f47a46aa7226e6
+        run: |
+          package="$RUNNER_TEMP/nasm.zip"
+          curl -sSfL --retry 5 --retry-all-errors -o "$package" "https://www.nasm.us/pub/nasm/releasebuilds/${NASM#nasm-}/win64/${NASM}-win64.zip"
+          echo "$NASM_SHA256 *$package" | sha256sum --check
+          unzip -q "$package" -d "$RUNNER_TEMP"
+          cygpath -w "$RUNNER_TEMP/$NASM" >> "$GITHUB_PATH"
+
       - name: Build
         run: |
           for target in ${{ inputs.targets }}; do
@@ -67,6 +79,7 @@ jobs:
           for target in ${{ inputs.targets }}; do
             case "$target" in
               x86_64-pc-windows-msvc) platform=windows-x64 binary=rustbbo.exe ;;
+              i686-pc-windows-msvc) platform=windows-x86 binary=rustbbo.exe ;;
               aarch64-apple-darwin) platform=macos-arm64 binary=rustbbo ;;
               x86_64-apple-darwin) platform=macos-x64 binary=rustbbo ;;
               x86_64-unknown-linux-gnu) platform=linux-x64 binary=rustbbo ;;

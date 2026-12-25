@@ -35,6 +35,8 @@ replace the secrets. Clients that skip that release have to download the next on
 - a tag `v<major>.<minor>.<patch>`, not a draft or a prerelease;
 - packages named `rustbbo-v<version>-<system>.zip` or `.tar.gz` with the executable at their root, and the SHA-256
   GitHub publishes for them;
+- on Windows, `windows-x64` and `windows-x86`, the one for 32 bits: each client updates from its own. The one for 32 bits
+  draws with Vulkan or OpenGL: DirectX 12 does not work there until wgpu publishes its fix (gfx-rs/wgpu#11071);
 - on macOS, both `macos-arm64` and `macos-x64`: the clients update from the one of their processor, also inside
   `Rustbbo.app`. `macos-universal.zip` is the app to download by hand, for any Mac, and no client asks for it;
 - `<package>.minisig`, whose trusted comment is the exact name of the package, so that an old package cannot be

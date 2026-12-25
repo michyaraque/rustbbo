@@ -44,7 +44,7 @@ struct Listing {
 #[derive(Deserialize)]
 struct Asset {
     name: String,
-    size: usize,
+    size: u64,
     #[serde(default)]
     digest: Option<String>,
 }
@@ -57,12 +57,13 @@ fn sha256(digest: &str) -> Option<String> {
 fn archive(version: Version, assets: &[Asset], key: &str) -> Result<Archive, Obstacle> {
     let name = source::archive_name(version).ok_or(Obstacle::NoPackage)?;
     let named = |name: &str| assets.iter().find(|asset| asset.name == name);
-    let asset = named(&name).filter(|asset| (1..=source::LARGEST_ARCHIVE).contains(&asset.size)).ok_or(Obstacle::NoPackage)?;
+    let asset = named(&name).ok_or(Obstacle::NoPackage)?;
+    let size = usize::try_from(asset.size).ok().filter(|size| (1..=source::LARGEST_ARCHIVE).contains(size)).ok_or(Obstacle::NoPackage)?;
     let sha256 = asset.digest.as_deref().and_then(sha256).ok_or(Obstacle::NotSigned)?;
     if key.is_empty() || named(&releases::signature_name(&name)).is_none() {
         return Err(Obstacle::NotSigned);
     }
-    Ok(Archive { size: asset.size, sha256, name })
+    Ok(Archive { size, sha256, name })
 }
 
 fn plain(notes: &str) -> String {

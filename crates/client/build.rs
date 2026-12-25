@@ -9,4 +9,7 @@ fn main() {
         resource.set_icon(ICON).set("FileDescription", PRODUCT).set("ProductName", PRODUCT);
         resource.compile().expect("embed icon");
     }
+    if std::env::var("TARGET").as_deref() == Ok("i686-pc-windows-msvc") {
+        println!("cargo:rustc-link-arg-bins=/LARGEADDRESSAWARE");
+    }
 }
