@@ -13,7 +13,7 @@ pub const FURNI: &[(&str, i32, i32, f64, i32, &str)] =
     &[("soundblock", 10, 8, 0.0, 2, "0"), ("soundblock_breakbeat", 5, 11, 2.0, 2, "0")];
 
 const FULL_VOLUME: i32 = 100;
-const CHAT_STYLE: i32 = 1;
+const CHAT_STYLE: i32 = 3;
 const ALL_OPEN: i32 = 3;
 const MS_PER_BAR: i32 = 1995;
 const JUKEBOX_SLOTS: usize = 8;

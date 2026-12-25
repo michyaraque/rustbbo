@@ -3,6 +3,7 @@ use ui::layout::Node;
 use ui::skin::Rect;
 use ui::window::Window;
 
+use super::portrait::Balloon;
 use super::requirements::{Blocking, Requirement, Requirements};
 use super::texts::Texts;
 use crate::windows::lists;
@@ -83,6 +84,10 @@ pub struct Form<'a> {
     pub prices: &'a Prices,
 }
 
+pub const AVATAR_ROOM: &str = "avatar_room";
+const CANVAS: &str = "display_object_wrapper";
+pub const CHAT_BALLOON: &str = "chat_balloon";
+
 pub struct PaidView {
     pub window: Window,
     pub tip: Window,
@@ -124,6 +129,9 @@ fn bottom(r: Rect) -> i32 {
 impl PaidView {
     pub fn build(layout: &Node) -> Self {
         let mut root = layout.clone();
+        if let Some(room) = root.find_mut(AVATAR_ROOM) {
+            room.kind = CANVAS.into();
+        }
         let mut tip = root.take(TIP).unwrap_or_default();
         tip.rect.x = 0;
         tip.rect.y = 0;
@@ -380,11 +388,27 @@ impl PaidView {
         set_h(root, "requirements", divider + 6 + close_h + 2);
     }
 
+    pub fn shows_preview(&self) -> bool {
+        self.window.root.find("preview").is_some_and(|preview| preview.visible)
+    }
+
+    pub fn size_of(&self, name: &str) -> (i32, i32) {
+        self.window.root.find(name).map_or((0, 0), |node| (node.rect.w, node.rect.h))
+    }
+
+    pub fn shown_name(&self) -> String {
+        self.window.root.find("preview_name").map(|label| label.caption.clone()).unwrap_or_default()
+    }
+
+    pub fn show_balloon(&mut self, balloon: Balloon) {
+        let named = !self.shown_name().is_empty();
+        visible(&mut self.window.root, CHAT_BALLOON, balloon == Balloon::Drawn);
+        visible(&mut self.window.root, "name_balloon", named && balloon == Balloon::Missing);
+    }
+
     pub fn preview(&mut self, name: &str, mut width_of: impl FnMut(&Node) -> i32) {
         let root = &mut self.window.root;
-        let bubble_w = find(root, "chat_balloon").map_or(0, |r| r.w);
-        visible(root, "chat_balloon", false);
-        visible(root, "name_balloon", !name.is_empty());
+        let bubble_w = find(root, CHAT_BALLOON).map_or(0, |r| r.w);
         caption(root, "preview_name", name.to_string());
         let Some(label) = root.find("preview_name") else { return };
         let width = (width_of(label) + 14).min(bubble_w);

@@ -1,5 +1,6 @@
 pub mod area_selection;
 pub mod arrival;
+pub mod avatar_stage;
 pub mod camera_move;
 pub mod capture;
 pub mod chooser_highlight;

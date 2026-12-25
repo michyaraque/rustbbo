@@ -52,6 +52,12 @@ pub struct ChatStyleState {
     pub purchasable: Vec<i32>,
 }
 
+impl ChatStyleState {
+    pub fn current(&self) -> i32 {
+        self.lent.or(self.chosen).unwrap_or(self.preferred)
+    }
+}
+
 impl Default for ChatStyleState {
     fn default() -> Self {
         Self { preferred: DEFAULT_CHAT_STYLE, font_mode: 0, chosen: None, lent: None, nft: Vec::new(), purchasable: Vec::new() }

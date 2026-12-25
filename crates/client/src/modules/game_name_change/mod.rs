@@ -1,7 +1,9 @@
 mod paid;
 mod paid_view;
+mod portrait;
 mod requirements;
 mod texts;
+mod translations;
 mod welcome;
 mod views;
 
@@ -12,12 +14,14 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use self::paid::Paid;
-use self::paid_view::Measure;
+use self::paid_view::{AVATAR_ROOM, CHAT_BALLOON, Measure};
+use self::portrait::Portrait;
 use self::texts::Texts;
 use self::welcome::Welcome;
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
+use crate::modules::game_chat::translate::engine::Language;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_name_change";
@@ -40,13 +44,15 @@ impl Measure for Measurer<'_> {
 }
 
 fn texts(ctx: &Ctx) -> Option<Texts> {
-    ctx.state.boot.as_ref().map(|b| Texts(b.gamedata.clone()))
+    let language = Language::for_hotel(ctx.state.language_hotel());
+    ctx.state.boot.as_ref().map(|boot| Texts { gamedata: boot.gamedata.clone(), language })
 }
 
 #[derive(Default)]
 pub struct NameChange {
     paid: Paid,
     welcome: Welcome,
+    portrait: Portrait,
     refresh: bool,
 }
 
@@ -154,7 +160,13 @@ impl Module<Client> for NameChange {
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
+        let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
+        if let Some(view) = self.paid.view.as_mut().filter(|view| view.shows_preview()) {
+            self.portrait.stand(&boot, state, view.size_of(AVATAR_ROOM), now_ms);
+            let balloon = self.portrait.speak(&boot, state, &view.shown_name(), view.size_of(CHAT_BALLOON));
+            view.show_balloon(balloon);
+        }
         let screen = state.screen.size();
         if let Some(window) = self.welcome.window.as_mut() {
             if !self.welcome.placed {
@@ -165,7 +177,8 @@ impl Module<Client> for NameChange {
         if let Some(view) = self.paid.view.as_mut() {
             center(&mut view.window, &mut self.paid.placed, screen);
         }
-        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        let slots = [(AVATAR_ROOM, self.portrait.room()), (CHAT_BALLOON, self.portrait.balloon())];
+        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
         if let Some(window) = self.welcome.window.as_mut() {
             painter.window(window, &mut state.ui);
             if std::mem::take(&mut self.welcome.activate) {

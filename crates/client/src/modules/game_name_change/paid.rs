@@ -488,7 +488,8 @@ impl Paid {
 
     pub fn wheel(&mut self, steps: i32, x: i32, y: i32) {
         if let Some(view) = self.view.as_mut() {
-            panel::wheel(&mut view.window, steps, x, y);
+            let is_over_rules = view.tip.visible && view.tip.contains(x, y);
+            panel::wheel(if is_over_rules { &mut view.tip } else { &mut view.window }, steps, x, y);
         }
     }
 
@@ -525,17 +526,19 @@ impl Paid {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::game_chat::translate::engine::Language;
     use assets::gamedata::Gamedata;
     use std::sync::Arc;
 
     fn texts() -> Texts {
-        Texts(Arc::new(Gamedata {
+        let gamedata = Gamedata {
             variables: Default::default(),
             texts: Default::default(),
             furnidata: Default::default(),
             resources: Default::default(),
             pets: Default::default(),
-        }))
+        };
+        Texts { gamedata: Arc::new(gamedata), language: Language::English }
     }
 
     #[test]

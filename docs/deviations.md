@@ -778,6 +778,12 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
   lights too.
 - **Code**: `scene::lighting`, `client_graphics::lights`, `render::lighting`, `assets::emission`.
 
+### The window to change the name in the language of the client
+
+- **Here**: its title, its rules and its requirements are in the language of the client.
+- **Reference**: no hotel has those twenty texts (`avatareditor.name.*`), so they are read in English everywhere.
+- **Code**: `game_name_change::translations`.
+
 ## Under test
 
 ### The hotel is not told about the focus
