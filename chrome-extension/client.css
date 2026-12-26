@@ -1,0 +1,180 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: #0e151c;
+    color: #ffffff;
+    font: 14px/20px "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+#screen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    image-rendering: pixelated;
+    touch-action: none;
+}
+
+#rustbbo-startup {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: radial-gradient(circle at 50% 42%, #182737 0%, #0e151c 70%);
+    pointer-events: none;
+    will-change: opacity;
+}
+
+.startup-box {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+}
+
+.startup-logo {
+    width: 96px;
+    height: 96px;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
+}
+
+.startup-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #d7e4ef;
+}
+
+.startup-progress {
+    position: relative;
+    width: 398px;
+    max-width: calc(100vw - 48px);
+    height: 23px;
+    padding: 2px;
+    border: 1px solid #3c4f61;
+    border-radius: 3px;
+    background: #26262f;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.startup-progress-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 1px;
+    background: #000000;
+    overflow: hidden;
+}
+
+.startup-progress-fill {
+    width: 0px;
+    max-width: 100%;
+    height: 100%;
+    background: linear-gradient(to bottom, #bacad3 0 50%, #8ca2ad 50% 100%);
+    transition: width 80ms linear;
+}
+
+.startup-number {
+    color: #9fb0bf;
+    font-size: 14px;
+    line-height: 20px;
+    font-variant-numeric: tabular-nums;
+}
+
+.panel {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    margin: auto;
+    width: calc(100% - 32px);
+    max-width: 440px;
+    height: fit-content;
+    padding: 28px 28px 24px;
+    background: #161f29;
+    border: 1px solid #2b3a4a;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.panel h1 {
+    margin: 0 0 10px;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 600;
+    color: #f0f6fc;
+}
+
+.panel p {
+    margin: 0 0 10px;
+    font-size: 14px;
+    line-height: 20px;
+    color: #c9d1d9;
+}
+
+.panel-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    font: 600 14px/20px "Segoe UI", system-ui, -apple-system, sans-serif;
+    cursor: pointer;
+    transition: background 120ms ease, border-color 120ms ease;
+}
+
+.btn-primary {
+    border: 1px solid #2ea043;
+    background: #238636;
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: #2ea043;
+}
+
+.btn-secondary {
+    border: 1px solid #38495a;
+    background: #212c38;
+    color: #e6edf3;
+}
+
+.btn-secondary:hover {
+    background: #2b3948;
+    border-color: #4b6278;
+}
+
+body:not([data-state="running"]):not([data-state="starting"]) #screen {
+    visibility: hidden;
+}
+
+body[data-state="starting"] #rustbbo-startup {
+    display: block;
+}
+
+body[data-state="not-loaded"] section[data-for="not-loaded"],
+body[data-state="not-connected"] section[data-for="not-connected"],
+body[data-state="no-graphics"] section[data-for="no-graphics"],
+body[data-state="crashed"] section[data-for="crashed"] {
+    display: block;
+}

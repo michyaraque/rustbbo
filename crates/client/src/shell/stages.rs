@@ -34,7 +34,7 @@ pub const OPENGL_ANYTHING: Stage = Stage { name: "opengl software", backends: wg
 pub fn stages(api: GraphicsApi, worked: Option<wgpu::Backend>) -> Vec<Stage> {
     let chosen = (api != GraphicsApi::Automatic).then(|| Stage { name: api.tag(), backends: api.backends(), accepts: Accepts::Anything });
     let automatic = match worked {
-        _ if platform::RUNS_IN_A_PAGE => vec![ANYTHING],
+        _ if platform::RUNS_IN_A_PAGE => vec![ANYTHING, OPENGL_ANYTHING],
         Some(wgpu::Backend::Gl) => vec![OPENGL_CARDS, MODERN_CARDS, MODERN_ANYTHING, OPENGL_ANYTHING],
         _ => vec![MODERN_CARDS, OPENGL_CARDS, MODERN_ANYTHING, OPENGL_ANYTHING],
     };

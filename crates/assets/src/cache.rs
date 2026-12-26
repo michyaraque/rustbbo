@@ -168,6 +168,11 @@ pub fn keep_for(url: &str) -> Option<Duration> {
     {
         return forever;
     }
+    if let Some(after) = path.split("/habbo-clients/").nth(1)
+        && (after.contains("/generated/") || after.contains("/local_include/"))
+    {
+        return forever;
+    }
     if let Some(after) = path.split("/dcr/hof_furni/").nth(1) {
         let mut parts = after.splitn(2, '/');
         if parts.next().is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())) && parts.next().is_some() {
@@ -219,6 +224,8 @@ mod tests {
     #[test]
     fn keep_rules_match_cache_js() {
         assert_eq!(keep_for("https://images.habbo.com/gordon/flash-assets-PRODUCTION-202412-1/hh_human_body.nitro"), Some(Duration::MAX));
+        assert_eq!(keep_for("https://images.habbo.com/habbo-clients/classic-js/prod/147_classic-js-0922c19fdb53/generated/room-com.hab"), Some(Duration::MAX));
+        assert_eq!(keep_for("https://images.habbo.com/habbo-clients/classic-js/prod/147_classic-js-0922c19fdb53/local_include/avatar.hab"), Some(Duration::MAX));
         assert_eq!(keep_for("https://images.habbo.com/dcr/hof_furni/61091/chair.nitro"), Some(Duration::MAX));
         assert_eq!(keep_for("https://www.habbo.com/gamedata/furnidata_json/0123456789abcdef0123456789abcdef"), Some(Duration::MAX));
         assert!(keep_for("https://images.habbo.com/c_images/catalogue/icon_1.png").is_some_and(|d| d != Duration::MAX));

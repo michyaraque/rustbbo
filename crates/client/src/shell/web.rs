@@ -19,6 +19,7 @@ pub const PACING: Pacing = Pacing::Display;
 
 const CANVAS: &str = "screen";
 const GAMEDATA: &str = "gamedata";
+const TICKET: &str = "ticket";
 const STORAGE: &str = "browser";
 
 pub fn app_icon() -> Option<Icon> {
@@ -82,21 +83,57 @@ pub fn quit(event_loop: &ActiveEventLoop) {
 fn settings() -> Settings {
     let page = web_sys::window();
     let search = page.as_ref().and_then(|window| window.location().search().ok()).unwrap_or_default();
+    let dataset = page
+        .as_ref()
+        .and_then(|window| window.document())
+        .and_then(|document| document.body())
+        .map(|body| body.dataset());
     let query = UrlSearchParams::new_with_str(&search).ok();
     let given = |name: &str| query.as_ref().and_then(|query| query.get(name)).filter(|value| !value.is_empty());
     let asked = |name: &str| query.as_ref().is_some_and(|query| query.has(name));
-    let site = page.and_then(|window| window.document()).and_then(|document| document.body()).and_then(|body| body.dataset().get(GAMEDATA));
+    let site = |name: &str| dataset.as_ref().and_then(|data| data.get(name)).filter(|value| !value.is_empty());
+    let variables = query
+        .as_ref()
+        .map(|query| {
+            query
+                .get_all("var")
+                .iter()
+                .filter_map(|value| value.as_string())
+                .filter(|value| !value.is_empty())
+                .collect()
+        })
+        .unwrap_or_default();
+    let ticket = given(TICKET).or_else(|| site(TICKET));
     let login = asked("login");
+    let demo = !login && ticket.is_none();
+    let ask_ticket = login && ticket.is_none();
+    let stats_top = given("stats-top")
+        .or_else(|| site("statsTop"))
+        .and_then(|value| value.parse::<f32>().ok())
+        .filter(|value| value.is_finite() && *value >= 0.0)
+        .unwrap_or(0.0);
     Settings {
+        ticket,
         hotel: given("hotel"),
-        variables: given("var").into_iter().collect(),
-        gamedata: given(GAMEDATA).or(site).unwrap_or_default(),
+        fingerprint: given("fingerprint").or_else(|| site("fingerprint")),
+        variables,
+        gamedata: given(GAMEDATA).or_else(|| site(GAMEDATA)).unwrap_or_default(),
         client_assets: given("client-assets").unwrap_or_else(|| DEFAULT_CLIENT_ASSETS.into()),
-        demo: !login,
-        ask_ticket: login,
+        demo,
+        ask_ticket,
         stats: asked("stats"),
+        stats_top,
         cache_dir: (!asked("no-cache")).then(|| PathBuf::from(STORAGE)),
         ..Settings::default()
+    }
+}
+
+fn stats_override() -> Option<bool> {
+    let raw = web_sys::window()?.document()?.body()?.dataset().get("stats")?;
+    match raw.as_str() {
+        "1" | "true" => Some(true),
+        "0" | "false" => Some(false),
+        _ => None,
     }
 }
 
@@ -104,6 +141,9 @@ pub fn run() {
     let settings = settings();
     let mut engine = Engine::new(settings.clone(), modules::register);
     engine.state.options.display.fullscreen = false;
+    if let Some(show) = stats_override() {
+        engine.state.options.display.performance = show;
+    }
     engine.start();
     match EventLoop::new() {
         Ok(event_loop) => {

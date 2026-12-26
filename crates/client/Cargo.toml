@@ -20,6 +20,7 @@ assets = { path = "../assets" }
 framework = { path = "../core" }
 markup = { path = "../markup" }
 platform = { path = "../platform" }
+plugins = { path = "../plugins" }
 proto = { path = "../proto" }
 render = { path = "../render" }
 room = { path = "../room" }
@@ -41,7 +42,6 @@ sha2 = "0.10.9"
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 env_logger = "0.11.13"
 plugin_host = { path = "../plugin_host" }
-plugins = { path = "../plugins" }
 fxtranslate = { version = "0.5.1", features = ["download"] }
 ureq = "3.6.0"
 

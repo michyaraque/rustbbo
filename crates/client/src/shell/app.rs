@@ -285,6 +285,12 @@ impl App {
                 true
             }
             Some(Exit::Login) => {
+                if platform::RUNS_IN_A_PAGE && !self.settings.ask_ticket {
+                    self.engine.leave();
+                    self.attempts.end();
+                    host::quit(event_loop);
+                    return true;
+                }
                 self.relogin();
                 false
             }

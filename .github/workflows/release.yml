@@ -66,6 +66,39 @@ jobs:
       rust_targets: i686-pc-windows-msvc
       cache: release-i686-pc-windows-msvc
 
+  build-chrome-extension:
+    name: build chrome-extension
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      CARGO_NET_RETRY: "10"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-chrome-extension
+
+      - name: Install wasm-bindgen
+        run: |
+          version="$(cargo metadata --locked --format-version 1 | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')"
+          cargo install --locked wasm-bindgen-cli --version "$version"
+
+      - name: Build extension
+        run: python3 tools/chrome_ext.py --version "${TAG#v}" --zip "out/rustbbo-${TAG}-chrome-extension.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chrome-extension
+          path: out/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
   changelog:
     runs-on: ubuntu-latest
     steps:
@@ -163,6 +196,29 @@ jobs:
         with:
           path: artifacts
           name: windows-x86
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: bash .github/sign-packages.sh artifacts "$KEY_FILE"
+
+      - name: Upload the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" artifacts/*.zip artifacts/*.minisig --clobber
+
+  release-chrome-extension:
+    name: add chrome-extension to the release
+    needs: [build-chrome-extension, release]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          name: chrome-extension
 
       - name: Sign the packages
         env:

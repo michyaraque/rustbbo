@@ -112,6 +112,6 @@ fn fs_outline(in: VsOut, @location(11) @interpolate(flat) placement: vec4<f32>) 
         return vec4(1.0, 0.0, 0.0, 1.0);
     }
     let color = shown.rgb / shown.a;
-    let is_glass = color.b > 0.3 && color.b - color.r > 0.07 || shown.a < 0.9;
+    let is_glass = (color.b > 0.3 && color.b - color.r > 0.07) || shown.a < 0.9;
     return vec4(select(0.0, 1.0, is_glass), 1.0, 0.0, 1.0);
 }

@@ -14,6 +14,7 @@ pub struct Settings {
     pub demo: bool,
     pub ask_ticket: bool,
     pub stats: bool,
+    pub stats_top: f32,
     pub rhythm: bool,
     pub cache_dir: Option<PathBuf>,
     pub plugins_dir: Option<PathBuf>,

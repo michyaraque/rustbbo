@@ -119,8 +119,9 @@ impl Hud {
             s.atlas_bytes / 1024,
             s.atlas_pages
         );
-        frame.overlay.push(Quad::sprite(white, 0.0, 0.0, false).scaled(state.screen.width as f32, 14.0).tint(0x000000, 170));
-        state.text.draw(&mut frame.overlay, style, 6.0, 2.0, &status);
+        let top = state.settings.stats_top;
+        frame.overlay.push(Quad::sprite(white, 0.0, top, false).scaled(state.screen.width as f32, 14.0).tint(0x000000, 170));
+        state.text.draw(&mut frame.overlay, style, 6.0, top + 2.0, &status);
     }
 }
 

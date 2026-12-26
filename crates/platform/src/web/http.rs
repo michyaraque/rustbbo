@@ -59,10 +59,13 @@ impl Client {
     }
 
     pub async fn get(&self, url: &str) -> Result<Vec<u8>, RequestError> {
-        match ask(url, Method::Get, "").await {
-            Some(answered) => answered,
-            None => fetch(url, &RequestInit::new()).await,
+        if let Some(answered) = ask(url, Method::Get, "").await {
+            return answered;
         }
+        let init = RequestInit::new();
+        init.set_credentials(RequestCredentials::Omit);
+        init.set_referrer_policy(ReferrerPolicy::NoReferrer);
+        fetch(url, &init).await
     }
 
     pub async fn post_json(&self, url: &str, json: &str) -> Result<Vec<u8>, RequestError> {
@@ -72,6 +75,8 @@ impl Client {
         let headers = Headers::new().map_err(failure)?;
         headers.set("Content-Type", "application/json").map_err(failure)?;
         let init = RequestInit::new();
+        init.set_credentials(RequestCredentials::Omit);
+        init.set_referrer_policy(ReferrerPolicy::NoReferrer);
         init.set_method("POST");
         init.set_headers(&headers);
         init.set_body(&JsValue::from_str(json));

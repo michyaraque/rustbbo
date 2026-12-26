@@ -1,0 +1,133 @@
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 260px;
+    background: #14171c;
+    color: #e6e8ec;
+    font: 13px/18px system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.popup {
+    display: flex;
+    flex-direction: column;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #222730;
+}
+
+.logo {
+    width: 22px;
+    height: 22px;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+}
+
+.name {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f4f5f7;
+    flex: 1;
+}
+
+.dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e58e26;
+}
+
+.dot.off {
+    background: #4e5665;
+}
+
+.list {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 14px 10px;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+}
+
+.row + .row {
+    border-top: 1px solid #1e232c;
+}
+
+.click {
+    cursor: pointer;
+}
+
+.label {
+    font-size: 12.5px;
+    color: #d5d9e0;
+    white-space: nowrap;
+}
+
+.switch {
+    appearance: none;
+    position: relative;
+    width: 32px;
+    height: 18px;
+    margin: 0;
+    border-radius: 999px;
+    background: #2b313d;
+    border: 1px solid #38404f;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 120ms ease, border-color 120ms ease;
+}
+
+.switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #c5cbd6;
+    transition: transform 120ms ease, background 120ms ease;
+}
+
+.switch:checked {
+    background: #e58e26;
+    border-color: #f09c36;
+}
+
+.switch:checked::after {
+    transform: translateX(14px);
+    background: #14171c;
+}
+
+.select {
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 5px;
+    border: 1px solid #2e3542;
+    background: #1b2028;
+    color: #e6e8ec;
+    font: 12px/18px system-ui, -apple-system, "Segoe UI", sans-serif;
+    outline: none;
+    cursor: pointer;
+}
+
+.select:focus {
+    border-color: #e58e26;
+}

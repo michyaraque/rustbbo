@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habbo</title>
+<link rel="stylesheet" href="client.css">
+<script type="module" src="client.js"></script>
+</head>
+<body data-state="starting">
+<canvas id="screen" tabindex="0"></canvas>
+<div id="rustbbo-startup" role="status" aria-live="polite">
+<div class="startup-box">
+<div class="startup-progress">
+<div class="startup-progress-inner">
+<div class="startup-progress-fill"></div>
+</div>
+</div>
+<div class="startup-number">0%</div>
+</div>
+</div>
+<section class="panel" data-for="not-loaded">
+<h1>Failed to load</h1>
+<p id="err-not-loaded">Could not load game data.</p>
+<div class="panel-actions">
+<button class="btn btn-primary" type="button" data-action="reload">Reload</button>
+<button class="btn btn-secondary" type="button" data-action="official">Official Client</button>
+</div>
+</section>
+<section class="panel" data-for="not-connected">
+<h1>Connection closed</h1>
+<p id="err-not-connected">Could not connect to the hotel.</p>
+<div class="panel-actions">
+<button class="btn btn-primary" type="button" data-action="reload">Reload</button>
+<button class="btn btn-secondary" type="button" data-action="official">Official Client</button>
+</div>
+</section>
+<section class="panel" data-for="no-graphics">
+<h1>WebGPU / WebGL2 unavailable</h1>
+<p>Enable hardware acceleration in Chrome.</p>
+<div class="panel-actions">
+<button class="btn btn-primary" type="button" data-action="reload">Reload</button>
+<button class="btn btn-secondary" type="button" data-action="official">Official Client</button>
+</div>
+</section>
+<section class="panel" data-for="crashed">
+<h1>Client stopped</h1>
+<p id="err-crashed">Check DevTools console (F12) for details.</p>
+<div class="panel-actions">
+<button class="btn btn-primary" type="button" data-action="reload">Reload</button>
+<button class="btn btn-secondary" type="button" data-action="official">Official Client</button>
+</div>
+</section>
+</body>
+</html>

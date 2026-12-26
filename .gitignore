@@ -1,5 +1,6 @@
 /target
 /reference
 /cache
+/chrome-extension/wasm/
 *.log
 /.claude/

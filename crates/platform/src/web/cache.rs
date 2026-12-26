@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::path::PathBuf;
 
 use js_sys::{ArrayBuffer, Uint8Array};
@@ -10,12 +11,23 @@ use crate::clock::{Duration, unix_millis};
 const NAME: &str = "responses";
 const STORED: &str = "x-stored";
 
+thread_local! {
+    static HANDLE: RefCell<Option<Cache>> = const { RefCell::new(None) };
+}
+
 #[derive(Debug, Clone)]
 pub struct ResponseCache;
 
 async fn open() -> Result<Cache, JsValue> {
+    if let Some(cache) = HANDLE.with(|cell| cell.borrow().clone()) {
+        return Ok(cache);
+    }
     let caches = web_sys::window().ok_or(JsValue::NULL)?.caches()?;
-    JsFuture::from(caches.open(NAME)).await?.dyn_into()
+    let cache: Cache = JsFuture::from(caches.open(NAME)).await?.dyn_into()?;
+    HANDLE.with(|cell| {
+        *cell.borrow_mut() = Some(cache.clone());
+    });
+    Ok(cache)
 }
 
 fn fresh(response: &Response, keep: Duration) -> bool {

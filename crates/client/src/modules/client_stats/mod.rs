@@ -91,7 +91,7 @@ impl PerfOverlay {
     }
 
     fn top(state: &State) -> f32 {
-        if state.settings.stats { BELOW_STATUS } else { MARGIN }
+        state.settings.stats_top + if state.settings.stats { BELOW_STATUS } else { MARGIN }
     }
 }
 
