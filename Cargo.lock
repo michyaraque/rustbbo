@@ -2793,6 +2793,7 @@ dependencies = [
  "webpki-root-certs",
  "windows-sys 0.61.2",
  "winreg",
+ "zeroize",
  "zip",
 ]
 

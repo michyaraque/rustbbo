@@ -7,9 +7,10 @@ use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
 use super::trust;
-use crate::exchange::RequestError;
+use crate::exchange::{Call, Reply, RequestError, Verb};
 
 const MAX_BODY: u64 = 64 << 20;
+const MOST_REPLY_HEADERS: usize = 64;
 const TIMEOUT: Duration = Duration::from_secs(60);
 const STRANGER_TIMEOUT: Duration = Duration::from_secs(15);
 const KEPT_CONNECTIONS: usize = 32;
@@ -97,7 +98,38 @@ impl Default for Stranger {
     }
 }
 
+fn with_headers<B>(mut builder: ureq::RequestBuilder<B>, headers: &[(String, String)]) -> ureq::RequestBuilder<B> {
+    for (name, value) in headers {
+        builder = builder.header(name, value);
+    }
+    builder.config().http_status_as_error(false).build()
+}
+
+fn reply(response: ureq::http::Response<ureq::Body>, largest: u64) -> Result<Reply, RequestError> {
+    let status = response.status().as_u16();
+    let headers = response
+        .headers()
+        .iter()
+        .filter_map(|(name, value)| Some((name.as_str().to_owned(), value.to_str().ok()?.to_owned())))
+        .take(MOST_REPLY_HEADERS)
+        .collect();
+    Ok(Reply { status, headers, body: body_within(response, largest)? })
+}
+
 impl Stranger {
+    pub async fn request(&self, call: &Call, largest: u64) -> Result<Reply, RequestError> {
+        let Call { verb, url, headers, body } = call;
+        let agent = &self.agent;
+        let response = match verb {
+            Verb::Get => with_headers(agent.get(url), headers).call(),
+            Verb::Delete => with_headers(agent.delete(url), headers).call(),
+            Verb::Post => with_headers(agent.post(url), headers).send(body.as_slice()),
+            Verb::Put => with_headers(agent.put(url), headers).send(body.as_slice()),
+            Verb::Patch => with_headers(agent.patch(url), headers).send(body.as_slice()),
+        };
+        reply(response.map_err(failure)?, largest)
+    }
+
     pub async fn ask(&self, url: &str, json: Option<&str>, largest: u64) -> Result<Vec<u8>, RequestError> {
         let response = match json {
             Some(json) => self.agent.post(url).header("Content-Type", "application/json").send(json),
@@ -163,6 +195,46 @@ mod tests {
         ] {
             assert!(!is_public(address.parse().expect("an address")), "{address}");
         }
+    }
+
+    fn answered(status: u16, headers: &[(&str, &str)], body: &[u8]) -> ureq::http::Response<ureq::Body> {
+        let mut response = ureq::http::Response::builder().status(status);
+        for (name, value) in headers {
+            response = response.header(*name, *value);
+        }
+        response.body(ureq::Body::builder().data(body.to_vec())).expect("a response")
+    }
+
+    #[test]
+    fn a_refusal_keeps_its_body_and_its_headers() {
+        let refused = reply(answered(429, &[("Retry-After", "3"), ("X-RateLimit-Remaining", "0")], b"slow down"), 64).expect("a reply");
+        assert_eq!(refused.status, 429);
+        assert_eq!(refused.body, b"slow down");
+        assert!(refused.headers.contains(&("retry-after".to_owned(), "3".to_owned())), "{:?}", refused.headers);
+        assert!(refused.headers.contains(&("x-ratelimit-remaining".to_owned(), "0".to_owned())));
+    }
+
+    #[test]
+    fn a_reply_larger_than_allowed_is_not_read() {
+        assert!(matches!(reply(answered(200, &[], &[7; 100]), 99), Err(RequestError::Transport(_))));
+        let many: Vec<(String, String)> = (0..100).map(|n| (format!("x-{n}"), "v".to_owned())).collect();
+        let borrowed: Vec<(&str, &str)> = many.iter().map(|(name, value)| (name.as_str(), value.as_str())).collect();
+        assert_eq!(reply(answered(200, &borrowed, b""), 1).expect("a reply").headers.len(), MOST_REPLY_HEADERS);
+    }
+
+    #[test]
+    fn every_verb_keeps_away_from_this_computer() {
+        let port = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("https://localhost:{}/", port.local_addr().expect("its address").port());
+        for verb in [Verb::Get, Verb::Post, Verb::Put, Verb::Patch, Verb::Delete] {
+            let headers = vec![("Authorization".to_owned(), "Bot x".to_owned())];
+            let call = Call { verb, url: url.clone(), headers, body: b"{}".to_vec() };
+            let answer = pollster::block_on(Stranger::default().request(&call, 10));
+            let is_refused = matches!(&answer, Err(RequestError::Transport(why)) if *why == ureq::Error::HostNotFound.to_string());
+            assert!(is_refused, "{verb:?} {answer:?}");
+        }
+        port.set_nonblocking(true).expect("a listener");
+        assert!(port.accept().is_err(), "nobody knocked");
     }
 
     #[test]

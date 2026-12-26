@@ -39,7 +39,7 @@ pub mod handed {
 }
 
 pub mod http {
-    pub use crate::exchange::RequestError;
+    pub use crate::exchange::{Call, Reply, RequestError, Verb};
     pub use crate::imp::http::{Client, Stranger};
     #[cfg(not(target_family = "wasm"))]
     pub use crate::imp::trust::agent;

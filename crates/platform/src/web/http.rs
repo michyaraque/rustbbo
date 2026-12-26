@@ -4,7 +4,7 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortSignal, Headers, ReferrerPolicy, RequestCache, RequestCredentials, RequestInit, RequestRedirect, Response};
 
 use super::local;
-use crate::exchange::{Method, Request, RequestError};
+use crate::exchange::{Call, Method, Reply, Request, RequestError};
 use crate::update::TransferError;
 
 const TIMEOUT_MS: u32 = 60_000;
@@ -59,6 +59,10 @@ pub async fn transfer(url: &str, limit: usize, is_allowed: impl Fn(&str) -> bool
 pub struct Stranger {}
 
 impl Stranger {
+    pub async fn request(&self, _call: &Call, _largest: u64) -> Result<Reply, RequestError> {
+        Err(RequestError::Transport("plugins cannot make requests in the page".into()))
+    }
+
     pub async fn ask(&self, url: &str, json: Option<&str>, largest: u64) -> Result<Vec<u8>, RequestError> {
         let init = RequestInit::new();
         init.set_credentials(RequestCredentials::Omit);
