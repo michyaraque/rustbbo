@@ -21,7 +21,7 @@ pub use self::app::relaunch;
 #[cfg(not(target_family = "wasm"))]
 pub use self::native::run;
 #[cfg(target_family = "wasm")]
-pub use self::web::run;
+pub use self::web::{run, set_stats};
 
 #[cfg(not(target_family = "wasm"))]
 use self::native as host;

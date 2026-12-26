@@ -41,17 +41,6 @@ body {
     flex: 1;
 }
 
-.dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #e58e26;
-}
-
-.dot.off {
-    background: #4e5665;
-}
-
 .list {
     display: flex;
     flex-direction: column;

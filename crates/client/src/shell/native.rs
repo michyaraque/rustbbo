@@ -64,6 +64,10 @@ pub fn complete(work: impl Future<Output = ()> + 'static) {
     task::block_on(work);
 }
 
+pub fn take_stats_override() -> Option<bool> {
+    None
+}
+
 fn millihertz(window: &Window) -> Option<u32> {
     window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|&mhz| mhz > 0)
 }

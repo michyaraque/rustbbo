@@ -30,6 +30,17 @@ const startup_el = document.getElementById("rustbbo-startup");
 const fill_el = startup_el?.querySelector(".startup-progress-fill");
 const number_el = startup_el?.querySelector(".startup-number");
 
+let set_wasm_stats = null;
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.stats) return;
+    const show = Boolean(changes.stats.newValue);
+    document.body.dataset.stats = show ? "1" : "0";
+    if (set_wasm_stats) {
+        set_wasm_stats(show);
+    }
+});
+
 const is_browser_key = (ev) =>
     browser_keys.has(ev.key) ||
     ((ev.ctrlKey || ev.metaKey) && (ev.shiftKey || browser_shortcuts.has(ev.key.toLowerCase())));
@@ -382,6 +393,9 @@ const boot = async () => {
     }
     preboot.stop();
     await wasm_js.default({ module_or_path: wasm_mod });
+    if (typeof wasm_js.set_stats === "function") {
+        set_wasm_stats = wasm_js.set_stats;
+    }
     delete document.body.dataset.ticket;
     if (document.body.dataset.state === "starting") {
         document.body.dataset.state = "running";

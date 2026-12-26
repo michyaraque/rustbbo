@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -126,6 +127,18 @@ fn settings() -> Settings {
         cache_dir: (!asked("no-cache")).then(|| PathBuf::from(STORAGE)),
         ..Settings::default()
     }
+}
+
+thread_local! {
+    static PENDING_STATS: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+pub fn set_stats(show: bool) {
+    PENDING_STATS.with(|cell| cell.set(Some(show)));
+}
+
+pub fn take_stats_override() -> Option<bool> {
+    PENDING_STATS.with(Cell::take)
 }
 
 fn stats_override() -> Option<bool> {

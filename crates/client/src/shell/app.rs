@@ -308,6 +308,10 @@ impl App {
 
     fn tick(&mut self) -> f32 {
         let Some(gpu) = self.gpu.as_mut() else { return 0.0 };
+        if let Some(show) = host::take_stats_override() {
+            self.engine.state.options.display.performance = show;
+            gpu.renderer.invalidate();
+        }
         self.rhythm.enter(Stage::Logic);
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.25);

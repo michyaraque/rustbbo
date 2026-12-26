@@ -11,3 +11,8 @@ pub fn start() {
     console::install();
     client::shell::run();
 }
+
+#[wasm_bindgen]
+pub fn set_stats(show: bool) {
+    client::shell::set_stats(show);
+}
