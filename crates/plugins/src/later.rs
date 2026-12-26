@@ -39,6 +39,8 @@ struct Wait {
     whole: Duration,
     end: End,
     again: Again,
+    /// How it is asked for. Only what begins with `automate` names that call, which needs a permission.
+    begin: fn(u32, Duration),
     /// Whether the client only wakes it once, for what was left when it went on, and its period has to begin after that.
     is_resumed: bool,
 }
@@ -91,7 +93,7 @@ pub fn wake<P: Part>(plugin: &mut P, number: u32) -> bool {
 fn begin_again(number: u32) {
     let Some(wait) = wait_of(number) else { return };
     if wait.is_resumed {
-        Clock.wake(number, wait.whole, Again::Always);
+        (wait.begin)(number, wait.whole);
     }
     change(number, Wait { end: End::At(Clock.open_for() + wait.whole), is_resumed: false, ..wait });
 }
@@ -102,21 +104,25 @@ pub(crate) fn tick(number: u32) {
     }
 }
 
-fn keep<P: Part>(whole: Duration, again: Again, then: Then<P>) -> u32 {
+fn keep<P: Part>(whole: Duration, again: Again, begin: fn(u32, Duration), then: Then<P>) -> u32 {
     let number = LAST.get().checked_add(1).unwrap_or(TICK + 1);
     LAST.set(number);
     P::waiting().with_borrow_mut(|Waiting(waiting)| waiting.insert(number, then));
-    change(number, Wait { whole, end: End::At(Clock.open_for() + whole), again, is_resumed: false });
-    Clock.wake(number, whole, again);
+    change(number, Wait { whole, end: End::At(Clock.open_for() + whole), again, begin, is_resumed: false });
+    begin(number, whole);
     number
 }
 
 pub(crate) fn after<P: Part>(wait: Duration, then: impl FnOnce(&mut P) + 'static) -> u32 {
-    keep(wait, Again::Once, Then::Once(Box::new(then)))
+    keep(wait, Again::Once, |number, wait| Clock.wake(number, wait, Again::Once), Then::Once(Box::new(then)))
 }
 
 pub(crate) fn every<P: Part>(period: Duration, then: impl Fn(&mut P) + 'static) -> u32 {
-    keep(period, Again::Always, Then::Always(Rc::new(then)))
+    keep(period, Again::Always, |number, period| Clock.wake(number, period, Again::Always), Then::Always(Rc::new(then)))
+}
+
+pub(crate) fn automate<P: Part>(period: Duration, then: impl Fn(&mut P) + 'static) -> u32 {
+    keep(period, Again::Always, |number, period| Clock.automate(number, period), Then::Always(Rc::new(then)))
 }
 
 pub(crate) fn forget(number: u32) {

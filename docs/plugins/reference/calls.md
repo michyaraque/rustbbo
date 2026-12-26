@@ -93,6 +93,7 @@ The time.
 | `Clock.open_for() -> Duration` | How long the client has been open. |  |
 | `Clock.wake(number: u32, wait: Duration, again: Again)` | Wakes the plugin later. `Clock.after(…)` and a `Timer` are easier. |  |
 | `Clock.forget(number: u32)` | Forgets a wake. `timer.stop()` is easier. |  |
+| `Clock.automate(number: u32, period: Duration)` | Wakes the plugin again and again, to do things in the name of the player. `timer.automate(…)` is easier. | [automation](permissions.md#automation) |
 
 ## Collectibles
 

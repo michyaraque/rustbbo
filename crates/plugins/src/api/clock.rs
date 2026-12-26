@@ -89,6 +89,11 @@ pub trait ClockHost {
     /// Forgets a wake. `timer.stop()` is easier.
     #[while_drawing]
     fn forget(&mut self, number: u32);
+
+    /// Wakes the plugin again and again, to do things in the name of the player. `timer.automate(…)` is easier.
+    #[needs(Automation)]
+    #[while_drawing]
+    fn automate(&mut self, number: u32, period: Duration);
 }
 
 choices! {
@@ -146,7 +151,8 @@ impl Timer {
         self.number = Some(later::after(wait, run));
     }
 
-    /// Runs something again and again. What it was doing before stops.
+    /// Runs something again and again. What it was doing before stops. To speak, walk, use furni or do anything else in the
+    /// name of the player each time, use `automate`.
     ///
     /// `self.timer.every(Duration::from_secs(1), Self::look);` or, for more than one thing, `|plugin| { … }` in its place.
     #[track_caller]
@@ -159,6 +165,22 @@ impl Timer {
         }
         self.stop();
         self.number = Some(later::every(period, run));
+    }
+
+    /// Runs something again and again, as `every`, and lets it do things in the name of the player each time. What it was doing
+    /// before stops.
+    ///
+    /// `self.timer.automate(Duration::from_secs(5), |_: &mut Self| Chat.say("Welcome"));`
+    #[track_caller]
+    pub fn automate<P: Part>(&mut self, period: Duration, run: impl Fn(&mut P) + 'static)
+    where
+        (): Owns<P>,
+    {
+        if drawing::leaves_out("timer.automate") {
+            return;
+        }
+        self.stop();
+        self.number = Some(later::automate(period, run));
     }
 
     /// It does not run any more.

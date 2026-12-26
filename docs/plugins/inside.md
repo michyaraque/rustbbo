@@ -28,6 +28,10 @@ The order matters: see [When the API changes](#when-the-api-changes).
 uses is read from its program and cannot be hidden. An event with `#[needs(…)]` counts too, because the program says
 which ones it hears.
 
+What a timer repeats is known when it runs: `crates/plugins/src/rhythm.rs` says which timers go on by themselves and which
+orders they need `automation` for, in the client and in the tests. A program built before that permission existed is left as
+it was.
+
 What its author declares travels in `plugin.json` and in the list of the shop, with the reasons and the hosts
 (`plugin_host::Reason`). `Machine::agrees_with` compares both, and `client_plugins/opened.rs` is the only door: every plugin
 goes through it, from the shop, from a file or from the folder. What is granted comes from the program and from what the player

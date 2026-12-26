@@ -3,6 +3,7 @@ use std::time::Duration;
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ZonedDateTime};
 use plugins::api::{Again, ClockHost, Date, Weekday};
+use plugins::rhythm::Rhythm;
 
 use super::Desk;
 
@@ -50,11 +51,16 @@ impl ClockHost for Desk<'_, '_> {
     }
 
     fn wake(&mut self, number: u32, wait: Duration, again: Again) {
-        self.kept.errands.wake(self.ctx.time(), number, wait, again);
+        let rhythm = Rhythm::of(self.kept.rhythm, again);
+        self.kept.errands.wake(self.ctx.time(), (number, rhythm), wait, again);
     }
 
     fn forget(&mut self, number: u32) {
         self.kept.errands.forget(number);
+    }
+
+    fn automate(&mut self, number: u32, period: Duration) {
+        self.kept.errands.wake(self.ctx.time(), (number, Rhythm::Automated), period, Again::Always);
     }
 }
 

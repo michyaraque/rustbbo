@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Clicar no quarto por você",
         furni: "Usar, mover e recolher mobis em seu nome",
         travel: "Levar você a outros quartos",
+        automation: "Repetir sozinho ações em seu nome, como falar ou usar mobis, mesmo quando você não está",
     },
 };

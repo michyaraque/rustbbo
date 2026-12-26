@@ -118,4 +118,7 @@ permissions! {
     Wired = "wired",
     /// Change how the hotel sets up the client, such as the pictures of the hotel view.
     ExternalVariables = "external_variables",
+    /// Repeat what its other permissions allow, such as speaking or using furni, without you doing anything and also while you
+    /// are away.
+    Automation = "automation",
 }

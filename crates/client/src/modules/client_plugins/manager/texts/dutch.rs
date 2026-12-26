@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Voor jou in de kamer klikken",
         furni: "In jouw naam meubi's gebruiken, verplaatsen en oppakken",
         travel: "Je naar andere kamers brengen",
+        automation: "Uit zichzelf dingen in jouw naam herhalen, zoals praten of meubi's gebruiken, ook als je weg bent",
     },
 };

@@ -1031,7 +1031,8 @@ Something that is going to run, and can be stopped or paused. As a field of the 
 | Method | What it does |
 |---|---|
 | `after(wait: Duration, run: impl FnOnce(&mut P))` | Runs something once, after some time. What it was doing before stops. `self.timer.after(Duration::from_secs(60), Self::ring);` or, for more than one thing, `\|plugin\| { … }` in its place. |
-| `every(period: Duration, run: impl Fn(&mut P))` | Runs something again and again. What it was doing before stops. `self.timer.every(Duration::from_secs(1), Self::look);` or, for more than one thing, `\|plugin\| { … }` in its place. |
+| `every(period: Duration, run: impl Fn(&mut P))` | Runs something again and again. What it was doing before stops. To speak, walk, use furni or do anything else in the name of the player each time, use `automate`. `self.timer.every(Duration::from_secs(1), Self::look);` or, for more than one thing, `\|plugin\| { … }` in its place. |
+| `automate(period: Duration, run: impl Fn(&mut P))` | Runs something again and again, as `every`, and lets it do things in the name of the player each time. What it was doing before stops. `self.timer.automate(Duration::from_secs(5), \|_: &mut Self\| Chat.say("Welcome"));` |
 | `stop()` | It does not run any more. |
 | `pause()` | Stops the time, until `go_on`. |
 | `go_on()` | Goes on from where `pause` left it. |

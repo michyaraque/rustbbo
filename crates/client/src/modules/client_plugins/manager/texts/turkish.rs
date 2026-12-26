@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Odada senin yerine tıklamak",
         furni: "Senin adına mobileri kullanmak, taşımak ve toplamak",
         travel: "Seni başka odalara götürmek",
+        automation: "Sen yokken bile konuşmak veya mobi kullanmak gibi şeyleri senin adına kendiliğinden tekrarlamak",
     },
 };

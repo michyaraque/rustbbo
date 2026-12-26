@@ -71,8 +71,9 @@ Nobody can promise that you will not. This is what is known:
 - What only changes your screen is not sent to anybody: a light, a hidden avatar, a line over the room, a window, a sound.
 - The client leaves out what you could not do by hand, and [slows down](plugins/limits.md#limits) a plugin that sends too
   much. That protects you from a mistake. It does not make something allowed.
-- What brings trouble is what plays for you or bothers others: repeating clicks or messages, going on while you are away,
-  flooding the chat. The list of the client does not take plugins that do it.
+- What brings the most trouble is what plays for you or bothers others: repeating clicks or messages, going on while you are
+  away, flooding the chat. A plugin that repeats things in your name needs the permission
+  [`automation`](plugins/asking.md#in-the-name-of-the-player), and you read it before installing it.
 
 The rules are those of the hotel. Read them there when you are not sure.
 

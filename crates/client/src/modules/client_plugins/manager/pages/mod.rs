@@ -216,7 +216,12 @@ impl<'a> Sight<'a> {
                 text += &format!(" ({})", self.texts.can_do_new);
             }
             let why = about.why(permission, self.language).map(|why| self.texts.why.fill_param("why", why));
-            Ask { text, mood: if is_new { Mood::News } else { Mood::Calm }, why }
+            let mood = match permission {
+                Permission::Automation => Mood::Danger,
+                _ if is_new => Mood::News,
+                _ => Mood::Calm,
+            };
+            Ask { text, mood, why }
         };
         wants.permissions.iter().copied().chain(web).map(ask).collect()
     }
@@ -285,6 +290,18 @@ mod tests {
         assert_eq!((holder(&shelf, Key::F6), holder(&shelf, Key::F8).is_some()), (None, true));
         shelf.turn_off("night-light");
         assert_eq!(holder(&shelf, Key::F8), None);
+    }
+
+    #[test]
+    fn what_a_plugin_repeats_by_itself_is_always_told_as_a_danger() {
+        let summary = summary("bell", &[Permission::Speak, Permission::Automation]);
+        let wants = summary.wants();
+        let moods = |new: &Wants| -> Vec<Mood> {
+            let told = with_sight(&Shelf::load(&RecordPlaces::default(), Trust::Given), |sight| sight.asks(&summary.about, &wants, new));
+            told.into_iter().map(|ask| ask.mood).collect()
+        };
+        assert_eq!(moods(&Wants::default()), [Mood::Calm, Mood::Danger]);
+        assert_eq!(moods(&wants), [Mood::News, Mood::Danger]);
     }
 
     #[test]

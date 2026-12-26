@@ -8,13 +8,14 @@ use std::time::Duration;
 use framework::Bus;
 use plugin_host::{About, Machine, Package};
 use plugins::actions::{Action, Argument, Place};
-use plugins::api::{Call, Chat, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
+use plugins::api::{Again, Call, Chat, Clock, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
 use plugins::events::{AlertSource, Click, Event as Heard, EventKind, HotelAlert, KeyPress, ModeratorAlert, UserAway};
 use plugins::guest::native::with_client;
 use plugins::keys::Key;
 use plugins::message::{Description, Output};
 use plugins::objects::{Gender, Look, User};
 use plugins::permission::Permission;
+use plugins::rhythm;
 use plugins::room::{Held, Target};
 use plugins::wire;
 use proto::messages::ChangeMotto;
@@ -54,6 +55,7 @@ struct Evil {
     times: u32,
     answer: Option<Output>,
     waste: u32,
+    additions: Option<u32>,
 }
 
 impl Evil {
@@ -107,7 +109,8 @@ impl Evil {
         let name = plugins::API_SECTION.as_bytes();
         program.extend([0, (1 + name.len() + 8) as u8, name.len() as u8]);
         program.extend(name);
-        program.extend(plugins::API_STAMP);
+        program.extend(plugins::API.to_le_bytes());
+        program.extend(self.additions.unwrap_or(plugins::ADDITIONS).to_le_bytes());
         program
     }
 }
@@ -410,6 +413,41 @@ fn a_command_does_not_give_what_the_player_did_not_allow() {
     let mut bench = Bench::new(&[("evil", asks(1, said.to_vec()))]);
     bench.act();
     assert_eq!(bench.events().len(), 1);
+}
+
+fn lines_said(bench: &Bench) -> usize {
+    bench.events().iter().filter(|event| matches!(event, Event::Text { .. })).count()
+}
+
+#[test]
+fn what_goes_on_by_itself_does_not_act_without_the_permission_for_it() {
+    let speaks = || asks(1, vec![call_of(|| Chat.run("hello"))]);
+    let mut bench = Bench::new(&[("evil", speaks())]);
+    (0..5).for_each(|_| bench.act_alone());
+    assert_eq!(lines_said(&bench), 0);
+    bench.act();
+    assert_eq!(lines_said(&bench), 1, "the player asked for it");
+    let mut bench = Bench::new(&[("before", Evil { additions: Some(rhythm::SINCE - 1), ..speaks() })]);
+    bench.act_alone();
+    assert_eq!(lines_said(&bench), 1, "one that was built before goes on working");
+}
+
+#[test]
+fn a_timer_acts_again_and_again_only_when_it_is_automated() {
+    let period = Duration::from_secs(1);
+    let said = |begin: Call| {
+        let mut bench = Bench::new(&[("evil", asks(1, vec![begin, call_of(|| Chat.run("hello"))]))]);
+        bench.act();
+        for second in 1..=3 {
+            let now = f64::from(second) * 2.0;
+            bench.bus.time = now;
+            bench.with(|plugins, ctx| drop(plugins.running[0].errands(ctx, now)));
+        }
+        lines_said(&bench)
+    };
+    assert_eq!(said(call_of(|| Clock.wake(1, period, Again::Always))), 1, "only the one of the player");
+    assert_eq!(said(call_of(|| Clock.wake(1, period, Again::Once))), 2, "each one begins the next");
+    assert_eq!(said(call_of(|| Clock.automate(1, period))), 4);
 }
 
 #[test]

@@ -18,6 +18,7 @@ use crate::keys::Modifier;
 use crate::limits::{LONGEST_MOTTO, LONGEST_SPEECH, MOST_CALLS, MOST_TIMERS, SHORTEST_WAIT};
 use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
+use crate::rhythm::{self, Rhythm};
 use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
@@ -34,6 +35,7 @@ pub struct Wake {
     pub number: u32,
     pub at: Duration,
     pub again: Option<Duration>,
+    pub rhythm: Rhythm,
 }
 
 /// Something the plugin asked the user.
@@ -91,6 +93,8 @@ pub struct World {
     pub written: String,
     pub now: Duration,
     pub wakes: Vec<Wake>,
+    /// The one of the timer that is running now.
+    pub rhythm: Option<Rhythm>,
     pub shown: Vec<(String, bool)>,
     pub asked: Vec<Asked>,
     /// What the plugin did that its own events have not heard yet, with the call it was.
@@ -161,6 +165,7 @@ impl Default for World {
             written: String::new(),
             now: Duration::ZERO,
             wakes: Vec::new(),
+            rhythm: None,
             shown: Vec::new(),
             asked: Vec::new(),
             echoes: Vec::new(),
@@ -304,6 +309,9 @@ impl World {
         if let Some(why) = self.page_refusal(&call) {
             return Err(why);
         }
+        if self.rhythm.is_some_and(|rhythm| !rhythm.allows(&call)) {
+            return Err(rhythm::explained(&call));
+        }
         let told = self.told.iter().find(|(question, _)| *question == call).map(|(_, reply)| reply.clone());
         let reply = told.or_else(|| self.known(&call));
         if !call.is_read() {
@@ -437,6 +445,17 @@ impl World {
         })
     }
 
+    fn wake(&mut self, number: u32, wait: Duration, again: Again, rhythm: Rhythm) {
+        let wait = wait.max(SHORTEST_WAIT);
+        let again = matches!(again, Again::Always).then_some(wait);
+        self.wakes.retain(|wake| wake.number != number);
+        if self.wakes.len() < MOST_TIMERS {
+            self.wakes.push(Wake { number, at: self.now + wait, again, rhythm });
+        } else {
+            self.refused.push(format!("a new timer: {MOST_TIMERS} are already waiting"));
+        }
+    }
+
     /// What changes in the client when the plugin orders something.
     fn follow(&mut self, call: &Call) {
         if let Call::Client(ClientCall::Set { setting, is_on }) = call {
@@ -451,15 +470,9 @@ impl World {
             Call::Chat(ChatCall::ClearHistory {}) => self.history.clear(),
             Call::Clipboard(ClipboardCall::Write { text }) => self.clipboard = Some(text.clone()),
             Call::Clock(ClockCall::Wake { number, wait, again }) => {
-                let wait = (*wait).max(SHORTEST_WAIT);
-                let again = matches!(again, Again::Always).then_some(wait);
-                self.wakes.retain(|wake| wake.number != *number);
-                if self.wakes.len() < MOST_TIMERS {
-                    self.wakes.push(Wake { number: *number, at: self.now + wait, again });
-                } else {
-                    self.refused.push(format!("a new timer: {MOST_TIMERS} are already waiting"));
-                }
+                self.wake(*number, *wait, *again, Rhythm::of(self.rhythm, *again));
             }
+            Call::Clock(ClockCall::Automate { number, period }) => self.wake(*number, *period, Again::Always, Rhythm::Automated),
             Call::Clock(ClockCall::Forget { number }) => self.wakes.retain(|wake| wake.number != *number),
             Call::Console(ConsoleCall::Log { text }) => self.logged.push(text.clone()),
             Call::Me(MeCall::ChangeMotto { motto }) => self.me().motto = short(motto, LONGEST_MOTTO),

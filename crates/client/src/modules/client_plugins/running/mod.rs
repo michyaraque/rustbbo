@@ -19,6 +19,7 @@ use plugins::message::{Input, Output};
 use plugins::overlay::Mark;
 use plugins::packets::PacketName;
 use plugins::permission::Permission;
+use plugins::rhythm::Rhythm;
 use plugins::ui::{Change, Touch, Widget};
 use ui::skin::Rect;
 
@@ -28,7 +29,7 @@ use super::changes::ChatChanges;
 use super::cover::Cover;
 use super::desk::{Desk, Wish};
 use super::disk::Disk;
-use super::kept::{Allowance, Crowd, Errands, Kept, Loans, Storage};
+use super::kept::{Allowance, Automation, Crowd, Errands, Kept, Loans, Storage};
 use super::manager::Bound;
 use super::reach::{Commands, Reach};
 use super::records::Records;
@@ -113,6 +114,8 @@ impl Running {
             records: shared.records,
             diary: shared.diary,
             is_clicked: false,
+            rhythm: None,
+            automation: Automation::of(machine.additions()),
             reach: Reach { permissions: machine.permissions().to_vec(), hosts: package.about.hosts().to_vec() },
             commands: shared.commands,
         };
@@ -210,8 +213,8 @@ impl Running {
     pub fn errands(&mut self, ctx: &mut Ctx, now: f64) -> Vec<Wish> {
         let mut wishes = Vec::new();
         self.follow(Cause::Clock);
-        for number in self.kept.errands.due(now) {
-            wishes.extend(self.ask(ctx, &Input::Wake { number }).1);
+        for (number, rhythm) in self.kept.errands.due(now) {
+            wishes.extend(self.ask_in(ctx, &Input::Wake { number }, Some(rhythm)).1);
             self.touched(ctx);
         }
         for page in self.kept.errands.pages() {
@@ -244,6 +247,13 @@ impl Running {
         let (output, wishes) = self.consult(ctx, input);
         diary.end(&self.cover.about().id, output.as_ref(), self.spent - before, now);
         (output, wishes)
+    }
+
+    fn ask_in(&mut self, ctx: &mut Ctx, input: &Input, rhythm: Option<Rhythm>) -> (Option<Output>, Vec<Wish>) {
+        self.kept.rhythm = rhythm;
+        let answer = self.ask(ctx, input);
+        self.kept.rhythm = None;
+        answer
     }
 
     fn consult<E: Happening>(&mut self, ctx: &mut Ctx, input: &Input<E>) -> (Option<Output>, Vec<Wish>) {
@@ -350,7 +360,7 @@ impl Running {
     ) -> (Option<(String, Purpose)>, Vec<Wish>) {
         self.follow(cause);
         let input = Input::Act { action: action as u32, given: given.clone(), replies: replies.clone() };
-        let (output, wishes) = self.ask(ctx, &input);
+        let (output, wishes) = self.ask_in(ctx, &input, (cause == Cause::Clock).then_some(Rhythm::Repeated));
         self.touched(ctx);
         let Some(known) = self.machine.description().actions.get(action) else { return (None, wishes) };
         let question = match output {

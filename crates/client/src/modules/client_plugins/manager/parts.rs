@@ -11,6 +11,7 @@ pub enum Mood {
     Calm,
     News,
     Worry,
+    Danger,
 }
 
 impl Mood {
@@ -19,6 +20,7 @@ impl Mood {
             Self::Calm => "calm",
             Self::News => "news",
             Self::Worry => "worry",
+            Self::Danger => "danger",
         }
     }
 }

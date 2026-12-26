@@ -6,6 +6,7 @@ use plugins::api::Again;
 use plugins::events::{Answer, WebPage};
 use plugins::hosts::refusal;
 use plugins::limits::{LONGEST_ADDRESS, MOST_TIMERS, SHORTEST_WAIT};
+use plugins::rhythm::Rhythm;
 
 const MOST_AT_ONCE: usize = 4;
 const LARGEST_ANSWER: u64 = 2 << 20;
@@ -16,6 +17,7 @@ struct Timer {
     number: u32,
     at: f64,
     period: Option<f64>,
+    rhythm: Rhythm,
 }
 
 pub struct Errands {
@@ -45,11 +47,11 @@ fn answer(result: Result<Vec<u8>, RequestError>) -> Answer {
 }
 
 impl Errands {
-    pub fn wake(&mut self, now: f64, number: u32, wait: Duration, again: Again) {
+    pub fn wake(&mut self, now: f64, (number, rhythm): (u32, Rhythm), wait: Duration, again: Again) {
         self.forget(number);
         if self.timers.len() < MOST_TIMERS {
             let wait = wait.max(SHORTEST_WAIT).as_secs_f64();
-            self.timers.push(Timer { number, at: now + wait, period: (again == Again::Always).then_some(wait) });
+            self.timers.push(Timer { number, at: now + wait, period: (again == Again::Always).then_some(wait), rhythm });
         } else {
             log::warn!("a plugin has too many timers: the new one does not run");
         }
@@ -85,13 +87,13 @@ impl Errands {
         Ok(())
     }
 
-    pub fn due(&mut self, now: f64) -> Vec<u32> {
+    pub fn due(&mut self, now: f64) -> Vec<(u32, Rhythm)> {
         let mut ready = Vec::new();
         self.timers.retain_mut(|timer| {
             if now < timer.at {
                 return true;
             }
-            ready.push(timer.number);
+            ready.push((timer.number, timer.rhythm));
             timer.period.is_some_and(|period| {
                 timer.at = now + period;
                 true
@@ -137,12 +139,13 @@ mod tests {
     fn timers_run_once_or_go_on_until_they_are_forgotten() {
         let mut errands = Errands::default();
         let second = Duration::from_secs(1);
-        errands.wake(0.0, 1, second, Again::Once);
-        errands.wake(0.0, 2, second, Again::Always);
-        assert_eq!((errands.due(0.9), errands.due(1.0), errands.due(2.0)), (vec![], vec![1, 2], vec![2]));
+        errands.wake(0.0, (1, Rhythm::Once), second, Again::Once);
+        errands.wake(0.0, (2, Rhythm::Automated), second, Again::Always);
+        let (once, again) = ((1, Rhythm::Once), (2, Rhythm::Automated));
+        assert_eq!((errands.due(0.9), errands.due(1.0), errands.due(2.0)), (vec![], vec![once, again], vec![again]));
         errands.forget(2);
         assert!(errands.due(9.0).is_empty());
-        (0..200).for_each(|number| errands.wake(9.0, number, second, Again::Always));
+        (0..200).for_each(|number| errands.wake(9.0, (number, Rhythm::Repeated), second, Again::Always));
         assert_eq!(errands.timers.len(), MOST_TIMERS);
     }
 

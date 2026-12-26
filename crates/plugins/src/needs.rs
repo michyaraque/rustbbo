@@ -24,6 +24,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Chat", "written", &[Permission::Speak]),
     ("Clipboard", "read", &[Permission::ReadClipboard]),
     ("Clipboard", "write", &[Permission::Clipboard]),
+    ("Clock", "automate", &[Permission::Automation]),
     ("Collectibles", "ask", &[Permission::Inventory]),
     ("Currency", "amount", &[Permission::Purse]),
     ("Doorbell", "let_in", &[Permission::Moderate]),

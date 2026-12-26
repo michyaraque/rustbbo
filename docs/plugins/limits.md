@@ -56,6 +56,8 @@ The player reads the names of the pages. [The web](web.md) tells the rest.
 
 - **A call.** `Me.wear(&look)` needs `look`.
 - **An event.** `fn chat` needs `chat`.
+- **A timer that acts by itself.** `timer.automate(…)` needs `automation`: see
+  [In the name of the player](asking.md#in-the-name-of-the-player).
 - **What a command receives.** A method with `user: User` and a `#[command]` looks for the user by name, so it needs
   `users`.
 

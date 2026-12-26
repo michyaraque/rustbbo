@@ -41,6 +41,8 @@ use plugin_host::Package;
 use plugins::api::Call;
 use plugins::events::EventKind;
 use plugins::phrases::Phrases;
+use plugins::rhythm;
+use plugins::wire;
 use plugins::windows::Page;
 
 pub use self::avatar::{pose_named, pose_of, tile_of};
@@ -109,7 +111,18 @@ impl<'a, 'c> Desk<'a, 'c> {
         });
     }
 
+    fn leaves_out(&mut self, call: &Call) -> bool {
+        let is_left_out = self.kept.automation.is_asked() && self.kept.rhythm.is_some_and(|rhythm| !rhythm.allows(call));
+        if is_left_out && self.kept.automation.explains() {
+            self.kept.diary.trouble(&self.package.about.id, &rhythm::explained(call), self.ctx.time());
+        }
+        is_left_out
+    }
+
     pub fn answer(&mut self, call: Call) -> Vec<u8> {
+        if self.leaves_out(&call) {
+            return wire::encode(&());
+        }
         let watched = self.kept.diary.watches(&call).then(|| (call.clone(), Instant::now()));
         let before = self.ctx.bus.mark();
         let reply = call.answer(self);

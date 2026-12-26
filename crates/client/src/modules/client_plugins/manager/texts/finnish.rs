@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Napsauttaa huonetta puolestasi",
         furni: "Käyttää, siirtää ja poimia huonekaluja nimissäsi",
         travel: "Viedä sinut muihin huoneisiin",
+        automation: "Toistaa itsestään asioita nimissäsi, kuten puhua tai käyttää huonekaluja, myös kun olet poissa",
     },
 };

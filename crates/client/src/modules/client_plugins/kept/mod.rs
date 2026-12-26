@@ -1,4 +1,5 @@
 mod allowance;
+mod automation;
 mod crowd;
 mod errands;
 mod loans;
@@ -9,8 +10,10 @@ use std::rc::Rc;
 
 use ahash::AHashSet;
 use plugins::packets::PacketName;
+use plugins::rhythm::Rhythm;
 
 pub use self::allowance::{Allowance, Charge};
+pub use self::automation::Automation;
 pub use self::crowd::Crowd;
 pub use self::errands::Errands;
 pub use self::loans::Loans;
@@ -31,6 +34,8 @@ pub struct Kept {
     pub records: Rc<RefCell<Records>>,
     pub diary: Diary,
     pub is_clicked: bool,
+    pub rhythm: Option<Rhythm>,
+    pub automation: Automation,
     pub reach: Reach,
     pub commands: Commands,
 }

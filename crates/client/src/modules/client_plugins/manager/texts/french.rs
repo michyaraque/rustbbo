@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Cliquer dans l'appart à ta place",
         furni: "Utiliser, déplacer et ramasser des mobis en ton nom",
         travel: "T'emmener dans d'autres apparts",
+        automation: "Répéter tout seul des actions en ton nom, comme parler ou utiliser des mobis, même en ton absence",
     },
 };

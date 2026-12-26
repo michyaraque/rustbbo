@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Click in the room for you",
         furni: "Use, move and pick up furni in your name",
         travel: "Take you to other rooms",
+        automation: "Repeat things in your name by itself, such as speaking or using furni, also while you are away",
     },
 };

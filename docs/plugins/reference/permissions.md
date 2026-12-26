@@ -221,3 +221,9 @@ Calls: [`Wired.set_value`](calls.md#wired).
 Change how the hotel sets up the client, such as the pictures of the hotel view.
 
 Calls: [`Hotel.set_external_variable`](calls.md#hotel), [`Hotel.reset_external_variable`](calls.md#hotel).
+
+## automation
+
+Repeat what its other permissions allow, such as speaking or using furni, without you doing anything and also while you are away.
+
+Calls: [`Clock.automate`](calls.md#clock).

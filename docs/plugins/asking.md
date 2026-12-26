@@ -160,6 +160,7 @@ impl Kettle {
 |---|---|
 | `timer.after(wait, …)` | runs it once |
 | `timer.every(period, …)` | runs it again and again |
+| `timer.automate(period, …)` | the same, and it can do things [in the name of the player](#in-the-name-of-the-player) |
 | `timer.pause()`, `timer.go_on()` | stops the time, and goes on from there |
 | `timer.stop()` | it does not run any more |
 | `timer.is_running()`, `timer.is_stopped()` | how it is. A paused one is neither |
@@ -171,5 +172,37 @@ countdown with a pause.
 
 There can be 64 waits at the same time, and the shortest is 50 milliseconds. They are not saved, so give a `Timer`
 `#[skip]`. For something that always goes on, [`#[every]`](places.md#every-so-often) is shorter.
+
+### In the name of the player
+
+What goes on by itself can change the screen, play sounds and look at things. To speak, walk, use furni, send messages to the
+hotel or do anything else the others notice, begin it with `automate`:
+
+```rust
+#[plugin]
+struct Host {
+    #[skip]
+    timer: Timer,
+}
+
+#[actions]
+impl Host {
+    /// Welcomes the room every five minutes, or stops.
+    #[command("welcome")]
+    fn welcome(&mut self) {
+        if self.timer.is_stopped() {
+            self.timer.automate(Duration::from_mins(5), |_: &mut Self| Chat.say("Welcome to my room"));
+        } else {
+            self.timer.stop();
+        }
+    }
+}
+```
+
+It needs the permission `automation`, besides the one of what it does, here `speak`. The player reads it before turning the
+plugin on. Give a way to stop it, and stop it in `room_left` if it only makes sense in that room.
+
+With `every`, with `#[every]` or with an `after` that begins the next one, those orders are left out. The box "To fix" says
+which one, and a test fails on its line. Something done once with `after`, a while after the player asked for it, needs nothing.
 
 Do not wait inside a method, with a loop or a `sleep`. The whole client would wait with you, so it stops the plugin.

@@ -223,7 +223,8 @@ fn look_at_the_clock(&mut self) {
 ```
 
 It runs once when the plugin starts and then each time that much passes. The shortest time is a tenth of a second. For
-something that starts and stops, use [a timer](asking.md#timers).
+something that starts and stops, or that acts [in the name of the player](asking.md#in-the-name-of-the-player), use
+[a timer](asking.md#timers).
 
 ## Only sometimes
 

@@ -82,11 +82,13 @@ The client has a list of plugins that players install with a click. All of them 
    ones.
 4. Open a pull request: the page of GitHub where you offer your change and we talk about it.
 
-A person reads the code. They look at five things:
+A person reads the code. They look at six things:
 
 - It does what it says.
 - It asks for what it needs and nothing else, and the reasons it gives are true.
-- It respects others: it does not flood, repeat clicks or messages while the player is away, or get things for free.
+- It is open about what it does by itself: what it repeats in the name of the player has the permission
+  [`automation`](asking.md#in-the-name-of-the-player), with a reason that says what it repeats and how it is stopped.
+- It does not get things for free.
 - It is yours, and so are its pictures, or you may share them and say where they come from.
 - It can be read: few dependencies, and no `build.rs`, which is a program that would run in our computer while yours is built.
 

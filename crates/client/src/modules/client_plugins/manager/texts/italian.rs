@@ -164,5 +164,6 @@ pub const TEXTS: Texts = Texts {
         click: "Fare clic nella stanza al posto tuo",
         furni: "Usare, spostare e raccogliere furni a tuo nome",
         travel: "Portarti in altre stanze",
+        automation: "Ripetere da solo azioni a tuo nome, come parlare o usare i furni, anche quando non ci sei",
     },
 };

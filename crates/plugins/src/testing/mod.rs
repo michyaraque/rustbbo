@@ -64,6 +64,7 @@ use crate::message::{Input, Output};
 use crate::packets::PacketName;
 use crate::phrases::MAIN_LANGUAGE;
 use crate::program::{Program, Runtime};
+use crate::rhythm::Rhythm;
 use crate::ui::Touch;
 use crate::wire;
 
@@ -332,19 +333,21 @@ impl<P: Program> Client<P> {
 
     #[track_caller]
     fn run_due(&mut self, now: Duration) {
-        let mut numbers = Vec::new();
+        let mut ready = Vec::new();
         self.world().wakes.retain_mut(|wake| {
             if wake.at > now {
                 return true;
             }
-            numbers.push(wake.number);
+            ready.push((wake.number, wake.rhythm));
             wake.again.is_some_and(|period| {
                 wake.at = now + period;
                 true
             })
         });
-        for number in numbers {
+        for (number, rhythm) in ready {
+            self.world().rhythm = Some(rhythm);
             self.ask(Input::Wake { number });
+            self.world().rhythm = None;
             self.redraw();
         }
         let due: Vec<usize> = self.timers.iter().filter(|(_, at)| **at <= now).map(|(action, _)| *action).collect();
@@ -354,7 +357,9 @@ impl<P: Program> Client<P> {
                 _ => None,
             });
             self.timers.insert(action, now + period.unwrap_or(SHORTEST_PERIOD));
+            self.world().rhythm = Some(Rhythm::Repeated);
             self.run(action, Argument::Nothing, Replies::default());
+            self.world().rhythm = None;
         }
     }
 
