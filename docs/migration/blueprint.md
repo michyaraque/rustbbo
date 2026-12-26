@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2698 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 374 905 |
+| files | 6411 | 2701 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 375 219 |
 | largest file | | 1273 lines; 12 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate, except the calls of a plugin to the client (WebAssembly imports) the terminal of Windows and what only the system knows about the process (memory, time and priority, on Windows and macOS) |
 
@@ -30,7 +30,7 @@ its own client never uses: the [dead messages](dead-messages.md) and the [dead w
 | protocol | 1195 | 1195 | 100.0 |
 | interfaces (window layouts the reference uses, ported as views) | 562 | 562 | 100.0 |
 | port (overall: messages and windows) | 1757 | 1757 | 100.0 |
-| roadmap items checked (only what has been planned so far) | 289 | 306 | 94.4 |
+| roadmap items checked (only what has been planned so far) | 290 | 307 | 94.5 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -439,6 +439,7 @@ Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `d
 - [x] API over every area of the client: events, calls, places (keys, commands, menus, windows, bars, overlays), room drawing, packets, web
 - [x] permissions read from the program itself, accepted by the player before it runs
 - [x] permissions declared by the author in Cargo.toml (a list, or a section with the reason by language and the hosts of web), compared with what the program uses: cargo plugin check, pack and index refuse what is missing or not used, the client refuses a plugin that does more than it says, and the question and the page show the reason as the words of the author under ours
+- [x] permission `automation`: what a timer repeats in the name of the player is left out without it, and the player reads it in red
 - [x] shop for players: look, install, use, with who made each plugin, pictures and what is new; signed list; a `.plugin` file of a friend is dropped on the client, which says that nobody has reviewed it
 - [x] security review: a plugin cannot do through a command, a message or an event what it has no permission for, freeze the client, hide its switch or pass for another (`docs/plugins/limits.md`, tests `hostile.rs`)
 - [x] tools for authors behind a developer mode: `cargo plugin new, dev, test, shot, check, pack, index`, pretend client for tests, orders for the demo hotel

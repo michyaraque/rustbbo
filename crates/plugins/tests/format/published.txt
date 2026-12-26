@@ -1,4 +1,4 @@
-1.2.0 1 6
+1.2.1 1 7
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -219,6 +219,7 @@ Asked ClockCall[1] Seconds {  }
 Asked ClockCall[2] OpenFor {  }
 Asked ClockCall[3] Wake { number: u32, wait: Duration, again: Again }
 Asked ClockCall[4] Forget { number: u32 }
+Asked ClockCall[5] Automate { number: u32, period: Duration }
 Asked CollectiblesCall[0] Ask {  }
 Asked Color(u32)
 Asked ConsoleCall[0] Log { text: text }
@@ -2241,6 +2242,7 @@ Asked Zoom[4] Eight
 Asked Zoom[5] Sixteen
 Asked answer -> Output
 Asked call -> Call
+Asked permission automation
 Asked permission chat
 Asked permission click
 Asked permission clipboard
@@ -3165,6 +3167,7 @@ Told Client.reset -> ()
 Told Client.set -> ()
 Told Clipboard.read -> ?text
 Told Clipboard.write -> ()
+Told Clock.automate -> ()
 Told Clock.forget -> ()
 Told Clock.now -> Date
 Told Clock.open_for -> Duration
