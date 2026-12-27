@@ -555,7 +555,7 @@ The users of the room and their profiles.
 
 ## Web
 
-Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`.
+Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`, and only with the methods and headers it lists there.
 
 | Call | What it does | Permission |
 |---|---|---|

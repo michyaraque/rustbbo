@@ -131,7 +131,7 @@ impl Running {
             has_drawn_the_floor: false,
             rhythm: None,
             automation: Automation::of(machine.additions()),
-            reach: Reach { permissions: machine.permissions().to_vec(), hosts: package.about.hosts().to_vec() },
+            reach: Reach { permissions: machine.permissions().to_vec(), network: package.about.network() },
             commands: shared.commands,
         };
         Ok(Self {

@@ -7,6 +7,7 @@ use plugins::actions::{Action, Place};
 use plugins::hosts;
 use plugins::permission::Permission;
 use plugins::phrases::MAIN_LANGUAGE;
+use plugins::requests::{method_name, method_named};
 use plugins::windows::Page;
 
 use crate::declared::Agreement;
@@ -132,6 +133,36 @@ fn idle_hosts(project: &Project, source: &Source) -> Vec<String> {
     idle.map(|host| format!("nothing in the code names {host}: take it out of the hosts of web if it is not asked for")).collect()
 }
 
+fn ways(project: &Project, source: &Source) -> Vec<Mistake> {
+    if !project.about.permissions.contains_key(Permission::Web.name()) {
+        return Vec::new();
+    }
+    let network = project.about.network();
+    let mut told = BTreeSet::new();
+    let mistake =
+        |Text { file, line, .. }: &Text, message: String| Mistake { message, file: file.clone(), line: *line, matter: Matter::Pages };
+    let methods = source.methods.iter().filter_map(|used| {
+        let why = network.method_refusal(method_named(&used.text)?)?;
+        Some(mistake(used, format!("it sends {} requests: {why}", used.text)))
+    });
+    let headers = source.headers.iter().filter_map(|used| {
+        let why = network.header_refusal(&used.text)?;
+        Some(mistake(used, format!("it writes the header {}: {why}", used.text)))
+    });
+    methods.chain(headers).filter(|found| told.insert(found.message.clone())).collect()
+}
+
+fn idle_ways(project: &Project, source: &Source) -> Vec<String> {
+    let Some(web) = project.about.permissions.get(Permission::Web.name()) else { return Vec::new() };
+    let methods =
+        web.methods.iter().map(|&method| method_name(method)).filter(|name| !source.methods.iter().any(|used| used.text == *name));
+    let headers = web.headers.iter().filter(|header| !source.headers.iter().any(|used| used.text.eq_ignore_ascii_case(header)));
+    let methods = methods.map(|name| format!("nothing in the code sends {name}: take it out of the methods of web if it is not sent"));
+    let headers =
+        headers.map(|header| format!("nothing in the code writes {header}: take it out of the headers of web if it is not written"));
+    methods.chain(headers).collect()
+}
+
 fn agreement(project: &Project, machine: &Machine, source: &Source) -> Agreement {
     project.declared.compare(&project.about.permissions, machine.permissions(), &Uses::of(&project.folder), &named_hosts(source))
 }
@@ -153,6 +184,7 @@ pub fn findings(project: &Project, program: &[u8]) -> Findings {
 fn in_files(project: &Project, source: &Source) -> Findings {
     let mut findings = texts::check(&project.folder, source);
     findings.wrong.extend(addresses(project, source));
+    findings.wrong.extend(ways(project, source));
     findings
 }
 
@@ -219,6 +251,7 @@ pub fn report(project: &Project) -> Result<(), Trouble> {
     let Findings { wrong, doubts } = in_files(project, &source);
     doubts.iter().for_each(note);
     idle_hosts(project, &source).iter().for_each(note);
+    idle_ways(project, &source).iter().for_each(note);
     closed(&machine.description().actions, &source).iter().for_each(note);
     let mut mistakes = mistakes(&package, &machine);
     let Agreement { missing, unused } = agreement(project, &machine, &source);
@@ -240,9 +273,19 @@ pub fn report(project: &Project) -> Result<(), Trouble> {
         if let Some(why) = project.about.why(permission, MAIN_LANGUAGE) {
             println!("    {why}");
         }
+        if let Some(does) = project.about.does(MAIN_LANGUAGE).filter(|_| permission == Permission::Web) {
+            println!("    {does}");
+        }
     }
-    for host in project.about.hosts() {
+    let network = project.about.network();
+    for host in &network.hosts {
         println!("  it asks for pages of {host}");
+    }
+    if !network.hosts.is_empty() {
+        println!("  with {}", network.methods.iter().map(|&method| method_name(method)).collect::<Vec<_>>().join(", "));
+    }
+    if !network.headers.is_empty() {
+        println!("  writing {}", network.headers.join(", "));
     }
     Ok(())
 }
@@ -301,6 +344,33 @@ mod tests {
         assert_eq!(idle_hosts(&project, &Source::from_code("fn a() {}")).len(), 1);
         project.about.permissions.clear();
         assert_eq!(addresses(&project, &Source::from_code(code)).len(), 1, "that the web is missing is told once, with all its hosts");
+    }
+
+    #[test]
+    fn a_method_or_a_header_that_the_web_does_not_list_is_found_where_it_is_first_used() {
+        let about = r#"{"id":"bot","version":"1.0.0","name":{},"permissions":{"web":{"hosts":["example.com"],"methods":["GET","PATCH"],
+            "headers":["Authorization"]}}}"#;
+        let project =
+            Project { folder: Default::default(), about: serde_json::from_str(about).expect("a plugin"), declared: Default::default() };
+        let code = r#"fn go() {
+            Web.send("https://example.com/a", &1);
+            Web.request(&Request::delete("https://example.com/b").header("X-Api-Key", "k").header("Authorization", "x"));
+            Web.request(&Request::delete("https://example.com/c"));
+        }"#;
+        let source = Source::from_code(code);
+        let found: Vec<String> = ways(&project, &source).iter().map(ToString::to_string).collect();
+        assert_eq!(
+            found,
+            [
+                "src/lib.rs, line 2: it sends POST requests: write methods = [\"GET\", \"POST\", \"PATCH\"] in the web of Cargo.toml",
+                "src/lib.rs, line 3: it sends DELETE requests: write methods = [\"GET\", \"PATCH\", \"DELETE\"] in the web of Cargo.toml",
+                "src/lib.rs, line 3: it writes the header X-Api-Key: add \"X-Api-Key\" to the headers of web in Cargo.toml",
+            ]
+        );
+        let idle = idle_ways(&project, &source);
+        assert!(idle.len() == 2 && idle[0].contains("sends GET") && idle[1].contains("sends PATCH"), "{idle:?}");
+        let quiet = Project { about: serde_json::from_str(r#"{"id":"a","version":"1.0.0","name":{}}"#).expect("a plugin"), ..project };
+        assert!(ways(&quiet, &source).is_empty(), "that the web is missing is told with the permissions");
     }
 
     #[test]

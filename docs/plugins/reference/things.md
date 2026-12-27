@@ -973,7 +973,7 @@ A quest and how far you are.
 
 ## Request
 
-A request to a page: `Web.request(&Request::post("https://example.com/notes").json(&note))`. The client checks it before it leaves: the host is one of the permission `web`, and the headers are among those a page may receive from a plugin.
+A request to a page: `Web.request(&Request::post("https://example.com/notes").json(&note))`. The client checks it before it leaves: its host, its method and its headers are those the permission `web` of `Cargo.toml` declares.
 
 | Field | What it is |
 |---|---|
@@ -995,7 +995,7 @@ A request to a page: `Web.request(&Request::post("https://example.com/notes").js
 | `json(value: &T) -> Self` | Sends something as JSON. |
 | `text(text: impl ToString) -> Self` | Sends a plain text. |
 | `query(name: impl ToString, value: impl ToString) -> Self` | Adds `name=value` after the `?` of the address. The client escapes them. |
-| `header(name: impl ToString, value: impl ToString) -> Self` | Adds a header: `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` or `X-Audit-Log-Reason`. |
+| `header(name: impl ToString, value: impl ToString) -> Self` | Adds a header. `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` and `X-Audit-Log-Reason` go always; any other, such as `Authorization`, only when the permission `web` lists it in `headers`. |
 | `tag(tag: impl ToString) -> Self` | A text of yours that comes back in `reply.tag`. |
 
 ## RewardTrack

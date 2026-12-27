@@ -14,7 +14,8 @@ pub trait Sent: Serialize {}
 #[diagnostic::do_not_recommend]
 impl<T: Serialize + ?Sized> Sent for T {}
 
-/// Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`.
+/// Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`, and only with
+/// the methods and headers it lists there.
 #[plugin_macros::calls(Web)]
 pub trait WebHost {
     /// Asks for a page. What it answers arrives in the event `web_page`.
@@ -48,6 +49,7 @@ impl Web {
 
 /// What a request does with the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
 pub enum Method {
     /// Reads it.
     Get,
@@ -79,8 +81,8 @@ pub enum Body {
 
 /// A request to a page: `Web.request(&Request::post("https://example.com/notes").json(&note))`.
 ///
-/// The client checks it before it leaves: the host is one of the permission `web`, and the headers are among those a page may
-/// receive from a plugin.
+/// The client checks it before it leaves: its host, its method and its headers are those the permission `web` of `Cargo.toml`
+/// declares.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Request {
     /// What it does.
@@ -150,7 +152,8 @@ impl Request {
         self
     }
 
-    /// Adds a header: `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` or `X-Audit-Log-Reason`.
+    /// Adds a header. `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` and `X-Audit-Log-Reason` go always; any other,
+    /// such as `Authorization`, only when the permission `web` lists it in `headers`.
     pub fn header(mut self, name: impl ToString, value: impl ToString) -> Self {
         self.headers.push((name.to_string(), value.to_string()));
         self

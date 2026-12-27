@@ -2,6 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use plugins::permission::Permission;
+use plugins::requests::Network;
 
 use super::places;
 
@@ -15,7 +16,7 @@ pub fn begins_the_own_command(written: &str) -> bool {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Reach {
     pub permissions: Vec<Permission>,
-    pub hosts: Vec<String>,
+    pub network: Network,
 }
 
 impl Reach {
@@ -24,7 +25,7 @@ impl Reach {
     }
 
     fn covers(&self, other: &Self) -> bool {
-        other.permissions.iter().all(|&permission| self.has(permission)) && other.hosts.iter().all(|host| self.hosts.contains(host))
+        other.permissions.iter().all(|&permission| self.has(permission)) && self.network.covers(&other.network)
     }
 }
 
@@ -72,11 +73,24 @@ impl Commands {
 
 #[cfg(test)]
 mod tests {
+    use plugins::api::Method;
+
     use super::*;
     use crate::modules::game_chat::commands::KNOWN;
 
     fn reach(permissions: &[Permission], hosts: &[&str]) -> Reach {
-        Reach { permissions: permissions.to_vec(), hosts: hosts.iter().map(|&host| host.into()).collect() }
+        let network = Network::declared(hosts.iter().map(|&host| host.into()).collect(), Vec::new(), Vec::new());
+        Reach { permissions: permissions.to_vec(), network }
+    }
+
+    #[test]
+    fn a_command_never_reaches_more_of_the_internet_than_the_plugin_that_writes_it() {
+        let commands = Commands::default();
+        let bot = Network::declared(vec!["example.com".into()], vec![Method::Get, Method::Delete], vec!["Authorization".into()]);
+        commands.set([("clear".into(), Reach { permissions: vec![Permission::Web], network: bot.clone() })]);
+        let plain = reach(&[Permission::Web], &["example.com"]);
+        assert!(!commands.admit(":clear", &plain), "it would delete and sign in");
+        assert!(commands.admit(":clear", &Reach { permissions: vec![Permission::Web], network: bot }));
     }
 
     #[test]

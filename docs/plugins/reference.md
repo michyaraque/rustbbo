@@ -53,7 +53,7 @@ Everything the API has. These pages are written from the code, so they are never
 | [Theme](reference/calls.md#theme) | The colours of the client. Everything goes back to how it was when the plugin stops. |
 | [Trade](reference/calls.md#trade) | The trade with another user. `user.trade()` asks somebody for one. |
 | [Users](reference/calls.md#users) | The users of the room and their profiles. |
-| [Web](reference/calls.md#web) | Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`. |
+| [Web](reference/calls.md#web) | Pages of the internet. Only those of the hosts written in the permission `web` of its `Cargo.toml`, with `https`, and only with the methods and headers it lists there. |
 | [Windows](reference/calls.md#windows) | The windows and the questions. |
 | [Wired](reference/calls.md#wired) | The wired of the room. |
 | [Client](reference/calls.md#client) | The settings of the client. The player keeps theirs, and changing one in its window wins over the plugin. |

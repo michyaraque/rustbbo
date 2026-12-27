@@ -2,11 +2,10 @@ use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use platform::http::{Call, Reply, RequestError, Stranger};
-use plugins::api::Again;
+use plugins::api::{Again, Method};
 use plugins::events::{Answer, WebPage, WebReply};
-use plugins::hosts::refusal;
 use plugins::limits::{LONGEST_ADDRESS, MOST_TIMERS, SHORTEST_WAIT};
-use plugins::requests::is_readable_header;
+use plugins::requests::{Network, is_readable_header};
 use plugins::rhythm::Rhythm;
 
 const MOST_AT_ONCE: usize = 4;
@@ -90,9 +89,11 @@ impl Errands {
         (self.on_their_way >= MOST_AT_ONCE).then(|| format!("{MOST_AT_ONCE} pages are already on their way: wait for one"))
     }
 
-    pub fn ask(&mut self, address: &str, sent: Option<&str>, hosts: &[String]) -> Result<(), String> {
+    pub fn ask(&mut self, address: &str, sent: Option<&str>, network: &Network) -> Result<(), String> {
         let is_large = sent.is_some_and(|sent| sent.len() > LARGEST_QUESTION);
-        let trouble = refusal(address, hosts)
+        let method = if sent.is_some() { Method::Post } else { Method::Get };
+        let trouble = network
+            .refusal(method, address)
             .or_else(|| self.is_crowded())
             .or_else(|| is_large.then(|| format!("it sends more than {} KB", LARGEST_QUESTION >> 10)));
         if let Some(why) = trouble {
@@ -167,11 +168,16 @@ impl Errands {
 mod tests {
     use super::*;
 
+    fn reading(methods: &[Method]) -> Network {
+        Network::declared(vec!["example.com".to_owned()], methods.to_vec(), Vec::new())
+    }
+
     #[test]
     fn only_the_declared_hosts_are_asked() {
-        let hosts = ["example.com".to_owned()];
+        let network = reading(&[]);
+        let refusal = |address: &str| network.refusal(Method::Get, address);
         for address in ["https://example.com", "https://example.com/a?b=c#d", "https://example.com?x"] {
-            assert!(refusal(address, &hosts).is_none(), "{address}");
+            assert!(refusal(address).is_none(), "{address}");
         }
         for address in [
             "http://example.com",
@@ -184,9 +190,19 @@ mod tests {
             "file:///c/secret",
             "https://example.com/ a",
         ] {
-            assert!(!refusal(address, &hosts).is_none(), "{address}");
+            assert!(refusal(address).is_some(), "{address}");
         }
-        assert!(refusal("https://example.com", &[]).is_some());
+        assert!(Network::default().refusal(Method::Get, "https://example.com").is_some());
+    }
+
+    #[test]
+    fn a_page_is_only_sent_something_when_the_web_lets_it_send() {
+        let mut errands = Errands::default();
+        let why = errands.ask("https://example.com", Some("{}"), &reading(&[Method::Get])).expect_err("it only reads");
+        assert_eq!(why, "write methods = [\"GET\", \"POST\"] in the web of Cargo.toml");
+        let why = errands.ask("https://example.com", None, &reading(&[Method::Delete])).expect_err("it only deletes");
+        assert!(why.contains("[\"GET\", \"DELETE\"]"), "{why}");
+        assert!(errands.pages().iter().all(|page| matches!(page.answer, Answer::Failed(_))), "the plugin hears why");
     }
 
     #[test]
@@ -206,7 +222,7 @@ mod tests {
     #[test]
     fn a_page_that_cannot_be_asked_for_is_answered_too() {
         let mut errands = Errands::default();
-        let why = errands.ask("https://example.com", None, &[]).expect_err("it declares no hosts");
+        let why = errands.ask("https://example.com", None, &Network::default()).expect_err("it declares no hosts");
         assert!(why.starts_with("write web = { hosts = [\"example.com\"] }"), "{why}");
         let pages = errands.pages();
         assert!(matches!(&pages[..], [WebPage { address, answer: Answer::Failed(_) }] if address == "https://example.com"));
@@ -217,7 +233,7 @@ mod tests {
     fn a_flood_of_wrong_addresses_does_not_fill_the_memory() {
         let mut errands = Errands::default();
         let long = "ñ".repeat(100_000);
-        (0..1_000).for_each(|_| drop(errands.ask(&long, None, &[])));
+        (0..1_000).for_each(|_| drop(errands.ask(&long, None, &Network::default())));
         (0..1_000).for_each(|_| errands.refuse(WebReply { address: long.clone(), tag: long.clone(), ..WebReply::default() }, "no"));
         let kept: usize = errands.pages().iter().map(|page| page.address.len()).sum();
         let replied: usize = errands.replies().iter().map(|reply| reply.address.len() + reply.tag.len()).sum();

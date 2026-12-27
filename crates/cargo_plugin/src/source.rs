@@ -2,7 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::str::FromStr;
 
+use plugins::api::Method;
 use plugins::phrases::HOLE;
+use plugins::requests::{method_name, method_named};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
 const CODE: &str = "src";
@@ -44,6 +46,10 @@ const TOOLBAR: &str = "toolbar";
 const COMMAND: &str = "command";
 const WEB: &str = "Web";
 const ASKED: [&str; 3] = ["ask", "send", "send_json"];
+const REQUEST: &str = "Request";
+const WAYS: [&str; 5] = ["get", "post", "put", "patch", "delete"];
+const MADE: &str = "new";
+const HEADER: &str = "header";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Text {
@@ -57,6 +63,8 @@ pub struct Source {
     pub known: BTreeSet<String>,
     pub shown: Vec<Text>,
     pub addresses: Vec<Text>,
+    pub methods: Vec<Text>,
+    pub headers: Vec<Text>,
 }
 
 pub fn plain(written: &str) -> String {
@@ -241,10 +249,50 @@ impl Reader<'_> {
             let texts = self.values(&arguments);
             self.show(texts);
         }
+        if method == HEADER
+            && let Some(name) = self.header_name(&arguments)
+        {
+            self.source.headers.push(name);
+        }
         if owner.as_deref() == Some(WEB) && ASKED.contains(&method.as_str()) {
+            let way = if method == "ask" { Method::Get } else { Method::Post };
+            self.source.methods.push(self.text(&tokens[at + 1], method_name(way).to_owned()));
             let first: Vec<TokenTree> = arguments.into_iter().take_while(|token| !is_mark(Some(token), ',')).collect();
             let address = self.address(&first);
             self.source.addresses.extend(address);
+        }
+    }
+
+    fn header_name(&self, arguments: &[TokenTree]) -> Option<Text> {
+        let mut parts = arguments.split(|token| is_mark(Some(token), ','));
+        let ([name], Some(_)) = (parts.next()?, parts.next()) else { return None };
+        match name {
+            TokenTree::Ident(constant) => self.constants.get(&constant.to_string()).map(|text| self.text(name, text.clone())),
+            _ => text_of(name).map(|text| self.text(name, text)),
+        }
+    }
+
+    fn request(&mut self, tokens: &[TokenTree], at: usize) {
+        let is_made =
+            name_of(tokens.get(at)).as_deref() == Some(REQUEST) && is_mark(tokens.get(at + 1), ':') && is_mark(tokens.get(at + 2), ':');
+        let (true, Some(way), Some(arguments)) = (is_made, name_of(tokens.get(at + 3)), inside(tokens.get(at + 4), Delimiter::Parenthesis))
+        else {
+            return;
+        };
+        let mut parts = arguments.split(|token| is_mark(Some(token), ','));
+        let (method, address) = match way.as_str() {
+            MADE => {
+                let named = parts.next().and_then(|first| first.iter().rev().find_map(|token| name_of(Some(token))));
+                (named.and_then(|name| method_named(&name.to_uppercase())), parts.next())
+            }
+            way if WAYS.contains(&way) => (method_named(&way.to_uppercase()), parts.next()),
+            _ => return,
+        };
+        if let Some(method) = method {
+            self.source.methods.push(self.text(&tokens[at + 3], method_name(method).to_owned()));
+        }
+        if let Some(address) = address.and_then(|address| self.address(address)) {
+            self.source.addresses.push(address);
         }
     }
 
@@ -267,6 +315,7 @@ impl Reader<'_> {
             }
             let Some(token) = tokens.get(at) else { break };
             self.call(tokens, at);
+            self.request(tokens, at);
             match token {
                 TokenTree::Group(group) => self.read(&group.stream().into_iter().collect::<Vec<_>>()),
                 TokenTree::Ident(name) => {
@@ -403,6 +452,26 @@ mod tests {
     fn the_addresses_are_followed_to_where_they_are_written() {
         let addresses: Vec<String> = Source::from_code(CODE).addresses.into_iter().map(|address| address.text).collect();
         assert_eq!(addresses, ["https://api.example.com/advice", "https://example.com/{minutes_left}"]);
+    }
+
+    #[test]
+    fn the_methods_and_the_headers_of_the_requests_are_followed() {
+        let source = Source::from_code(
+            r#"
+            const KEY: &str = "X-Api-Key";
+            fn go() {
+                Web.ask("https://example.com/a");
+                Web.request(&Request::delete("https://example.com/b").header("Authorization", "Bot x").header(KEY, "k"));
+                Web.request(&Request::new(Method::Patch, format!("https://example.com/{id}")));
+                let wait = reply.header("Retry-After");
+            }
+            "#,
+        );
+        let texts = |found: &[Text]| found.iter().map(|text| text.text.clone()).collect::<Vec<_>>();
+        assert_eq!(texts(&source.methods), ["GET", "DELETE", "PATCH"]);
+        assert_eq!(texts(&source.headers), ["Authorization", "X-Api-Key"]);
+        assert_eq!(texts(&source.addresses), ["https://example.com/a", "https://example.com/b", "https://example.com/{id}"]);
+        assert_eq!(source.methods[1].line, 5);
     }
 
     #[test]

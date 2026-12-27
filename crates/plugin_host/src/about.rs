@@ -115,8 +115,12 @@ pub enum AboutError {
     Host(String),
     #[error("{0:?} is not the name of a permission")]
     Permission(String),
-    #[error("{0} has hosts, and only web has them")]
-    HostsWithoutWeb(String),
+    #[error("{0} has {1}, and only web has them")]
+    OnlyWeb(String, &'static str),
+    #[error("{0} is not a header that a plugin can write")]
+    Header(String),
+    #[error("{0} is written twice")]
+    Twice(String),
     #[error("the reason of a permission cannot lead anywhere, and {0:?} is a page or an email")]
     Link(String),
     #[error("{0:?} is not a page that can be opened: write it whole, such as https://example.com/my-plugin")]
@@ -203,7 +207,8 @@ fn is_address(address: &str, schemes: &[&str]) -> bool {
     let is_plain = address
         .bytes()
         .all(|b| b.is_ascii_graphic() && !matches!(b, b'"' | b'\'' | b'<' | b'>' | b'\\' | b'^' | b'`' | b'{' | b'|' | b'}'));
-    let host = schemes.iter().find_map(|scheme| address.strip_prefix(scheme)).map(|rest| rest.split(['/', '?', '#']).next().unwrap_or_default());
+    let host =
+        schemes.iter().find_map(|scheme| address.strip_prefix(scheme)).map(|rest| rest.split(['/', '?', '#']).next().unwrap_or_default());
     address.len() <= LONGEST_LINK && is_plain && host.is_some_and(is_host)
 }
 

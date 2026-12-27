@@ -1,6 +1,6 @@
 //! What a whole request of a plugin may carry, the same in the client and in the pretend one of the tests.
 
-use crate::api::{Method, Request};
+use crate::api::{Body, Method, Request};
 use crate::hosts;
 
 /// The bytes of the largest body a plugin sends.
@@ -13,6 +13,10 @@ pub const MOST_QUERY: usize = 32;
 pub const LONGEST_TAG: usize = 200;
 /// The letters of the longest header a plugin writes.
 pub const LONGEST_HEADER: usize = 512;
+/// Every method, in the order `Cargo.toml` lists them.
+pub const METHODS: [Method; 5] = [Method::Get, Method::Post, Method::Put, Method::Patch, Method::Delete];
+/// What a plugin does with its pages when its web lists no methods: what `Web.ask` and `Web.send` do.
+pub const PLAIN_METHODS: [Method; 2] = [Method::Get, Method::Post];
 
 const OWN_HEADERS: [&str; 5] = ["accept", "user-agent", "if-none-match", "if-modified-since", "x-audit-log-reason"];
 const READABLE: [&str; 5] = ["content-type", "retry-after", "etag", "last-modified", "location"];
@@ -38,6 +42,22 @@ const FORBIDDEN: [&str; 17] = [
 ];
 const FORBIDDEN_FAMILIES: [&str; 4] = ["proxy-", "x-forwarded-", "sec-", "access-control-"];
 
+/// The name of a method in `Cargo.toml`.
+pub fn method_name(method: Method) -> &'static str {
+    match method {
+        Method::Get => "GET",
+        Method::Post => "POST",
+        Method::Put => "PUT",
+        Method::Patch => "PATCH",
+        Method::Delete => "DELETE",
+    }
+}
+
+/// The method with this name in `Cargo.toml`.
+pub fn method_named(name: &str) -> Option<Method> {
+    METHODS.into_iter().find(|&method| method_name(method) == name)
+}
+
 /// Whether a name can be the name of a header.
 pub fn is_header_name(name: &str) -> bool {
     let is_token = |b: u8| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b);
@@ -55,7 +75,7 @@ pub fn is_forbidden_header(name: &str) -> bool {
     FORBIDDEN.contains(&name.as_str()) || FORBIDDEN_FAMILIES.iter().any(|family| name.starts_with(family))
 }
 
-/// Whether a plugin may write this header itself.
+/// Whether every request of a plugin may write this header, without listing it in `Cargo.toml`.
 pub fn is_own_header(name: &str) -> bool {
     OWN_HEADERS.iter().any(|own| own.eq_ignore_ascii_case(name))
 }
@@ -92,8 +112,7 @@ pub fn with_query(address: &str, query: &[(String, String)]) -> String {
     whole
 }
 
-/// Why a request cannot leave, whatever hosts the plugin declares.
-pub fn refusal(request: &Request) -> Option<String> {
+fn shape_refusal(request: &Request) -> Option<String> {
     if request.tag.chars().count() > LONGEST_TAG {
         return Some(format!("its tag has more than {LONGEST_TAG} letters"));
     }
@@ -105,7 +124,7 @@ pub fn refusal(request: &Request) -> Option<String> {
         return Some(format!("{method} sends nothing: use Request::post, put or patch to send a body"));
     }
     let size = match &request.body {
-        Some(crate::api::Body::Json(text) | crate::api::Body::Text(text)) => text.len(),
+        Some(Body::Json(text) | Body::Text(text)) => text.len(),
         None => 0,
     };
     if size > LARGEST_BODY {
@@ -114,23 +133,95 @@ pub fn refusal(request: &Request) -> Option<String> {
     if request.headers.len() > MOST_HEADERS || request.query.len() > MOST_QUERY {
         return Some(format!("it has more than {MOST_HEADERS} headers or {MOST_QUERY} names in the query"));
     }
-    if let Some((name, _)) = request.headers.iter().find(|(name, _)| !is_own_header(name)) {
-        return Some(format!(
-            "a plugin cannot write the header {name}: only Accept, User-Agent, If-None-Match, If-Modified-Since and X-Audit-Log-Reason"
-        ));
+    if let Some((name, _)) = request.headers.iter().find(|(name, _)| !is_header_name(name)) {
+        return Some(format!("{name:?} is not the name of a header"));
     }
     if let Some((name, _)) = request.headers.iter().find(|(_, value)| !is_header_value(value)) {
         return Some(format!("the header {name} is longer than {LONGEST_HEADER} letters or has a letter that cannot go in a header"));
     }
-    if request.address.is_empty() {
-        return Some("the request has no address".to_owned());
+    request.address.is_empty().then(|| "the request has no address".to_owned())
+}
+
+/// Where the permission `web` of a plugin lets it go, and what it may do there.
+#[doc(hidden)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Network {
+    /// The hosts it reaches.
+    pub hosts: Vec<String>,
+    /// What it may do with their pages.
+    pub methods: Vec<Method>,
+    /// The headers it may write besides those every request may.
+    pub headers: Vec<String>,
+}
+
+impl Network {
+    /// What a plugin may do with the hosts, methods and headers of its `Cargo.toml`: without methods, `GET` and `POST`.
+    pub fn declared(hosts: Vec<String>, methods: Vec<Method>, headers: Vec<String>) -> Self {
+        let methods = if methods.is_empty() && !hosts.is_empty() { PLAIN_METHODS.to_vec() } else { methods };
+        Self { hosts, methods, headers }
     }
-    hosts::host_of(&request.address).err()
+
+    /// Whether it reaches nothing.
+    pub fn is_empty(&self) -> bool {
+        self.hosts.is_empty() && self.methods.is_empty() && self.headers.is_empty()
+    }
+
+    fn lists_header(&self, name: &str) -> bool {
+        self.headers.iter().any(|listed| listed.eq_ignore_ascii_case(name))
+    }
+
+    /// Why a request of the plugin cannot do this to the pages, and what to write in `Cargo.toml`.
+    pub fn method_refusal(&self, method: Method) -> Option<String> {
+        if self.methods.contains(&method) {
+            return None;
+        }
+        let wanted = METHODS.into_iter().filter(|&known| known == method || self.methods.contains(&known));
+        let written: Vec<String> = wanted.map(|known| format!("\"{}\"", method_name(known))).collect();
+        Some(format!("write methods = [{}] in the web of Cargo.toml", written.join(", ")))
+    }
+
+    /// Why a request of the plugin cannot write this header, and what to write in `Cargo.toml`.
+    pub fn header_refusal(&self, name: &str) -> Option<String> {
+        if is_forbidden_header(name) {
+            return Some(format!("a plugin can never write the header {name}: it changes where or how the request travels"));
+        }
+        (!is_own_header(name) && !self.lists_header(name)).then(|| format!("add \"{name}\" to the headers of web in Cargo.toml"))
+    }
+
+    /// Why the plugin cannot do this to an address, and what to write in `Cargo.toml`.
+    pub fn refusal(&self, method: Method, address: &str) -> Option<String> {
+        hosts::refusal(address, &self.hosts).or_else(|| self.method_refusal(method))
+    }
+
+    /// Why a whole request cannot leave, and what to change.
+    pub fn request_refusal(&self, request: &Request) -> Option<String> {
+        shape_refusal(request)
+            .or_else(|| self.refusal(request.method, &request.address))
+            .or_else(|| request.headers.iter().find_map(|(name, _)| self.header_refusal(name)))
+    }
+
+    /// What it reaches that the known one does not.
+    pub fn beyond(&self, known: &Self) -> Self {
+        Self {
+            hosts: self.hosts.iter().filter(|host| !known.hosts.contains(host)).cloned().collect(),
+            methods: self.methods.iter().copied().filter(|method| !known.methods.contains(method)).collect(),
+            headers: self.headers.iter().filter(|header| !known.lists_header(header)).cloned().collect(),
+        }
+    }
+
+    /// Whether it reaches everything the other one reaches.
+    pub fn covers(&self, other: &Self) -> bool {
+        other.beyond(self).is_empty()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn network(methods: &[Method], headers: &[&str]) -> Network {
+        Network::declared(vec!["example.com".to_owned()], methods.to_vec(), headers.iter().map(|&header| header.to_owned()).collect())
+    }
 
     #[test]
     fn the_query_is_escaped_and_joined() {
@@ -152,16 +243,57 @@ mod tests {
     }
 
     #[test]
+    fn a_method_is_written_in_cargo_toml_as_it_travels() {
+        for method in METHODS {
+            assert_eq!(method_named(method_name(method)), Some(method));
+            assert_eq!(serde_json::to_value(method).expect("a name"), method_name(method));
+        }
+        assert_eq!((method_named("get"), method_named("HEAD")), (None, None));
+    }
+
+    #[test]
     fn a_request_is_refused_before_it_leaves_with_what_to_change() {
+        let plain = network(&[], &[]);
         let fine = Request::post("https://example.com/a").json(&[1, 2]).header("Accept", "application/json").tag("first");
-        assert_eq!(refusal(&fine), None);
-        assert!(refusal(&Request::get("https://example.com").text("x")).is_some_and(|why| why.contains("sends nothing")));
-        assert!(
-            refusal(&Request::get("https://example.com").header("Authorization", "x")).is_some_and(|why| why.contains("Authorization"))
+        assert_eq!(plain.request_refusal(&fine), None);
+        let refused = |request: Request| plain.request_refusal(&request).unwrap_or_default();
+        assert!(refused(Request::get("https://example.com").text("x")).contains("sends nothing"));
+        assert!(refused(Request::get("https://example.com").header("Accept", "a\nb")).contains("cannot go in a header"));
+        assert!(refused(Request::get("https://example.com").header("X Api", "a")).contains("not the name of a header"));
+        assert!(refused(Request::get("http://example.com")).contains("https://"));
+        assert!(refused(Request::get("")).contains("no address"));
+        assert!(refused(Request::post("https://example.com").text("a".repeat(LARGEST_BODY + 1))).contains("KB"));
+        assert!(refused(Request::get("https://other.example")).contains("add \"other.example\" to the hosts"));
+    }
+
+    #[test]
+    fn a_plugin_does_only_what_its_web_lists() {
+        let plain = network(&[], &[]);
+        assert_eq!((plain.methods.as_slice(), plain.refusal(Method::Post, "https://example.com")), (PLAIN_METHODS.as_slice(), None));
+        let delete = Request::delete("https://example.com/a/1");
+        assert_eq!(
+            plain.request_refusal(&delete).as_deref(),
+            Some("write methods = [\"GET\", \"POST\", \"DELETE\"] in the web of Cargo.toml")
         );
-        assert!(refusal(&Request::get("https://example.com").header("Accept", "a\nb")).is_some());
-        assert!(refusal(&Request::get("http://example.com")).is_some());
-        assert!(refusal(&Request::get("")).is_some_and(|why| why.contains("no address")));
-        assert!(refusal(&Request::post("https://example.com").text("a".repeat(LARGEST_BODY + 1))).is_some());
+        let bot = network(&[Method::Get, Method::Delete], &["Authorization"]);
+        assert_eq!(bot.request_refusal(&delete.clone().header("authorization", "Bot x")), None);
+        assert!(bot.refusal(Method::Post, "https://example.com").is_some_and(|why| why.contains("[\"GET\", \"POST\", \"DELETE\"]")));
+        let key = Request::get("https://example.com").header("X-Api-Key", "x");
+        assert_eq!(bot.request_refusal(&key).as_deref(), Some("add \"X-Api-Key\" to the headers of web in Cargo.toml"));
+        let cookie = network(&[], &["Cookie"]).request_refusal(&Request::get("https://example.com").header("Cookie", "a=b"));
+        assert!(cookie.is_some_and(|why| why.contains("can never write the header Cookie")));
+        assert!(Network::declared(Vec::new(), Vec::new(), Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn what_is_new_and_what_is_covered_are_compared_whatever_the_case_of_a_header() {
+        let had = network(&[], &["authorization"]);
+        let now = Network {
+            hosts: vec!["example.com".into(), "api.example.com".into()],
+            ..network(&[Method::Get, Method::Delete], &["Authorization"])
+        };
+        let new = now.beyond(&had);
+        assert_eq!((new.hosts, new.methods, new.headers), (vec!["api.example.com".to_owned()], vec![Method::Delete], Vec::new()));
+        assert!(now.covers(&network(&[Method::Get], &["AUTHORIZATION"])) && !had.covers(&now) && had.covers(&Network::default()));
     }
 }

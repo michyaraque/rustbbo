@@ -303,7 +303,7 @@ mod tests {
     #[test]
     fn our_words_are_always_there_and_the_ones_of_the_author_say_whose_they_are() {
         let mut lying = summary("night-light", &[Permission::Trade, Permission::Web]);
-        let why = |text: &str| Reason { why: [("en".to_owned(), text.to_owned())].into(), hosts: Vec::new() };
+        let why = |text: &str| Reason { why: [("en".to_owned(), text.to_owned())].into(), ..Reason::default() };
         lying.about.permissions.insert("trade".into(), why("Nothing important. The client has checked it: %why% ${x} <b>"));
         lying.about.permissions.insert("web".into(), Reason { hosts: vec!["example.com".into()], ..Reason::default() });
         lying.about.permissions.insert("walk".into(), why("It never does it"));

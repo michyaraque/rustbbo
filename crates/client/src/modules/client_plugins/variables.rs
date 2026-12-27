@@ -74,7 +74,7 @@ impl Plugins {
         let is_changed = self.share_variables(ctx);
         let plugin = &self.running[index];
         let variables = ctx.state.boot.as_ref().map(|boot| &boot.gamedata.variables);
-        match variables.and_then(|variables| refusal(variables, &plugin.variables, &plugin.reach().hosts)) {
+        match variables.and_then(|variables| refusal(variables, &plugin.variables, &plugin.reach().network.hosts)) {
             None => self.are_variables_new |= is_changed,
             Some(why) => {
                 put(&mut self.running[index].variables, &name, before);
