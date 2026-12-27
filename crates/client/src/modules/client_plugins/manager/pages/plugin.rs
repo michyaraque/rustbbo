@@ -84,6 +84,7 @@ impl Sight<'_> {
         }
         let new = self.shelf.decided(installed).map(|_| self.shelf.unaccepted(installed)).unwrap_or_default();
         rows.extend(self.permissions(about, &summary.wants(), &new));
+        rows.extend(self.activity(about, running.filter(|_| self.shelf.is_for_developers())));
         rows.extend(self.page_of_author(about));
         if !matches!(self.shelf.condition(installed), Condition::Paused(_)) {
             rows.push(parts::section(texts.remove));
@@ -124,11 +125,37 @@ impl Sight<'_> {
     }
 
     fn permissions(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Element> {
-        let mut asks = self.asks(about, wants, new);
-        if asks.is_empty() {
-            asks.push(Ask { text: self.texts.can_do_nothing.into(), mood: Mood::Calm, why: None });
+        let mut asks = self.permission_asks(about, wants, new);
+        let web = self.web_ask(about, wants, new);
+        if asks.is_empty() && web.is_none() {
+            asks.push(Ask { text: self.texts.can_do_nothing.into(), mood: Mood::Calm, lines: Vec::new(), said: Vec::new() });
         }
-        vec![parts::section(self.texts.can_do), parts::asks(&asks)]
+        let mut elements = Vec::new();
+        if !asks.is_empty() {
+            elements.extend([parts::section(self.texts.can_do), parts::asks(&asks)]);
+        }
+        if let Some(web) = web {
+            elements.extend([parts::section(self.texts.internet), parts::asks(&[web])]);
+        }
+        elements
+    }
+
+    fn activity(&self, about: &About, running: Option<&Running>) -> Option<Element> {
+        let texts = self.texts;
+        let activity = running.filter(|_| !about.hosts().is_empty())?.activity();
+        let mut words = Words::titled(&texts.requests.fill_param("count", &activity.count().to_string()));
+        if let Some((host, at)) = activity.last() {
+            let when = ago(texts, self.now - at);
+            words = words.note(&texts.last_request.fill_param("host", host).fill_param("when", &when), Mood::Calm);
+        }
+        if activity.hosts().len() > 1 {
+            let each: Vec<String> = activity.hosts().iter().map(|(host, count)| format!("{host}: {count}")).collect();
+            words = words.detail(&each.join(" · "));
+        }
+        if activity.refused() > 0 {
+            words = words.note(&texts.refused_requests.fill_param("count", &activity.refused().to_string()), Mood::Worry);
+        }
+        Some(parts::row(words, Vec::new()))
     }
 
     fn page_of_author(&self, about: &About) -> Vec<Element> {
@@ -136,6 +163,15 @@ impl Sight<'_> {
         let words = Words::titled(&about.authors.join(", ")).detail(page.strip_prefix(SCHEME).unwrap_or(page));
         let visit = parts::button(&Click::Visit(about.id.clone()), self.texts.visit, Push::Other);
         vec![parts::section(self.texts.made_by), parts::row(words, vec![visit])]
+    }
+}
+
+fn ago(texts: &Texts, seconds: f64) -> String {
+    let minutes = (seconds.max(0.0) / 60.0).floor();
+    match minutes {
+        minutes if minutes < 1.0 => texts.just_now.to_owned(),
+        minutes if minutes < 60.0 => texts.minutes_ago.fill_param("minutes", &minutes.to_string()),
+        minutes => texts.hours_ago.fill_param("hours", &(minutes / 60.0).floor().to_string()),
     }
 }
 

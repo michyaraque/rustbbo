@@ -29,7 +29,7 @@ use super::changes::ChatChanges;
 use super::cover::Cover;
 use super::desk::{Desk, Wish};
 use super::disk::Disk;
-use super::kept::{Allowance, Automation, Crowd, Errands, Kept, Loans, Storage};
+use super::kept::{Activity, Allowance, Automation, Crowd, Errands, Kept, Loans, Storage};
 use super::manager::Bound;
 use super::reach::{Commands, Reach};
 use super::records::Records;
@@ -212,6 +212,10 @@ impl Running {
 
     pub fn load(&self) -> Option<Duration> {
         self.load
+    }
+
+    pub fn activity(&self) -> &Activity {
+        self.kept.errands.activity()
     }
 
     pub fn needs(&self, permission: Permission) -> bool {

@@ -4,6 +4,7 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use platform::http::{Call, Reply, RequestError, Stranger};
 use plugins::api::{Again, Method};
 use plugins::events::{Answer, WebPage, WebReply};
+use plugins::hosts;
 use plugins::limits::{LONGEST_ADDRESS, MOST_TIMERS, SHORTEST_WAIT};
 use plugins::requests::{Network, is_readable_header};
 use plugins::rhythm::Rhythm;
@@ -20,6 +21,47 @@ struct Timer {
     rhythm: Rhythm,
 }
 
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Activity {
+    hosts: Vec<(String, u32)>,
+    last: Option<(String, f64)>,
+    refused: u32,
+}
+
+impl Activity {
+    fn left(&mut self, address: &str, now: f64) {
+        let Ok(host) = hosts::host_of(address) else { return };
+        match self.hosts.iter_mut().find(|(known, _)| known == host) {
+            Some((_, count)) => *count = count.saturating_add(1),
+            None => self.hosts.push((host.to_owned(), 1)),
+        }
+        match &mut self.last {
+            Some((last, at)) if last == host => *at = now,
+            _ => self.last = Some((host.to_owned(), now)),
+        }
+    }
+
+    fn refuse(&mut self) {
+        self.refused = self.refused.saturating_add(1);
+    }
+
+    pub fn count(&self) -> u32 {
+        self.hosts.iter().map(|(_, count)| count).sum()
+    }
+
+    pub fn hosts(&self) -> &[(String, u32)] {
+        &self.hosts
+    }
+
+    pub fn last(&self) -> Option<(&str, f64)> {
+        self.last.as_ref().map(|(host, at)| (host.as_str(), *at))
+    }
+
+    pub fn refused(&self) -> u32 {
+        self.refused
+    }
+}
+
 pub struct Errands {
     timers: Vec<Timer>,
     on_their_way: usize,
@@ -27,13 +69,14 @@ pub struct Errands {
     answers: Receiver<WebPage>,
     reply_sender: Sender<WebReply>,
     replies: Receiver<WebReply>,
+    activity: Activity,
 }
 
 impl Default for Errands {
     fn default() -> Self {
         let (sender, answers) = unbounded();
         let (reply_sender, replies) = unbounded();
-        Self { timers: Vec::new(), on_their_way: 0, sender, answers, reply_sender, replies }
+        Self { timers: Vec::new(), on_their_way: 0, sender, answers, reply_sender, replies, activity: Activity::default() }
     }
 }
 
@@ -89,7 +132,11 @@ impl Errands {
         (self.on_their_way >= MOST_AT_ONCE).then(|| format!("{MOST_AT_ONCE} pages are already on their way: wait for one"))
     }
 
-    pub fn ask(&mut self, address: &str, sent: Option<&str>, network: &Network) -> Result<(), String> {
+    pub fn activity(&self) -> &Activity {
+        &self.activity
+    }
+
+    pub fn ask(&mut self, address: &str, sent: Option<&str>, network: &Network, now: f64) -> Result<(), String> {
         let is_large = sent.is_some_and(|sent| sent.len() > LARGEST_QUESTION);
         let method = if sent.is_some() { Method::Post } else { Method::Get };
         let trouble = network
@@ -97,12 +144,14 @@ impl Errands {
             .or_else(|| self.is_crowded())
             .or_else(|| is_large.then(|| format!("it sends more than {} KB", LARGEST_QUESTION >> 10)));
         if let Some(why) = trouble {
+            self.activity.refuse();
             if self.on_their_way >= MOST_ANSWERS {
                 return Ok(());
             }
             self.answer(short(address), Answer::Failed(why.clone()));
             return Err(why);
         }
+        self.activity.left(address, now);
         self.on_their_way += 1;
         let (sender, address, sent) = (self.sender.clone(), address.to_owned(), sent.map(str::to_owned));
         platform::task::spawn("plugin-page", async move || {
@@ -113,6 +162,7 @@ impl Errands {
     }
 
     pub fn refuse(&mut self, mut told: WebReply, why: &str) {
+        self.activity.refuse();
         if self.on_their_way >= MOST_ANSWERS {
             return;
         }
@@ -122,11 +172,12 @@ impl Errands {
         let _ = self.reply_sender.send(WebReply { failure: Some(why.to_owned()), ..told });
     }
 
-    pub fn send(&mut self, sending: Sending) -> Result<(), String> {
+    pub fn send(&mut self, sending: Sending, now: f64) -> Result<(), String> {
         if let Some(why) = self.is_crowded() {
             self.refuse(sending.told, &why);
             return Err(why);
         }
+        self.activity.left(&sending.told.address, now);
         self.on_their_way += 1;
         let sender = self.reply_sender.clone();
         platform::task::spawn("plugin-request", async move || {
@@ -198,11 +249,24 @@ mod tests {
     #[test]
     fn a_page_is_only_sent_something_when_the_web_lets_it_send() {
         let mut errands = Errands::default();
-        let why = errands.ask("https://example.com", Some("{}"), &reading(&[Method::Get])).expect_err("it only reads");
+        let why = errands.ask("https://example.com", Some("{}"), &reading(&[Method::Get]), 0.0).expect_err("it only reads");
         assert_eq!(why, "write methods = [\"GET\", \"POST\"] in the web of Cargo.toml");
-        let why = errands.ask("https://example.com", None, &reading(&[Method::Delete])).expect_err("it only deletes");
+        let why = errands.ask("https://example.com", None, &reading(&[Method::Delete]), 0.0).expect_err("it only deletes");
         assert!(why.contains("[\"GET\", \"DELETE\"]"), "{why}");
         assert!(errands.pages().iter().all(|page| matches!(page.answer, Answer::Failed(_))), "the plugin hears why");
+        errands.refuse(WebReply::default(), "no");
+        assert_eq!((errands.activity().count(), errands.activity().refused()), (0, 3));
+    }
+
+    #[test]
+    fn the_requests_that_leave_are_counted_by_host() {
+        let mut activity = Activity::default();
+        for (address, now) in [("https://discord.com/api/a", 1.0), ("https://ptb.discord.com/b", 2.0), ("https://discord.com/c", 3.0)] {
+            activity.left(address, now);
+        }
+        activity.left("not an address", 4.0);
+        let hosts = [("discord.com".to_owned(), 2), ("ptb.discord.com".to_owned(), 1)];
+        assert_eq!((activity.count(), activity.hosts(), activity.last()), (3, hosts.as_slice(), Some(("discord.com", 3.0))));
     }
 
     #[test]
@@ -222,7 +286,7 @@ mod tests {
     #[test]
     fn a_page_that_cannot_be_asked_for_is_answered_too() {
         let mut errands = Errands::default();
-        let why = errands.ask("https://example.com", None, &Network::default()).expect_err("it declares no hosts");
+        let why = errands.ask("https://example.com", None, &Network::default(), 0.0).expect_err("it declares no hosts");
         assert!(why.starts_with("write web = { hosts = [\"example.com\"] }"), "{why}");
         let pages = errands.pages();
         assert!(matches!(&pages[..], [WebPage { address, answer: Answer::Failed(_) }] if address == "https://example.com"));
@@ -233,7 +297,7 @@ mod tests {
     fn a_flood_of_wrong_addresses_does_not_fill_the_memory() {
         let mut errands = Errands::default();
         let long = "ñ".repeat(100_000);
-        (0..1_000).for_each(|_| drop(errands.ask(&long, None, &Network::default())));
+        (0..1_000).for_each(|_| drop(errands.ask(&long, None, &Network::default(), 0.0)));
         (0..1_000).for_each(|_| errands.refuse(WebReply { address: long.clone(), tag: long.clone(), ..WebReply::default() }, "no"));
         let kept: usize = errands.pages().iter().map(|page| page.address.len()).sum();
         let replied: usize = errands.replies().iter().map(|reply| reply.address.len() + reply.tag.len()).sum();

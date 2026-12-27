@@ -2,7 +2,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use platform::storage;
+use plugin_host::About;
 use plugins::permission::Permission;
+use plugins::requests::{Network, method_name, method_named};
 use serde::{Deserialize, Serialize};
 
 use crate::host::Settings;
@@ -14,18 +16,22 @@ const CACHE: &str = "cache";
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Wants {
     pub permissions: Vec<Permission>,
-    pub hosts: Vec<String>,
+    pub network: Network,
 }
 
 impl Wants {
+    pub fn of(permissions: Vec<Permission>, about: &About) -> Self {
+        Self { permissions, network: about.network() }
+    }
+
     pub fn is_empty(&self) -> bool {
-        self.permissions.is_empty() && self.hosts.is_empty()
+        self.permissions.is_empty() && self.network.is_empty()
     }
 
     pub fn beyond(&self, known: &Self) -> Self {
         Self {
             permissions: self.permissions.iter().copied().filter(|permission| !known.permissions.contains(permission)).collect(),
-            hosts: self.hosts.iter().filter(|host| !known.hosts.contains(host)).cloned().collect(),
+            network: self.network.beyond(&known.network),
         }
     }
 }
@@ -36,6 +42,8 @@ pub struct Record {
     pub on: bool,
     accepted: Vec<String>,
     hosts: Vec<String>,
+    methods: Vec<String>,
+    headers: Vec<String>,
     pub keys: BTreeMap<String, String>,
     file: Option<String>,
     since: Option<u64>,
@@ -54,7 +62,9 @@ impl Record {
     pub fn accept(&mut self, wants: &Wants, path: &Path) {
         self.file = name_of(path).map(str::to_owned);
         self.accepted = wants.permissions.iter().map(|permission| permission.name().to_owned()).collect();
-        self.hosts.clone_from(&wants.hosts);
+        self.hosts.clone_from(&wants.network.hosts);
+        self.methods = wants.network.methods.iter().map(|&method| method_name(method).to_owned()).collect();
+        self.headers.clone_from(&wants.network.headers);
     }
 
     pub fn since(&self) -> u64 {
@@ -69,7 +79,8 @@ impl Record {
 
     pub fn accepted(&self) -> Wants {
         let permissions = self.accepted.iter().filter_map(|name| Permission::of(name)).collect();
-        Wants { permissions, hosts: self.hosts.clone() }
+        let methods = self.methods.iter().filter_map(|name| method_named(name)).collect();
+        Wants { permissions, network: Network::declared(self.hosts.clone(), methods, self.headers.clone()) }
     }
 }
 
@@ -166,6 +177,9 @@ impl RecordsFile {
 
 #[cfg(test)]
 mod tests {
+    use plugins::api::Method;
+    use plugins::requests::PLAIN_METHODS;
+
     use super::*;
 
     const ID: &str = "night-light";
@@ -213,8 +227,23 @@ mod tests {
     }
 
     fn accepted(records: &mut Records, id: &str) {
-        let wants = Wants { permissions: vec![Permission::Speak], hosts: vec!["example.com".into()] };
+        let network = Network::declared(vec!["example.com".into()], Vec::new(), Vec::new());
+        let wants = Wants { permissions: vec![Permission::Speak], network };
         records.plugins.entry(id.to_owned()).or_default().accept(&wants, Path::new("night-light.plugin"));
+    }
+
+    #[test]
+    fn the_methods_and_headers_accepted_are_kept_and_an_older_choice_reads_and_sends() {
+        let older: Record = serde_json::from_str(r#"{"on":true,"accepted":["web"],"hosts":["example.com"]}"#).expect("a record");
+        assert_eq!(older.accepted().network.methods, PLAIN_METHODS, "nothing is asked again after the client is updated");
+        let network = Network::declared(vec!["example.com".into()], vec![Method::Get, Method::Delete], vec!["Authorization".into()]);
+        let bot = Wants { permissions: vec![Permission::Web], network };
+        let mut record = Record::default();
+        record.accept(&bot, Path::new("bot.plugin"));
+        let kept: Record = serde_json::from_str(&serde_json::to_string(&record).expect("json")).expect("a record");
+        assert_eq!(kept.accepted(), bot);
+        let more = Wants { network: Network { headers: vec!["X-Api-Key".into()], ..bot.network.clone() }, ..bot.clone() };
+        assert_eq!(more.beyond(&kept.accepted()).network.headers, ["X-Api-Key"]);
     }
 
     fn load(settings: &Settings) -> (RecordsFile, Records) {

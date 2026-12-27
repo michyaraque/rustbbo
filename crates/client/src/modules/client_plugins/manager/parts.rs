@@ -97,14 +97,28 @@ pub fn card(click: &Click, icon: &str, words: Words, controls: Vec<Element>) -> 
 pub struct Ask {
     pub text: String,
     pub mood: Mood,
-    pub why: Option<String>,
+    pub lines: Vec<(String, Mood)>,
+    pub said: Vec<String>,
+}
+
+impl Ask {
+    pub fn is_danger(&self) -> bool {
+        self.mood == Mood::Danger || self.lines.iter().any(|(_, mood)| *mood == Mood::Danger)
+    }
+}
+
+fn item(mood: Mood) -> String {
+    if mood == Mood::Calm { "item".to_owned() } else { format!("item {}", mood.class()) }
 }
 
 pub fn asks(asks: &[Ask]) -> Element {
     let said = |ask: &Ask| {
-        let class = if ask.mood == Mood::Calm { "item".to_owned() } else { format!("item {}", ask.mood.class()) };
-        let mut inside = vec![line(&class, &ask.text)];
-        inside.extend(ask.why.as_deref().map(|why| plain("div", "apart", vec![line("why", why)])));
+        let ours = ask.lines.iter().map(|(text, mood)| line(&item(*mood), text));
+        let under: Vec<Element> = ours.chain(ask.said.iter().map(|said| line("why", said))).collect();
+        let mut inside = vec![line(&item(ask.mood), &ask.text)];
+        if !under.is_empty() {
+            inside.push(plain("div", "apart", under));
+        }
         plain("div", "ask", inside)
     };
     plain("ui-border", "box skin-15", asks.iter().map(said).collect())

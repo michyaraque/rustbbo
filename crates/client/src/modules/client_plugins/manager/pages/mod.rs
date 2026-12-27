@@ -5,6 +5,7 @@ mod plugin;
 
 use markup::html::Element;
 use plugin_host::{About, Category, told};
+use plugins::api::Method;
 use plugins::permission::Permission;
 
 pub use self::discover::categories;
@@ -51,6 +52,7 @@ pub struct Sight<'a> {
     pub starting: Option<&'a str>,
     pub binding: Option<(&'a str, &'a str)>,
     pub problem: Option<(&'a str, Problem)>,
+    pub now: f64,
 }
 
 pub fn trouble(texts: &Texts, trouble: Trouble) -> &'static str {
@@ -206,28 +208,71 @@ impl<'a> Sight<'a> {
         self.shelf.is_for_developers().then(button).into_iter().collect()
     }
 
-    pub fn asks(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Ask> {
-        let web = (!wants.hosts.is_empty() && !wants.permissions.contains(&Permission::Web)).then_some(Permission::Web);
+    fn marked(&self, text: &str, is_new: bool) -> String {
+        if is_new { format!("· {text} ({})", self.texts.can_do_new) } else { format!("· {text}") }
+    }
+
+    pub fn permission_asks(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Ask> {
         let ask = |permission: Permission| {
-            let is_web = permission == Permission::Web;
-            let mut text = format!("· {}", self.texts.permission(permission));
-            if is_web && !wants.hosts.is_empty() {
-                text += &format!(": {}", wants.hosts.join(", "));
-            }
-            let is_new = new.permissions.contains(&permission) || (is_web && !new.hosts.is_empty());
-            if is_new {
-                text += &format!(" ({})", self.texts.can_do_new);
-            }
-            let why = about.why(permission, self.language).map(|why| self.texts.why.fill_param("why", why));
+            let is_new = new.permissions.contains(&permission);
+            let said = about.why(permission, self.language).map(|why| self.texts.why.fill_param("why", why));
             let mood = match permission {
                 Permission::Automation | Permission::Floor => Mood::Danger,
                 _ if is_new => Mood::News,
                 _ => Mood::Calm,
             };
-            Ask { text, mood, why }
+            Ask { text: self.marked(self.texts.permission(permission), is_new), mood, lines: Vec::new(), said: said.into_iter().collect() }
         };
-        let mut asks: Vec<Ask> = wants.permissions.iter().copied().chain(web).map(ask).collect();
-        asks.sort_by_key(|ask| ask.mood != Mood::Danger);
+        let mut asks: Vec<Ask> = wants.permissions.iter().copied().filter(|&permission| permission != Permission::Web).map(ask).collect();
+        asks.sort_by_key(|ask| !ask.is_danger());
+        asks
+    }
+
+    pub fn web_ask(&self, about: &About, wants: &Wants, new: &Wants) -> Option<Ask> {
+        let (texts, network, fresh) = (self.texts, &wants.network, &new.network);
+        if network.is_empty() && !wants.permissions.contains(&Permission::Web) {
+            return None;
+        }
+        let hosts = if network.hosts.is_empty() { about.hosts() } else { &network.hosts };
+        let named: Vec<String> = hosts
+            .iter()
+            .map(|host| if fresh.hosts.contains(host) { format!("{host} ({})", texts.can_do_new) } else { host.clone() })
+            .collect();
+        let head = if hosts.is_empty() {
+            texts.permission(Permission::Web).to_owned()
+        } else {
+            texts.web_hosts.fill_param("hosts", &named.join(", "))
+        };
+        let is_new_host = !fresh.hosts.is_empty();
+        let ways: [(&[Method], &str); 3] = [
+            (&[Method::Get], texts.web_reads),
+            (&[Method::Post, Method::Put, Method::Patch], texts.web_sends),
+            (&[Method::Delete], texts.web_deletes),
+        ];
+        let mut lines: Vec<(String, Mood)> = ways
+            .into_iter()
+            .filter(|(methods, _)| methods.iter().any(|method| network.methods.contains(method)))
+            .map(|(methods, line)| {
+                let is_new = methods.iter().any(|method| fresh.methods.contains(method));
+                (self.marked(line, is_new), if is_new { Mood::News } else { Mood::Calm })
+            })
+            .collect();
+        if !network.headers.is_empty() {
+            lines.push((self.marked(texts.web_signs_in, !fresh.headers.is_empty()), Mood::Danger));
+        }
+        let why = about.why(Permission::Web, self.language).map(|why| texts.why.fill_param("why", why));
+        let does = about.does(self.language).map(|does| texts.web_does.fill_param("does", does));
+        if why.is_none() || does.is_none() {
+            lines.push((texts.web_unexplained.to_owned(), Mood::Worry));
+        }
+        let mood = if is_new_host { Mood::News } else { Mood::Calm };
+        Some(Ask { text: format!("· {head}"), mood, lines, said: why.into_iter().chain(does).collect() })
+    }
+
+    pub fn asks(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Ask> {
+        let mut asks = self.permission_asks(about, wants, new);
+        asks.extend(self.web_ask(about, wants, new));
+        asks.sort_by_key(|ask| !ask.is_danger());
         asks
     }
 }
@@ -236,6 +281,9 @@ impl<'a> Sight<'a> {
 mod tests {
     use plugins::actions::{Action, Place};
     use plugins::keys::{Key, Shortcut};
+
+    use plugin_host::Reason;
+    use plugins::requests::Network;
 
     use super::super::record::RecordPlaces;
     use super::super::shelf::Trust;
@@ -280,12 +328,77 @@ mod tests {
             starting: None,
             binding: None,
             problem: None,
+            now: 0.0,
         })
+    }
+
+    fn web(hosts: &[&str], methods: &[Method], headers: &[&str], (why, does): (&str, &str)) -> Reason {
+        let texts = |text: &str| -> plugin_host::Texts {
+            if text.is_empty() { plugin_host::Texts::new() } else { [("en".to_owned(), text.to_owned())].into() }
+        };
+        let names = |names: &[&str]| names.iter().map(|&name| name.to_owned()).collect();
+        Reason { why: texts(why), hosts: names(hosts), does: texts(does), methods: methods.to_vec(), headers: names(headers) }
+    }
+
+    fn holding(summary: &Summary) -> Shelf {
+        let mut shelf = Shelf::load(&RecordPlaces::default(), Trust::Given);
+        shelf.arrive(format!("{}.plugin", summary.about.id).into(), Ok(summary.clone()));
+        shelf
+    }
+
+    #[test]
+    fn the_internet_is_told_in_one_block_with_what_it_does_there_and_signing_in_in_red() {
+        let mut bot = summary("bot", &[Permission::Speak, Permission::Web]);
+        let words = ("To keep a copy of your chats", "Posts each message in a channel");
+        let reason = web(&["discord.com"], &[Method::Get, Method::Post, Method::Delete], &["Authorization"], words);
+        bot.about.permissions.insert("web".into(), reason);
+        let shelf = holding(&bot);
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&bot.about, &bot.wants(), &Wants::default())).expect("the web");
+        assert_eq!(ask.text, "· Connect to the internet, only to: discord.com");
+        let lines: Vec<(&str, Mood)> = ask.lines.iter().map(|(text, mood)| (text.as_str(), *mood)).collect();
+        assert_eq!(
+            lines,
+            [
+                ("· Read pages from these sites", Mood::Calm),
+                ("· Send them what it can see, such as what is said in the room", Mood::Calm),
+                ("· Delete things on these sites", Mood::Calm),
+                ("· Sign in to these sites with a key, token or password you give it", Mood::Danger),
+            ]
+        );
+        let said =
+            ["The author says: To keep a copy of your chats", "What it does there, in the author's words: Posts each message in a channel"];
+        assert_eq!(ask.said, said);
+        let asks = with_sight(&shelf, |sight| sight.asks(&bot.about, &bot.wants(), &Wants::default()));
+        assert!(asks.len() == 2 && asks[0].is_danger() && asks[0].text.contains("discord.com"), "signing in is read first: {asks:?}");
+        let page = with_sight(&shelf, |sight| format!("{:?}", sight.content(&Page::Plugin("bot".into())).elements));
+        let (internet, permissions) = (page.find("On the internet").expect("its own section"), page.find("Permissions").expect("the rest"));
+        assert!(permissions < internet && page.find("Write in the chat").is_some_and(|speak| speak < internet), "{page}");
+    }
+
+    #[test]
+    fn what_is_new_on_the_internet_says_so_and_a_web_that_says_nothing_is_a_worry() {
+        let mut prices = summary("prices", &[Permission::Web]);
+        prices.about.permissions.insert("web".into(), web(&["example.com"], &[], &[], ("", "")));
+        let shelf = holding(&prices);
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &prices.wants(), &Wants::default())).expect("the web");
+        let worry = "The author does not say why it connects to the internet or what it does there".to_owned();
+        assert_eq!((ask.lines.len(), &ask.lines[2], ask.said.len()), (3, &(worry, Mood::Worry), 0));
+        let hosts = vec!["api.example.com".into(), "example.com".into()];
+        let more =
+            Wants { network: Network::declared(hosts, vec![Method::Get, Method::Post, Method::Delete], Vec::new()), ..prices.wants() };
+        let new = more.beyond(&prices.wants());
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &more, &new)).expect("the web");
+        assert_eq!((ask.text.as_str(), ask.mood), ("· Connect to the internet, only to: api.example.com (New), example.com", Mood::News));
+        assert_eq!((&ask.lines[0].1, &ask.lines[2]), (&Mood::Calm, &("· Delete things on these sites (New)".to_owned(), Mood::News)));
+        let page = with_sight(&shelf, |sight| format!("{:?}", sight.content(&Page::Plugin("prices".into())).elements));
+        assert!(!page.contains("Permissions") && page.contains("On the internet"), "nothing else to tell: {page}");
+        assert!(with_sight(&shelf, |sight| sight.web_ask(&prices.about, &Wants::default(), &Wants::default())).is_none());
     }
 
     #[test]
     fn a_key_is_of_who_chose_it_then_of_the_client_and_then_of_the_first_plugin() {
-        let mut shelf = shelf([acting("night-light", Place::Key(Shortcut::new(Key::F6))), acting("bell", Place::Key(Shortcut::new(Key::F6)))]);
+        let mut shelf =
+            shelf([acting("night-light", Place::Key(Shortcut::new(Key::F6))), acting("bell", Place::Key(Shortcut::new(Key::F6)))]);
         shelf.turn_on("night-light");
         shelf.turn_on("bell");
         let told = |shelf: &Shelf, id: &str| {

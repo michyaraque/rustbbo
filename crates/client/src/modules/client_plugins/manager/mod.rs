@@ -132,6 +132,7 @@ impl Manager {
             starting: self.starting.as_deref(),
             binding: self.binding.as_ref().map(|binding| (binding.id.as_str(), binding.slot.as_str())),
             problem: self.problem.as_ref().map(|(id, problem)| (id.as_str(), *problem)),
+            now: self.drawn,
         }
     }
 

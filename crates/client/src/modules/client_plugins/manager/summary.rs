@@ -24,7 +24,7 @@ impl Summary {
     }
 
     pub fn wants(&self) -> Wants {
-        Wants { permissions: self.permissions.clone(), hosts: self.about.hosts().to_vec() }
+        Wants::of(self.permissions.clone(), &self.about)
     }
 }
 

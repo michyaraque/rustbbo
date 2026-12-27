@@ -289,11 +289,12 @@ impl Shelf {
 pub mod tests {
     use plugin_host::{About, Reason};
     use plugins::permission::Permission;
+    use plugins::requests::Network;
 
     use super::*;
 
     pub fn wants(permissions: &[Permission]) -> Wants {
-        Wants { permissions: permissions.to_vec(), hosts: Vec::new() }
+        Wants { permissions: permissions.to_vec(), ..Wants::default() }
     }
 
     pub fn summary(id: &str, permissions: &[Permission]) -> Summary {
@@ -355,7 +356,8 @@ pub mod tests {
         assert_eq!(shelf.arrive("night-light.plugin".into(), Ok(reaching.clone())), Condition::On);
         reaching.about.permissions.insert("web".into(), web(&["example.com", "other.example"]));
         assert_eq!(shelf.arrive("night-light.plugin".into(), Ok(reaching)), Condition::Waiting);
-        assert_eq!(shelf.unaccepted(&shelf.installed()[0]), Wants { permissions: Vec::new(), hosts: vec!["other.example".into()] });
+        let new = Network { hosts: vec!["other.example".into()], ..Network::default() };
+        assert_eq!(shelf.unaccepted(&shelf.installed()[0]), Wants { network: new, ..Wants::default() });
     }
 
     #[test]

@@ -48,7 +48,7 @@ fn bytes_of(hex: &str) -> Option<Vec<u8>> {
 
 impl Offer {
     pub fn wants(&self) -> Wants {
-        Wants { permissions: self.permissions.clone(), hosts: self.about.hosts().to_vec() }
+        Wants::of(self.permissions.clone(), &self.about)
     }
 
     pub fn version(&self) -> Option<Version> {

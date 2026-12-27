@@ -10,7 +10,7 @@ const LONGEST_TOLD: usize = 200;
 impl Desk<'_, '_> {
     fn ask_page(&mut self, address: &str, sent: Option<&str>) {
         let kept = &mut *self.kept;
-        if let Err(why) = kept.errands.ask(address, sent, &kept.reach.network) {
+        if let Err(why) = kept.errands.ask(address, sent, &kept.reach.network, self.ctx.time()) {
             let address = short(address, LONGEST_TOLD);
             kept.diary.trouble(&self.package.about.id, &format!("it cannot ask for {address}: {why}"), self.ctx.time());
         }
@@ -36,7 +36,7 @@ impl WebHost for Desk<'_, '_> {
         let told = WebReply { address: request.address.clone(), tag: request.tag.clone(), ..WebReply::default() };
         let kept = &mut *self.kept;
         let sent = match kept.reach.network.request_refusal(request) {
-            None => kept.errands.send(Sending { call: outgoing::call(request), told: told.clone() }),
+            None => kept.errands.send(Sending { call: outgoing::call(request), told: told.clone() }, self.ctx.time()),
             Some(why) => {
                 kept.errands.refuse(told.clone(), &why);
                 Err(why)

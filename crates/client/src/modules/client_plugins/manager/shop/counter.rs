@@ -104,7 +104,7 @@ fn inspect(offer: &Offer, bytes: &[u8]) -> Result<(), Problem> {
     }
     let opened = Opened::new(&Engine::default(), Package::from_bytes(bytes), Trust::OfThePlayer);
     let Opened { package, machine, .. } = opened.map_err(damaged)?;
-    let wants = Wants { permissions: machine.permissions().to_vec(), hosts: package.about.hosts().to_vec() };
+    let wants = Wants::of(machine.permissions().to_vec(), &package.about);
     if is_offered(offer, &package.about.id, &wants) { Ok(()) } else { Err(Problem::Damaged) }
 }
 
@@ -149,6 +149,7 @@ mod tests {
     use minisign::KeyPair;
     use platform::task::block_on;
     use plugins::permission::Permission;
+    use plugins::requests::Network;
     use sha2::{Digest, Sha256};
 
     use super::super::listing::tests::{index, listed};
@@ -225,7 +226,7 @@ mod tests {
         let offers = listing::read(1, &index(&[listed("night-light", r#""speak":{}"#, b"x")])).expect("a list").offers;
         let wants = |permissions: &[Permission], hosts: &[&str]| Wants {
             permissions: permissions.to_vec(),
-            hosts: hosts.iter().map(|&host| host.into()).collect(),
+            network: Network::declared(hosts.iter().map(|&host| host.into()).collect(), Vec::new(), Vec::new()),
         };
         assert!(is_offered(&offers[0], "night-light", &wants(&[Permission::Speak], &[])));
         assert!(is_offered(&offers[0], "night-light", &wants(&[], &[])));
