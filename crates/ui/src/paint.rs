@@ -1,6 +1,7 @@
 use crate::bitmap::BitmapFit;
 use crate::layout::Node;
 use crate::param::{FORCE_CLIPPING, PARENT_CONTEXT};
+use crate::property::DISPLAY_AS_PASSWORD;
 
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
 const SHAPE_COLOR: u32 = 0xFFFF_FFFF;
@@ -221,7 +222,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                     } else {
                         let text = if matches!(&*node.kind, "formatted_text" | "html") {
                             plain_html(&node.caption)
-                        } else if node.var("display_as_password") == Some("true") {
+                        } else if node.var(DISPLAY_AS_PASSWORD) == Some("true") {
                             PASSWORD_MASK.to_string().repeat(node.caption.chars().count()).into()
                         } else {
                             node.caption.as_str().into()

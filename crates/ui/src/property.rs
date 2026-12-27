@@ -3,6 +3,7 @@ use crate::layout::Node;
 pub const ASSET_URI: &str = "asset_uri";
 pub const CARET: &str = "caret";
 pub const TEXT_COLOR: &str = "text_color";
+pub const DISPLAY_AS_PASSWORD: &str = "display_as_password";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Caret {

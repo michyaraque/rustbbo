@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use plugins::ui::{Change, Kind, PartValue, Touch, Widget, number_text};
 use ui::layout::Node;
+use ui::property::DISPLAY_AS_PASSWORD;
 use ui::window::Caret;
 
 use super::super::markup::MORE;
@@ -11,6 +12,7 @@ use crate::host::{Ctx, Focus};
 use crate::modules::client_plugins::NAME;
 
 const FAINT: u8 = 0x8a;
+const PASSWORD: &str = "password";
 
 pub struct Field<'a> {
     pub id: u32,
@@ -101,6 +103,9 @@ impl Board {
             let text = if is_faint { field.placeholder } else { own.as_deref().unwrap_or(&field.value) };
             text.clone_into(&mut node.caption);
             node.set_caret(Caret::when(is_focused));
+            if &*node.kind == PASSWORD {
+                node.write_var(DISPLAY_AS_PASSWORD, if is_faint { "false" } else { "true" });
+            }
             if is_faint {
                 node.set_text_color(format!("0x{:06x}", self.coat().tone(FAINT).number()));
             }
@@ -231,6 +236,23 @@ mod tests {
         assert_eq!(written("12,256", |_, ctx| ctx.state.focus = None), number(12.26));
         assert_eq!(written("3", |board, ctx| board.focus(ctx, NAME_OF_IT)), number(3.0));
         assert_eq!(written("900", enter), number(80.0));
+    }
+
+    #[test]
+    fn a_password_is_hidden_and_its_placeholder_is_not() {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
+        let shown = |value: &str| {
+            let placeholder = "Paste the token".to_owned();
+            let token = Kind::Input { label: String::new(), value: value.to_owned(), placeholder, longest: 0, lines: 1, is_secret: true };
+            let board = Board { fields: vec![NAME_OF_IT], widgets: vec![Widget::new(NAME_OF_IT, token)], ..Board::new() };
+            let field = Node { kind: PASSWORD.into(), name: Name::Field(NAME_OF_IT).to_string().into(), ..Node::default() };
+            let mut root = Node { children: vec![field], ..Node::default() };
+            board.write_fields(&ctx, &mut root);
+            (root.children[0].caption.clone(), root.children[0].var(DISPLAY_AS_PASSWORD).map(str::to_owned))
+        };
+        assert_eq!(shown(""), ("Paste the token".to_owned(), Some("false".to_owned())));
+        assert_eq!(shown("MTA.test-token"), ("MTA.test-token".to_owned(), Some("true".to_owned())));
     }
 
     #[test]

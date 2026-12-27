@@ -63,10 +63,11 @@ fn amount(value: f64, step: f64) -> String {
     if step >= 1.0 && value.fract() == 0.0 { format!("{value:.0}") } else { format!("{value:.2}") }
 }
 
-fn quiet_field(id: u32, longest: u32, width: i32) -> Element {
+fn quiet_field(id: u32, longest: u32, is_secret: bool, width: i32) -> Element {
     let edges = [line_at("quiet-across", (width, QUIET - 2)), line_at("quiet-down", (width - 2, QUIET)), line_at("quiet-ground", (width - 2, QUIET - 2))];
     let shown = element("div", "quiet-box").holding(edges);
     let write = named(element("input", "write quiet-write"), Name::Field(id)).with("max_chars", longest.to_string());
+    let write = if is_secret { write.with("type", "password") } else { write };
     let write = sized(write, (width - PEN.0 - QUIET_EDGES, CARD_LINE_HEIGHT + 2));
     let pen = element("img", "quiet-pen").with("src", "common_small_pen").with("params", "").with("style", format!("left: {}px; width: {}px; height: {}px", width - PEN.0 - 2, PEN.0, PEN.1));
     let field = element("ui-region", "quiet").with("style", format!("width: {width}px"));
@@ -118,7 +119,7 @@ impl Measures<'_> {
         let room = if is_beside { FIELD_WIDTH } else { inner };
         let is_alone = label.is_empty() && lines == 1;
         if self.is_bare && is_alone && !has_arrows {
-            return quiet_field(id, longest, width);
+            return quiet_field(id, longest, is_secret, width);
         }
         let room = if is_alone { width } else { room };
         let is_dark = self.ground == Ground::Card;
