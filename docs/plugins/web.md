@@ -2,15 +2,21 @@
 
 ## Reading a page
 
-First say in `Cargo.toml` which hosts you use, in the [permission](limits.md#permissions) `web`. The player sees them before
-turning the plugin on:
+A plugin that uses the internet says so in its own section of `Cargo.toml`: the hosts it reaches, why it needs them and what
+it does there. The player reads all of it before installing, and the client lets the plugin reach nothing else:
 
 ```toml
-[package.metadata.plugin.permissions]
-web = { hosts = ["example.com"], en = "To read the prices" }
+[package.metadata.plugin.permissions.web]
+hosts = ["example.com"]
+en = "To show the prices of the market in the chat"
+does = { en = "Reads the prices of the day from example.com" }
 ```
 
-If you had written the others as a list, move them to this section: `permissions = ["chat"]` is `chat = true` here.
+The reason (`en`, `es`, …) and `does` are required: `cargo plugin check` and `pack` do not let the plugin pass without them, and
+`cargo plugin dev` says what to write. Write what a player cares about, such as what the plugin sends and where it goes. Each is
+one line without addresses: the reason has up to 120 letters, and `does` up to 300. The other
+[permissions](limits.md#permissions) go in the table `[package.metadata.plugin.permissions]`; if you had written them as a
+list, `permissions = ["chat"]` is `chat = true` there.
 
 Then ask. The answer arrives later, in the event `web_page`:
 
@@ -117,16 +123,133 @@ Web.send("https://example.com/votes", &("throne", 5));
 
 It is sent as JSON, the way of writing data as text that most pages understand. What the page answers arrives in `web_page` too.
 
+## A whole request
+
+`Web.request` sends any method, with a query, headers and a body, and hears the whole answer, also when the page says no:
+
+```rust
+Web.request(&Request::patch("https://example.com/notes/7").query("draft", "true").json(&("Hi", 3)).tag("note 7"));
+```
+
+The answer arrives in `web_reply`, with its number, its body and the headers you may read: `content-type`, `retry-after`,
+`x-ratelimit-…`, `etag`, `last-modified` and `location`. `reply.tag` tells answers apart:
+
+```rust
+#[plugin]
+struct Notes;
+
+#[events]
+impl Events for Notes {
+    fn web_reply(&mut self, reply: &WebReply) {
+        if reply.is_fine() {
+            Chat.notice(format!("{} saved", reply.tag));
+        } else if let Some(wait) = reply.header("Retry-After") {
+            Chat.notice(format!("The page asks to wait {wait} seconds"));
+        } else {
+            Chat.notice(reply.failure.clone().unwrap_or_else(|| reply.text()));
+        }
+    }
+}
+```
+
+`status` is 0 when nothing answered, and `failure` says why.
+
+`Web.ask` reads and `Web.send` sends: they are `GET` and `POST`, the two methods every plugin with `hosts` has. Any other one,
+and any header a page needs from you, are listed in the section of `web`:
+
+```toml
+[package.metadata.plugin.permissions.web]
+hosts = ["discord.com"]
+methods = ["GET", "POST", "PATCH", "DELETE"]
+headers = ["Authorization"]
+en = "To keep a copy of your private chats in your own Discord server"
+does = { en = "Creates a channel for each person you whisper with and posts each message there" }
+```
+
+- `methods`: of `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. When you write them, the plugin has those and no others.
+- `headers`: the headers your requests write besides `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` and
+  `X-Audit-Log-Reason`, which go always. The body says its own `Content-Type`. `Host`, `Cookie`, `Origin`, `Referer`,
+  `Content-Length`, `Connection`, `Proxy-…`, `X-Forwarded-…` and the rest that change where or how a request travels never go,
+  listed or not.
+
+A request to another host, with another method or with another header does not leave: `web_reply` arrives with `status` 0 and a
+`failure` that says what to write in `Cargo.toml` (`web_page` with `Answer::Failed`, for `Web.ask` and `Web.send`). In a test
+it fails on its line, and `cargo plugin check` finds it in the code.
+
+```rust
+Web.request(&Request::delete("https://discord.com/api/v10/channels/7").header("Authorization", "Bot …"));
+```
+
+In a test, `client.page_replies(address, reply)` and `client.page_replies_json(address, 429, "{}")` answer it.
+
+## What the player reads
+
+Before installing, and in the page of the plugin under **On the internet**, the player reads the words of the client first and
+yours after them:
+
+| Your section has | The player reads |
+|---|---|
+| `hosts` | Connect to the internet, only to: discord.com |
+| `GET` | · Read pages from these sites |
+| `POST`, `PUT` or `PATCH` | · Send them what it can see, such as what is said in the room |
+| `DELETE` | · Delete things on these sites |
+| `headers` | · Sign in to these sites with a key, token or password you give it, in red |
+| the reason | The author says: … |
+| `does` | What it does there, in the author's words: … |
+
+When the plugin signs in, the question before installing begins with this block. An update that adds a host, a method or a
+header asks the player again, and what is new says so. In [developer mode](trying.md) the page of an installed plugin also
+counts its requests since the client opened, the hosts they went to and when the last one left, and how many were refused;
+the log says why.
+
+## Keeping a token
+
+A key the player gives your plugin, such as the token of a bot, is kept in one of its [files](settings.md#files), never in a
+setting: the settings are exported with the plugin. Draw its field with `.password()`, so that nobody reads it on the screen:
+
+```rust
+#[plugin]
+struct Bot {
+    #[skip]
+    token: String,
+}
+
+#[events]
+impl Events for Bot {
+    fn started(&mut self, _: &Started) {
+        self.token = Storage.load("token.json").unwrap_or_default();
+    }
+}
+
+#[actions]
+impl Bot {
+    #[window("Bot", width = 260)]
+    fn panel(&mut self, ui: &mut Ui) {
+        if ui.input("Token", &mut self.token).password().changed() {
+            Storage.save("token.json", &self.token);
+        }
+    }
+
+    /// Says who the bot is.
+    #[command("who")]
+    fn who(&mut self) {
+        let header = format!("Bot {}", self.token);
+        Web.request(&Request::get("https://discord.com/api/v10/users/@me").header("Authorization", header));
+    }
+}
+```
+
 ## What is allowed
 
 - Only `https`, and only the hosts you wrote. `example.com` does not include `www.example.com`: write both. When one is
   missing, `cargo plugin check` says which one to add, and so does the terminal when the plugin asks for it.
+- Only the methods and headers you wrote, as above.
 - Not the computer of the player, nor what is at home with it: `localhost`, `127.0.0.1` or `192.168.1.1` never answer, although
   you write them in `hosts`. To talk with a program of yours, put it on a page of the internet.
 - In the Chrome version, only the pages that let other sites read them (with CORS), because the browser decides it. What works in
   the native client may fail there with an answer that did not arrive.
 - Four pages at the same time. An answer can have 2 MB, and what you send 256 KB.
-- The page knows nothing about the player unless you tell it. Say in your description what you send and why.
+- The page knows nothing about the player unless you tell it, and the player reads in `does` what you tell it.
 
 `Web.open("https://…")` opens a page in the browser of the player, who is asked first. It needs no host, and it takes `http://` too.
 

@@ -43,6 +43,9 @@ save a file.
 | it only has the texts a new plugin comes with | `texts/es.json` is still the one of the example. Translate yours in it, or delete it |
 | nothing opens the window … | it has no other place over it and no line of the code opens it. See [below](#my-window-does-not-open) |
 | it cannot ask for …: add "api.example.com" to the hosts of web in Cargo.toml | a plugin only asks the [hosts it says](web.md#reading-a-page) |
+| web has to tell the player, in your words, why it needs the internet and what it does there | the player reads both before installing: write them in the [section of web](web.md#reading-a-page), in place of … |
+| it sends DELETE requests: write methods = […] in the web of Cargo.toml | a plugin only uses the [methods it lists](web.md#a-whole-request); without `methods`, `GET` and `POST` |
+| it writes the header Authorization: add "Authorization" to the headers of web in Cargo.toml | a request only writes the [headers its web lists](web.md#a-whole-request), besides `Accept`, `User-Agent` and the other three that go always |
 | it uses walk, and does not say so: … write: … | copy the line it says in your `Cargo.toml`. The lines after it tell which part of your code needs each [permission](limits.md#permissions) |
 | no line of src was found that asks for … | something you use does it inside, such as another crate. The [reference](reference/permissions.md) says what needs it |
 | nothing in the plugin uses walk: take it out | you ask the player for more than you need. If it is for later, write it when you use it |

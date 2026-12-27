@@ -1073,11 +1073,13 @@ The answer takes a moment: [Asking and waiting](asking.md).
 
 ## Read a page of the web
 
-Say which page in your `Cargo.toml`, with the rest of the [permissions](limits.md#permissions):
+Say in your `Cargo.toml` which page it reads, why, and what it does there ([the web](web.md#reading-a-page)):
 
 ```toml
-[package.metadata.plugin.permissions]
-web = { hosts = ["example.com"], en = "To read the weather" }
+[package.metadata.plugin.permissions.web]
+hosts = ["example.com"]
+en = "To tell you the weather"
+does = { en = "Reads the weather of the day from example.com" }
 ```
 
 ```rust

@@ -43,14 +43,18 @@ the user you choose". A reason is one line of 120 letters at most, `en` is neede
 
 ### Pages of the web
 
-`web` always says which pages it asks for, so it goes in the section:
+`web` always says which pages it asks for, why it needs them and what it does there, so it has a section of its own:
 
 ```toml
-[package.metadata.plugin.permissions]
-web = { hosts = ["example.com"], en = "To read the prices" }
+[package.metadata.plugin.permissions.web]
+hosts = ["example.com"]
+en = "To read the prices"
+does = { en = "Reads the prices of the day from example.com" }
 ```
 
-The player reads the names of the pages. [The web](web.md) tells the rest.
+Here the reason is required, and so is `does`. The player reads the hosts, what the plugin may do with them and both lines of
+yours, and the client refuses any other host, and any method or header the section does not list. [The web](web.md) tells the
+rest.
 
 ### Where a permission comes from
 
