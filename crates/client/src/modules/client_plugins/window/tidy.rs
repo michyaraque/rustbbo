@@ -102,7 +102,19 @@ impl Room {
                     }
                 }
             }
-            Kind::Separator | Kind::Frame(_) | Kind::Fade(_) | Kind::Key(_) | Kind::Space(_) | Kind::Image(_) | Kind::Row(_) | Kind::Column(_) | Kind::Grid { .. } | Kind::List { .. } | Kind::Popup(_) | Kind::RightClick => {}
+            Kind::Separator
+            | Kind::Frame(_)
+            | Kind::Fade(_)
+            | Kind::Key(_)
+            | Kind::Space(_)
+            | Kind::Image(_)
+            | Kind::Row(_)
+            | Kind::Column(_)
+            | Kind::Grid { .. }
+            | Kind::List { .. }
+            | Kind::ListFromBottom { .. }
+            | Kind::Popup(_)
+            | Kind::RightClick => {}
         }
     }
 }
@@ -126,7 +138,7 @@ fn trim(widgets: &mut Vec<Widget>, room: &mut Room) {
             }
             Kind::Space(pixels) => *pixels = (*pixels).min(MOST_SPACE),
             Kind::Input { lines, .. } => *lines = (*lines).min(MOST_LINES),
-            Kind::List { height, .. } => *height = (*height).min(TALLEST),
+            Kind::List { height, .. } | Kind::ListFromBottom { height, .. } => *height = (*height).min(TALLEST),
             Kind::Progress { part, .. } => *part = if part.is_finite() { part.clamp(0.0, 1.0) } else { 0.0 },
             _ => {}
         }

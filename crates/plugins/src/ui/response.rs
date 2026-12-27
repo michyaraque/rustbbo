@@ -15,6 +15,7 @@ pub mod about {
     pub struct Avatar;
     pub struct Picture;
     pub struct Pick;
+    pub struct List;
 
     /// What can be in the middle of its line.
     pub trait Centred {}
@@ -205,6 +206,17 @@ impl Response<'_, about::Slider> {
     pub fn step(self, size: f64) -> Self {
         if let Kind::Slider { step, .. } = &mut self.widget.kind {
             *step = size.max(0.0);
+        }
+        self
+    }
+}
+
+impl Response<'_, about::List> {
+    /// Opens it at its end, and keeps it there as rows arrive, until the player scrolls up: for a chat or a log, with the newest
+    /// at the bottom.
+    pub fn from_bottom(self) -> Self {
+        if let Kind::List { height, rows } = &mut self.widget.kind {
+            self.widget.kind = Kind::ListFromBottom { height: *height, rows: std::mem::take(rows) };
         }
         self
     }

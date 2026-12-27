@@ -347,7 +347,7 @@ impl Measures<'_> {
             Kind::Row(_) | Kind::Column(_) | Kind::Group { .. } if widget.is_whole => self.whole(widget, width),
             Kind::Row(inside) | Kind::Column(inside) => self.held(inside, &widget.kind, width),
             Kind::Grid { columns, cells } => self.grid(*columns, cells, width),
-            Kind::List { height, rows } => {
+            Kind::List { height, rows } | Kind::ListFromBottom { height, rows } => {
                 let inside = self.all(rows, width - LIST_BAR);
                 self.list(Name::Rows(id).to_string(), (width, *height as i32), inside)
             }

@@ -137,7 +137,7 @@ impl Measures<'_> {
                 self.width_of(text, "9", false).min(most) + LETTER + QUIET_EDGES + PEN.0
             }
             Kind::Column(inside) if !widget.is_whole => self.snug_of(inside),
-            Kind::List { rows, .. } => self.snug_of(rows) + LIST_BAR,
+            Kind::List { rows, .. } | Kind::ListFromBottom { rows, .. } => self.snug_of(rows) + LIST_BAR,
             Kind::Grid { columns, cells } if !cells.is_empty() => {
                 let is_of_slots = cells.iter().all(|cell| matches!(cell.kind, Kind::Slot(_)));
                 let columns = (*columns as i32).min(cells.len() as i32);

@@ -484,6 +484,20 @@ impl Shopping {
 
 A row cannot be removed while the list is being drawn. Keep which one it was and remove it afterwards, as here.
 
+A chat or a log reads with the newest line at the bottom. `.from_bottom()` opens the list at its end and keeps it there as
+rows arrive. When the player scrolls up to read, it stays where they left it, and it follows the new rows again once they
+scroll back to the end:
+
+```rust
+let lines = ["Pip enters", "Pip: hello", "Ann: hi Pip"];
+ui.list(300, |ui| {
+    for line in lines {
+        ui.text(line);
+    }
+})
+.from_bottom();
+```
+
 ## Opening and closing it
 
 ```rust

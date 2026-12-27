@@ -9,6 +9,7 @@ use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
 use render::Quad;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
+use ui::scrollbar::Range;
 use ui::skin::{Rect, State as Look};
 use ui::window::Window;
 
@@ -37,6 +38,8 @@ use crate::widgets::slider;
 use crate::windows::{WindowPainter, disable_section, drop_list, lists};
 
 const BUTTONS: [&str; 2] = ["button", "button_thick"];
+const AT_THE_END: i32 = i32::MAX / 2;
+const NEAR_THE_END: i32 = 4;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Outcome {
@@ -418,14 +421,22 @@ impl Board {
 
     pub fn keep_scroll(old: &mut Node, new: &mut Node, widgets: &Board) {
         let mut names = vec![scroll_name(&widgets.widgets), ASIDE_LIST.to_owned()];
-        visit(&widgets.widgets, &mut |widget| {
-            if matches!(widget.kind, Kind::List { .. }) {
-                names.push(Name::Rows(widget.id).to_string());
-            }
+        let mut from_bottom = Vec::new();
+        visit(&widgets.widgets, &mut |widget| match widget.kind {
+            Kind::List { .. } => names.push(Name::Rows(widget.id).to_string()),
+            Kind::ListFromBottom { .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
+            _ => {}
         });
         for name in names {
             let scroll = lists::items_mut(old, &name).map(|items| items.scroll).filter(|&scroll| scroll > 0);
             if let (Some(scroll), Some(items)) = (scroll, lists::items_mut(new, &name)) {
+                items.scroll = scroll;
+            }
+        }
+        for name in from_bottom {
+            let was = lists::items_mut(old, &name).map(|items| Range::of(items));
+            let scroll = was.filter(|range| range.scroll + NEAR_THE_END < range.max()).map_or(AT_THE_END, |range| range.scroll);
+            if let Some(items) = lists::items_mut(new, &name) {
                 items.scroll = scroll;
             }
         }
@@ -671,6 +682,26 @@ mod tests {
         assert!(board.has_canvases(), "it is seen from the first frame");
         assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 100)), Layout::Same);
         assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 120)), Layout::New);
+    }
+
+    #[test]
+    fn a_list_from_the_bottom_follows_its_end_until_the_player_scrolls_up() {
+        const LOG: u32 = 3;
+        let board = Board { widgets: vec![Widget::new(LOG, Kind::ListFromBottom { height: 100, rows: Vec::new() })], ..Board::new() };
+        let tree = |scroll| {
+            let items = Node { tags: vec!["_ITEMLIST".into()], rect: Rect::new(0, 0, 200, 100), extent: 400, scroll, ..Node::default() };
+            let list = Node { name: Name::Rows(LOG).to_string().into(), children: vec![items], ..Node::default() };
+            Node { children: vec![list], ..Node::default() }
+        };
+        let kept = |old: Option<i32>| {
+            let mut old = old.map_or_else(Node::default, tree);
+            let mut new = tree(0);
+            Board::keep_scroll(&mut old, &mut new, &board);
+            lists::items_mut(&mut new, &Name::Rows(LOG).to_string()).map(|items| items.scroll)
+        };
+        assert_eq!(kept(None), Some(AT_THE_END), "it opens at its end");
+        assert_eq!(kept(Some(300)), Some(AT_THE_END), "it follows the rows that arrive");
+        assert_eq!(kept(Some(120)), Some(120), "it stays where the player scrolled up to");
     }
 
     #[test]

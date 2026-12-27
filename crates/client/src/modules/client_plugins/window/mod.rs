@@ -186,8 +186,9 @@ impl PluginWindow {
         }
         let mut window = Self::blank(ctx, plugin, action, Shape { title, size, is_resizable });
         window.board.show(ctx, plugin, widgets);
-        let root = window.compose(ctx, plugin)?;
+        let mut root = window.compose(ctx, plugin)?;
         window.board.measure_canvases(&root);
+        Board::keep_scroll(&mut ui::layout::Node::default(), &mut root, &window.board);
         let panel = Panel::of(ctx, Window::new(root));
         window.frame = match at {
             Some(at) => panel.at((at.x, at.y)),
@@ -213,8 +214,9 @@ impl PluginWindow {
             card.board.be_a_bar();
         }
         card.board.show(ctx, plugin, widgets);
-        let root = card.compose(ctx, plugin)?;
+        let mut root = card.compose(ctx, plugin)?;
         card.board.measure_canvases(&root);
+        Board::keep_scroll(&mut ui::layout::Node::default(), &mut root, &card.board);
         card.frame = Panel::of(ctx, Window::new(root).in_context(Context::Widgets)).anchored();
         card.unfolded = card.size().0;
         card.leave_the_corner_empty();

@@ -15,7 +15,7 @@ Where a view draws.
 | `row(view: impl FnOnce(&mut Self)) -> Response` | Puts what it draws side by side. It can be clicked whole: `if ui.row(\|ui\| …).clicked() { … }`. |
 | `column(view: impl FnOnce(&mut Self)) -> Response` | Puts what it draws one below another, to use it inside a row. It can be clicked whole, as a row. |
 | `grid(columns: u32, view: impl FnOnce(&mut Self))` | Puts what it draws in rows of so many equal columns. |
-| `list(height: u32, view: impl FnOnce(&mut Self))` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
+| `list(height: u32, view: impl FnOnce(&mut Self)) -> Response<'_, about::List>` | A box of this height whose contents scroll: `ui.list(200, \|ui\| for note in &self.notes { ui.text(note); })`. |
 | `group(title: impl ToString, view: impl FnOnce(&mut Self))` | A box with a title around what it draws. |
 | `tab_behind(name: impl ToString) -> Response` | A tab of `Panel::Bottom` that is behind the one of `ui.group`, which is the open one: `if ui.tab_behind("Walls").clicked() { … }`. Draw each one in its place, before or after the group. Elsewhere it is a row with its name. |
 | `popup(is_open: &mut bool, view: impl FnOnce(&mut Self))` | A small menu that comes out of what is drawn just before it, such as a slot, while the condition is true. It turns false when the player clicks elsewhere: `ui.popup(&mut self.is_open, \|ui\| …)`. In the settings, it is drawn in its place. |
@@ -104,6 +104,12 @@ Only for `slider`:
 | Method | What it does |
 |---|---|
 | `step(size: f64) -> Self` | The distance between two values. |
+
+Only for `list`:
+
+| Method | What it does |
+|---|---|
+| `from_bottom() -> Self` | Opens it at its end, and keeps it there as rows arrive, until the player scrolls up: for a chat or a log, with the newest at the bottom. |
 
 Only for `avatar`:
 

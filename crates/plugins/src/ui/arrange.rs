@@ -1,6 +1,6 @@
 use std::hash::Hash;
 
-use super::{Change, Kind, Response, Tab, TabHead, Ui, Widget};
+use super::{Change, Kind, Response, Tab, TabHead, Ui, Widget, about};
 use crate::keys::Shortcut;
 
 impl Ui<'_> {
@@ -26,8 +26,10 @@ impl Ui<'_> {
     }
 
     /// A box of this height whose contents scroll: `ui.list(200, |ui| for note in &self.notes { ui.text(note); })`.
-    pub fn list(&mut self, height: u32, view: impl FnOnce(&mut Self)) {
-        self.hold(view, |rows| Kind::List { height, rows });
+    pub fn list(&mut self, height: u32, view: impl FnOnce(&mut Self)) -> Response<'_, about::List> {
+        let (id, change) = self.touched();
+        let rows = self.inside(view);
+        self.put(id, Kind::List { height, rows }, change.is_some())
     }
 
     /// A box with a title around what it draws.
