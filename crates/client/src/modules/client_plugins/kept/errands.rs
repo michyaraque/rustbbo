@@ -1,11 +1,12 @@
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use platform::http::{RequestError, Stranger};
+use platform::http::{Call, Reply, RequestError, Stranger};
 use plugins::api::Again;
-use plugins::events::{Answer, WebPage};
+use plugins::events::{Answer, WebPage, WebReply};
 use plugins::hosts::refusal;
 use plugins::limits::{LONGEST_ADDRESS, MOST_TIMERS, SHORTEST_WAIT};
+use plugins::requests::is_readable_header;
 use plugins::rhythm::Rhythm;
 
 const MOST_AT_ONCE: usize = 4;
@@ -25,12 +26,15 @@ pub struct Errands {
     on_their_way: usize,
     sender: Sender<WebPage>,
     answers: Receiver<WebPage>,
+    reply_sender: Sender<WebReply>,
+    replies: Receiver<WebReply>,
 }
 
 impl Default for Errands {
     fn default() -> Self {
         let (sender, answers) = unbounded();
-        Self { timers: Vec::new(), on_their_way: 0, sender, answers }
+        let (reply_sender, replies) = unbounded();
+        Self { timers: Vec::new(), on_their_way: 0, sender, answers, reply_sender, replies }
     }
 }
 
@@ -43,6 +47,22 @@ fn answer(result: Result<Vec<u8>, RequestError>) -> Answer {
         Ok(bytes) => Answer::Fine(bytes),
         Err(RequestError::Status(status)) => Answer::Refused(status),
         Err(other) => Answer::Failed(other.to_string()),
+    }
+}
+
+pub struct Sending {
+    pub call: Call,
+    pub told: WebReply,
+}
+
+pub fn replied(result: Result<Reply, RequestError>, told: WebReply) -> WebReply {
+    match result {
+        Ok(Reply { status, headers, body }) => {
+            let headers = headers.into_iter().filter(|(name, _)| is_readable_header(name)).collect();
+            WebReply { status, headers, body, ..told }
+        }
+        Err(RequestError::Status(status)) => WebReply { status, ..told },
+        Err(RequestError::Transport(why)) => WebReply { failure: Some(why), ..told },
     }
 }
 
@@ -66,10 +86,14 @@ impl Errands {
         let _ = self.sender.send(WebPage { address: address.to_owned(), answer });
     }
 
+    fn is_crowded(&self) -> Option<String> {
+        (self.on_their_way >= MOST_AT_ONCE).then(|| format!("{MOST_AT_ONCE} pages are already on their way: wait for one"))
+    }
+
     pub fn ask(&mut self, address: &str, sent: Option<&str>, hosts: &[String]) -> Result<(), String> {
         let is_large = sent.is_some_and(|sent| sent.len() > LARGEST_QUESTION);
         let trouble = refusal(address, hosts)
-            .or_else(|| (self.on_their_way >= MOST_AT_ONCE).then(|| format!("{MOST_AT_ONCE} pages are already on their way: wait for one")))
+            .or_else(|| self.is_crowded())
             .or_else(|| is_large.then(|| format!("it sends more than {} KB", LARGEST_QUESTION >> 10)));
         if let Some(why) = trouble {
             if self.on_their_way >= MOST_ANSWERS {
@@ -83,6 +107,30 @@ impl Errands {
         platform::task::spawn("plugin-page", async move || {
             let answer = answer(Stranger::default().ask(&address, sent.as_deref(), LARGEST_ANSWER).await);
             let _ = sender.send(WebPage { address, answer });
+        });
+        Ok(())
+    }
+
+    pub fn refuse(&mut self, mut told: WebReply, why: &str) {
+        if self.on_their_way >= MOST_ANSWERS {
+            return;
+        }
+        self.on_their_way += 1;
+        told.address = short(&told.address).to_owned();
+        told.tag = short(&told.tag).to_owned();
+        let _ = self.reply_sender.send(WebReply { failure: Some(why.to_owned()), ..told });
+    }
+
+    pub fn send(&mut self, sending: Sending) -> Result<(), String> {
+        if let Some(why) = self.is_crowded() {
+            self.refuse(sending.told, &why);
+            return Err(why);
+        }
+        self.on_their_way += 1;
+        let sender = self.reply_sender.clone();
+        platform::task::spawn("plugin-request", async move || {
+            let result = Stranger::default().request(&sending.call, LARGEST_ANSWER).await;
+            let _ = sender.send(replied(result, sending.told));
         });
         Ok(())
     }
@@ -106,6 +154,12 @@ impl Errands {
         let pages: Vec<WebPage> = self.answers.try_iter().collect();
         self.on_their_way = self.on_their_way.saturating_sub(pages.len());
         pages
+    }
+
+    pub fn replies(&mut self) -> Vec<WebReply> {
+        let replies: Vec<WebReply> = self.replies.try_iter().collect();
+        self.on_their_way = self.on_their_way.saturating_sub(replies.len());
+        replies
     }
 }
 
@@ -164,7 +218,23 @@ mod tests {
         let mut errands = Errands::default();
         let long = "ñ".repeat(100_000);
         (0..1_000).for_each(|_| drop(errands.ask(&long, None, &[])));
+        (0..1_000).for_each(|_| errands.refuse(WebReply { address: long.clone(), tag: long.clone(), ..WebReply::default() }, "no"));
         let kept: usize = errands.pages().iter().map(|page| page.address.len()).sum();
-        assert!(kept <= MOST_ANSWERS * LONGEST_ADDRESS, "{kept} bytes");
+        let replied: usize = errands.replies().iter().map(|reply| reply.address.len() + reply.tag.len()).sum();
+        assert!(kept + replied <= MOST_ANSWERS * LONGEST_ADDRESS * 2, "{kept} and {replied} bytes");
+    }
+
+    #[test]
+    fn a_reply_shows_only_what_a_plugin_may_read() {
+        let told = WebReply { address: "https://example.com/log".into(), tag: "t".into(), ..WebReply::default() };
+        let headers = vec![("retry-after".into(), "2".into()), ("set-cookie".into(), "a=b".into())];
+        let reply = replied(Ok(Reply { status: 429, headers, body: b"slow".to_vec() }), told.clone());
+        assert_eq!((reply.status, reply.headers.len(), reply.header("Retry-After")), (429, 1, Some("2")));
+        assert_eq!(
+            (reply.address.as_str(), reply.tag.as_str(), reply.body.as_slice()),
+            ("https://example.com/log", "t", b"slow".as_slice())
+        );
+        let failed = replied(Err(RequestError::Transport("no answer".into())), told);
+        assert_eq!((failed.status, failed.failure.as_deref()), (0, Some("no answer")));
     }
 }

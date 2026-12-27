@@ -3,6 +3,7 @@ mod automation;
 mod crowd;
 mod errands;
 mod loans;
+pub mod outgoing;
 pub mod storage;
 
 use std::cell::RefCell;
@@ -15,7 +16,7 @@ use plugins::rhythm::Rhythm;
 pub use self::allowance::{Allowance, Charge};
 pub use self::automation::Automation;
 pub use self::crowd::Crowd;
-pub use self::errands::Errands;
+pub use self::errands::{Errands, Sending};
 pub use self::loans::Loans;
 pub use self::storage::Storage;
 use super::reach::{Commands, Reach};

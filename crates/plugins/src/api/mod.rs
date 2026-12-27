@@ -80,7 +80,7 @@ pub use self::storage::{Storage, StorageHost};
 pub use self::theme::{Theme, ThemeHost};
 pub use self::trade::{Trade, TradeHost};
 pub use self::users::{BanTime, Users, UsersHost};
-pub use self::web::{Web, WebHost};
+pub use self::web::{Body, Method, Request, Web, WebHost};
 pub use self::windows::{Windows, WindowsHost};
 pub use self::wired::{FurniValue, Holder, Wired, WiredHost, WiredOwner, WiredValue, WiredVariable};
 pub(crate) use self::{

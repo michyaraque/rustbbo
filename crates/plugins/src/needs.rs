@@ -220,6 +220,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Users", "trade", &[Permission::Interact]),
     ("Users", "with_id", &[Permission::Users]),
     ("Web", "ask", &[Permission::Web]),
+    ("Web", "request", &[Permission::Web]),
     ("Web", "send", &[Permission::Web]),
     ("Web", "send_json", &[Permission::Web]),
     ("Wired", "set_value", &[Permission::Wired]),

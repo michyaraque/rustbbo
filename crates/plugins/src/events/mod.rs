@@ -62,7 +62,7 @@ pub use self::users::{
     Badges, Danced, Doorbell, EffectChange, Expressed, HandItemChange, Profile, Renamed, Respected, Signed, UserAway, UserChange,
     UserTyping, Wear,
 };
-pub use self::web::{Answer, WebPage};
+pub use self::web::{Answer, WebPage, WebReply};
 pub use self::windows::{Answered, Closed, FloorChange, FloorPlanChange, Opened, Opening};
 pub use self::wired::{WiredValueChange, WiredValues, WiredVariables};
 use crate::api::{Friend, FriendRequest, RoomSettings, Song};
@@ -555,4 +555,8 @@ pub trait Events: OnlyOneEventsForEachStruct {
 
     /// What is drawn in the editor of the floor changed: once when it opens, and once for each stroke of the player.
     fn floor_plan(&mut self, change: &FloorPlanChange) {}
+
+    /// A request you sent with `Web.request(…)` has answered, also when its page said no.
+    #[needs(Web)]
+    fn web_reply(&mut self, reply: &WebReply) {}
 }

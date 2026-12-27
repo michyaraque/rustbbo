@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::settings::complain;
 
@@ -28,6 +28,11 @@ pub trait WebHost {
 
     /// Opens a page in the browser of the computer, if the player accepts it. It can be of any host, with `https` or `http`.
     fn open(&mut self, address: &str);
+
+    /// Sends a whole request, made with `Request::get(…)` or another of its methods. The answer arrives in the event `web_reply`, with
+    /// its number, its text and its headers, also when the page says no.
+    #[needs(Web)]
+    fn request(&mut self, request: &Request);
 }
 
 impl Web {
@@ -38,5 +43,122 @@ impl Web {
             Ok(json) => self.send_json(address, &json),
             Err(error) => complain(&format!("this cannot be sent to {}", address.to_string()), &error),
         }
+    }
+}
+
+/// What a request does with the page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Method {
+    /// Reads it.
+    Get,
+    /// Sends something new to it.
+    Post,
+    /// Writes it whole.
+    Put,
+    /// Changes a part of it.
+    Patch,
+    /// Deletes it.
+    Delete,
+}
+
+impl Method {
+    /// Whether it sends a body: `Post`, `Put` and `Patch` do.
+    pub fn sends_a_body(self) -> bool {
+        matches!(self, Self::Post | Self::Put | Self::Patch)
+    }
+}
+
+/// What a request sends.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Body {
+    /// A text of JSON, sent as `application/json`.
+    Json(String),
+    /// A plain text, sent as `text/plain`.
+    Text(String),
+}
+
+/// A request to a page: `Web.request(&Request::post("https://example.com/notes").json(&note))`.
+///
+/// The client checks it before it leaves: the host is one of the permission `web`, and the headers are among those a page may
+/// receive from a plugin.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Request {
+    /// What it does.
+    pub method: Method,
+    /// The address.
+    pub address: String,
+    /// The names and values added to the address after `?`, escaped by the client.
+    pub query: Vec<(String, String)>,
+    /// Its own headers.
+    pub headers: Vec<(String, String)>,
+    /// What it sends.
+    pub body: Option<Body>,
+    /// A text of yours that comes back in the answer, to tell answers apart.
+    pub tag: String,
+}
+
+impl Request {
+    /// A request that does this to an address.
+    pub fn new(method: Method, address: impl ToString) -> Self {
+        Self { method, address: address.to_string(), query: Vec::new(), headers: Vec::new(), body: None, tag: String::new() }
+    }
+
+    /// Reads a page.
+    pub fn get(address: impl ToString) -> Self {
+        Self::new(Method::Get, address)
+    }
+
+    /// Sends something new to a page.
+    pub fn post(address: impl ToString) -> Self {
+        Self::new(Method::Post, address)
+    }
+
+    /// Writes a page whole.
+    pub fn put(address: impl ToString) -> Self {
+        Self::new(Method::Put, address)
+    }
+
+    /// Changes a part of a page.
+    pub fn patch(address: impl ToString) -> Self {
+        Self::new(Method::Patch, address)
+    }
+
+    /// Deletes a page.
+    pub fn delete(address: impl ToString) -> Self {
+        Self::new(Method::Delete, address)
+    }
+
+    /// Sends something as JSON.
+    #[track_caller]
+    pub fn json<T: Sent + ?Sized>(mut self, value: &T) -> Self {
+        match serde_json::to_string(value) {
+            Ok(json) => self.body = Some(Body::Json(json)),
+            Err(error) => complain(&format!("this cannot be sent to {}", self.address), &error),
+        }
+        self
+    }
+
+    /// Sends a plain text.
+    pub fn text(mut self, text: impl ToString) -> Self {
+        self.body = Some(Body::Text(text.to_string()));
+        self
+    }
+
+    /// Adds `name=value` after the `?` of the address. The client escapes them.
+    pub fn query(mut self, name: impl ToString, value: impl ToString) -> Self {
+        self.query.push((name.to_string(), value.to_string()));
+        self
+    }
+
+    /// Adds a header: `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` or `X-Audit-Log-Reason`.
+    pub fn header(mut self, name: impl ToString, value: impl ToString) -> Self {
+        self.headers.push((name.to_string(), value.to_string()));
+        self
+    }
+
+    /// A text of yours that comes back in `reply.tag`.
+    pub fn tag(mut self, tag: impl ToString) -> Self {
+        self.tag = tag.to_string();
+        self
     }
 }

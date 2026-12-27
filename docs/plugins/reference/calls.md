@@ -563,6 +563,7 @@ Pages of the internet. Only those of the hosts written in the permission `web` o
 | `Web.ask(address: impl ToString)` | Asks for a page. What it answers arrives in the event `web_page`. | [web](permissions.md#web) |
 | `Web.send_json(address: impl ToString, json: impl ToString)` | Sends a text of JSON to a page. `Web.send(address, &value)` is easier. | [web](permissions.md#web) |
 | `Web.open(address: impl ToString)` | Opens a page in the browser of the computer, if the player accepts it. It can be of any host, with `https` or `http`. |  |
+| `Web.request(request: &Request)` | Sends a whole request, made with `Request::get(…)` or another of its methods. The answer arrives in the event `web_reply`, with its number, its text and its headers, also when the page says no. | [web](permissions.md#web) |
 
 ## Windows
 

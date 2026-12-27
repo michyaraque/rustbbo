@@ -198,9 +198,9 @@ Calls: [`Clipboard.read`](calls.md#clipboard).
 
 Ask for and send things to the pages it names, which know nothing about you unless it tells them.
 
-Calls: [`Web.ask`](calls.md#web), [`Web.send_json`](calls.md#web).
+Calls: [`Web.ask`](calls.md#web), [`Web.send_json`](calls.md#web), [`Web.request`](calls.md#web).
 
-Events: [web_page](events.md#web_page).
+Events: [web_page](events.md#web_page), [web_reply](events.md#web_reply).
 
 ## packets
 

@@ -68,6 +68,7 @@ pub fn source(kind: EventKind) -> Source {
         | EventKind::Quests
         | EventKind::DailyTasks
         | EventKind::WebPage
+        | EventKind::WebReply
         | EventKind::Badges
         | EventKind::Profile
         | EventKind::Wardrobe

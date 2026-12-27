@@ -41,6 +41,9 @@ pub mod permission;
 pub mod phrases;
 pub mod program;
 pub mod progress;
+#[cfg(any(not(target_family = "wasm"), feature = "host"))]
+#[doc(hidden)]
+pub mod requests;
 #[doc(hidden)]
 pub mod rhythm;
 pub mod room;

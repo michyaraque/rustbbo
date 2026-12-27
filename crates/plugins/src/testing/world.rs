@@ -115,6 +115,8 @@ pub struct World {
     pub language: &'static str,
     /// The pages the plugin waits for.
     pub pages: Vec<String>,
+    /// The requests the plugin waits for, with the address and the tag their reply has.
+    pub replies: Vec<(String, String)>,
     pub selected: Option<Selected>,
     /// The keys that are held now.
     pub held: Held,
@@ -190,6 +192,7 @@ impl Default for World {
             phrases: Phrases::default(),
             language: MAIN_LANGUAGE,
             pages: Vec::new(),
+            replies: Vec::new(),
             selected: None,
             held: Held::default(),
             open_pages: Vec::new(),
@@ -574,6 +577,7 @@ impl World {
             Call::Me(MeCall::Dance { dance }) => self.dance(call, *dance),
             Call::Storage(StorageCall::Delete { name }) => _ = self.kept.remove(name),
             Call::Web(WebCall::Ask { address } | WebCall::SendJson { address, .. }) => self.pages.push(address.clone()),
+            Call::Web(WebCall::Request { request }) => self.replies.push((request.address.clone(), request.tag.clone())),
             Call::Windows(WindowsCall::ResizePage { page, width, height }) if self.open_pages.contains(page) => {
                 self.page_sizes.insert(*page, (*width, *height));
             }

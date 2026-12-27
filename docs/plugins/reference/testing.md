@@ -28,6 +28,8 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `page_answers(address: &str, text: &str)` | A page the plugin asked for answers this: `client.page_answers("https://example.com/prices", "[1, 2]")`. |
 | `page_refuses(address: &str, number: u16)` | A page the plugin asked for says no, with a number: 404 when it does not exist. |
 | `page_fails(address: &str)` | A page the plugin asked for never answers, as when there is no internet. |
+| `page_replies(address: &str, reply: WebReply)` | A request the plugin sent with `Web.request` answers this: `client.page_replies("https://example.com/a", reply)`. |
+| `page_replies_json(address: &str, status: u16, json: &str)` | A request the plugin sent answers with a number and a text of JSON: `client.page_replies_json(address, 429, "{}")`. |
 | `is_here(who: impl Into<User>) -> User` | Somebody who is in the room since before you: only their name, or a whole `User`. The same name is always the same person. |
 | `has_friend(name: &str) -> Friend` | A friend who is in the hotel now. |
 | `has_friend_request(name: &str) -> FriendRequest` | Somebody who has asked to be your friend. |

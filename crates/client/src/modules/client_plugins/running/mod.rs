@@ -238,6 +238,11 @@ impl Running {
                 wishes.extend(self.hear(ctx, &page.into()).1);
             }
         }
+        for reply in self.kept.errands.replies() {
+            if self.hears(EventKind::WebReply) {
+                wishes.extend(self.hear(ctx, &reply.into()).1);
+            }
+        }
         wishes
     }
 

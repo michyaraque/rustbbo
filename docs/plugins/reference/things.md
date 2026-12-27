@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [User](#user) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -52,6 +52,15 @@ Somebody who may not enter your room.
 | Method | What it does | Permission |
 |---|---|---|
 | `unban()` | Lets them enter again. | [moderate](permissions.md#moderate) |
+
+## Body
+
+What a request sends.
+
+| One of | What it is |
+|---|---|
+| `Json(String)` | A text of JSON, sent as `application/json`. |
+| `Text(String)` | A plain text, sent as `text/plain`. |
 
 ## Bot
 
@@ -665,6 +674,22 @@ What to look for in the marketplace: `MarketSearch::named("throne")`.
 |---|---|
 | `MarketSearch::named(name: impl Into<String>) -> Self` | Anything with this in its name, the cheapest first. |
 
+## Method
+
+What a request does with the page.
+
+| One of | What it is |
+|---|---|
+| `Get` | Reads it. |
+| `Post` | Sends something new to it. |
+| `Put` | Writes it whole. |
+| `Patch` | Changes a part of it. |
+| `Delete` | Deletes it. |
+
+| Method | What it does |
+|---|---|
+| `sends_a_body() -> bool` | Whether it sends a body: `Post`, `Put` and `Patch` do. |
+
 ## Mood
 
 One of the three lights the dimmer of a room keeps.
@@ -945,6 +970,33 @@ A quest and how far you are.
 | `is_accepted: bool` | Whether it is the one you are doing. |
 | `reward: Option<Price>` | What it gives. |
 | `time_left: Option<Duration>` | The time it has left, when it has an end. |
+
+## Request
+
+A request to a page: `Web.request(&Request::post("https://example.com/notes").json(&note))`. The client checks it before it leaves: the host is one of the permission `web`, and the headers are among those a page may receive from a plugin.
+
+| Field | What it is |
+|---|---|
+| `method: Method` | What it does. |
+| `address: String` | The address. |
+| `query: Vec<(String, String)>` | The names and values added to the address after `?`, escaped by the client. |
+| `headers: Vec<(String, String)>` | Its own headers. |
+| `body: Option<Body>` | What it sends. |
+| `tag: String` | A text of yours that comes back in the answer, to tell answers apart. |
+
+| Method | What it does |
+|---|---|
+| `Request::new(method: Method, address: impl ToString) -> Self` | A request that does this to an address. |
+| `Request::get(address: impl ToString) -> Self` | Reads a page. |
+| `Request::post(address: impl ToString) -> Self` | Sends something new to a page. |
+| `Request::put(address: impl ToString) -> Self` | Writes a page whole. |
+| `Request::patch(address: impl ToString) -> Self` | Changes a part of a page. |
+| `Request::delete(address: impl ToString) -> Self` | Deletes a page. |
+| `json(value: &T) -> Self` | Sends something as JSON. |
+| `text(text: impl ToString) -> Self` | Sends a plain text. |
+| `query(name: impl ToString, value: impl ToString) -> Self` | Adds `name=value` after the `?` of the address. The client escapes them. |
+| `header(name: impl ToString, value: impl ToString) -> Self` | Adds a header: `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` or `X-Audit-Log-Reason`. |
+| `tag(tag: impl ToString) -> Self` | A text of yours that comes back in `reply.tag`. |
 
 ## RewardTrack
 
