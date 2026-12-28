@@ -44,6 +44,17 @@ fn set_char_at(row: &mut Vec<u8>, index: usize, c: u8) {
 }
 
 impl FloorPlan {
+    pub fn of(drawing: &Drawing, occupied: &[(i32, i32)], large_allowed: bool) -> Self {
+        let row = |row: &Vec<Option<u8>>| {
+            row.iter().map(|height| height_char(height.map_or(-1, |height| i32::from(height).min(HIGHEST)))).collect()
+        };
+        let mut plan = Self { rows: drawing.rows.iter().map(row).collect(), entry: drawing.entry, large_allowed, ..Self::default() };
+        plan.check_dimensions();
+        plan.occupied(occupied);
+        plan.set_entry_dir(drawing.entry_dir);
+        plan
+    }
+
     pub fn width(&self) -> i32 {
         self.width
     }
@@ -82,9 +93,13 @@ impl FloorPlan {
         Drawing { rows, entry: self.entry, entry_dir: self.entry_dir }
     }
 
-    pub fn draw(&mut self, drawing: &Drawing) -> bool {
+    pub fn reserved_tiles(&self) -> Vec<(i32, i32)> {
         let tiles = (0..self.height).flat_map(|y| (0..self.width).map(move |x| (x, y)));
-        let occupied: Vec<(i32, i32)> = tiles.filter(|&(x, y)| self.is_reserved(x, y)).collect();
+        tiles.filter(|&(x, y)| self.is_reserved(x, y)).collect()
+    }
+
+    pub fn draw(&mut self, drawing: &Drawing) -> bool {
+        let occupied = self.reserved_tiles();
         let drawn = (drawing.rows.iter().map(Vec::len).max().unwrap_or(0) as i32, drawing.rows.len() as i32);
         let (width, height) = occupied.iter().fold(drawn, |(width, height), &(x, y)| (width.max(x + 1), height.max(y + 1)));
         let is_no_larger = width <= self.width && height <= self.height;
@@ -395,6 +410,16 @@ mod tests {
         p.load("xxxx\rx000\rx000\r");
         assert!(p.draw(&Drawing { rows: vec![vec![None; 4], vec![Some(90); 4]], ..Drawing::default() }));
         assert_eq!(p.data(), "xxxx\rww0w\r");
+    }
+
+    #[test]
+    fn a_plan_made_of_a_drawing_is_the_same_plan() {
+        let mut p = plan("xxx\rx0w\r");
+        p.occupied(&[(2, 1)]);
+        p.set_entry(1, 1);
+        p.set_entry_dir(6);
+        let copy = FloorPlan::of(&p.drawing(), &p.reserved_tiles(), false);
+        assert_eq!((copy.data(), copy.drawing(), copy.reserved_tiles()), (p.data(), p.drawing(), vec![(2, 1)]));
     }
 
     #[test]

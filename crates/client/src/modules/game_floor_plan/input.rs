@@ -170,6 +170,7 @@ impl FloorPlanEditor {
                 ctx.post(&proto::messages::GetRoomEntryTile);
             }
             Click::ImportExport => self.toggle_import(ctx),
+            Click::Advanced => ctx.emit(Event::OpenAdvancedFloorEditor),
             Click::DirectionLeft => self.turn(1),
             Click::DirectionRight => self.turn(-1),
             Click::Zoom => {
@@ -203,7 +204,7 @@ impl FloorPlanEditor {
         self.ghost_direction = self.plan.entry_dir();
     }
 
-    fn save(&mut self, ctx: &mut Ctx) {
+    pub(super) fn save(&mut self, ctx: &mut Ctx) {
         let Some(view) = self.view.as_ref() else { return };
         if !self.may_save(ctx) {
             return;

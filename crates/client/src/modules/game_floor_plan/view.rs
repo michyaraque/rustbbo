@@ -24,6 +24,10 @@ const WALL_NUMBER: &str = "wall_height_number";
 const WALL_CHECKBOX: &str = "walls_fixed_height_enabled_checkbox";
 const WALL_CONTROLS: [&str; 4] = ["wall_height_text", WALL_NUMBER, WALL_SLIDER, WALL_TRACK];
 const SAVE: &str = "save";
+const RELOAD: &str = "reload";
+const LEFT_BUTTONS: &str = "left_buttons";
+const ADVANCED: &str = "advanced";
+const BUTTON_GAP: i32 = 8;
 const DISABLED_BLEND: f32 = 0.6;
 pub const WALL_HEIGHT_LIMIT: i32 = 16;
 pub const WHEEL_STEP: i32 = 25;
@@ -35,6 +39,7 @@ pub enum Click {
     Save,
     Reload,
     ImportExport,
+    Advanced,
     DirectionLeft,
     DirectionRight,
     Zoom,
@@ -85,7 +90,8 @@ pub fn classify(path: &[String]) -> Option<Click> {
         "header_button_close" | "cancel" => Some(Click::Close),
         "refresh" => Some(Click::Refresh),
         SAVE => Some(Click::Save),
-        "reload" => Some(Click::Reload),
+        RELOAD => Some(Click::Reload),
+        ADVANCED => Some(Click::Advanced),
         "import_export" => Some(Click::ImportExport),
         "enterdirection_left" => Some(Click::DirectionLeft),
         "enterdirection_right" => Some(Click::DirectionRight),
@@ -130,6 +136,21 @@ impl EditorView {
         window.arrange();
         window.center(screen);
         Self { window, drag: None, lift: None, h_scroll: [0; 2] }
+    }
+
+    pub fn add_advanced(&mut self, caption: &str) {
+        let Some(mut button) = self.window.root.find(RELOAD).cloned() else { return };
+        button.name = ADVANCED.into();
+        button.rect.x += button.rect.w + BUTTON_GAP;
+        button.set_caption(caption);
+        if let Some(buttons) = self.window.node_mut(LEFT_BUTTONS) {
+            buttons.children.push(button);
+        }
+        self.window.arrange();
+    }
+
+    pub fn show_advanced(&mut self, is_shown: bool) {
+        self.window.show(ADVANCED, is_shown);
     }
 
     pub fn set_mode(&mut self, mode: DrawMode) {
@@ -440,6 +461,7 @@ mod tests {
         assert_eq!(classify(&path(&["", "main_buttons", "right_buttons", "cancel"])), Some(Click::Close));
         assert_eq!(classify(&path(&["", "buttons_itemlist", "set_enter_tile"])), Some(Click::Mode(DrawMode::SetEnterTile)));
         assert_eq!(classify(&path(&["", "zoom", "zoom"])), Some(Click::Zoom));
+        assert_eq!(classify(&path(&["", "left_buttons", "advanced"])), Some(Click::Advanced));
         assert_eq!(classify(&path(&["", WALL_DROP, "_DROPLIST_REGION"])), Some(Click::Menu(WALL_DROP)));
         assert_eq!(classify(&path(&["", "heightmap_border"])), None);
     }

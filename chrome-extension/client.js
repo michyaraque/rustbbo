@@ -51,6 +51,9 @@ canvas.addEventListener("keydown", (ev) => {
     if (!is_browser_key(ev)) ev.preventDefault();
 });
 canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+canvas.addEventListener("mousedown", (ev) => {
+    if (ev.button === 1) ev.preventDefault();
+});
 canvas.addEventListener("wheel", (ev) => ev.preventDefault(), { passive: false });
 canvas.addEventListener("pointerdown", () => canvas.focus({ preventScroll: true }));
 

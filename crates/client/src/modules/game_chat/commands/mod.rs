@@ -8,7 +8,7 @@ use crate::scene::screenshot::{Extent, Layer, Options};
 
 pub use self::completion::{Added, Completer, Options as Completions, commands_like};
 pub use self::list::KNOWN;
-pub use self::run::{caller, confirmed, run};
+pub use self::run::{caller, confirmed, may_edit_the_floor, run};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {

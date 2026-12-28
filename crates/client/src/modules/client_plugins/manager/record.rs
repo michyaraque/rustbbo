@@ -80,6 +80,7 @@ pub struct Records {
     pub looked_ms: Option<i64>,
     pub looks_daily: bool,
     pub is_developer: bool,
+    pub is_without_floor_editor: bool,
     pub plugins: BTreeMap<String, Record>,
     pub is_gathered: bool,
 }

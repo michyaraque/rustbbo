@@ -235,6 +235,11 @@ impl Plugins {
                 self.follow_developer(ctx);
                 self.manager.rebuild(ctx, &self.shelf);
             }
+            Order::SwitchFloorEditor => {
+                let is_without = !self.shelf.records.is_without_floor_editor;
+                self.shelf.records.is_without_floor_editor = is_without;
+                ctx.state.additions.is_without_floor_editor = is_without;
+            }
             Order::Workbench => self.workbench.toggle(ctx),
         }
         self.shelf.store(self.files.disk());

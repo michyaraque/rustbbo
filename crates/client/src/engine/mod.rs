@@ -224,6 +224,7 @@ impl Engine {
             Event::Press { x, y }
             | Event::Click { x, y }
             | Event::RightClick { x, y }
+            | Event::WheelPress { x, y }
             | Event::DoubleClick { x, y }
             | Event::Release { x, y }
             | Event::Hover { x, y }

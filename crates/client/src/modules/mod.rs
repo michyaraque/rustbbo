@@ -93,6 +93,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::tools::RoomTools>()
         .register::<game_room::settings::RoomSettings>()
         .register::<game_floor_plan::FloorPlanEditor>()
+        .register::<game_floor_plan::advanced::AdvancedFloorEditor>()
         .register::<game_purse::Purse>()
         .register::<game_settings::Settings>()
         .register::<game_room::event::RoomEvent>()

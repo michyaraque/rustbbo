@@ -1,3 +1,4 @@
+pub mod advanced;
 mod colors;
 pub mod draft;
 mod draw;
@@ -153,6 +154,7 @@ impl FloorPlanEditor {
     fn create_window(&mut self, ctx: &mut Ctx) -> bool {
         let Some(boot) = ctx.state.boot.clone() else { return false };
         let mut view = EditorView::new(&boot.content.ui.floor_plan.editor.root, Self::screen(ctx));
+        view.add_advanced(advanced::texts::of(ctx.state).advanced);
         self.heightmap.mode = tools::DrawMode::AddTile;
         view.set_mode(self.heightmap.mode);
         if !self.may_save(ctx) {
@@ -227,6 +229,13 @@ impl FloorPlanEditor {
             ctx.state.floor_draft = None;
         } else if !self.heightmap.is_drawing() {
             self.publisher.publish(&self.plan, &mut ctx.state.floor_draft);
+        }
+        if let Some(view) = &mut self.view {
+            view.show_advanced(!ctx.state.additions.is_without_floor_editor);
+        }
+        let may_save = self.may_save(ctx);
+        if let Some(draft) = &mut ctx.state.floor_draft {
+            draft.may_save = may_save;
         }
     }
 
@@ -329,6 +338,7 @@ impl Module<Client> for FloorPlanEditor {
         match *event {
             Event::OpenFloorPlanEditor => self.set_visible(ctx, true),
             Event::DrawFloor(ref drawing) => self.draw_plan(drawing),
+            Event::SaveFloorPlan if self.visible() => self.save(ctx),
             Event::RoomEntered { .. } | Event::RoomLeft => self.set_visible(ctx, false),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),

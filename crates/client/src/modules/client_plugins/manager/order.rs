@@ -42,6 +42,7 @@ pub enum Order {
     OpenFolder,
     AddFile,
     Develop,
+    SwitchFloorEditor,
     Workbench,
 }
 

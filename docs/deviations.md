@@ -852,6 +852,18 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: no hotel has those twenty texts (`avatareditor.name.*`), so they are read in English everywhere.
 - **Code**: `game_name_change::translations`.
 
+### An advanced editor of the floor plan
+
+- **Here**: the floor editor has one more button, "Advanced editor", that opens a large window with the same plan. It has
+  zoom, whole areas with Shift, a selection of many regions to fill, raise, lower, delete, copy or move, the heights as
+  numbers, shapes such as stairs and pyramids, and undo. The wheel button moves the view.
+  Stairs and pyramids have their top at the chosen height and go down from it. At height 0 they go up from 1.
+  Its card in the plugins turns it off.
+  Every change shows in the floor editor at once, and Save is the one of the floor editor. It closes with it.
+- **Reference**: it has nothing like it.
+- **Limits**: the same as in the floor editor: the size of the room, the tiles with furni and the line of the door.
+- **Code**: `game_floor_plan::advanced`.
+
 ## Under test
 
 ### The hotel is not told about the focus

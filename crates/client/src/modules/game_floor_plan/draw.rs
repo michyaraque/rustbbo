@@ -9,7 +9,7 @@ use crate::host::{Ctx, Frame};
 use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
-fn texture(assets: &mut AssetStore, ui: &UiContent, name: &str) -> Option<TexRect> {
+pub(super) fn texture(assets: &mut AssetStore, ui: &UiContent, name: &str) -> Option<TexRect> {
     let tex = assets.peek_image(name);
     if tex.is_none() {
         assets.request_image(name, || ui.url(name));

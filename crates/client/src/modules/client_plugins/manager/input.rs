@@ -57,6 +57,8 @@ impl Manager {
             Click::LookDaily => return Some(Order::LookDaily),
             Click::Develop => return Some(Order::Develop),
             Click::Workbench => return Some(Order::Workbench),
+            Click::FloorEditor => ctx.emit(Event::OpenAdvancedFloorEditor),
+            Click::SwitchFloorEditor => return Some(Order::SwitchFloorEditor),
             Click::Search => ctx.state.focus = Some(Focus::new(NAME, SEARCH, self.search.clone())),
             Click::Categories => self.open_categories(ctx),
             Click::PreviousPicture => self.gallery.previous(),

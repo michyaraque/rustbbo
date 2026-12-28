@@ -718,6 +718,12 @@ impl App {
                     }
                     self.engine.emit(Event::Release { x, y });
                 }
+                (MouseButton::Middle, ElementState::Pressed) => {
+                    self.clicks.interrupt();
+                    let (x, y) = self.cursor;
+                    self.engine.emit(Event::WheelPress { x, y });
+                }
+                (MouseButton::Middle, ElementState::Released) => self.engine.emit(Event::WheelRelease),
                 (_, ElementState::Pressed) => self.clicks.interrupt(),
                 (MouseButton::Right, ElementState::Released) => {
                     let (x, y) = self.cursor;

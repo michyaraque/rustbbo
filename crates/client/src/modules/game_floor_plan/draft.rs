@@ -19,6 +19,10 @@ pub struct Draft {
     pub drawing: Drawing,
     pub origin: Origin,
     pub turn: u64,
+    pub occupied: Vec<(i32, i32)>,
+    pub large_allowed: bool,
+    pub may_save: bool,
+    pub revision: u64,
 }
 
 #[derive(Debug, Default)]
@@ -45,11 +49,13 @@ impl Publisher {
         self.seen = seen;
         let origin = self.origin.take().unwrap_or(Origin::Player);
         let drawing = plan.drawing();
-        if draft.as_ref().is_some_and(|known| known.drawing == drawing) {
+        let (occupied, large_allowed, revision) = (plan.reserved_tiles(), plan.large_allowed, plan.revision());
+        if let Some(known) = draft.as_mut().filter(|known| known.drawing == drawing) {
+            (known.occupied, known.large_allowed, known.revision) = (occupied, large_allowed, revision);
             return;
         }
         self.turn += 1;
-        *draft = Some(Draft { drawing, origin, turn: self.turn });
+        *draft = Some(Draft { drawing, origin, turn: self.turn, occupied, large_allowed, may_save: false, revision });
     }
 }
 
@@ -71,6 +77,10 @@ mod tests {
         assert_eq!(plan.set_height_at(1, 1, 4), Ok(true));
         publisher.publish(&plan, &mut draft);
         assert_eq!(told(&draft), Some((Origin::Player, 2)));
+        plan.occupied(&[(2, 1)]);
+        publisher.publish(&plan, &mut draft);
+        assert_eq!(told(&draft), Some((Origin::Player, 2)));
+        assert_eq!(draft.as_ref().map(|draft| draft.occupied.clone()), Some(vec![(2, 1)]));
         plan.set_entry_dir(3);
         publisher.comes_from(Origin::Plugin);
         publisher.publish(&plan, &mut draft);

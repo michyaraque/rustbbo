@@ -26,6 +26,8 @@ pub enum Event {
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
     Wheel { steps: i32, x: f32, y: f32 },
+    WheelPress { x: f32, y: f32 },
+    WheelRelease,
     KeyDown { code: i32 },
     KeyUp { code: i32 },
     KeyLifted { key: crate::engine::keybinds::Key },
@@ -132,6 +134,8 @@ pub enum Event {
     EditFurniClothes(crate::modules::game_avatar::editor::clothes::FurniClothes),
     OpenFloorPlanEditor,
     DrawFloor(Box<crate::modules::game_floor_plan::draft::Drawing>),
+    OpenAdvancedFloorEditor,
+    SaveFloorPlan,
     OpenChooser(crate::modules::game_room::chooser::Kind),
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
@@ -181,6 +185,8 @@ impl Event {
                 | Self::Release { .. }
                 | Self::Hover { .. }
                 | Self::Wheel { .. }
+                | Self::WheelPress { .. }
+                | Self::WheelRelease
                 | Self::Drag { .. }
                 | Self::Zoom { .. }
         )

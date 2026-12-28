@@ -4,8 +4,8 @@ use super::colors::HeightColors;
 use super::heightmap::{TileImage, View};
 use super::preview::{Preview, TILE_ASSETS};
 
-const TILE_BASE: [&str; 2] = ["floor_editor_tile_base_png", "floor_editor_tile_base_large_png"];
-const TILE_ENTRY: [&str; 2] = ["floor_editor_tile_entry_png", "floor_editor_tile_entry_large_png"];
+pub(super) const TILE_BASE: [&str; 2] = ["floor_editor_tile_base_png", "floor_editor_tile_base_large_png"];
+pub(super) const TILE_ENTRY: [&str; 2] = ["floor_editor_tile_entry_png", "floor_editor_tile_entry_large_png"];
 const HEIGHTMAP_BACKGROUND: u32 = 0x000000;
 const PREVIEW_BACKGROUND: u32 = 0xFFFFFF;
 

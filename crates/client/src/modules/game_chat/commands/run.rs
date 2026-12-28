@@ -55,7 +55,7 @@ fn is_staff(ctx: &Ctx) -> bool {
     ctx.state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR)
 }
 
-fn may_edit_the_floor(state: &State) -> bool {
+pub fn may_edit_the_floor(state: &State) -> bool {
     state.controller_level() >= GUILD_ADMIN || state.unlocked_windows.contains(LockedWindow::FloorEditor)
 }
 
