@@ -144,6 +144,7 @@ fn photo_answer(method: Method, path: &str, body: &str) -> Option<Response> {
         Method::Get => (id != REJECTED_ID).then(|| {
             serde_json::json!({ "w": id, "creator_name": "Ruth", "creator_id": 3, "unique_id": id, "time": TAKEN_MS, "caption": "Sunset" })
         })?,
+        Method::Put | Method::Patch | Method::Delete => return None,
     };
     Some(Response::ok("application/json", answer.to_string().into_bytes()))
 }

@@ -7,7 +7,7 @@ use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
 use super::trust;
-use crate::exchange::{Call, Reply, RequestError, Verb};
+use crate::exchange::{Call, Method, Reply, RequestError};
 
 const MAX_BODY: u64 = 64 << 20;
 const MOST_REPLY_HEADERS: usize = 64;
@@ -118,14 +118,14 @@ fn reply(response: ureq::http::Response<ureq::Body>, largest: u64) -> Result<Rep
 
 impl Stranger {
     pub async fn request(&self, call: &Call, largest: u64) -> Result<Reply, RequestError> {
-        let Call { verb, url, headers, body } = call;
+        let Call { method, url, headers, body } = call;
         let agent = &self.agent;
-        let response = match verb {
-            Verb::Get => with_headers(agent.get(url), headers).call(),
-            Verb::Delete => with_headers(agent.delete(url), headers).call(),
-            Verb::Post => with_headers(agent.post(url), headers).send(body.as_slice()),
-            Verb::Put => with_headers(agent.put(url), headers).send(body.as_slice()),
-            Verb::Patch => with_headers(agent.patch(url), headers).send(body.as_slice()),
+        let response = match method {
+            Method::Get => with_headers(agent.get(url), headers).call(),
+            Method::Delete => with_headers(agent.delete(url), headers).call(),
+            Method::Post => with_headers(agent.post(url), headers).send(body.as_slice()),
+            Method::Put => with_headers(agent.put(url), headers).send(body.as_slice()),
+            Method::Patch => with_headers(agent.patch(url), headers).send(body.as_slice()),
         };
         reply(response.map_err(failure)?, largest)
     }
@@ -223,15 +223,15 @@ mod tests {
     }
 
     #[test]
-    fn every_verb_keeps_away_from_this_computer() {
+    fn every_method_keeps_away_from_this_computer() {
         let port = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
         let url = format!("https://localhost:{}/", port.local_addr().expect("its address").port());
-        for verb in [Verb::Get, Verb::Post, Verb::Put, Verb::Patch, Verb::Delete] {
+        for method in [Method::Get, Method::Post, Method::Put, Method::Patch, Method::Delete] {
             let headers = vec![("Authorization".to_owned(), "Bot x".to_owned())];
-            let call = Call { verb, url: url.clone(), headers, body: b"{}".to_vec() };
+            let call = Call { method, url: url.clone(), headers, body: b"{}".to_vec() };
             let answer = pollster::block_on(Stranger::default().request(&call, 10));
             let is_refused = matches!(&answer, Err(RequestError::Transport(why)) if *why == ureq::Error::HostNotFound.to_string());
-            assert!(is_refused, "{verb:?} {answer:?}");
+            assert!(is_refused, "{method:?} {answer:?}");
         }
         port.set_nonblocking(true).expect("a listener");
         assert!(port.accept().is_err(), "nobody knocked");

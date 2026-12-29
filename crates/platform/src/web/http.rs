@@ -9,6 +9,7 @@ use crate::update::TransferError;
 
 const TIMEOUT_MS: u32 = 60_000;
 const LENGTH: &str = "content-length";
+const MOST_REPLY_HEADERS: usize = 64;
 
 #[derive(Debug, Clone, Default)]
 pub struct Client;
@@ -55,12 +56,48 @@ pub async fn transfer(url: &str, limit: usize, is_allowed: impl Fn(&str) -> bool
     if bytes.length() as usize > limit { Err(TransferError::TooLarge { limit }) } else { Ok(bytes.to_vec()) }
 }
 
+fn headers_of(headers: &Headers) -> Vec<(String, String)> {
+    let Ok(Some(entries)) = js_sys::try_iter(headers.as_ref()) else { return Vec::new() };
+    let pair = |entry: JsValue| {
+        let pair: js_sys::Array = entry.dyn_into().ok()?;
+        Some((pair.get(0).as_string()?, pair.get(1).as_string()?))
+    };
+    entries.filter_map(Result::ok).filter_map(pair).take(MOST_REPLY_HEADERS).collect()
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Stranger {}
 
 impl Stranger {
-    pub async fn request(&self, _call: &Call, _largest: u64) -> Result<Reply, RequestError> {
-        Err(RequestError::Transport("plugins cannot make requests in the page".into()))
+    pub async fn request(&self, call: &Call, largest: u64) -> Result<Reply, RequestError> {
+        let window = web_sys::window().ok_or_else(|| RequestError::Transport("no window".into()))?;
+        let headers = Headers::new().map_err(failure)?;
+        for (name, value) in &call.headers {
+            headers.set(name, value).map_err(failure)?;
+        }
+        let init = RequestInit::new();
+        init.set_method(call.method.name());
+        init.set_headers(&headers);
+        init.set_credentials(RequestCredentials::Omit);
+        init.set_redirect(RequestRedirect::Error);
+        init.set_referrer_policy(ReferrerPolicy::NoReferrer);
+        init.set_cache(RequestCache::NoStore);
+        init.set_signal(Some(&AbortSignal::timeout_with_u32(TIMEOUT_MS)));
+        if !call.body.is_empty() {
+            init.set_body(&Uint8Array::from(call.body.as_slice()));
+        }
+        let response: Response = JsFuture::from(window.fetch_with_str_and_init(&call.url, &init)).await.map_err(failure)?.unchecked_into();
+        let too_large = || RequestError::Transport("it is too large".into());
+        let length = response.headers().get(LENGTH).ok().flatten().and_then(|length| length.parse::<u64>().ok());
+        if length.is_some_and(|length| length > largest) {
+            return Err(too_large());
+        }
+        let body = JsFuture::from(response.array_buffer().map_err(failure)?).await.map_err(failure)?;
+        let body = Uint8Array::new(body.unchecked_ref::<ArrayBuffer>()).to_vec();
+        if body.len() as u64 > largest {
+            return Err(too_large());
+        }
+        Ok(Reply { status: response.status(), headers: headers_of(&response.headers()), body })
     }
 
     pub async fn ask(&self, url: &str, json: Option<&str>, largest: u64) -> Result<Vec<u8>, RequestError> {
