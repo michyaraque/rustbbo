@@ -161,21 +161,21 @@ impl Errands {
         Ok(())
     }
 
-    pub fn refuse(&mut self, mut told: WebReply, why: &str) {
+    pub fn refuse(&mut self, mut told: WebReply, why: &str) -> Result<(), String> {
         self.activity.refuse();
         if self.on_their_way >= MOST_ANSWERS {
-            return;
+            return Ok(());
         }
         self.on_their_way += 1;
         told.address = short(&told.address).to_owned();
         told.tag = short(&told.tag).to_owned();
         let _ = self.reply_sender.send(WebReply { failure: Some(why.to_owned()), ..told });
+        Err(why.to_owned())
     }
 
     pub fn send(&mut self, sending: Sending, now: f64) -> Result<(), String> {
         if let Some(why) = self.is_crowded() {
-            self.refuse(sending.told, &why);
-            return Err(why);
+            return self.refuse(sending.told, &why);
         }
         self.activity.left(&sending.told.address, now);
         self.on_their_way += 1;
@@ -254,19 +254,19 @@ mod tests {
         let why = errands.ask("https://example.com", None, &reading(&[Method::Delete]), 0.0).expect_err("it only deletes");
         assert!(why.contains("[\"GET\", \"DELETE\"]"), "{why}");
         assert!(errands.pages().iter().all(|page| matches!(page.answer, Answer::Failed(_))), "the plugin hears why");
-        errands.refuse(WebReply::default(), "no");
+        assert_eq!(errands.refuse(WebReply::default(), "no"), Err("no".to_owned()));
         assert_eq!((errands.activity().count(), errands.activity().refused()), (0, 3));
     }
 
     #[test]
     fn the_requests_that_leave_are_counted_by_host() {
         let mut activity = Activity::default();
-        for (address, now) in [("https://discord.com/api/a", 1.0), ("https://ptb.discord.com/b", 2.0), ("https://discord.com/c", 3.0)] {
+        for (address, now) in [("https://example.com/api/a", 1.0), ("https://api.example.com/b", 2.0), ("https://example.com/c", 3.0)] {
             activity.left(address, now);
         }
         activity.left("not an address", 4.0);
-        let hosts = [("discord.com".to_owned(), 2), ("ptb.discord.com".to_owned(), 1)];
-        assert_eq!((activity.count(), activity.hosts(), activity.last()), (3, hosts.as_slice(), Some(("discord.com", 3.0))));
+        let hosts = [("example.com".to_owned(), 2), ("api.example.com".to_owned(), 1)];
+        assert_eq!((activity.count(), activity.hosts(), activity.last()), (3, hosts.as_slice(), Some(("example.com", 3.0))));
     }
 
     #[test]
@@ -298,7 +298,9 @@ mod tests {
         let mut errands = Errands::default();
         let long = "ñ".repeat(100_000);
         (0..1_000).for_each(|_| drop(errands.ask(&long, None, &Network::default(), 0.0)));
-        (0..1_000).for_each(|_| errands.refuse(WebReply { address: long.clone(), tag: long.clone(), ..WebReply::default() }, "no"));
+        let told = (0..1_000)
+            .filter(|_| errands.refuse(WebReply { address: long.clone(), tag: long.clone(), ..WebReply::default() }, "no").is_err());
+        assert_eq!(told.count(), 0, "past the answers that wait, a refusal is neither told nor written in the log");
         let kept: usize = errands.pages().iter().map(|page| page.address.len()).sum();
         let replied: usize = errands.replies().iter().map(|reply| reply.address.len() + reply.tag.len()).sum();
         assert!(kept + replied <= MOST_ANSWERS * LONGEST_ADDRESS * 2, "{kept} and {replied} bytes");

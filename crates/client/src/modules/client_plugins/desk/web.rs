@@ -37,10 +37,7 @@ impl WebHost for Desk<'_, '_> {
         let kept = &mut *self.kept;
         let sent = match kept.reach.network.request_refusal(request) {
             None => kept.errands.send(Sending { call: outgoing::call(request), told: told.clone() }, self.ctx.time()),
-            Some(why) => {
-                kept.errands.refuse(told.clone(), &why);
-                Err(why)
-            }
+            Some(why) => kept.errands.refuse(told.clone(), &why),
         };
         if let Err(why) = sent {
             let address = short(&told.address, LONGEST_TOLD);

@@ -7,6 +7,7 @@ use markup::html::Element;
 use plugin_host::{About, Category, told};
 use plugins::api::Method;
 use plugins::permission::Permission;
+use plugins::requests::METHODS;
 
 pub use self::discover::categories;
 use super::click::Click;
@@ -228,7 +229,7 @@ impl<'a> Sight<'a> {
         asks
     }
 
-    pub fn web_ask(&self, about: &About, wants: &Wants, new: &Wants) -> Option<Ask> {
+    pub fn web_ask(&self, about: &About, wants: &Wants, new: &Wants, only_new: bool) -> Option<Ask> {
         let (texts, network, fresh) = (self.texts, &wants.network, &new.network);
         if network.is_empty() && !wants.permissions.contains(&Permission::Web) {
             return None;
@@ -245,20 +246,25 @@ impl<'a> Sight<'a> {
         };
         let is_new_host = !fresh.hosts.is_empty();
         let ways: [(&[Method], &str); 3] = [
-            (&[Method::Get], texts.web_reads),
-            (&[Method::Post, Method::Put, Method::Patch], texts.web_sends),
+            (&METHODS, texts.web_tells),
+            (&[Method::Post, Method::Put, Method::Patch], texts.web_writes),
             (&[Method::Delete], texts.web_deletes),
         ];
+        let line = |text: &str, is_new: bool, mood: Mood| {
+            let shown = !only_new || is_new;
+            let mood = if is_new && mood == Mood::Calm { Mood::News } else { mood };
+            shown.then(|| (self.marked(text, is_new && !only_new), mood))
+        };
         let mut lines: Vec<(String, Mood)> = ways
             .into_iter()
-            .filter(|(methods, _)| methods.iter().any(|method| network.methods.contains(method)))
-            .map(|(methods, line)| {
-                let is_new = methods.iter().any(|method| fresh.methods.contains(method));
-                (self.marked(line, is_new), if is_new { Mood::News } else { Mood::Calm })
+            .filter_map(|(methods, text)| {
+                let used: Vec<&Method> = methods.iter().filter(|method| network.methods.contains(method)).collect();
+                let is_new = !used.is_empty() && used.iter().all(|method| fresh.methods.contains(method));
+                line(text, is_new, Mood::Calm).filter(|_| !used.is_empty())
             })
             .collect();
         if !network.headers.is_empty() {
-            lines.push((self.marked(texts.web_signs_in, !fresh.headers.is_empty()), Mood::Danger));
+            lines.extend(line(texts.web_signs_in, !fresh.headers.is_empty() || is_new_host, Mood::Danger));
         }
         let why = about.why(Permission::Web, self.language).map(|why| texts.why.fill_param("why", why));
         let does = about.does(self.language).map(|does| texts.web_does.fill_param("does", does));
@@ -271,7 +277,20 @@ impl<'a> Sight<'a> {
 
     pub fn asks(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Ask> {
         let mut asks = self.permission_asks(about, wants, new);
-        asks.extend(self.web_ask(about, wants, new));
+        asks.extend(self.web_ask(about, wants, new, false));
+        asks.sort_by_key(|ask| !ask.is_danger());
+        asks
+    }
+
+    pub fn new_asks(&self, about: &About, all: &Wants, new: &Wants) -> Vec<Ask> {
+        let mut asks = self.permission_asks(about, new, &Wants::default());
+        let has_new_hosts = !new.network.hosts.is_empty();
+        let web = if new.network.is_empty() && !new.permissions.contains(&Permission::Web) {
+            None
+        } else {
+            self.web_ask(about, all, new, !has_new_hosts)
+        };
+        asks.extend(web);
         asks.sort_by_key(|ask| !ask.is_danger());
         asks
     }
@@ -350,26 +369,30 @@ mod tests {
     fn the_internet_is_told_in_one_block_with_what_it_does_there_and_signing_in_in_red() {
         let mut bot = summary("bot", &[Permission::Speak, Permission::Web]);
         let words = ("To keep a copy of your chats", "Posts each message in a channel");
-        let reason = web(&["discord.com"], &[Method::Get, Method::Post, Method::Delete], &["Authorization"], words);
+        let reason = web(&["example.com"], &[Method::Get, Method::Post, Method::Delete], &["Authorization"], words);
         bot.about.permissions.insert("web".into(), reason);
         let shelf = holding(&bot);
-        let ask = with_sight(&shelf, |sight| sight.web_ask(&bot.about, &bot.wants(), &Wants::default())).expect("the web");
-        assert_eq!(ask.text, "· Connect to the internet, only to: discord.com");
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&bot.about, &bot.wants(), &Wants::default(), false)).expect("the web");
+        assert_eq!(ask.text, "· Connect to the internet, only to: example.com");
         let lines: Vec<(&str, Mood)> = ask.lines.iter().map(|(text, mood)| (text.as_str(), *mood)).collect();
         assert_eq!(
             lines,
             [
-                ("· Read pages from these sites", Mood::Calm),
-                ("· Send them what it can see, such as what is said in the room", Mood::Calm),
+                ("· Read pages of these sites and send them what it can see, such as what is said in the room", Mood::Calm),
+                ("· Create and change things on these sites", Mood::Calm),
                 ("· Delete things on these sites", Mood::Calm),
                 ("· Sign in to these sites with a key, token or password you give it", Mood::Danger),
             ]
         );
+        let reads = web(&["example.com"], &[Method::Get], &[], words);
+        let reading = Summary { about: About { permissions: [("web".into(), reads)].into(), ..bot.about.clone() }, ..bot.clone() };
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&reading.about, &reading.wants(), &Wants::default(), false)).expect("the web");
+        assert!(ask.lines[0].0.contains("send them what it can see"), "a plugin that only reads can send in the address: {:?}", ask.lines);
         let said =
             ["The author says: To keep a copy of your chats", "What it does there, in the author's words: Posts each message in a channel"];
         assert_eq!(ask.said, said);
         let asks = with_sight(&shelf, |sight| sight.asks(&bot.about, &bot.wants(), &Wants::default()));
-        assert!(asks.len() == 2 && asks[0].is_danger() && asks[0].text.contains("discord.com"), "signing in is read first: {asks:?}");
+        assert!(asks.len() == 2 && asks[0].is_danger() && asks[0].text.contains("example.com"), "signing in is read first: {asks:?}");
         let page = with_sight(&shelf, |sight| format!("{:?}", sight.content(&Page::Plugin("bot".into())).elements));
         let (internet, permissions) = (page.find("On the internet").expect("its own section"), page.find("Permissions").expect("the rest"));
         assert!(permissions < internet && page.find("Write in the chat").is_some_and(|speak| speak < internet), "{page}");
@@ -380,19 +403,19 @@ mod tests {
         let mut prices = summary("prices", &[Permission::Web]);
         prices.about.permissions.insert("web".into(), web(&["example.com"], &[], &[], ("", "")));
         let shelf = holding(&prices);
-        let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &prices.wants(), &Wants::default())).expect("the web");
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &prices.wants(), &Wants::default(), false)).expect("the web");
         let worry = "The author does not say why it connects to the internet or what it does there".to_owned();
         assert_eq!((ask.lines.len(), &ask.lines[2], ask.said.len()), (3, &(worry, Mood::Worry), 0));
         let hosts = vec!["api.example.com".into(), "example.com".into()];
         let more =
             Wants { network: Network::declared(hosts, vec![Method::Get, Method::Post, Method::Delete], Vec::new()), ..prices.wants() };
         let new = more.beyond(&prices.wants());
-        let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &more, &new)).expect("the web");
+        let ask = with_sight(&shelf, |sight| sight.web_ask(&prices.about, &more, &new, false)).expect("the web");
         assert_eq!((ask.text.as_str(), ask.mood), ("· Connect to the internet, only to: api.example.com (New), example.com", Mood::News));
         assert_eq!((&ask.lines[0].1, &ask.lines[2]), (&Mood::Calm, &("· Delete things on these sites (New)".to_owned(), Mood::News)));
         let page = with_sight(&shelf, |sight| format!("{:?}", sight.content(&Page::Plugin("prices".into())).elements));
         assert!(!page.contains("Permissions") && page.contains("On the internet"), "nothing else to tell: {page}");
-        assert!(with_sight(&shelf, |sight| sight.web_ask(&prices.about, &Wants::default(), &Wants::default())).is_none());
+        assert!(with_sight(&shelf, |sight| sight.web_ask(&prices.about, &Wants::default(), &Wants::default(), false)).is_none());
     }
 
     #[test]

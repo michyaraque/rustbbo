@@ -452,7 +452,7 @@ mod tests {
     #[test]
     fn the_web_says_in_its_own_section_why_it_is_needed_and_what_it_does_there() {
         let (declared, permissions) = read(
-            "\n[package.metadata.plugin.permissions.web]\nhosts = [\"discord.com\"]\nmethods = [\"GET\", \"POST\", \"PATCH\", \"DELETE\"]\n\
+            "\n[package.metadata.plugin.permissions.web]\nhosts = [\"example.com\"]\nmethods = [\"GET\", \"POST\", \"PATCH\", \"DELETE\"]\n\
              headers = [\"Authorization\"]\nen = \"To keep a copy of your chats\"\n\
              does = { en = \"Posts each message in a channel\", es = \"Publica cada mensaje en un canal\" }",
         );
@@ -462,10 +462,10 @@ mod tests {
             (web.methods.len(), web.headers.as_slice(), web.does["es"].as_str()),
             (4, ["Authorization".to_owned()].as_slice(), "Publica cada mensaje en un canal")
         );
-        let unsaid = flaws("\n[package.metadata.plugin.permissions.web]\nhosts = [\"discord.com\"]\nen = \"…\"");
+        let unsaid = flaws("\n[package.metadata.plugin.permissions.web]\nhosts = [\"example.com\"]\nen = \"…\"");
         let write = "under [package.metadata.plugin.permissions.web], write, in place of …:\nen = \"…\"\ndoes = { en = \"…\" }";
         assert!(unsaid.len() == 1 && unsaid[0].starts_with("Cargo.toml, line 7: ") && unsaid[0].ends_with(write), "{unsaid:?}");
-        let half = flaws("\n[package.metadata.plugin.permissions.web]\nhosts = [\"discord.com\"]\nen = \"To keep a copy\"");
+        let half = flaws("\n[package.metadata.plugin.permissions.web]\nhosts = [\"example.com\"]\nen = \"To keep a copy\"");
         assert!(half[0].contains("in your words, what it does there") && half[0].ends_with("of …:\ndoes = { en = \"…\" }"), "{half:?}");
     }
 

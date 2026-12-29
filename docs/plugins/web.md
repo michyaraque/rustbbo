@@ -159,16 +159,16 @@ and any header a page needs from you, are listed in the section of `web`:
 
 ```toml
 [package.metadata.plugin.permissions.web]
-hosts = ["discord.com"]
+hosts = ["example.com"]
 methods = ["GET", "POST", "PATCH", "DELETE"]
 headers = ["Authorization"]
-en = "To keep a copy of your private chats in your own Discord server"
-does = { en = "Creates a channel for each person you whisper with and posts each message there" }
+en = "To keep a copy of your private chats in your own notes"
+does = { en = "Makes a note for each person you whisper with and adds each message to it" }
 ```
 
 - `methods`: of `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. When you write them, the plugin has those and no others.
-- `headers`: the headers your requests write besides `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` and
-  `X-Audit-Log-Reason`, which go always. The body says its own `Content-Type`. `Host`, `Cookie`, `Origin`, `Referer`,
+- `headers`: the headers your requests write besides `Accept`, `User-Agent`, `If-None-Match` and `If-Modified-Since`,
+  which go always. The body says its own `Content-Type`. `Host`, `Cookie`, `Origin`, `Referer`,
   `Content-Length`, `Connection`, `Proxy-…`, `X-Forwarded-…` and the rest that change where or how a request travels never go,
   listed or not.
 
@@ -177,7 +177,7 @@ A request to another host, with another method or with another header does not l
 it fails on its line, and `cargo plugin check` finds it in the code.
 
 ```rust
-Web.request(&Request::delete("https://discord.com/api/v10/channels/7").header("Authorization", "Bot …"));
+Web.request(&Request::delete("https://example.com/notes/7").header("Authorization", "Bearer …"));
 ```
 
 In a test, `client.page_replies(address, reply)` and `client.page_replies_json(address, 429, "{}")` answer it.
@@ -189,16 +189,17 @@ yours after them:
 
 | Your section has | The player reads |
 |---|---|
-| `hosts` | Connect to the internet, only to: discord.com |
-| `GET` | · Read pages from these sites |
-| `POST`, `PUT` or `PATCH` | · Send them what it can see, such as what is said in the room |
+| `hosts` | Connect to the internet, only to: example.com |
+| any method | · Read pages of these sites and send them what it can see, such as what is said in the room |
+| `POST`, `PUT` or `PATCH` | · Create and change things on these sites |
 | `DELETE` | · Delete things on these sites |
 | `headers` | · Sign in to these sites with a key, token or password you give it, in red |
 | the reason | The author says: … |
 | `does` | What it does there, in the author's words: … |
 
 When the plugin signs in, the question before installing begins with this block. An update that adds a host, a method or a
-header asks the player again, and what is new says so. In [developer mode](trying.md) the page of an installed plugin also
+header asks the player again, and what is new says so. A new host shows the whole block again, with every host, since the
+key and everything else the plugin does go there too. In [developer mode](trying.md) the page of an installed plugin also
 counts its requests since the client opened, the hosts they went to and when the last one left, and how many were refused;
 the log says why.
 
@@ -233,8 +234,8 @@ impl Bot {
     /// Says who the bot is.
     #[command("who")]
     fn who(&mut self) {
-        let header = format!("Bot {}", self.token);
-        Web.request(&Request::get("https://discord.com/api/v10/users/@me").header("Authorization", header));
+        let header = format!("Bearer {}", self.token);
+        Web.request(&Request::get("https://example.com/me").header("Authorization", header));
     }
 }
 ```
@@ -247,7 +248,8 @@ impl Bot {
 - Not the computer of the player, nor what is at home with it: `localhost`, `127.0.0.1` or `192.168.1.1` never answer, although
   you write them in `hosts`. To talk with a program of yours, put it on a page of the internet.
 - In the Chrome version, only the pages that let other sites read them (with CORS), because the browser decides it. What works in
-  the native client may fail there with an answer that did not arrive.
+  the native client may fail there with an answer that did not arrive. `Web.request` works there as well; a page also has to
+  allow its method and its headers, such as `Authorization`, and a reply only has the headers the page lets other sites read.
 - Four pages at the same time. An answer can have 2 MB, and what you send 256 KB.
 - The page knows nothing about the player unless you tell it, and the player reads in `does` what you tell it.
 

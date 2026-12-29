@@ -36,6 +36,18 @@ pub trait WebHost {
     fn request(&mut self, request: &Request);
 }
 
+const HIDDEN: &str = "…";
+
+impl crate::api::Call {
+    /// How the log of the developers writes it: the values of the headers of a request are hidden, since they can be keys.
+    #[doc(hidden)]
+    pub fn shown(&self) -> String {
+        let Self::Web(WebCall::Request { request }) = self else { return self.written() };
+        let headers = request.headers.iter().map(|(name, _)| (name.clone(), HIDDEN.to_owned())).collect();
+        Self::Web(WebCall::Request { request: Request { headers, ..request.clone() } }).written()
+    }
+}
+
 impl Web {
     /// Sends something to a page as JSON. What it answers arrives in the event `web_page`.
     #[track_caller]
@@ -152,7 +164,7 @@ impl Request {
         self
     }
 
-    /// Adds a header. `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` and `X-Audit-Log-Reason` go always; any other,
+    /// Adds a header. `Accept`, `User-Agent`, `If-None-Match` and `If-Modified-Since` go always; any other,
     /// such as `Authorization`, only when the permission `web` lists it in `headers`.
     pub fn header(mut self, name: impl ToString, value: impl ToString) -> Self {
         self.headers.push((name.to_string(), value.to_string()));
@@ -163,5 +175,20 @@ impl Request {
     pub fn tag(mut self, tag: impl ToString) -> Self {
         self.tag = tag.to_string();
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::Call;
+
+    #[test]
+    fn the_log_shows_which_headers_a_request_has_but_not_what_they_say() {
+        let request = Request::get("https://example.com/me").header("Authorization", "Bearer s3cret").header("Accept", "text/plain");
+        let shown = Call::Web(WebCall::Request { request }).shown();
+        assert!(shown.contains("https://example.com/me") && shown.contains(r#"("Authorization", "…")"#), "{shown}");
+        assert!(!shown.contains("s3cret") && !shown.contains("text/plain"), "{shown}");
+        assert_eq!(Call::Web(WebCall::Ask { address: "https://example.com".into() }).shown(), r#"Web.ask("https://example.com")"#);
     }
 }

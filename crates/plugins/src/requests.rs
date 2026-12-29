@@ -18,7 +18,7 @@ pub const METHODS: [Method; 5] = [Method::Get, Method::Post, Method::Put, Method
 /// What a plugin does with its pages when its web lists no methods: what `Web.ask` and `Web.send` do.
 pub const PLAIN_METHODS: [Method; 2] = [Method::Get, Method::Post];
 
-const OWN_HEADERS: [&str; 5] = ["accept", "user-agent", "if-none-match", "if-modified-since", "x-audit-log-reason"];
+const OWN_HEADERS: [&str; 4] = ["accept", "user-agent", "if-none-match", "if-modified-since"];
 const READABLE: [&str; 5] = ["content-type", "retry-after", "etag", "last-modified", "location"];
 const READABLE_FAMILY: &str = "x-ratelimit-";
 const FORBIDDEN: [&str; 17] = [
@@ -99,15 +99,20 @@ pub fn escaped(text: &str) -> String {
     escaped
 }
 
-/// The address with the query of the request after it.
+/// The address with the query of the request in it, before the `#` that only the browser reads.
 pub fn with_query(address: &str, query: &[(String, String)]) -> String {
-    let mut whole = address.to_owned();
+    let (page, fragment) = address.split_once('#').map_or((address, None), |(page, fragment)| (page, Some(fragment)));
+    let mut whole = page.to_owned();
     for (at, (name, value)) in query.iter().enumerate() {
-        let joint = if at == 0 && !address.contains('?') { '?' } else { '&' };
+        let joint = if at == 0 && !page.contains('?') { '?' } else { '&' };
         whole.push(joint);
         whole.push_str(&escaped(name));
         whole.push('=');
         whole.push_str(&escaped(value));
+    }
+    if let Some(fragment) = fragment {
+        whole.push('#');
+        whole.push_str(fragment);
     }
     whole
 }
@@ -193,10 +198,10 @@ impl Network {
         hosts::refusal(address, &self.hosts).or_else(|| self.method_refusal(method))
     }
 
-    /// Why a whole request cannot leave, and what to change.
+    /// Why a whole request cannot leave, and what to change. Its address is checked as it travels, with the query in it.
     pub fn request_refusal(&self, request: &Request) -> Option<String> {
         shape_refusal(request)
-            .or_else(|| self.refusal(request.method, &request.address))
+            .or_else(|| self.refusal(request.method, &with_query(&request.address, &request.query)))
             .or_else(|| request.headers.iter().find_map(|(name, _)| self.header_refusal(name)))
     }
 
@@ -218,6 +223,7 @@ impl Network {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::limits::LONGEST_ADDRESS;
 
     fn network(methods: &[Method], headers: &[&str]) -> Network {
         Network::declared(vec!["example.com".to_owned()], methods.to_vec(), headers.iter().map(|&header| header.to_owned()).collect())
@@ -228,6 +234,18 @@ mod tests {
         let query = [("q".to_owned(), "a b&c".to_owned()), ("n".to_owned(), "ñ".to_owned())];
         assert_eq!(with_query("https://example.com/s", &query), "https://example.com/s?q=a%20b%26c&n=%C3%B1");
         assert_eq!(with_query("https://example.com/s?x=1", &query[..1]), "https://example.com/s?x=1&q=a%20b%26c");
+        assert_eq!(with_query("https://example.com/s#top", &query[..1]), "https://example.com/s?q=a%20b%26c#top", "the server gets it");
+        assert_eq!(with_query("https://example.com/s?x=1#a?b", &query[..1]), "https://example.com/s?x=1&q=a%20b%26c#a?b");
+    }
+
+    #[test]
+    fn the_address_is_measured_with_its_query() {
+        let plain = network(&[], &[]);
+        let huge = Request::get("https://example.com/a").query("said", "a".repeat(6 << 20));
+        assert!(plain.request_refusal(&huge).is_some_and(|why| why.contains("more than")), "a 6 MB address");
+        let escaped = Request::get("https://example.com/a").query("said", "ñ".repeat(LONGEST_ADDRESS / 4));
+        assert!(plain.request_refusal(&escaped).is_some(), "as it travels, escaped");
+        assert_eq!(plain.request_refusal(&Request::get("https://example.com/a").query("said", "hi")), None);
     }
 
     #[test]

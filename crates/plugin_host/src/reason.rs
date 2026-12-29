@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn the_web_says_what_it_does_there_in_a_line_and_writes_only_headers_that_can_go() {
         let web = |does: &str, methods: &[Method], headers: &[&str]| Reason {
-            hosts: vec!["discord.com".into()],
+            hosts: vec!["example.com".into()],
             does: [("en".to_owned(), does.to_owned())].into(),
             methods: methods.to_vec(),
             headers: headers.iter().map(|&header| header.to_owned()).collect(),
@@ -197,7 +197,7 @@ mod tests {
             Network::declared(about.hosts().to_vec(), vec![Method::Get, Method::Delete], vec!["Authorization".into()])
         );
         assert_eq!((about.does("es"), saying("walk", "a").does("en")), (Some("Posts each message in a channel of your server"), None));
-        assert_eq!(checked(web("See discord.com", &[], &[])), Err(AboutError::Link("discord.com".into())));
+        assert_eq!(checked(web("See example.com", &[], &[])), Err(AboutError::Link("example.com".into())));
         assert_eq!(checked(web(&"a".repeat(LONGEST_DOES + 1), &[], &[])), Err(AboutError::TooLong { what: DOES, most: LONGEST_DOES }));
         assert_eq!(checked(web("Posts it", &[], &["Host"])), Err(AboutError::Header("Host".into())));
         assert_eq!(checked(web("Posts it", &[], &["X Key"])), Err(AboutError::Header("X Key".into())));

@@ -995,7 +995,7 @@ A request to a page: `Web.request(&Request::post("https://example.com/notes").js
 | `json(value: &T) -> Self` | Sends something as JSON. |
 | `text(text: impl ToString) -> Self` | Sends a plain text. |
 | `query(name: impl ToString, value: impl ToString) -> Self` | Adds `name=value` after the `?` of the address. The client escapes them. |
-| `header(name: impl ToString, value: impl ToString) -> Self` | Adds a header. `Accept`, `User-Agent`, `If-None-Match`, `If-Modified-Since` and `X-Audit-Log-Reason` go always; any other, such as `Authorization`, only when the permission `web` lists it in `headers`. |
+| `header(name: impl ToString, value: impl ToString) -> Self` | Adds a header. `Accept`, `User-Agent`, `If-None-Match` and `If-Modified-Since` go always; any other, such as `Authorization`, only when the permission `web` lists it in `headers`. |
 | `tag(tag: impl ToString) -> Self` | A text of yours that comes back in `reply.tag`. |
 
 ## RewardTrack

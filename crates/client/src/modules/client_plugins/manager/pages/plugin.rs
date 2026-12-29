@@ -126,7 +126,7 @@ impl Sight<'_> {
 
     fn permissions(&self, about: &About, wants: &Wants, new: &Wants) -> Vec<Element> {
         let mut asks = self.permission_asks(about, wants, new);
-        let web = self.web_ask(about, wants, new);
+        let web = self.web_ask(about, wants, new, false);
         if asks.is_empty() && web.is_none() {
             asks.push(Ask { text: self.texts.can_do_nothing.into(), mood: Mood::Calm, lines: Vec::new(), said: Vec::new() });
         }

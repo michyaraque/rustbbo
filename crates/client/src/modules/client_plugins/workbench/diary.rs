@@ -276,7 +276,7 @@ impl Diary {
 
     pub fn called(&self, plugin: &str, call: &Call, answer: &str, (now, took): (f64, Duration)) {
         let mut journal = self.0.borrow_mut();
-        let number = journal.add(plugin, Topic::Call, &call.written(), now);
+        let number = journal.add(plugin, Topic::Call, &call.shown(), now);
         journal.close(number, if answer == "()" { "" } else { answer }, took);
     }
 
