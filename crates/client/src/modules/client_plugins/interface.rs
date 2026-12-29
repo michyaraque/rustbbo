@@ -15,7 +15,7 @@ use super::pages::{self, Turned};
 use super::roster::running_named;
 use super::running::{Cause, Clicked};
 use super::sight::Sight;
-use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes};
+use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes, keep_searching};
 use super::{NAME, Plugins};
 use crate::additions::AdditionUse;
 use crate::engine::pick::Target;
@@ -360,6 +360,12 @@ impl Plugins {
                 Step::Close => {}
             }
         }
+    }
+
+    pub fn keep_searching(&self, ctx: &mut Ctx) {
+        let embedded = SEATS.into_iter().filter_map(|seat| self.interface.embedded(seat)?.searching());
+        let searching = self.interface.windows.iter().filter_map(PluginWindow::searching).chain(embedded).next().map(str::to_owned);
+        keep_searching(ctx, searching.as_deref());
     }
 
     pub fn update_interface(&mut self, ctx: &mut Ctx, now: f64) -> bool {

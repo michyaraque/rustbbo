@@ -25,6 +25,7 @@ pub mod question;
 pub mod reading;
 mod repaint;
 pub mod rich_html;
+pub mod search_menu;
 pub mod shapes;
 pub mod slices;
 pub mod table;

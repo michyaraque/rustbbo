@@ -61,10 +61,6 @@ impl Name {
         names.find(|name| !matches!(name, Self::Rows(_) | Self::View(_) | Self::Held(_)))
     }
 
-    pub fn rows(path: &[String]) -> Option<u32> {
-        path.iter().rev().find_map(|name| if let Some(Self::Rows(id)) = Self::parse(name) { Some(id) } else { None })
-    }
-
     pub fn held(path: &[String]) -> Option<u32> {
         path.iter().rev().find_map(|name| if let Some(Self::Held(id)) = Self::parse(name) { Some(id) } else { None })
     }

@@ -1,7 +1,6 @@
 use ui::layout::Node;
-use ui::param::{EXPAND_TO_CHILDREN, H_STRETCH, PARENT_CONTEXT};
+use ui::param::H_STRETCH;
 use ui::skin::Rect;
-use ui::tag;
 use ui::window::{Caret, Window};
 
 use super::form::{ControlId, Pick};
@@ -11,9 +10,8 @@ use super::{ModeMenu, NAME, Wired};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Ctx, Focus};
-use crate::search::fuzzy::matching;
-use crate::windows::drop_list;
 use crate::windows::path::has;
+use crate::windows::search_menu::SearchMenu;
 
 pub(super) const FIELD: &str = "option_search";
 const INPUT: &str = "option_search_input";
@@ -21,37 +19,25 @@ const INPUT_FIELD: &str = "field";
 const HINT: &str = "option_search_hint";
 const HINT_TEXT: &str = "generic.search";
 const HINT_BLEND: f32 = 0.5;
-const ITEM_LIST: &str = "_DROPLIST_ITEMLIST";
-const MARGIN: i32 = 4;
 const ROWS_SHOWN: i32 = 12;
 
 #[derive(Debug)]
 pub(super) struct Search {
-    text: String,
-    menu: Node,
-    anchor: Rect,
-    selected: Option<usize>,
-    listed: Vec<usize>,
+    list: SearchMenu,
     hint: String,
 }
 
 impl Search {
     pub(super) fn new(menu: Node, anchor: Rect, selected: Option<usize>, hint: String) -> Self {
-        let listed = (0..menu.items.len()).collect();
-        Self { text: String::new(), menu, anchor, selected, listed, hint }
+        Self { list: SearchMenu::new(menu, anchor, selected), hint }
     }
 
     pub(super) fn option(&self, row: usize) -> Option<usize> {
-        self.listed.get(row).copied()
+        self.list.option(row)
     }
 
     fn typed(&mut self, text: &str) -> bool {
-        if self.text == text {
-            return false;
-        }
-        self.text = text.to_string();
-        self.listed = matching(&self.menu.items, text);
-        true
+        self.list.typed(text)
     }
 
     fn field(&self, style: &WiredStyle, width: i32) -> Node {
@@ -62,11 +48,11 @@ impl Search {
         input.params |= H_STRETCH;
         let mut hint = style.text(false);
         if let Some(field) = input.find_mut(INPUT_FIELD) {
-            field.caption.clone_from(&self.text);
+            field.caption.clone_from(&self.list.text);
             field.set_caret(Caret::Shown);
             hint.rect = field.rect;
         }
-        if self.text.is_empty() {
+        if self.list.text.is_empty() {
             hint.name = HINT.into();
             hint.caption.clone_from(&self.hint);
             hint.blend = HINT_BLEND;
@@ -75,37 +61,8 @@ impl Search {
         input
     }
 
-    pub(super) fn window(&self, ui: &UiContent, text: &mut TextCache, style: &WiredStyle, desktop: (i32, i32)) -> Window {
-        let mut menu = self.menu.clone();
-        menu.items = self.listed.iter().filter_map(|&i| self.menu.items.get(i).cloned()).collect();
-        let selected = self.selected.and_then(|option| self.listed.iter().position(|&listed| listed == option));
-        let mut window = drop_list(ui, text, &menu, self.anchor, selected, (desktop.0, i32::MAX / 2));
-        let row = window.root.find_tag(tag::ITEMLIST).and_then(|items| items.children.first()).map_or(0, |row| row.rect.h);
-        let scrolls = self.listed.len() as i32 > ROWS_SHOWN;
-        let width = window.root.rect.w;
-        let mut input = self.field(style, width - 2 * MARGIN);
-        (input.rect.x, input.rect.y) = (MARGIN, MARGIN);
-        let lowered = input.rect.h + MARGIN;
-        let border = window.root.find(ITEM_LIST).map_or(0, |list| list.rect.y);
-        let height = if scrolls { ROWS_SHOWN * row + 2 * border } else { window.root.rect.h };
-        window.root.params &= !EXPAND_TO_CHILDREN;
-        window.root.resize(width, height + lowered);
-        if let Some(list) = window.root.find_mut(ITEM_LIST) {
-            list.params &= !EXPAND_TO_CHILDREN;
-            list.resize(list.rect.w, height - 2 * border);
-            list.rect.y = border + lowered;
-            if let Some(items) = list.find_tag_mut(tag::ITEMLIST) {
-                let width = items.rect.w;
-                for row in items.children.iter_mut().filter(|_| scrolls) {
-                    row.params |= PARENT_CONTEXT;
-                    row.resize(row.rect.w.min(width), row.rect.h);
-                }
-            }
-        }
-        window.root.children.push(input);
-        window.origin = (self.anchor.x, self.anchor.y.min(desktop.1 - height - lowered).max(0));
-        window.arrange();
-        window
+    pub(super) fn window(&self, ui: &UiContent, text: &mut TextCache, style: &WiredStyle, desktop: (i32, i32)) -> Option<Window> {
+        self.list.window((ui, text), desktop, ROWS_SHOWN, |width, _| Some(self.field(style, width)))
     }
 }
 
@@ -120,7 +77,7 @@ impl Wired {
         let (Some(boot), Some(editor)) = (ctx.state.boot.clone(), self.editor.as_ref()) else { return };
         let (ui, kind) = (&boot.content.ui, editor.form.style);
         let style = WiredStyle::new(kind, kind.template(&ui.wired_styles));
-        let window = search.window(ui, &mut ctx.state.text, &style, ctx.state.ui.desktop);
+        let Some(window) = search.window(ui, &mut ctx.state.text, &style, ctx.state.ui.desktop) else { return };
         self.mode_menu = Some(ModeMenu { control, window, search: Some(search) });
     }
 
@@ -156,7 +113,7 @@ impl Wired {
     pub(super) fn keep_searching(&mut self, ctx: &mut Ctx) {
         let Some(search) = self.mode_menu.as_ref().and_then(|menu| menu.search.as_ref()) else { return self.leave_search(ctx) };
         if ctx.state.focus.is_none() {
-            ctx.state.focus = Some(Focus::new(NAME, FIELD, search.text.clone()));
+            ctx.state.focus = Some(Focus::new(NAME, FIELD, search.list.text.clone()));
         }
     }
 
@@ -180,7 +137,8 @@ impl Wired {
         if let Some(menu) = self.mode_menu.as_mut().filter(|_| list) {
             menu.window.origin = (menu.window.origin.0 + by.0, menu.window.origin.1 + by.1);
             if let Some(search) = menu.search.as_mut() {
-                (search.anchor.x, search.anchor.y) = (search.anchor.x + by.0, search.anchor.y + by.1);
+                let anchor = &mut search.list.anchor;
+                (anchor.x, anchor.y) = (anchor.x + by.0, anchor.y + by.1);
             }
         }
         if let Some((_, window)) = self.hierarchy_popup.as_mut().filter(|(id, _)| tree == Some(*id)) {
@@ -197,33 +155,4 @@ pub(super) fn is_input(path: &[String]) -> bool {
 
 pub(super) fn hint(ctx: &Ctx) -> String {
     ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.texts.get(HINT_TEXT)).unwrap_or_default()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn names(names: &[&str]) -> Vec<String> {
-        names.iter().map(|name| name.to_string()).collect()
-    }
-
-    #[test]
-    fn groups_are_found_in_any_case_without_accents_and_the_closest_first() {
-        let groups = names(&["Other World", "[OT] Maestría", "Cafetería", "Test", "Wired Test Zone"]);
-        assert_eq!(matching(&groups, ""), [0, 1, 2, 3, 4]);
-        assert_eq!(matching(&groups, "MAESTRIA"), [1]);
-        assert_eq!(matching(&groups, "test"), [3, 4]);
-        assert_eq!(matching(&groups, "zone wired"), [4]);
-        assert!(matching(&groups, "qqqq").is_empty());
-    }
-
-    #[test]
-    fn a_row_of_the_filtered_list_stands_for_its_own_option() {
-        let menu = Node { items: names(&["Admin", "Mina", "Test"]), ..Node::default() };
-        let mut search = Search::new(menu, Rect::default(), Some(0), String::new());
-        assert_eq!((search.option(2), search.typed("min"), search.typed("min")), (Some(2), true, false));
-        assert_eq!(search.listed, [0, 1]);
-        assert!(search.typed("mina"));
-        assert_eq!((search.option(0), search.option(1)), (Some(1), None));
-    }
 }

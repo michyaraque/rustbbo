@@ -169,6 +169,16 @@ mod tests {
     }
 
     #[test]
+    fn options_are_found_in_any_case_without_accents_and_the_closest_first() {
+        let groups: Vec<String> = ["Other World", "[OT] Maestría", "Cafetería", "Test", "Wired Test Zone"].map(String::from).to_vec();
+        assert_eq!(matching(&groups, ""), [0, 1, 2, 3, 4]);
+        assert_eq!(matching(&groups, "MAESTRIA"), [1]);
+        assert_eq!(matching(&groups, "test"), [3, 4]);
+        assert_eq!(matching(&groups, "zone wired"), [4]);
+        assert!(matching(&groups, "qqqq").is_empty());
+    }
+
+    #[test]
     fn accents_case_and_punctuation_do_not_matter() {
         assert_eq!(find("sofa", "Sofá Rojo"), Some(Match::Phrase));
         assert_eq!(find("SOFÁ", "sofa rojo"), Some(Match::Phrase));

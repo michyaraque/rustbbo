@@ -88,6 +88,10 @@ impl Embedded {
         self.board.typed(ctx).map(Outcome::Touched)
     }
 
+    pub fn searching(&self) -> Option<&str> {
+        self.board.searching()
+    }
+
     pub fn leave(&self, ctx: &mut Ctx) {
         self.board.leave(ctx);
     }

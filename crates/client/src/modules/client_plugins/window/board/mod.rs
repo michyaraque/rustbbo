@@ -595,7 +595,6 @@ impl Board {
                     self.popup = Some(popup);
                     return None;
                 }
-                Self::close_search(ctx);
                 return popup.picked(x as i32, y as i32).map(Outcome::Touched);
             }
             Event::Submit { ref focus } if focus.is(NAME, search_menu::FIELD) => {
@@ -629,6 +628,7 @@ impl Board {
         self.popup.is_some()
     }
 
+
     fn open_menu(&mut self, ctx: &mut Ctx, places: &dyn Places, id: u32) {
         let name = Name::Widget(id).to_string();
         let (Some(node), Some(rect), Some(boot)) = (places.node_of(&name), places.rect_of(&name), ctx.state.boot.clone()) else { return };
@@ -648,10 +648,8 @@ impl Board {
         self.popup = Some(Popup::Menu { id, window });
     }
 
-    fn close_search(ctx: &mut Ctx) {
-        if ctx.state.focus.as_ref().is_some_and(|focus| focus.is(NAME, search_menu::FIELD)) {
-            ctx.state.focus = None;
-        }
+    pub fn searching(&self) -> Option<&str> {
+        if let Some(Popup::Search { search, .. }) = &self.popup { Some(search.text()) } else { None }
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, places: &dyn Places, path: &[String]) -> Option<Outcome> {

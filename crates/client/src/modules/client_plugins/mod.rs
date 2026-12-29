@@ -334,6 +334,7 @@ impl Module<Client> for Plugins {
             _ => {}
         }
         self.follow_interface(ctx, event);
+        self.keep_searching(ctx);
         self.workbench.event(ctx, &self.running, event);
         self.follow_manager(ctx, event);
     }
