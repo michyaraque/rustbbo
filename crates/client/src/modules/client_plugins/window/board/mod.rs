@@ -3,6 +3,8 @@ mod popup;
 mod slots;
 mod spin;
 
+use std::collections::BTreeSet;
+
 use plugins::color::Color;
 use plugins::keys::Shortcut;
 use plugins::ui::{Change, Kind, Part, PartValue, Touch, Widget};
@@ -107,6 +109,26 @@ pub struct Board {
     is_pulled_out: bool,
     over_field: Option<u32>,
     marked: Marked,
+    lists_at_top: BTreeSet<u32>,
+}
+
+fn rows_of(items: &Node) -> &[Node] {
+    items.children.first().map_or(&[], |rows| rows.children.as_slice())
+}
+
+fn first_name(node: &Node) -> Option<&str> {
+    if node.name.is_empty() { node.children.iter().find_map(first_name) } else { Some(&node.name) }
+}
+
+fn last_row_seen(items: &Node) -> Option<(String, i32)> {
+    let bottom = items.scroll + items.rect.h;
+    let mut seen = rows_of(items).iter().filter(|row| row.rect.y < bottom && row.rect.y + row.rect.h > items.scroll).rev();
+    seen.find_map(|row| Some((first_name(row)?.to_owned(), row.rect.y - items.scroll)))
+}
+
+fn is_scrolled_up(items: &Node) -> bool {
+    let range = Range::of(items);
+    range.scroll + NEAR_THE_END < range.max()
 }
 
 fn visit<'a>(widgets: &'a [Widget], each: &mut impl FnMut(&'a Widget)) {
@@ -178,6 +200,7 @@ impl Board {
             is_pulled_out: false,
             over_field: None,
             marked: Marked::default(),
+            lists_at_top: BTreeSet::new(),
         }
     }
 
@@ -442,6 +465,46 @@ impl Board {
         }
     }
 
+    fn lists_from_bottom(&self) -> Vec<u32> {
+        let mut found = Vec::new();
+        visit(&self.widgets, &mut |widget| {
+            if matches!(widget.kind, Kind::ListFromBottom { .. }) {
+                found.push(widget.id);
+            }
+        });
+        found
+    }
+
+    pub fn keep_rows_in_place(old: &Node, new: &mut Node, widgets: &Board) -> bool {
+        let mut is_moved = false;
+        for id in widgets.lists_from_bottom() {
+            let name = Name::Rows(id).to_string();
+            let Some(was) = lists::items(old, &name).filter(|items| is_scrolled_up(items)) else {
+                continue;
+            };
+            let Some((row, offset)) = last_row_seen(was) else { continue };
+            let Some(items) = lists::items_mut(new, &name) else { continue };
+            let Some(top) = rows_of(items).iter().find(|candidate| candidate.find(&row).is_some()).map(|found| found.rect.y) else {
+                continue;
+            };
+            let scroll = (top - offset).clamp(0, Range::of(items).max());
+            is_moved |= scroll != items.scroll;
+            items.scroll = scroll;
+        }
+        is_moved
+    }
+
+    pub fn reached_top(&mut self, root: &Node) -> Option<Touch> {
+        let at_top: BTreeSet<u32> = self
+            .lists_from_bottom()
+            .into_iter()
+            .filter(|id| lists::items(root, &Name::Rows(*id).to_string()).is_some_and(|items| items.scroll <= 0 && items.extent > items.rect.h))
+            .collect();
+        let arrived = at_top.difference(&self.lists_at_top).next().copied();
+        self.lists_at_top = at_top;
+        arrived.map(|id| Touch { id, change: Change::Clicked })
+    }
+
     fn find(&self, id: u32) -> Option<&Widget> {
         let mut found = None;
         visit(&self.widgets, &mut |widget| {
@@ -682,6 +745,37 @@ mod tests {
         assert!(board.has_canvases(), "it is seen from the first frame");
         assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 100)), Layout::Same);
         assert_eq!(board.show(&mut ctx, &plugin, drawn(9, 120)), Layout::New);
+    }
+
+    fn log_with(rows: Vec<Node>, scroll: i32) -> Node {
+        let rows = Node { children: rows, ..Node::default() };
+        let items =
+            Node { tags: vec!["_ITEMLIST".into()], rect: Rect::new(0, 0, 200, 100), extent: 400, scroll, children: vec![rows], ..Node::default() };
+        Node { children: vec![Node { name: Name::Rows(3).to_string().into(), children: vec![items], ..Node::default() }], ..Node::default() }
+    }
+
+    fn log_board() -> Board {
+        Board { widgets: vec![Widget::new(3, Kind::ListFromBottom { height: 100, rows: Vec::new() })], ..Board::new() }
+    }
+
+    #[test]
+    fn rows_put_above_a_list_from_the_bottom_leave_the_one_being_read_in_its_place() {
+        let row = |number: i32, y: i32| Node { name: format!("row{number}").into(), rect: Rect::new(0, y, 200, 20), ..Node::default() };
+        let old = log_with((0..20).map(|number| row(number, number * 20)).collect(), 45);
+        let mut new = log_with((0..30).map(|at| row(at - 10, at * 20)).collect(), 45);
+        assert!(Board::keep_rows_in_place(&old, &mut new, &log_board()));
+        assert_eq!(lists::items(&new, &Name::Rows(3).to_string()).map(|items| items.scroll), Some(245));
+    }
+
+    #[test]
+    fn a_list_from_the_bottom_tells_once_that_the_player_reached_its_top() {
+        let mut board = log_board();
+        let top = Some(Touch { id: 3, change: Change::Clicked });
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 120)), None);
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 0)), top);
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 0)), None, "it is told once");
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 30)), None);
+        assert_eq!(board.reached_top(&log_with(Vec::new(), 0)), top, "and again after the player left the top");
     }
 
     #[test]

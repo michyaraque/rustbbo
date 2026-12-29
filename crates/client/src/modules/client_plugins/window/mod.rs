@@ -406,6 +406,10 @@ impl PluginWindow {
         Board::keep_scroll(&mut old, &mut root, &self.board);
         self.board.measure_canvases(&root);
         self.frame.window.replace_root(root);
+        self.frame.window.arrange();
+        if Board::keep_rows_in_place(&old, &mut self.frame.window.root, &self.board) {
+            self.frame.window.arrange();
+        }
         self.frame.window.set_scalable(self.is_resizable);
         self.frame.resettle();
         self.leave_the_corner_empty();
@@ -562,7 +566,8 @@ impl PluginWindow {
     }
 
     pub fn typed(&mut self, ctx: &Ctx) -> Option<Outcome> {
-        self.left.take().map(Outcome::Left).or_else(|| self.board.typed(ctx).map(Outcome::Touched))
+        let typed = self.left.take().map(Outcome::Left).or_else(|| self.board.typed(ctx).map(Outcome::Touched));
+        typed.or_else(|| self.board.reached_top(&self.frame.window.root).map(Outcome::Touched))
     }
 
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {

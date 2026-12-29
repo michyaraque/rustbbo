@@ -228,6 +228,12 @@ impl Response<'_, about::List> {
         }
         self
     }
+
+    /// The player has just scrolled a list that starts at the bottom up to its top: the moment to put older rows above, which
+    /// appear without moving what the player reads.
+    pub fn reached_top(self) -> bool {
+        self.is_touched
+    }
 }
 
 impl Response<'_, about::Avatar> {

@@ -498,6 +498,24 @@ ui.list(300, |ui| {
 .from_bottom();
 ```
 
+To load older rows as the player scrolls up, ask `.reached_top()`. It is true once when they get to the top. Draw the older
+rows above the ones there were: the row they were reading stays where it was, so the list seems to go on forever. Each row
+in `ui.id` keeps that place, as for any list that changes.
+
+```rust
+let mut shown = 50;
+let wants_older = ui.list(300, |ui| {
+    for number in 0..shown {
+        ui.id(number, |ui| ui.text(format!("Line {number}")));
+    }
+})
+.from_bottom()
+.reached_top();
+if wants_older {
+    shown += 50;
+}
+```
+
 ## Opening and closing it
 
 ```rust
