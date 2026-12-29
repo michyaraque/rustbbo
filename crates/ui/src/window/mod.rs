@@ -15,6 +15,7 @@ use crate::wording::Wording;
 use hover::Shown;
 use lift::{Hit, LiftDrag};
 use moving::Moving;
+use rows::RowsDrag;
 use scale::ScaleDrag;
 
 mod crossfade;
@@ -24,10 +25,12 @@ mod lift;
 mod moving;
 mod press;
 mod routes;
+mod rows;
 mod scale;
 mod tree;
 mod typing;
 
+pub use rows::DRAGS_ROWS;
 pub use tree::{Print, Tree};
 
 pub const CLOSE_BUTTON: &str = "header_button_close";
@@ -134,6 +137,7 @@ pub struct Window {
     pub look: Crossfade,
     id: WindowId,
     lift: Option<LiftDrag>,
+    rows: Option<RowsDrag>,
     scale: Option<ScaleDrag>,
     moving: Option<Moving>,
     moved: (i32, i32),
@@ -181,6 +185,7 @@ impl Window {
             look: Crossfade::default(),
             id: WindowId::next(),
             lift: None,
+            rows: None,
             scale: None,
             moving: None,
             moved: (0, 0),
@@ -371,6 +376,7 @@ impl Window {
         self.is_scrolled = false;
         if !self.visible {
             self.lift = None;
+            self.rows = None;
             self.scale = None;
             self.moving = None;
             self.pressed = None;
@@ -395,6 +401,7 @@ impl Window {
                 self.lift = None;
             }
         }
+        self.drag_rows(frame, mouse.1);
         self.track_hover(frame);
         if let Some((x, y)) = frame.pressed
             && frame.receives(self.id, x, y)
@@ -410,8 +417,13 @@ impl Window {
                     frame.hold(self.id, self.enlarged(element));
                 }
             }
+            let rows = target.clone();
             self.press_down(target);
             self.press_scrollbar(x, y);
+            self.rows = None;
+            if let Some(rows) = rows {
+                self.press_rows(&rows, y);
+            }
         }
         self.track_press(mouse, frame.down);
         self.report_tip(frame);

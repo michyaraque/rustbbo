@@ -103,6 +103,7 @@ struct Turn {
 struct Grip {
     at: (i32, i32),
     held: Option<Held>,
+    is_dragged: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
@@ -280,7 +281,13 @@ impl Frame {
         self.press_stamp = self.tick();
         let held =
             self.claim_at(x, y).map(|c| Held { window: c.window.as_ref().map(|w| w.id), surface: c.rect, element: None });
-        self.grip = Some(Grip { at: (x, y), held });
+        self.grip = Some(Grip { at: (x, y), held, is_dragged: false });
+    }
+
+    pub fn cancel_click(&mut self) {
+        if let Some(grip) = self.grip.as_mut() {
+            grip.is_dragged = true;
+        }
     }
 
     pub fn turn_wheel(&mut self, at: (i32, i32), delta: i32) {
@@ -308,6 +315,9 @@ impl Frame {
 
     pub fn completes_click(&self, x: i32, y: i32) -> bool {
         let Some(grip) = self.grip else { return true };
+        if grip.is_dragged {
+            return false;
+        }
         match (grip.held, self.claim_at(x, y)) {
             (None, over) => over.is_none(),
             (Some(_), None) => false,

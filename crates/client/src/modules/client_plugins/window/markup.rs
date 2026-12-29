@@ -2,6 +2,7 @@ use std::fmt::Write;
 
 use markup::html::Element;
 use plugins::ui::{Kind, TextLook, Widget};
+use ui::window::DRAGS_ROWS;
 
 use super::elements::{element, name_of, named, section, shape, sized, style, wide};
 use super::letters::{Ground, darken};
@@ -247,7 +248,7 @@ impl Measures<'_> {
 
     pub fn list(&mut self, name: String, (width, height): (i32, i32), inside: Vec<Element>) -> Element {
         let rows = element("div", "stack").with("id", ROWS).with("style", format!("width: {}px; flex-shrink: 0", width - LIST_BAR));
-        let list = element("ui-scrollable-itemlist-vertical", "skin-100").with("id", name);
+        let list = element("ui-scrollable-itemlist-vertical", "skin-100").with("id", name).with(DRAGS_ROWS, "true");
         sized(list, (width, height.max(LEAST_LIST))).holding([rows.holding(inside)])
     }
 
