@@ -120,6 +120,9 @@ impl Goals {
 All of them take `.tip("…")`, a text for when the pointer is over them. All the ones that can be touched have
 `.clicked()` or `.changed()`. The [reference](reference/interface.md) has the details.
 
+A menu of 10 options or more opens with a field to search them and shows 10 at a time, with a bar to scroll the rest.
+Enter picks the first one found and Esc closes it.
+
 A control for an enum of the client needs nothing else:
 
 ```rust
@@ -443,7 +446,8 @@ ui.tab("Keys", |ui| {
 
 ## Lists
 
-`ui.list(height, …)` is a box that scrolls. When its rows can change, wrap each one in `ui.id` with something that is
+`ui.list(height, …)` is a box that scrolls, with the wheel, its bar, or by holding a row and dragging it. A press that
+dragged the rows is not a click. When its rows can change, wrap each one in `ui.id` with something that is
 always the same for it. Without it, a click could go to the row that took its place. It gives back what is inside, so a row can still be asked:
 `if ui.id(user.id, |ui| ui.row(|ui| …)).clicked()`.
 

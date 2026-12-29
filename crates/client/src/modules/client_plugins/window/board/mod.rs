@@ -29,10 +29,11 @@ use super::page::Page;
 use super::pictures::{Pictures, Subject};
 use super::seat::Seat;
 use super::popover::{hanging, right_clicks, without_popups};
+use super::search_menu::{self, Search};
 use super::strip::{Joint, Lean, Tips, title_of};
 use super::tabs::ASIDE_LIST;
 use super::{page, palette};
-use crate::host::{Ctx, Event, Frame, State};
+use crate::host::{Ctx, Event, Focus, Frame, State};
 use crate::modules::client_plugins::NAME;
 use crate::modules::client_plugins::cover::Cover;
 use crate::modules::client_plugins::manager::texts;
@@ -590,7 +591,21 @@ impl Board {
             }
             Event::Click { x, y } => {
                 let popup = self.popup.take()?;
+                if popup.holds(x as i32, y as i32) {
+                    self.popup = Some(popup);
+                    return None;
+                }
+                Self::close_search(ctx);
                 return popup.picked(x as i32, y as i32).map(Outcome::Touched);
+            }
+            Event::Submit { ref focus } if focus.is(NAME, search_menu::FIELD) => {
+                ctx.state.focus = None;
+                let Some(Popup::Search { id, search, .. }) = self.popup.take() else { return None };
+                return search.first().map(|index| Outcome::Touched(Touch { id, change: Change::Picked(index as u32) }));
+            }
+            Event::Cancel { ref focus } if focus.is(NAME, search_menu::FIELD) => {
+                ctx.state.focus = None;
+                self.popup = None;
             }
             Event::Submit { ref focus } | Event::Cancel { ref focus } if self.owns(focus) => {
                 if matches!(event, Event::Cancel { .. }) {
@@ -621,8 +636,22 @@ impl Board {
             return;
         }
         let selected = ui::dropmenu::selection(node);
+        if node.items.len() >= search_menu::SEARCHED_FROM {
+            let search = Search::new(node.clone(), rect, selected);
+            if let Some(window) = search.window(ctx) {
+                ctx.state.focus = Some(Focus::new(NAME, search_menu::FIELD, ""));
+                self.popup = Some(Popup::Search { id, window, search: Box::new(search) });
+            }
+            return;
+        }
         let window = drop_list(&boot.content.ui, &mut ctx.state.text, node, rect, selected, ctx.state.ui.desktop);
         self.popup = Some(Popup::Menu { id, window });
+    }
+
+    fn close_search(ctx: &mut Ctx) {
+        if ctx.state.focus.as_ref().is_some_and(|focus| focus.is(NAME, search_menu::FIELD)) {
+            ctx.state.focus = None;
+        }
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, places: &dyn Places, path: &[String]) -> Option<Outcome> {
@@ -700,6 +729,13 @@ impl Board {
     }
 
     pub fn draw_popup(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if let Some(Popup::Search { window, search, .. }) = &mut self.popup
+            && let Some(text) = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, search_menu::FIELD)).map(|focus| focus.text.clone())
+            && search.typed(&text)
+            && let Some(found) = search.window(ctx)
+        {
+            *window = found;
+        }
         let Some(popup) = &mut self.popup else { return };
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };

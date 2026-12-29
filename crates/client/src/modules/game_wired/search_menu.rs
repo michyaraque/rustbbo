@@ -11,7 +11,7 @@ use super::{ModeMenu, NAME, Wired};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Ctx, Focus};
-use crate::search::fuzzy::Query;
+use crate::search::fuzzy::matching;
 use crate::windows::drop_list;
 use crate::windows::path::has;
 
@@ -33,16 +33,6 @@ pub(super) struct Search {
     selected: Option<usize>,
     listed: Vec<usize>,
     hint: String,
-}
-
-fn matching(items: &[String], typed: &str) -> Vec<usize> {
-    let mut query = Query::new(typed);
-    if query.is_empty() {
-        return (0..items.len()).collect();
-    }
-    let mut found: Vec<_> = items.iter().enumerate().filter_map(|(i, item)| query.find(item).map(|quality| (quality, i))).collect();
-    found.sort();
-    found.into_iter().map(|(_, i)| i).collect()
 }
 
 impl Search {

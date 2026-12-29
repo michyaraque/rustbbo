@@ -144,6 +144,16 @@ impl Query {
     }
 }
 
+pub fn matching(items: &[String], typed: &str) -> Vec<usize> {
+    let mut query = Query::new(typed);
+    if query.is_empty() {
+        return (0..items.len()).collect();
+    }
+    let mut found: Vec<_> = items.iter().enumerate().filter_map(|(i, item)| query.find(item).map(|quality| (quality, i))).collect();
+    found.sort();
+    found.into_iter().map(|(_, i)| i).collect()
+}
+
 pub fn keep_best<T>(found: &mut Vec<(Match, T)>) {
     if found.iter().any(|(rank, _)| *rank != Match::Typo) {
         found.retain(|(rank, _)| *rank != Match::Typo);

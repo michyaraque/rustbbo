@@ -1,6 +1,7 @@
 mod board;
 mod canvas;
 mod coat;
+mod dragging;
 mod elements;
 mod embedded;
 mod folding;
@@ -13,6 +14,7 @@ mod palette;
 mod pictures;
 mod popover;
 mod question;
+mod search_menu;
 mod seat;
 mod shares;
 mod slot;
@@ -26,12 +28,14 @@ use plugins::actions::{Argument, Panel as Side, Place};
 use plugins::keys::Shortcut;
 use plugins::ui::{Change, Touch, Widget};
 use plugins::windows::Page;
+use ui::scrollbar::Range;
 use ui::skin::Rect;
 use ui::window::{Context, Window, WindowId};
 
 pub use self::board::Outcome;
 use self::board::{Board, Layout, Painted};
 use self::canvas::Reply;
+use self::dragging::Dragging;
 pub use self::embedded::Embedded;
 use self::folding::Folding;
 pub use self::markup::FRAME;
@@ -41,11 +45,13 @@ use self::popover::{Anchor, Bar, Popover};
 pub use self::question::{Answer, Asker, Purpose, Writes};
 use self::stretching::Stretching;
 use self::strip::Lean;
+use self::style::LIST_BAR;
 pub use self::tidy::{shorten, tidy, touch_pictures};
 use super::cover::Cover;
 use super::running::Running;
 use crate::host::{Ctx, Event, Frame};
 use crate::windows::WindowPainter;
+use crate::windows::lists;
 use crate::windows::path::{has, is_close};
 use crate::windows::view_panel::Panel;
 
@@ -114,6 +120,7 @@ pub struct PluginWindow {
     popover: Option<Popover>,
     left: Option<Touch>,
     grab: Option<(i32, i32)>,
+    dragging: Dragging,
     pub strip: StripPlace,
     lean: Lean,
     unfolded: i32,
@@ -170,6 +177,7 @@ impl PluginWindow {
             popover: None,
             left: None,
             grab: None,
+            dragging: Dragging::default(),
             strip: StripPlace::default(),
             lean: Lean::default(),
             unfolded: 0,
@@ -570,7 +578,41 @@ impl PluginWindow {
         typed.or_else(|| self.board.reached_top(&self.frame.window.root).map(Outcome::Touched))
     }
 
+    fn rows_at(&self, ctx: &Ctx, (x, y): (i32, i32)) -> Option<u32> {
+        let path = self.path_at(ctx, x, y)?;
+        let id = Name::rows(&path)?;
+        let rows = self.frame.window.rect_of(&Name::Rows(id).to_string())?;
+        let is_on_the_bar = x >= rows.x + rows.w - LIST_BAR;
+        let is_free = !is_on_the_bar && !matches!(Name::touched(&path), Some(Name::Field(_) | Name::Slide(_) | Name::Option(..)));
+        is_free.then_some(id)
+    }
+
+    fn drag_rows(&mut self, ctx: &Ctx, event: &Event) -> bool {
+        match *event {
+            Event::Press { x, y } => {
+                let rows = self.rows_at(ctx, (x as i32, y as i32)).filter(|_| !self.board.has_popup());
+                self.dragging.press(y as i32, rows);
+            }
+            Event::Hover { y, .. } => {
+                if let Some((id, by)) = self.dragging.moved_to(y as i32)
+                    && let Some(items) = lists::items_mut(&mut self.frame.window.root, &Name::Rows(id).to_string())
+                {
+                    let most = Range::of(items).max();
+                    items.scroll = (items.scroll + by).clamp(0, most);
+                    self.frame.window.arrange();
+                }
+            }
+            Event::Release { .. } => self.dragging.release(),
+            Event::Click { .. } => return self.dragging.takes_click(),
+            _ => {}
+        }
+        false
+    }
+
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) -> Step {
+        if self.drag_rows(ctx, event) {
+            return Step::Nothing;
+        }
         let had_popup = self.board.has_popup() && matches!(event, Event::Click { .. } | Event::Wheel { .. });
         if let Some(step) = self.follow_canvas(ctx, event).or_else(|| self.follow_popover(ctx, event)) {
             return step;
