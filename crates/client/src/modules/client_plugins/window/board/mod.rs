@@ -609,7 +609,7 @@ impl Board {
                         self.popup = Some(Popup::Palette { id, window });
                         None
                     }
-                    Kind::Text { .. } | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
+                    Kind::Text { .. } | Kind::ItalicText { .. } | Kind::Progress { .. } | Kind::Canvas(_) | Kind::Key(_) => None,
                     _ => Some(Outcome::Touched(clicked(id))),
                 }
             }

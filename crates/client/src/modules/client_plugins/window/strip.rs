@@ -166,7 +166,7 @@ fn tab_over_the_bar(widget: &Widget, name: &str, left: i32, width: i32) -> Eleme
 
 fn name_of(tab: &Widget) -> &str {
     let texts = tab.kind.inside().iter();
-    texts.filter_map(|widget| if let Kind::Text { text, .. } = &widget.kind { Some(text.as_str()) } else { None }).next().unwrap_or_default()
+    texts.filter_map(|widget| if let Kind::Text { text, .. } | Kind::ItalicText { text, .. } = &widget.kind { Some(text.as_str()) } else { None }).next().unwrap_or_default()
 }
 
 fn narrowed(wanted: &[i32], room: i32) -> Vec<i32> {

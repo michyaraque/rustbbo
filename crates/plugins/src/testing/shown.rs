@@ -99,7 +99,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
             return Some(Thing { hint, ..thing(widget.id, widget.is_enabled, Use::Canvas { look: look.clone() }) });
         }
         Kind::Furni { name } | Kind::FurniView { name, .. } => (name, click()),
-        Kind::Avatar { figure, .. } => (figure, click()),
+        Kind::Avatar { figure, .. } | Kind::Face { figure } => (figure, click()),
         Kind::Image(image) => {
             let label = image.file().to_owned();
             return Some(Thing { what: "picture", label, ..thing(widget.id, widget.is_enabled, click()) });
@@ -124,7 +124,7 @@ fn what(kind: &Kind) -> Option<&'static str> {
         Kind::Link(_) => "link",
         Kind::Badge { .. } => "badge",
         Kind::Furni { .. } | Kind::FurniView { .. } => "furni",
-        Kind::Avatar { .. } => "avatar",
+        Kind::Avatar { .. } | Kind::Face { .. } => "avatar",
         _ => return None,
     })
 }
@@ -241,7 +241,7 @@ impl Shown {
                 }
             }
             match &widget.kind {
-                Kind::Text { text, .. } | Kind::Title(text) | Kind::Group { title: text, .. } => self.text(text, row),
+                Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Group { title: text, .. } => self.text(text, row),
                 Kind::Canvas(look) => {
                     for figure in &look.figures() {
                         if let Shape::Text { text, .. } = &figure.shape {

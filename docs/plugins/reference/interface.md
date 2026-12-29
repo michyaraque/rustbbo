@@ -70,6 +70,7 @@ Only for `text`:
 | `bold() -> Self` | In bold. |
 | `small() -> Self` | With small letters, for what matters less. |
 | `color(color: Color) -> Self` | With this colour. |
+| `italic() -> Self` | Leaning, as the history of the chat writes its times. |
 
 Only for `button`:
 
@@ -117,6 +118,7 @@ Only for `avatar`:
 |---|---|
 | `facing(to: Direction) -> Self` | Where it looks. |
 | `head() -> Self` | Only the head. |
+| `face() -> Self` | Only the face, as small as the chat shows it beside what somebody says: for a line of a chat or a log. |
 
 ## Tab
 

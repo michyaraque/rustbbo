@@ -194,6 +194,15 @@ pub enum Kind {
         #[serde(deserialize_with = "shallow")]
         rows: Vec<Widget>,
     },
+    /// The face of somebody, as the chat shows it beside what they say.
+    Face {
+        figure: String,
+    },
+    /// A text written leaning.
+    ItalicText {
+        text: String,
+        look: TextLook,
+    },
 }
 
 /// What a slot of `ui.slot` shows in the middle.

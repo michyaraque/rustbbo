@@ -159,7 +159,7 @@ impl Phrases {
         for widget in widgets {
             self.change(&mut widget.tip);
             match &mut widget.kind {
-                Kind::Text { text, .. } | Kind::Title(text) | Kind::Link(text) => self.change(text),
+                Kind::Text { text, .. } | Kind::ItalicText { text, .. } | Kind::Title(text) | Kind::Link(text) => self.change(text),
                 Kind::Button { label, question } => {
                     self.change(label);
                     self.change(question);

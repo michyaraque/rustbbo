@@ -25,6 +25,7 @@ use crate::modules::client_plugins::images::{OWNER_SIDE, is_badge};
 
 const HEAD: (i32, i32) = (54, 62);
 const AVATAR: (i32, i32) = (64, 110);
+pub const FACE: (i32, i32) = (25, 25);
 pub const ICON: i32 = 40;
 pub const FURNI_VIEW: (i32, i32) = (130, 110);
 const CELL_EDGE: f32 = 2.0;
@@ -42,6 +43,7 @@ pub enum Subject<'t> {
     Badge(Cow<'t, str>),
     Centred(Cow<'t, str>),
     SmallHead(Cow<'t, str>),
+    Face(Cow<'t, str>),
     Client(Cow<'t, str>),
 }
 
@@ -150,6 +152,13 @@ impl Painter {
                 let portrait = Portrait { scale: Scale::Small, dir: Direction::East as u8, head_only: true };
                 faces.cropped(&mut self.composer, &parse_figure(figure), portrait, [half, half], out);
             }
+            Subject::Face(figure) => {
+                let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+                let Some(face) = faces.user_face(&mut self.composer, &mut state.compositions, &parse_figure(figure), |crop| crop) else { return };
+                let corner = ((FACE.0 - face.w as i32) / 2, (FACE.1 - face.h as i32) / 2);
+                let inside = Clip::Rect { x: 0.0, y: 0.0, w: FACE.0 as f32, h: FACE.1 as f32 };
+                out.push(Quad::sprite(face, corner.0 as f32, corner.1 as f32, false).clip(inside));
+            }
             Subject::Client(name) if name.contains(STRANGE) => {}
             Subject::Client(name) => out.extend(client_image(&boot.content.ui, &mut state.assets, name).map(|image| Quad::sprite(image, 0.0, 0.0, false))),
             Subject::Badge(code) if !self.may_get(code) => {}
@@ -166,6 +175,7 @@ fn subject_of(kind: &Kind) -> Option<Subject<'static>> {
     Some(match kind {
         Kind::Image(image) => Subject::Image(image.file().to_owned().into()),
         Kind::Avatar { figure, facing, is_head } => Subject::Avatar { figure: figure.clone().into(), facing: *facing, is_head: *is_head },
+        Kind::Face { figure } => Subject::Face(figure.clone().into()),
         Kind::Furni { name } => Subject::Furni(name.clone().into(), None),
         Kind::FurniView { name, look } => Subject::FurniView(name.clone().into(), *look, Side::Full),
         Kind::Badge { code } => Subject::Badge(code.clone().into()),
