@@ -164,6 +164,7 @@ The furni of the room.
 | `Furniture.carry_where_it_fits()` | Shows what goes with the pointer only where it fits, as always. |  |
 | `Furniture.set_stack_height(id: FurniId, height: f32)` | Gives a stacking or walking tile its height, from 0 to 80. What is left on it stays at that height. `furni.set_stack_height(1.5)` does the same. | [furni](permissions.md#furni) |
 | `Furniture.carried_spot() -> Option<CarriedSpot>` | Where the furni that goes with the pointer would be left now, to place it or to move it. Nothing when there is none or it is not shown in the room. |  |
+| `Furniture.spot(id: FurniId) -> Option<FurniSpot>` | Where one is, on the floor or on a wall. `furni.spot()` does the same. |  |
 
 ## Groups
 

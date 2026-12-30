@@ -7,6 +7,7 @@ use room::furni::pushable::Rest;
 use room::furni::{FurniState, FurniVisualization, gift};
 use room::motion::MovingObject;
 use room::planes::FloorHole;
+use room::scene::WallLocation;
 
 use super::carried::CarriedLike;
 use super::furni_labels::LabelLogic;
@@ -99,7 +100,7 @@ pub struct WallFurni {
     pub item_data: String,
     pub anchor: Option<WallAnchor>,
     pub front: Option<DVec3>,
-    pub direction: i32,
+    pub location: WallLocation,
     pub arrival: Arrival,
 }
 

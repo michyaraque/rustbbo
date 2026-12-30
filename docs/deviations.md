@@ -971,6 +971,14 @@ The reference has no plugins, so everything about them is ours (`docs/plugins.md
 - **Reference**: it has no plugins.
 - **Code**: `client_plugins::window::{boxed, bars, paints, styled}`, `ui::paintwork`, `ui::scrollbar`.
 
+### A plugin moves what hangs on a wall by its numbers
+
+- **Here**: `furni.spot()` says where a furni is, on the floor or on a wall, and `furni.move_to(spot)` moves it. One of the wall goes to
+  the tile, the side and the pixels the plugin says, also where the pointer would not leave it: the hotel decides whether it stays.
+  It needs the same rights as moving it by hand and sends the same message, `MoveWallItem`.
+- **Reference**: what hangs is only moved with the pointer, inside of the walls that are seen.
+- **Code**: `plugins::room::spot`, `client_plugins::desk::room`, `game_furni::actions::move_on_wall`.
+
 ### A plugin delivers a message as if it came from the hotel
 
 - **Here**: `Incoming::….inject(…)` gives a message to the client without telling the hotel nor the other plugins. When it opens a

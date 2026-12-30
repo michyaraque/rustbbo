@@ -2,7 +2,7 @@ use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
 use syn::{FnArg, Ident, ItemTrait, Pat, ReturnType, TraitItem, Type, parse_quote};
 
-use crate::names::{docs, pascal, take};
+use crate::names::{docs, is_hidden, pascal, take};
 
 const WHILE_DRAWING: &str = "while_drawing";
 
@@ -143,12 +143,14 @@ pub fn expand(handle: &Ident, mut item: ItemTrait) -> syn::Result<TokenStream> {
             })
         });
         let tracked = if held.is_some() { quote!(#[track_caller]) } else { quote!(#[cfg_attr(not(target_family = "wasm"), track_caller)]) };
+        let is_listed = !is_hidden(&function.attrs);
+        let seen = if is_listed { quote!(pub) } else { quote!(pub(crate)) };
         let request = answer.asked(&gate, &quote!((crate::api::Area::#handle, #index, #(#names,)*)));
         methods.push(quote! {
             #[doc = #help]
             #[allow(clippy::too_many_arguments)]
             #tracked
-            pub fn #method(&self, #(#parameters),*) -> #reply {
+            #seen fn #method(&self, #(#parameters),*) -> #reply {
                 #held
                 #(#taken)*
                 #request
@@ -164,7 +166,9 @@ pub fn expand(handle: &Ident, mut item: ItemTrait) -> syn::Result<TokenStream> {
         written.push(quote!(Self::#variant { #(#names),* } => format!(#pattern, #(#names),*)));
         told.push(quote!(Self::#variant { .. } => crate::wire::decode::<#reply>(reply).map(|reply| format!("{reply:?}"))));
         shapes.push(quote!(shapes.shape::<#reply>(#title)));
-        rows.push(quote!(crate::api::Entry { name: #text, description: #help, permission: #need }));
+        if is_listed {
+            rows.push(quote!(crate::api::Entry { name: #text, description: #help, permission: #need }));
+        }
     }
     Ok(quote! {
         #item

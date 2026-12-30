@@ -3,11 +3,11 @@ use assets::gamedata::base_class;
 use plugins::api::{FurnitureHost, RoomHost, Vote};
 use plugins::objects::Tile;
 use plugins::color::Color;
-use plugins::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Pet, Photo, RoomInfo};
+use plugins::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, FurniSpot, Pet, Photo, RoomInfo, WallSpot};
 
 use super::Desk;
 use super::clock::date_of;
-use super::things::{EIGHTH, bot_of, class_of, degrees, everybody, furni_id, furni_of, kind_named, kinds_with, object_of, pet_of, poster, room_of};
+use super::things::{EIGHTH, bot_of, class_of, degrees, everybody, furni_id, furni_of, kind_named, kinds_with, object_of, pet_of, poster, room_of, spot_asked, spot_told};
 use crate::engine::pick::Target;
 use crate::host::{Event, Placement, State, ToolbarIcon};
 use crate::imaging::photos::data::{PhotoData, PhotoKind, PhotoSource};
@@ -367,6 +367,23 @@ impl FurnitureHost for Desk<'_, '_> {
     fn pick_up(&mut self, id: FurniId) {
         if furni_of(self.ctx.state, id).is_some() && actions::can_manipulate(self.ctx.state, object_of(id)) {
             actions::pickup(self.ctx, object_of(id));
+        }
+    }
+
+    fn spot(&mut self, id: FurniId) -> Option<FurniSpot> {
+        let state = &*self.ctx.state;
+        if !id.on_wall {
+            return furni_of(state, id)?.tile.map(FurniSpot::Floor);
+        }
+        let item = state.furni.wall.get(&id.number)?;
+        state.room.as_ref()?.spot_of(&item.location).map(|spot| FurniSpot::Wall(spot_told(spot)))
+    }
+
+    fn move_on_wall(&mut self, id: FurniId, spot: WallSpot) {
+        let state = &*self.ctx.state;
+        let is_there = id.on_wall && state.furni.wall.contains_key(&id.number);
+        if is_there && state.may_modify_objects() && actions::can_manipulate(state, object_of(id)) {
+            actions::move_on_wall(self.ctx, id.number, spot_asked(spot));
         }
     }
 }

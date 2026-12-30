@@ -1,4 +1,5 @@
 use assets::furni::FurniModel;
+use room::scene::WallSpot;
 
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
@@ -180,6 +181,12 @@ pub fn can_manipulate(state: &State, target: Target) -> bool {
     };
     let owner = owner_id.is_some_and(|o| state.me.as_ref().is_some_and(|m| m.id == o));
     controller || staff || owner || state.has_free_furni_movements()
+}
+
+pub fn move_on_wall(ctx: &mut Ctx, id: i32, spot: WallSpot) {
+    ctx.send("MoveWallItem", |w| {
+        w.int(id).str(&spot.to_location_string());
+    });
 }
 
 pub fn rotate(ctx: &mut Ctx, id: i32) {

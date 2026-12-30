@@ -26,6 +26,10 @@ pub fn docs(attributes: &[Attribute]) -> String {
     lines.join(" ")
 }
 
+pub fn is_hidden(attributes: &[Attribute]) -> bool {
+    attributes.iter().any(|attribute| attribute.path().is_ident("doc") && attribute.parse_args::<Ident>().is_ok_and(|word| word == "hidden"))
+}
+
 pub fn take(attributes: &mut Vec<Attribute>, name: &str) -> Vec<Attribute> {
     let (taken, kept) = std::mem::take(attributes).into_iter().partition(|a| a.path().is_ident(name));
     *attributes = kept;

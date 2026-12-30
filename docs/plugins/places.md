@@ -278,7 +278,7 @@ fn points(&mut self, ui: &mut Ui, user: User) {
 |---|---|
 | `Panel::User` | inside the information of a user, while they are selected. It can receive the `User` |
 | `Panel::Pet`, `Panel::Bot` | the same for a pet or a bot. It can receive the `Pet` or the `Bot` |
-| `Panel::Furni` | inside the information of a furni of the floor, while it is selected. It can receive the `Furni` |
+| `Panel::Furni` | inside the information of a furni, on the floor or on a wall, while it is selected. It can receive the `Furni` |
 | `Panel::Side` | always, in the column on the right |
 | `Panel::Bottom` | always, in a strip over the chat box that the player can move, fold to a small tab and turn to have it vertical. A `ui.title` is written above it, a `ui.separator` is a line, a `ui.grid` of slots has its rows as columns when it is vertical, and a `ui.group` goes in a tab joined to it. With several tabs, the open one is a `ui.group` and the others are `ui.tab_behind("…")`. `ui.frame(color)` paints it |
 | `Page::Friends`, or any other `Page` | at the end of that window of the client, while it is open. In `Page::Profile` it can receive the `User` |

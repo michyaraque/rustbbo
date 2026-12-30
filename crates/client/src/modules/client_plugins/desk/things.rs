@@ -3,8 +3,9 @@ use glam::DVec2;
 use plugins::api::RoomRights;
 use plugins::color::Color;
 use plugins::objects::Tile;
-use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, Held, Pet, RoomInfo, Target};
+use plugins::room::{Bot, Direction, Furni, FurniClass, FurniId, Held, Pet, RoomInfo, Target, WallSide, WallSpot};
 use proto::messages::UnitKind;
+use room::scene;
 
 use crate::engine::pick;
 use crate::host::{Modifiers, State};
@@ -95,7 +96,7 @@ pub fn furni_of(state: &State, id: FurniId) -> Option<Furni> {
             owner_id: item.owner_id,
             tile: None,
             height: 0.0,
-            direction: Direction::of_degrees(item.direction),
+            direction: Direction::of_degrees(item.location.direction()),
             state: item.data.trim().parse().unwrap_or(0),
         });
     }
@@ -114,6 +115,20 @@ pub fn furni_of(state: &State, id: FurniId) -> Option<Furni> {
         direction: Direction::of_degrees(object.direction),
         state: object.data.state_number(),
     })
+}
+
+pub fn spot_told(spot: scene::WallSpot) -> WallSpot {
+    WallSpot {
+        tile: Tile { x: spot.wall_x, y: spot.wall_y },
+        side: if spot.right { WallSide::Right } else { WallSide::Left },
+        across: spot.local_x,
+        down: spot.local_y,
+    }
+}
+
+pub fn spot_asked(spot: WallSpot) -> scene::WallSpot {
+    let WallSpot { tile, side, across, down } = spot;
+    scene::WallSpot { wall_x: tile.x, wall_y: tile.y, local_x: across, local_y: down, right: side == WallSide::Right }
 }
 
 pub fn furni_id(target: pick::Target) -> Option<FurniId> {

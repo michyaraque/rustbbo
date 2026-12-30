@@ -85,6 +85,58 @@ fn updates_never_bring_back_furni_that_left_the_room() {
     assert!(engine.state.furni.wall.is_empty());
 }
 
+#[test]
+fn the_place_of_what_hangs_is_the_last_one_the_hotel_said() {
+    use proto::messages::{WiredMovements, WiredWallItemMove};
+    use room::scene::{WallLocation, WallSpot};
+
+    use super::wall_items::WallItems;
+    use crate::modules::game_room::RoomView;
+
+    let mut engine = Engine::new(Settings::default(), |m| {
+        m.register::<Room>().register::<FurniLayer>().register::<WallItems>();
+    });
+    for name in ["game_furni", "game_furni_wall_items"] {
+        engine.modules.load(&mut engine.state, name).unwrap();
+    }
+    engine.state.room = Some(RoomView::new(1, "model_test".into()));
+    let feed = |engine: &mut Engine, name: &str, f: &dyn Fn(&mut Writer)| {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        f(&mut w);
+        w.finish();
+        engine.modules.packet(&mut engine.state, name, &out[6..]);
+    };
+    let lamp = |w: &mut Writer, place: &str| {
+        w.str("8").int(1).str(place).str("0").int(-1).int(0).int(1);
+    };
+    let place = |engine: &Engine| match engine.state.furni.wall[&8].location {
+        WallLocation::Spot(spot) => spot.to_location_string(),
+        WallLocation::Old { .. } => String::new(),
+    };
+    feed(&mut engine, "ItemAdd", &|w| {
+        lamp(w, ":w=3,2 l=6,58 l");
+        w.str("Tester");
+    });
+    assert_eq!(place(&engine), ":w=3,2 l=6,58 l");
+    feed(&mut engine, "ItemUpdate", &|w| lamp(w, ":w=7,0 l=14,-5 r"));
+    assert_eq!(place(&engine), ":w=7,0 l=14,-5 r");
+    let step = WiredWallItemMove {
+        item_id: 8,
+        direction_right: true,
+        old_wall: (7, 0),
+        old_offset: (14, -5),
+        new_wall: (8, 0),
+        new_offset: (2, 9),
+        animation_time: 500,
+    };
+    let moves = WiredMovements { wall_item_moves: vec![step], ..WiredMovements::default() };
+    feed(&mut engine, "WiredMovements", &|w| moves.write(w));
+    let moved = WallSpot { wall_x: 8, wall_y: 0, local_x: 2, local_y: 9, right: true };
+    assert_eq!(place(&engine), moved.to_location_string());
+    assert_eq!(engine.state.room.as_ref().and_then(|room| room.spot_of(&WallLocation::Spot(moved))), Some(moved));
+}
+
 mod play_test {
     use assets::gamedata::base_class;
     use assets::library::Library;

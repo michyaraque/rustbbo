@@ -13,7 +13,8 @@ fn named(state: &State, name: &str) -> Option<Target> {
     let units = state.units.map.iter().filter(|(_, unit)| unit.info.name.eq_ignore_ascii_case(name));
     let furni = state.furni.floor.iter().filter(|(_, furni)| furni.class.eq_ignore_ascii_case(name));
     let unit = units.map(|(&index, _)| Target::Unit(index)).next();
-    unit.or_else(|| furni.map(|(&id, _)| id).max().map(Target::Furni))
+    let hanging = state.furni.wall.iter().filter(|(_, item)| item.class.eq_ignore_ascii_case(name));
+    unit.or_else(|| furni.map(|(&id, _)| id).max().map(Target::Furni)).or_else(|| hanging.map(|(&id, _)| id).max().map(Target::WallItem))
 }
 
 pub fn move_to(ctx: &mut Ctx, gesture: Gesture, name: &str) -> Result<(), String> {

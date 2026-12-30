@@ -20,7 +20,7 @@ use crate::objects::{Dance, Effect, HandItem, Look, Tile, User};
 use crate::phrases::{MAIN_LANGUAGE, Phrases};
 use crate::rhythm::{self, Rhythm};
 use crate::color::Color;
-use crate::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniShape, Held, Pet, RoomInfo, Spot, Target};
+use crate::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniShape, FurniSpot, Held, Pet, RoomInfo, Spot, Target};
 use crate::windows::Page;
 use crate::wire;
 
@@ -413,6 +413,9 @@ impl World {
             Call::Furniture(FurnitureCall::Selected {}) => wire::encode(&self.selected_furni()),
             Call::Furniture(FurnitureCall::UnderPointer {}) => wire::encode(&None::<Furni>),
             Call::Furniture(FurnitureCall::WithId { id }) => wire::encode(&self.room_furni.iter().find(|furni| furni.id == *id)),
+            Call::Furniture(FurnitureCall::Spot { id }) => {
+                wire::encode(&self.room_furni.iter().find(|furni| furni.id == *id).and_then(|furni| furni.tile).map(FurniSpot::Floor))
+            }
             Call::Hotel(HotelCall::Name {}) => wire::encode(&Some(HotelName::Com)),
             Call::Hotel(HotelCall::Ping {}) => wire::encode(&Some(42u32)),
             Call::Hotel(HotelCall::Fps {}) => wire::encode(&60u32),

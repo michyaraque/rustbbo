@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every enum. All of them have `ALL`, a list with every choice, and `name()` and `description()`. They can be settings, and `ui.choice` and `ui.radio` show them.
 
-[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Cursor](#cursor) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NameTag](#nametag) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
+[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Cursor](#cursor) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NameTag](#nametag) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [WallSide](#wallside) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
 
 ## Again
 
@@ -604,7 +604,7 @@ A place beside the room where a view of the plugin can be.
 | Choice | What it is |
 |---|---|
 | `Panel::User` | In the information of a user that is selected. The method can receive the `User` after the `Ui`. |
-| `Panel::Furni` | In the information of a furni of the floor that is selected. The method can receive the `Furni` after the `Ui`. |
+| `Panel::Furni` | In the information of a furni that is selected, on the floor or on a wall. The method can receive the `Furni` after the `Ui`. |
 | `Panel::Side` | In the column on the right, always there. |
 | `Panel::Pet` | In the information of a pet that is selected. The method can receive the `Pet` after the `Ui`. |
 | `Panel::Bot` | In the information of a bot that is selected. The method can receive the `Bot` after the `Ui`. |
@@ -938,6 +938,15 @@ The answer to a question of the room.
 |---|---|
 | `Vote::Dislike` | A thumb down. |
 | `Vote::Like` | A thumb up. |
+
+## WallSide
+
+One of the two walls that are seen at a tile.
+
+| Choice | What it is |
+|---|---|
+| `WallSide::Left` | The one on the left of the screen. |
+| `WallSide::Right` | The one on the right of the screen. |
 
 ## Weekday
 

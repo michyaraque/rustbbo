@@ -6,7 +6,7 @@ use ui::guests::Room;
 use ui::skin::Rect;
 use ui::window::WindowId;
 
-use super::desk::things::{bot_of, furni_of, pet_of};
+use super::desk::things::{bot_of, furni_id, furni_of, pet_of};
 use super::fixtures::Spot;
 use super::people::{look, user_of, user_with_id};
 use super::running::Running;
@@ -69,7 +69,7 @@ fn given_in(state: &State, home: Home) -> Option<Argument> {
         (Home::Side | Home::Bottom, _) => state.room.is_some().then_some(Argument::Nothing),
         (Home::Page(Page::Profile), _) => shown_profile(state).map(Argument::User),
         (Home::Page(page), _) => pages::window_of(&state.ui.roll, page).map(|_| Argument::Nothing),
-        (Home::Stand(Panel::Furni), Some(Target::Furni(id))) => furni_of(state, id.into()).map(Argument::Furni),
+        (Home::Stand(Panel::Furni), Some(target)) => furni_of(state, furni_id(target)?).map(Argument::Furni),
         (Home::Stand(Panel::User), Some(Target::Unit(index))) => user_of(state, index).map(Argument::User),
         (Home::Stand(Panel::Pet), Some(Target::Unit(index))) => pet_of(state, index).map(Argument::Pet),
         (Home::Stand(Panel::Bot), Some(Target::Unit(index))) => bot_of(state, index).map(Argument::Bot),
@@ -280,6 +280,30 @@ mod tests {
         assert_eq!(over_the_chat(screen, chat(615, 850)), (850, 842));
         assert_eq!(over_the_chat(screen, chat(540, 904)), (775, 892), "the bar of the bottom is left free");
         assert_eq!(over_the_chat(screen, None), (850, 842));
+    }
+
+    #[test]
+    fn the_information_of_a_furni_of_the_wall_has_sections_too() {
+        use proto::wire::Writer;
+
+        use crate::engine::Engine;
+        use crate::host::Settings;
+        use crate::modules::game_furni::wall_items::WallItems;
+        use crate::modules::game_room::Room;
+
+        let mut engine = Engine::new(Settings::default(), |m| {
+            m.register::<Room>().register::<WallItems>();
+        });
+        engine.modules.load(&mut engine.state, "game_furni_wall_items").expect("it loads");
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.str("8").int(1).str(":w=3,2 l=6,58 l").str("0").int(-1).int(0).int(1).str("Tester");
+        w.finish();
+        engine.modules.packet(&mut engine.state, "ItemAdd", &out[6..]);
+        engine.state.selected = Some(Target::WallItem(8));
+        let given = given_in(&engine.state, Home::Stand(Panel::Furni));
+        assert!(matches!(given, Some(Argument::Furni(furni)) if furni.id.on_wall && furni.id.number == 8));
+        assert!(given_in(&engine.state, Home::Stand(Panel::User)).is_none());
     }
 
     #[test]

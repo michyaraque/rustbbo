@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Photo};
+use crate::room::{CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, FurniSpot, Photo, WallSpot};
 
 /// The furni of the room.
 #[plugin_macros::calls(Furniture)]
@@ -99,4 +99,12 @@ pub trait FurnitureHost {
     /// Where the furni that goes with the pointer would be left now, to place it or to move it. Nothing when there is none or it is not
     /// shown in the room.
     fn carried_spot(&mut self) -> Option<CarriedSpot>;
+
+    /// Where one is, on the floor or on a wall. `furni.spot()` does the same.
+    fn spot(&mut self, id: FurniId) -> Option<FurniSpot>;
+
+    /// Moves one of the wall to another place of the walls: `furni.move_to(spot)`.
+    #[doc(hidden)]
+    #[needs(Furni)]
+    fn move_on_wall(&mut self, id: FurniId, spot: WallSpot);
 }

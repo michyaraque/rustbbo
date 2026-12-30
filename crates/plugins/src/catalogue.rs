@@ -59,6 +59,7 @@ pub const ENUMS: &[Choices] = &[
     Voice::LISTED,
     Volume::LISTED,
     Vote::LISTED,
+    WallSide::LISTED,
     Weekday::LISTED,
     WhoCan::LISTED,
     WordLook::LISTED,

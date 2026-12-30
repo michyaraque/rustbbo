@@ -6,10 +6,12 @@ mod ghost;
 mod info;
 mod light;
 mod paint;
+mod spot;
 mod target;
 
 pub use self::avatars::{Bot, InRoom, Index, Pet, Pose, Spot};
 pub use self::furni::{CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, Photo};
+pub use self::spot::{FurniSpot, WallSide, WallSpot};
 pub use self::ghost::{Ghost, GhostId};
 pub use self::info::RoomInfo;
 pub use self::light::{Atmosphere, Light, LightId};

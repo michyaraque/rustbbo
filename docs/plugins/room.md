@@ -69,6 +69,23 @@ for lamp in Furniture.named("Table Lamp") {
 | `Furniture.near(tile, 1)` | those of the floor around a tile |
 | `Furniture.selected()`, `Furniture.under_pointer()` | the one the player points to |
 | `furni.now()` | the same one, as it is now |
+| `furni.spot()` | where it is, on the floor or on a wall |
+
+A `Furni` is one of the floor or one of the wall, and both are moved in the same way. `furni.spot()` says where it is and
+`furni.move_to(…)` takes it to another place, where you have rights. On the floor a place is a tile. On a wall it is a `WallSpot`:
+the tile behind the wall, which of its two walls, and how many pixels it is to the right (`across`) and down (`down`).
+
+```rust
+if let Some(furni) = Furniture.selected() {
+    match furni.spot() {
+        Some(FurniSpot::Floor(tile)) => furni.move_to(Direction::East.from(tile)),
+        Some(FurniSpot::Wall(spot)) => furni.move_to(WallSpot { down: spot.down - 1, ..spot }),
+        None => {}
+    }
+}
+```
+
+The hotel answers with `furni_moved`, and leaves it where it was when it cannot be there.
 
 Some blocks of the Builders Club can change their colour. `furni.palette()` has the ones a furni takes, and it is empty for
 the furni that cannot change:

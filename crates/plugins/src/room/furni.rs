@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::api::{Date, Furniture, Me};
 use crate::color::Color;
 use crate::objects::Tile;
+use crate::room::FurniSpot;
 
 /// The hotel numbers the furni of the Builders Club from here.
 const FIRST_LENT: i32 = i32::MAX - 0xFFFF;
@@ -244,10 +245,19 @@ impl Furni {
         }
     }
 
-    /// Moves it to another tile, when you have rights.
+    /// Where it is, on the floor or on a wall.
+    pub fn spot(&self) -> Option<FurniSpot> {
+        Furniture.spot(self.id)
+    }
+
+    /// Moves it, when you have rights: one of the floor to a tile, `furni.move_to((4, 7))`, and one of the wall to a `WallSpot`. It
+    /// does nothing with a place of the other kind.
     #[track_caller]
-    pub fn move_to(&self, tile: impl Into<Tile>) {
-        Furniture.move_to(self.id, tile, self.direction);
+    pub fn move_to(&self, spot: impl Into<FurniSpot>) {
+        match spot.into() {
+            FurniSpot::Floor(tile) => Furniture.move_to(self.id, tile, self.direction),
+            FurniSpot::Wall(spot) => Furniture.move_on_wall(self.id, spot),
+        }
     }
 
     /// Turns it to the next direction, when you have rights.

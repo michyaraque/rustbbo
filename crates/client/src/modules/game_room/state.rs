@@ -580,6 +580,13 @@ impl RoomView {
         WallSpot::from_point(point, direction, self.legacy_scale(), self.wall_tile_height()?)
     }
 
+    pub fn spot_of(&self, location: &WallLocation) -> Option<WallSpot> {
+        match location {
+            WallLocation::Spot(spot) => Some(*spot),
+            old => self.wall_spot_at(self.wall_location(old)?, old.direction()),
+        }
+    }
+
     pub fn wall_spot(&self, local: DVec2) -> Option<WallSpot> {
         let (point, direction) = room::scene::wall_at(&self.geometry, &self.planes, local)?;
         self.wall_spot_at(point, direction)

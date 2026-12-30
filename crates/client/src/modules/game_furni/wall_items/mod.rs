@@ -21,7 +21,7 @@ use crate::imaging::furni_image::item_class;
 use crate::imaging::photos::data::PhotoSource;
 use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::modules::game_furni::PhotoIcon;
-use crate::modules::game_furni::actions::STICKIE_LOGIC;
+use crate::modules::game_furni::actions::{self, STICKIE_LOGIC};
 use crate::modules::game_furni::pickup;
 use crate::modules::game_room::openings::{Window, opening_area};
 use crate::scene::arrival::Arrival;
@@ -101,7 +101,7 @@ impl WallItems {
             item_data,
             anchor,
             front: None,
-            direction: spot.direction(),
+            location: spot,
             arrival: Arrival::default(),
         };
         ctx.state.furni.hang(item.id, furni);
@@ -187,8 +187,11 @@ impl WallItems {
                     let spot = |(wall_x, wall_y): (i32, i32), (local_x, local_y): (i32, i32)| {
                         WallLocation::Spot(WallSpot { wall_x, wall_y, local_x, local_y, right: mv.direction_right })
                     };
-                    let (Some(from), Some(to)) =
-                        (view.wall_location(&spot(mv.old_wall, mv.old_offset)), view.wall_location(&spot(mv.new_wall, mv.new_offset)))
+                    let arrival = spot(mv.new_wall, mv.new_offset);
+                    if let Some(furni) = ctx.state.furni.wall.get_mut(&mv.item_id) {
+                        furni.location = arrival;
+                    }
+                    let (Some(from), Some(to)) = (view.wall_location(&spot(mv.old_wall, mv.old_offset)), view.wall_location(&arrival))
                     else {
                         continue;
                     };
@@ -244,20 +247,12 @@ impl Module<Client> for WallItems {
                 }
                 ctx.state.placing = None;
                 let Some(item) = self.items.get_mut(&id) else { return };
-                let current = || {
-                    let view = ctx.state.room.as_ref()?;
-                    match item.spot {
-                        WallLocation::Spot(spot) => Some(spot),
-                        old => view.wall_spot_at(view.wall_location(&old)?, old.direction()),
-                    }
-                };
+                let current = || ctx.state.room.as_ref()?.spot_of(&item.spot);
                 let Some(spot) = ctx.state.hover_wall.or_else(current) else { return };
                 item.spot = WallLocation::Spot(spot);
                 item.motion = None;
                 item.visual.set_direction(spot.direction());
-                ctx.send("MoveWallItem", |w| {
-                    w.int(id).str(&spot.to_location_string());
-                });
+                actions::move_on_wall(ctx, id, spot);
             }
             _ => {}
         }

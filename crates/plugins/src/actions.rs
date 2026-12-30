@@ -45,7 +45,7 @@ choices! {
     Panel {
         /// In the information of a user that is selected. The method can receive the `User` after the `Ui`.
         User,
-        /// In the information of a furni of the floor that is selected. The method can receive the `Furni` after the `Ui`.
+        /// In the information of a furni that is selected, on the floor or on a wall. The method can receive the `Furni` after the `Ui`.
         Furni,
         /// In the column on the right, always there.
         Side,

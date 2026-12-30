@@ -22,6 +22,9 @@ A call that returns nothing is an order. One that returns something is a questio
 To add a call, write its line at the end of the trait and its answer in the desk. A new area goes at the end of `areas!`.
 The order matters: see [When the API changes](#when-the-api-changes).
 
+A call with `#[doc(hidden)]` only travels: the author does not see it, and another method is what they use. `furni.move_to(…)` has
+one for the floor and one for the walls, because the format of the first one was already published.
+
 ## Permissions
 
 `#[needs(Walk)]` over a call ties it to a permission. Every permission is a function the program imports, so what a plugin
