@@ -64,6 +64,9 @@ pub fn prepare(template: &Node) -> Window {
             crate::modules::game_group::info::view::badge_widget(node, None);
         }
     }
+    if let Some(container) = window.node_mut("relationship_status_container") {
+        container.height_limits.0 = container.rect.h;
+    }
     window
 }
 
@@ -183,6 +186,19 @@ pub fn fit(window: &mut Window) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_stand_keeps_the_room_of_the_relationships_when_there_are_none() {
+        let mut window = prepare(&crate::views::fixture(include_str!("views/user_view.html")));
+        let rows = ["relationship_heart", "relationship_smile", "relationship_bobba"];
+        let height = |window: &mut Window, shown: bool| {
+            rows.iter().for_each(|row| window.show(row, shown));
+            fit(window);
+            window.root.rect.h
+        };
+        let with_all = height(&mut window, true);
+        assert_eq!(height(&mut window, false), with_all);
+    }
 
     #[test]
     fn relationship_links_resolve_their_status() {
