@@ -388,6 +388,13 @@ impl UserStand {
     }
 
     pub fn submit(&mut self, ctx: &mut Ctx) {
+        if ctx.state.modifiers.ctrl {
+            let writing = ctx.state.focus.as_mut().filter(|f| f.is(OWNER, MOTTO_FIELD) && f.access == Access::Edit);
+            if let Some(focus) = writing.filter(|f| f.text.chars().count() < MAX_MOTTO_CHARS) {
+                focus.insert("\r");
+            }
+            return;
+        }
         if self.kind != Kind::User || !self.can_edit(ctx) {
             return;
         }
@@ -647,6 +654,25 @@ mod tests {
         assert!(ctx.state.type_text("b"));
         stand.limit_typed_motto(&mut ctx);
         assert_eq!(typed_motto(ctx.state).unwrap(), "a".repeat(MAX_MOTTO_CHARS));
+    }
+
+    #[test]
+    fn ctrl_enter_breaks_the_line_of_the_motto_being_written_instead_of_saving_it() {
+        let mut engine = Engine::new(Default::default(), |_| {});
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: OWNER };
+        let (mut stand, _) = motto_stand(Kind::User, true, "hello");
+        ctx.state.focus = Some(Focus::new(OWNER, MOTTO_FIELD, "hello"));
+        ctx.state.modifiers.ctrl = true;
+        stand.submit(&mut ctx);
+        assert!(ctx.state.type_text("world"));
+        assert_eq!(typed_motto(ctx.state), Some("hello\rworld"));
+        ctx.state.focus = Some(Focus::new(OWNER, MOTTO_FIELD, "a".repeat(MAX_MOTTO_CHARS)));
+        stand.submit(&mut ctx);
+        assert_eq!(typed_motto(ctx.state).unwrap(), "a".repeat(MAX_MOTTO_CHARS), "a full motto takes no line");
+        ctx.state.focus = Some(Focus::reading(OWNER, MOTTO_FIELD, "hello"));
+        stand.submit(&mut ctx);
+        assert_eq!(ctx.state.focus.as_ref().unwrap().text, "hello", "nor does a motto that is only read");
+        ctx.bus.outbox.drain(|name, _| assert_ne!(name, "ChangeMotto"));
     }
 
     #[test]
