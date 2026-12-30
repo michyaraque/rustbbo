@@ -485,6 +485,14 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Here**: the result of breeding names the winner.
 - **Reference**: it names the wrong one and leaves a mark without its text.
 
+### A motto of several lines
+
+- **Here**: Ctrl+Enter breaks the line of the motto that is being written in the infostand, up to its usual length. Enter alone
+  saves it, as always. The hotel receives the motto with its line breaks.
+- **Reference**: Ctrl+Enter saves the motto, as Enter does. Its field has a single line, so it never sends a line break, and it shows
+  a motto that has them with its lines together. The AIR client had it, according to players.
+- **Code**: `game_infostand::user`, `UserStand::submit`.
+
 ## Furni
 
 ### A ball rolls the same at any frame rate
