@@ -13,5 +13,8 @@ wasmi = "2.0.6"
 zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }
 flate2 = "1.1.11"
 
+[target.'cfg(target_arch = "x86")'.dependencies]
+wasmi = { version = "2.0.6", features = ["portable-dispatch"] }
+
 [dev-dependencies]
 wat = "1"
