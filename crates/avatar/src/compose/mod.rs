@@ -33,6 +33,7 @@ pub trait AssetSource {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Placed {
+    pub kind: PartKind,
     pub library: LibraryId,
     pub frame: AssetFrame,
     pub x: i32,

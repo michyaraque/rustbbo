@@ -8,10 +8,10 @@ use avatar::memory::{Libraries, Memory, MemoryKey, Stamp, Subject};
 use render::{Clip, ComposeKind, Quad, TexRect};
 use ui::skin::Rect;
 
-use crate::engine::compose::{Compositions, ImageKey};
-
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
+use crate::engine::compose::{Compositions, ImageKey};
+use crate::imaging::tailor::Tailor;
 
 pub const ICON_SIZE: i32 = 50;
 const CIRCLE_RADIUS: f32 = 20.0;
@@ -148,9 +148,11 @@ impl Faces<'_> {
     }
 
     fn quads(&self, parts: &[Placed], (left, top): (i32, i32), out: &mut Vec<Quad>) {
+        let mut tailor = Tailor::default();
         out.extend(parts.iter().filter_map(|part| {
+            let garment = tailor.next(part.kind);
             let quad = Quad::sprite(self.texture(part)?, (part.x - left) as f32, (part.y - top) as f32, part.mirrored);
-            Some(quad.tint(part.tint.unwrap_or(0xFFFFFF), part.alpha))
+            Some(quad.tint(part.tint.unwrap_or(0xFFFFFF), part.alpha).garment(garment))
         }));
     }
 

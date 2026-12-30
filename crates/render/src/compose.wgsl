@@ -76,3 +76,62 @@ fn fs_mask(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let alpha = mix(plane.a, min(mask.r, plane.a), mask.a);
     return vec4(plane.rgb * (alpha / plane.a), alpha);
 }
+
+const REACH: i32 = 14;
+const SHADOW_REACH: i32 = 3;
+const LIGHT: vec3<f32> = vec3(-0.5, -0.4, 0.77);
+
+struct Garment {
+    order: f32,
+    is_shaped: bool,
+};
+
+fn garment(p: vec2<i32>) -> Garment {
+    if (any(p < vec2(0)) || any(p >= vec2<i32>(pass_data.size.xy))) {
+        return Garment(0.0, false);
+    }
+    let label = textureLoad(aux, p, 0);
+    return Garment(round(label.r * 255.0), label.g > 0.5);
+}
+
+fn reach(p: vec2<i32>, step: vec2<i32>, order: f32) -> f32 {
+    for (var i = 1; i <= REACH; i++) {
+        if (garment(p + step * i).order != order) {
+            return f32(i) - 0.5;
+        }
+    }
+    return f32(REACH);
+}
+
+fn slope(p: vec2<i32>, step: vec2<i32>, order: f32) -> f32 {
+    let before = reach(p, -step, order);
+    let after = reach(p, step, order);
+    return (before - after) / (before + after);
+}
+
+@fragment
+fn fs_volume(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let p = vec2<i32>(floor(pos.xy));
+    let plain = load(source, p);
+    let own = garment(p);
+    if (!own.is_shaped || plain.a <= 0.0) {
+        return plain;
+    }
+    let across = slope(p, vec2(1, 0), own.order) * 0.85;
+    let down = slope(p, vec2(0, 1), own.order) * 0.45;
+    let normal = vec3(across, down, sqrt(max(1.0 - across * across - down * down, 0.0)));
+    let light = (dot(normal, LIGHT) - 0.62) * 0.75;
+    var shadow = 0.0;
+    for (var i = 1; i <= SHADOW_REACH; i++) {
+        let fading = 1.0 - f32(i - 1) / f32(SHADOW_REACH);
+        if (garment(p - vec2(0, i)).order > own.order) {
+            shadow = max(shadow, fading);
+        }
+        if (garment(p - vec2(i, 0)).order > own.order) {
+            shadow = max(shadow, fading * 0.8);
+        }
+    }
+    let shade = max(1.0 + light - shadow * 0.32, 0.0);
+    let brightest = max(max(plain.r, plain.g), max(plain.b, 0.001));
+    return vec4(plain.rgb * min(shade, plain.a / brightest), plain.a);
+}

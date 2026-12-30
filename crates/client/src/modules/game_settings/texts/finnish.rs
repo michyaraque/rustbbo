@@ -41,6 +41,7 @@ pub const TEXTS: Texts = Texts {
     room_lights: entry("Huoneiden valot", "Lamput, kynttilät ja neonit valaisevat huoneen"),
     room_light_modes: ["Pois", "Pehmeä", "Yö"],
     light_strength: entry("Valojen voimakkuus", "Kuinka paljon lamput valaisevat"),
+    avatar_volume: entry("Avatarien syvyys", "Pehmeät varjot kaikissa avatareissa"),
     windowed: "Ikkuna",
     fullscreen: "Koko näyttö",
     monitor: "Näyttö",

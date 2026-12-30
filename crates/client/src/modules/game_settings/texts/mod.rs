@@ -69,6 +69,7 @@ pub struct Texts {
     pub room_lights: Entry,
     pub room_light_modes: [&'static str; 3],
     pub light_strength: Entry,
+    pub avatar_volume: Entry,
     pub windowed: &'static str,
     pub fullscreen: &'static str,
     pub monitor: &'static str,

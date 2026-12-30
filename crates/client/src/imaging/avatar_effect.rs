@@ -6,6 +6,7 @@ use render::{Blend, Quad};
 use super::effect_library::EffectLibrary;
 use super::image_box;
 use super::portrait::StoreSource;
+use super::tailor::Tailor;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
 use crate::scene::preview::avatar_offset;
@@ -59,11 +60,13 @@ impl EffectPreview {
         self.composer.compose(&inputs, &StoreSource(assets), figure, pose, &mut self.parts);
         self.order.clear();
         let (shift_x, shift_y) = self.composer.avatar_shift();
+        let mut tailor = Tailor::default();
         for part in &self.parts {
+            let garment = tailor.next(part.kind);
             let Some(sheet) = assets.peek(map.name(part.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(part.frame.x, part.frame.y, part.frame.w, part.frame.h) else { continue };
             let quad = Quad::sprite(tex, (part.x + shift_x) as f32, (part.y + shift_y) as f32, part.mirrored);
-            self.order.push((self.composer.depth(), quad.tint(part.tint.unwrap_or(0xFF_FF_FF), part.alpha)));
+            self.order.push((self.composer.depth(), quad.tint(part.tint.unwrap_or(0xFF_FF_FF), part.alpha).garment(garment)));
         }
         if self.order.is_empty() {
             return;

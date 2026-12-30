@@ -1,6 +1,6 @@
 use assets::furni::Ink;
 use assets::library::AssetFrame;
-use render::{Blend, Darkness, DrawList, Filter, Quad, SceneFilter, Surface, TexRect};
+use render::{Blend, Darkness, DrawList, Filter, Garment, Quad, SceneFilter, Surface, TexRect};
 
 use super::lighting::{self, Lights};
 use crate::engine::assets::PlacedPiece;
@@ -209,6 +209,7 @@ impl Painter {
             blend: Blend::Normal,
             filter,
             opacity: 1.0,
+            garment: Garment::default(),
         }
         .tint(if shape.kind == PlaneKind::Landscape { fill.color } else { multiply(fill.color, self.colors.planes) }, 255);
         let before = self.surface;

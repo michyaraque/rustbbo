@@ -30,6 +30,13 @@ fn edge_weight(size: f64) -> f64 {
     ((radius - inner) * 255.0).floor() / 255.0
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AvatarVolume {
+    #[default]
+    Off,
+    On,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ComposeKind {
     Image,
@@ -55,7 +62,8 @@ struct PassData {
     glow: [f32; 4],
 }
 
-const SLOTS: usize = 6;
+const SLOTS: usize = 7;
+const SIZE_SLOT: usize = 6;
 const SOURCE: usize = 0;
 const FIRST: usize = 1;
 const SECOND: usize = 2;
@@ -82,6 +90,8 @@ pub(crate) struct Compositor {
     glow_over: wgpu::RenderPipeline,
     half: wgpu::RenderPipeline,
     mask: wgpu::RenderPipeline,
+    volume: wgpu::RenderPipeline,
+    pub(crate) avatar_volume: AvatarVolume,
     layout: wgpu::BindGroupLayout,
     uniforms: wgpu::Buffer,
     stride: u64,
@@ -185,6 +195,7 @@ impl Compositor {
         let glow_over = make("compose glow over", "fs_glow", Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING));
         let half = make("compose half", "fs_half", None);
         let mask = make("compose mask", "fs_mask", None);
+        let volume = make("compose volume", "fs_volume", None);
         let align = device.limits().min_uniform_buffer_offset_alignment as u64;
         let stride = (std::mem::size_of::<PassData>() as u64).div_ceil(align) * align;
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
@@ -215,6 +226,8 @@ impl Compositor {
             glow_over,
             half,
             mask,
+            volume,
+            avatar_volume: AvatarVolume::default(),
             layout,
             uniforms,
             stride,
@@ -340,6 +353,18 @@ impl Compositor {
             self.staging.push(instance);
             self.darkening.push(q.blend == Blend::Darken);
         }
+        let sprites = self.staging.len() as u32;
+        let can_have_volume = matches!(job.kind, ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_));
+        let has_volume = self.avatar_volume == AvatarVolume::On && can_have_volume && job.quads.iter().any(|q| q.garment.is_shaped);
+        if has_volume {
+            for q in job.quads {
+                let shaped = if q.garment.is_shaped { 0xFF00 } else { 0 };
+                let label = q.tint(0, 255).brighten(u32::from(q.garment.order) << 16 | shaped);
+                let Some(instance) = atlas.instance(&label, 0) else { continue };
+                self.staging.push(instance);
+                self.darkening.push(false);
+            }
+        }
         let needed = self.staging.len() as u64;
         if needed > self.capacity {
             self.capacity = needed.next_power_of_two();
@@ -374,23 +399,20 @@ impl Compositor {
                 passes[i * 3 + 2] = glow_data(g, extent);
             }
         }
-        if halved {
-            passes[SLOTS - 1] = PassData { size: [sw as f32, sh as f32, 0.0, 0.0], ..PassData::zeroed() };
-        }
         let masks = match job.kind {
             ComposeKind::Masked { masks } => masks.min(needed as u32),
             _ => 0,
         };
-        let painted = needed as u32 - masks;
-        if masks > 0 {
-            passes[SLOTS - 1] = PassData { size: extent, ..PassData::zeroed() };
+        let painted = sprites - masks;
+        if halved || has_volume || masks > 0 {
+            passes[SIZE_SLOT] = PassData { size: [sw as f32, sh as f32, 0.0, 0.0], ..PassData::zeroed() };
         }
         for (i, p) in passes.iter().enumerate().filter(|(_, p)| p.size[0] > 0.0) {
             queue.write_buffer(&self.uniforms, i as u64 * self.stride, bytemuck::bytes_of(p));
         }
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("compose") });
         let layers = [(SOURCE, 0..painted), (FIRST, painted..needed as u32)];
-        for (target, range) in layers.into_iter().take(if masks > 0 { 2 } else { 1 }) {
+        for (target, range) in layers.into_iter().take(if masks > 0 || has_volume { 2 } else { 1 }) {
             let view = self.view(target).clone();
             let mut pass = Self::pass(&mut encoder, &view, true, sw, sh);
             if !range.is_empty() {
@@ -411,14 +433,20 @@ impl Compositor {
             }
         }
         let mut result = SOURCE;
+        if has_volume {
+            let volume = self.volume.clone();
+            self.full_pass(device, &mut encoder, &volume, SIZE_SLOT, (SOURCE, FIRST, OUTPUT), true, (sw, sh));
+            result = OUTPUT;
+        }
         if halved {
             let half = self.half.clone();
-            self.full_pass(device, &mut encoder, &half, SLOTS - 1, (SOURCE, SOURCE, OUTPUT), true, (w, h));
-            result = OUTPUT;
+            let target = if result == SOURCE { OUTPUT } else { SOURCE };
+            self.full_pass(device, &mut encoder, &half, SIZE_SLOT, (result, result, target), true, (w, h));
+            result = target;
         }
         if masks > 0 {
             let mask = self.mask.clone();
-            self.full_pass(device, &mut encoder, &mask, SLOTS - 1, (SOURCE, FIRST, OUTPUT), true, (w, h));
+            self.full_pass(device, &mut encoder, &mask, SIZE_SLOT, (SOURCE, FIRST, OUTPUT), true, (w, h));
             result = OUTPUT;
         }
         for (i, g) in glows.iter().enumerate() {

@@ -39,7 +39,7 @@ impl ClientHost for Desk<'_, '_> {
 mod tests {
     use super::*;
 
-    const ONLY_THE_PLAYER: [Switch; 3] = [Switch::WiredWarning, Switch::Invites, Switch::KeepPrevious];
+    const ONLY_THE_PLAYER: [Switch; 4] = [Switch::AvatarVolume, Switch::WiredWarning, Switch::Invites, Switch::KeepPrevious];
 
     #[test]
     fn a_plugin_reaches_every_switch_of_the_settings_but_those_only_the_player_decides() {

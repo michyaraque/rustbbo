@@ -2,6 +2,7 @@
 pub enum Switch {
     Vsync,
     Performance,
+    AvatarVolume,
     MuteInBackground,
     Translator,
     Incoming,
@@ -14,9 +15,10 @@ pub enum Switch {
 }
 
 impl Switch {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Vsync,
         Self::Performance,
+        Self::AvatarVolume,
         Self::MuteInBackground,
         Self::Translator,
         Self::Incoming,

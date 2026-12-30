@@ -21,7 +21,9 @@ impl AvatarPainter<'_> {
         let (width, height) = (canvas.width / HALF, canvas.height / HALF);
         self.image.clear();
         self.image.extend(look.parts.iter().map(|part| {
-            Quad::sprite(part.tex, (part.x - canvas.x) as f32, (part.y - canvas.y) as f32, part.mirrored).tint(part.tint, part.alpha)
+            Quad::sprite(part.tex, (part.x - canvas.x) as f32, (part.y - canvas.y) as f32, part.mirrored)
+                .tint(part.tint, part.alpha)
+                .garment(part.garment)
         }));
         if !self.image.is_empty() {
             let key = CompositeKey(EffectTarget::Unit(unit.info.index));

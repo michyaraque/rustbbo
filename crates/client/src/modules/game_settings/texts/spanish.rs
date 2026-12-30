@@ -41,6 +41,7 @@ pub const TEXTS: Texts = Texts {
     room_lights: entry("Luces en las salas", "Las lámparas, velas y neones iluminan la sala"),
     room_light_modes: ["Apagadas", "Suave", "Noche"],
     light_strength: entry("Fuerza de las luces", "Cuánto iluminan las lámparas"),
+    avatar_volume: entry("Avatares con volumen", "Sombras suaves en todos los avatares"),
     windowed: "Ventana",
     fullscreen: "Pantalla completa",
     monitor: "Monitor",

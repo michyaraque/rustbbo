@@ -286,6 +286,7 @@ fn a_walking_avatar_keeps_its_dance() {
 fn parts_are_cut_at_the_edges_of_the_avatar_canvas() {
     let canvas = CanvasRect { x: -45, y: -114, width: 90, height: 130 };
     let part = |x: i32, y: i32, mirrored: bool| Placed {
+        kind: PartKind::default(),
         library: LibraryId::default(),
         frame: AssetFrame { x: 100, y: 200, w: 20, h: 30, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false },
         x,

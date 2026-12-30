@@ -1,4 +1,4 @@
-use render::{ComposeKind, Composite, GlowFilter, OuterGlow, Quad, headless};
+use render::{AvatarVolume, ComposeKind, Composite, DrawList, Garment, GlowFilter, OuterGlow, Quad, Renderer, headless};
 
 const SIZE: usize = 16;
 const PAD: usize = 6;
@@ -161,4 +161,56 @@ fn a_halved_image_averages_each_two_by_two_block() {
     for (i, px) in img.as_chunks::<4>().0.iter().enumerate() {
         assert_eq!(px, &[25, 40, 50, 255], "pixel {},{}", i % 25, i / 25);
     }
+}
+
+fn dressed(r: &mut Renderer, kind: ComposeKind, size: (u32, u32), (item_order, shirt_order): (u8, u8)) -> Vec<u8> {
+    let white = r.upload(1, 1, &[255; 4]).unwrap();
+    let (scale, item) = (if kind == ComposeKind::Half { 2.0 } else { 1.0 }, Garment { order: item_order, is_shaped: false });
+    let part = |y: f32, height: f32, garment: Garment| {
+        Quad::sprite(white.rect, 0.0, y * scale, false).scaled(9.0 * scale, height * scale).tint(0x808080, 255).garment(garment)
+    };
+    let quads = [part(0.0, 3.0, item), part(3.0, 9.0, Garment { order: shirt_order, is_shaped: true })];
+    let composed = r.compose(&Composite { width: size.0, height: size.1, quads: &quads, kind }).unwrap();
+    let mut list = DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    r.render_to_rgba(size, 1, &list).into_iter().step_by(4).collect()
+}
+
+const DRESSED: (u32, u32) = (9, 12);
+
+#[test]
+fn only_the_shaped_parts_get_volume_and_what_is_over_them_shades_them() {
+    let Some(mut r) = headless() else { return };
+    r.shape_avatars(AvatarVolume::On);
+    let [under, over] = [(2, 1), (1, 2)].map(|orders| dressed(&mut r, ComposeKind::Image, DRESSED, orders));
+    let at = |image: &[u8], x: usize, y: usize| image[y * 9 + x];
+    assert_eq!((at(&under, 0, 0), at(&under, 8, 2)), (0x80, 0x80));
+    assert!(at(&over, 1, 7) > at(&over, 4, 7) && at(&over, 4, 7) > at(&over, 8, 7));
+    assert!(at(&under, 4, 3) < at(&over, 4, 3));
+    assert_eq!(at(&under, 4, 9), at(&over, 4, 9));
+}
+
+#[test]
+fn an_avatar_is_flat_without_volume_and_a_halved_one_has_it_too() {
+    let Some(mut r) = headless() else { return };
+    assert!(dressed(&mut r, ComposeKind::Image, DRESSED, (1, 2)).iter().all(|&red| red == 0x80));
+    r.shape_avatars(AvatarVolume::On);
+    let halved = dressed(&mut r, ComposeKind::Half, DRESSED, (1, 2));
+    assert!(halved[..27].iter().all(|&red| red == 0x80));
+    assert!(halved[7 * 9 + 1] > halved[7 * 9 + 7]);
+}
+
+#[test]
+fn the_light_keeps_the_hue_of_a_bright_colour() {
+    let Some(mut r) = headless() else { return };
+    r.shape_avatars(AvatarVolume::On);
+    let white = r.upload(1, 1, &[255; 4]).unwrap();
+    let skin = Quad::sprite(white.rect, 0.0, 0.0, false).scaled(9.0, 9.0).tint(0xFFCB98, 255);
+    let quads = [skin.garment(Garment { order: 1, is_shaped: true })];
+    let composed = r.compose(&Composite { width: 9, height: 9, quads: &quads, kind: ComposeKind::Image }).unwrap();
+    let mut list = DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    let image = r.render_to_rgba((9, 9), 1, &list);
+    assert_eq!(image[(9 + 1) * 4..][..3], [0xFF, 0xCB, 0x98]);
+    assert!(image[(7 * 9 + 7) * 4] < 0xFF);
 }

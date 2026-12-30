@@ -126,6 +126,7 @@ pub fn flip(ctx: &mut Ctx, switch: Switch) {
     match switch {
         Switch::Vsync => options.display.vsync = is_on,
         Switch::Performance => options.display.performance = is_on,
+        Switch::AvatarVolume => options.display.avatar_volume = is_on,
         Switch::MuteInBackground => options.audio.mute_in_background = is_on,
         Switch::ClickThrough => options.click_through_avatars = is_on,
         Switch::KeepPrevious => options.updates.keep_previous = is_on,
@@ -173,7 +174,7 @@ pub fn slide(ctx: &mut Ctx, slider: Slider, position: f32, stage: Stage) {
 
 fn switches_of(page: Page) -> &'static [Switch] {
     match page {
-        Page::Graphics => &[Switch::Vsync, Switch::Performance],
+        Page::Graphics => &[Switch::Vsync, Switch::Performance, Switch::AvatarVolume],
         Page::Sound => &[Switch::MuteInBackground],
         Page::Chat => &[Switch::Translator, Switch::Incoming, Switch::Outgoing],
         Page::Room => &[Switch::CameraFollow, Switch::ClickThrough, Switch::WiredWarning],

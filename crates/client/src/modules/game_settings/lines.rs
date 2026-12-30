@@ -171,6 +171,8 @@ impl Model<'_> {
                 },
                 Access::open_if(self.lighting != RoomLighting::Off),
             ),
+            Line::Section(Section::Avatars, texts.avatars),
+            setting(texts.avatar_volume, self.switch(Switch::AvatarVolume, display.avatar_volume)),
             Line::Section(Section::Performance, texts.performance),
         ];
         if apis.len() > 1 {
@@ -424,6 +426,21 @@ mod tests {
             })
         };
         assert_eq!((access(RoomLighting::Off), access(RoomLighting::Night)), (Some(Access::Locked), Some(Access::Open)));
+    }
+
+    #[test]
+    fn the_avatars_have_volume_only_when_the_player_asks() {
+        let is_on = |options: &Options| {
+            let lines = lines(Page::Graphics, "", &Account::default(), options);
+            controls(&lines).into_iter().find_map(|control| match control {
+                Control::Switch { switch: Switch::AvatarVolume, on } => Some(*on),
+                _ => None,
+            })
+        };
+        let mut options = Options::default();
+        assert_eq!(is_on(&options), Some(false));
+        options.display.avatar_volume = true;
+        assert_eq!(is_on(&options), Some(true));
     }
 
     #[test]

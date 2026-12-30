@@ -252,6 +252,7 @@ pub struct Display {
     pub performance: bool,
     pub lighting: Option<RoomLighting>,
     pub light_strength: u8,
+    pub avatar_volume: bool,
 }
 
 impl Default for Display {
@@ -267,6 +268,7 @@ impl Default for Display {
             performance: false,
             lighting: None,
             light_strength: FULL_LIGHT,
+            avatar_volume: false,
         }
     }
 }
@@ -326,6 +328,7 @@ impl Options {
             line(&mut out, "lighting", lighting.tag());
         }
         line(&mut out, "light_strength", display.light_strength);
+        line(&mut out, "avatar_volume", display.avatar_volume);
         line(&mut out, "volume", audio.volume);
         line(&mut out, "mute_in_background", audio.mute_in_background);
         if let Some(device) = &audio.device {
@@ -377,6 +380,7 @@ impl Options {
             "light_strength" => {
                 display.light_strength = pick(&LIGHT_STRENGTHS, |strength| strength.to_string(), value).unwrap_or(display.light_strength);
             }
+            "avatar_volume" => display.avatar_volume = on,
             "volume" => audio.volume = value.parse().map_or(audio.volume, |volume: u8| volume.min(FULL_VOLUME)),
             "mute_in_background" => audio.mute_in_background = on,
             "audio_device" => audio.device = Some(value.to_string()).filter(|device| !device.is_empty()),
@@ -440,6 +444,7 @@ mod tests {
                 performance: true,
                 lighting: Some(RoomLighting::Night),
                 light_strength: 150,
+                avatar_volume: true,
             },
             audio: Audio { volume: 40, mute_in_background: true, device: Some("Speakers = front".into()) },
             click_through_avatars: true,

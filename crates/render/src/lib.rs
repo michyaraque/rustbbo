@@ -33,7 +33,7 @@ pub use atlas::premultiply;
 pub use canvas::Redraw;
 pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
-pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
+pub use compose::{AvatarVolume, ComposeKind, Composite, GlowFilter, OuterGlow};
 pub use device::{Hardware, Lights, device_request, instance_request, least_limits, settled};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
@@ -46,7 +46,7 @@ pub use lamps::{Lamp, MOST_LAMPS, Opening};
 pub use lighting::{Grade, Lighting, Projection, Surface};
 pub use relief::{Relief, ReliefGrid};
 use prepare::{Batch, SceneCut, Shown};
-pub use quad::{Blend, Clip, DrawList, FilterId, Quad, ZoomProxy, intern};
+pub use quad::{Blend, Clip, DrawList, FilterId, Garment, Quad, ZoomProxy, intern};
 pub use retained::Retained;
 use scene::ScenePass;
 pub use silhouettes::{Caster, MOST_CASTERS, Shape};
@@ -115,6 +115,7 @@ impl Renderer {
             blend: Blend::Normal,
             filter: None,
             opacity: 1.0,
+            garment: Garment::default(),
         }
         .tint(rgb, alpha)
     }
@@ -125,6 +126,10 @@ impl Renderer {
 
     pub fn compose(&mut self, job: &Composite) -> Option<Region> {
         self.compositor.run(&self.device, &self.queue, &mut self.atlas, job)
+    }
+
+    pub fn shape_avatars(&mut self, volume: AvatarVolume) {
+        self.compositor.avatar_volume = volume;
     }
 
     pub fn free(&mut self, region: Region) {

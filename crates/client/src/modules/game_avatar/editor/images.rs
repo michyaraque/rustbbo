@@ -11,8 +11,9 @@ use render::{Blend, ComposeKind, DrawList, Filter, Quad, TexRect};
 use crate::content::{AvatarContent, UiContent};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
-use crate::imaging::portrait::StoreSource;
 use crate::imaging::effect_library::EffectLibrary;
+use crate::imaging::portrait::StoreSource;
+use crate::imaging::tailor::Tailor;
 use crate::modules::game_avatar::actions::UnitActions;
 use crate::modules::game_avatar::render::{over_tint, tint_matrix};
 
@@ -373,6 +374,7 @@ impl Images {
         sorted.sort_by_key(|p| (DRAW_ORDER.iter().position(|k| *k == p.kind).map_or(-1, |i| i as i32), p.index));
         let mut direction = None;
         let mut quads = Vec::new();
+        let mut tailor = Tailor::default();
         for part in &sorted {
             let found = match direction {
                 Some(d) => Self::asset(paint, part, &libraries, d),
@@ -388,7 +390,7 @@ impl Images {
                 0xFFFFFF
             };
             let (x, y) = ((asset.rect[0] - area[0]) as f32, (asset.rect[1] - area[1]) as f32);
-            quads.push(Quad::sprite(asset.tex, x, y, asset.flip).tint(tint, u8::MAX));
+            quads.push(Quad::sprite(asset.tex, x, y, asset.flip).tint(tint, u8::MAX).garment(tailor.next(part.kind)));
             entry.deps.push((asset.library, Dep::Library(asset.sheet)));
         }
         let (x, y) = centered(size, area[2], area[3]);
@@ -436,13 +438,16 @@ impl Images {
     fn placed_quads(&self, paint: &Paint, dx: i32, dy: i32, zoom: i32, deps: &mut Vec<(Box<str>, Dep)>) -> Vec<Quad> {
         let map = &paint.avatar.map;
         let mut quads = Vec::with_capacity(self.parts.len());
+        let mut tailor = Tailor::default();
         for p in &self.parts {
+            let garment = tailor.next(p.kind);
             let name = map.name(p.library);
             let Some(sheet) = paint.assets.peek(name).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let quad = Quad::sprite(tex, ((p.x + dx) * zoom) as f32, ((p.y + dy) * zoom) as f32, p.mirrored)
                 .scaled((tex.w as i32 * zoom) as f32, (tex.h as i32 * zoom) as f32)
-                .tint(p.tint.unwrap_or(0xFFFFFF), p.alpha);
+                .tint(p.tint.unwrap_or(0xFFFFFF), p.alpha)
+                .garment(garment);
             quads.push(quad);
             if !deps.iter().any(|(n, _)| &**n == name) {
                 deps.push((name.into(), Dep::Library(sheet)));

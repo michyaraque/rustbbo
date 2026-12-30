@@ -20,4 +20,5 @@ pub mod purchasable_clothing;
 pub mod recolor_palette;
 pub mod room_thumbnail;
 pub mod still;
+pub mod tailor;
 pub mod turning;

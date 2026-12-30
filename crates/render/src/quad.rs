@@ -14,6 +14,12 @@ pub enum Blend {
     Multiply,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Garment {
+    pub order: u8,
+    pub is_shaped: bool,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Quad {
     pub origin: [f32; 2],
@@ -30,6 +36,7 @@ pub struct Quad {
     pub blend: Blend,
     pub filter: Option<FilterId>,
     pub opacity: f32,
+    pub garment: Garment,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -122,6 +129,7 @@ impl Quad {
             blend: Blend::Normal,
             filter: None,
             opacity: 1.0,
+            garment: Garment::default(),
         }
     }
 
@@ -137,6 +145,11 @@ impl Quad {
             halved: true,
             ..Self::sprite(tex, across.start, down.start, false)
         }
+    }
+
+    pub fn garment(mut self, garment: Garment) -> Self {
+        self.garment = garment;
+        self
     }
 
     pub fn opacity(mut self, opacity: f32) -> Self {
@@ -191,7 +204,8 @@ impl Quad {
     }
 
     pub fn fingerprint(&self, h: &mut impl Hasher) {
-        let Quad { origin, axis_x, axis_y, tex, repeat, offset, color, add, clip, greyscale, halved, blend, filter, opacity } = self;
+        let Quad { origin, axis_x, axis_y, tex, repeat, offset, color, add, clip, greyscale, halved, blend, filter, opacity, garment } =
+            self;
         for v in [origin, axis_x, axis_y, repeat, offset].into_iter().flatten() {
             v.to_bits().hash(h);
         }
@@ -199,7 +213,7 @@ impl Quad {
         for v in bounds {
             v.to_bits().hash(h);
         }
-        (tex, color, add, mode, greyscale, halved, blend, filter, opacity.to_bits()).hash(h);
+        (tex, color, add, mode, greyscale, halved, blend, filter, opacity.to_bits(), garment).hash(h);
     }
 }
 

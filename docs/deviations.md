@@ -493,6 +493,16 @@ These windows open in the centre the first time instead of at a fixed place:
   a motto that has them with its lines together. The AIR client had it, according to players.
 - **Code**: `game_infostand::user`, `UserStand::submit`.
 
+### Avatars with volume
+
+- **Here**: with the option on, the clothes, the hair and the skin of every avatar have a soft light and shadow, and each part
+  shades what is under it, like the hair on the face. It is seen in the room and in every window that shows an avatar, and it
+  changes at once. What an avatar holds stays as it is. The hotel is not told.
+- **Reference**: every part is drawn flat, with the shading of its own picture.
+- **Published photos**: they come without it, because the hotel draws them.
+- **Option**: Settings, Graphics, avatars with volume. Off by default.
+- **Code**: `imaging::tailor`, `Compositions::dress`, `render::AvatarVolume`.
+
 ## Furni
 
 ### A ball rolls the same at any frame rate

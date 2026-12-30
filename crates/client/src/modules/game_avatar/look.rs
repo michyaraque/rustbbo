@@ -3,13 +3,15 @@ use std::sync::Arc;
 use avatar::compose::{Composed, Composer, Expression, Pose, Scale};
 use avatar::figure::{FigureEntry, SetGender};
 use avatar::memory::MemoryKey;
-use render::TexRect;
+use render::{Garment, TexRect};
 
 use super::render::Painting;
 use crate::imaging::portrait::StoreSource;
+use crate::imaging::tailor::Tailor;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PartImage {
+    pub garment: Garment,
     pub tex: TexRect,
     pub x: i32,
     pub y: i32,
@@ -194,9 +196,12 @@ impl Look {
         };
         let canvas = self.composed.canvas;
         self.parts.clear();
+        let mut tailor = Tailor::default();
         for part in self.composed.parts.iter().filter_map(|part| part.clipped(canvas)) {
+            let garment = tailor.next(part.kind);
             let Some(tex) = texture(part.library, &part.frame) else { continue };
             self.parts.push(PartImage {
+                garment,
                 tex,
                 x: part.x,
                 y: part.y,

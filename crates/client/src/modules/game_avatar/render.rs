@@ -3,7 +3,7 @@ use avatar::effects::{AvatarTint, Effects};
 use avatar::figure::FigureEntry;
 use proto::messages::UnitKind;
 use render::filter::MAX_AFTER;
-use render::{Blend, ColorMatrix, ComposeKind, Filter, Quad};
+use render::{AvatarVolume, Blend, ColorMatrix, ComposeKind, Filter, Quad};
 use room::wired_effect::Look as WiredLook;
 use ui::skin::Rect;
 
@@ -170,13 +170,14 @@ impl AvatarPainter<'_> {
             None => filter,
         };
         let opacity = self.wired.alpha_multiplier * if look.is_veiled { PLACEHOLDER_ALPHA } else { 1.0 };
-        let composed = opacity != 1.0 || filter.is_some();
+        let has_volume = self.compositions.avatar_volume == AvatarVolume::On && look.parts.iter().any(|part| part.garment.is_shaped);
+        let composed = opacity != 1.0 || filter.is_some() || has_volume;
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();
         self.glow.clear();
         for (i, p) in look.parts.iter().enumerate() {
             let (x, y) = (p.x + shift_x, p.y + shift_y);
-            let quad = Quad::sprite(p.tex, at[0] + x as f32, at[1] + y as f32, p.mirrored).tint(p.tint, p.alpha);
+            let quad = Quad::sprite(p.tex, at[0] + x as f32, at[1] + y as f32, p.mirrored).tint(p.tint, p.alpha).garment(p.garment);
             let sort = image_depth + (count - i) as f64 * part_depth;
             self.touch(unit, sort, &quad);
             if glows {

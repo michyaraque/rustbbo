@@ -2,7 +2,7 @@ use std::hash::{Hash, Hasher};
 
 use ahash::{AHashMap, AHashSet, AHasher};
 use platform::clock::{Duration, Instant};
-use render::{ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer, TexRect};
+use render::{AvatarVolume, Blend, Clip, ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer, TexRect};
 
 use crate::wired::effects::EffectTarget;
 
@@ -58,6 +58,7 @@ const LOOKS_TIME: Duration = Duration::from_millis(4);
 const KEPT_FRAMES: u16 = 240;
 const KEPT_BYTES: u64 = 32 << 20;
 const MOST_BYTES: u64 = 256 << 20;
+const OFF_GRID: f32 = 0.01;
 
 #[derive(Default)]
 pub struct Compositions {
@@ -71,6 +72,9 @@ pub struct Compositions {
     quads: Vec<Quad>,
     resolved: Vec<Option<TexRect>>,
     baked: u64,
+    pub avatar_volume: AvatarVolume,
+    undressed: Vec<Quad>,
+    outfit: Vec<Quad>,
 }
 
 fn hash_glow(h: &mut AHasher, g: &OuterGlow) {
@@ -103,13 +107,52 @@ fn signature(size: (u32, u32), kind: &ComposeKind, quads: &[Quad]) -> u64 {
     }
     for q in quads {
         q.tex.hash(&mut h);
-        (q.color, q.blend).hash(&mut h);
+        (q.color, q.blend, q.garment).hash(&mut h);
         for v in [q.origin, q.axis_x, q.axis_y, q.repeat, q.offset].iter().flatten() {
             v.to_bits().hash(&mut h);
         }
         q.opacity.to_bits().hash(&mut h);
     }
     h.finish()
+}
+
+fn scale_of(q: &Quad) -> Option<f32> {
+    let scale = q.axis_x[0] / f32::from(q.tex.w.max(1));
+    let is_plain = q.repeat[0].abs() == 1.0 && q.repeat[1] == 1.0 && q.offset == [0.0; 2] && !q.halved && !q.greyscale;
+    let is_even = q.axis_x[1] == 0.0 && q.axis_y[0] == 0.0 && (q.axis_y[1] - scale * f32::from(q.tex.h)).abs() < OFF_GRID;
+    (scale > 0.0 && is_plain && is_even && q.blend == Blend::Normal).then_some(scale)
+}
+
+fn is_same_wearer(a: &Quad, b: &Quad) -> bool {
+    let is_worn = a.garment.order > 0 && b.garment.order >= a.garment.order;
+    let looks_alike = a.clip == b.clip && a.opacity == b.opacity && a.filter == b.filter;
+    is_worn && looks_alike && scale_of(a).is_some_and(|scale| scale_of(b).is_some_and(|other| (scale - other).abs() < 0.001))
+}
+
+struct Outfit {
+    origin: [f32; 2],
+    size: (u32, u32),
+    scale: f32,
+}
+
+fn lay_out(run: &[Quad], laid: &mut Vec<Quad>) -> Option<Outfit> {
+    laid.clear();
+    let scale = scale_of(run.first()?)?;
+    let edge = |axis: usize| run.iter().map(|q| q.origin[axis]).fold(f32::MAX, f32::min);
+    let origin = [edge(0), edge(1)];
+    let (mut width, mut height) = (0, 0);
+    for q in run {
+        let at = [(q.origin[0] - origin[0]) / scale, (q.origin[1] - origin[1]) / scale];
+        if at.iter().any(|v| (v - v.round()).abs() > OFF_GRID) {
+            return None;
+        }
+        let at = at.map(f32::round);
+        let plain = Quad { origin: at, clip: Clip::None, opacity: 1.0, filter: None, ..*q };
+        laid.push(plain.scaled(f32::from(q.tex.w), f32::from(q.tex.h)));
+        width = width.max(at[0] as u32 + u32::from(q.tex.w));
+        height = height.max(at[1] as u32 + u32::from(q.tex.h));
+    }
+    Some(Outfit { origin, size: (width, height), scale })
 }
 
 impl Compositions {
@@ -187,6 +230,35 @@ impl Compositions {
             return pending(slot, size);
         }
         self.request_signed(Slot::Look(look), look, size, kind, quads)
+    }
+
+    pub fn dress(&mut self, quads: &mut Vec<Quad>) {
+        if self.avatar_volume == AvatarVolume::Off || !quads.iter().any(|q| q.garment.is_shaped) {
+            return;
+        }
+        let mut undressed = std::mem::take(&mut self.undressed);
+        std::mem::swap(quads, &mut undressed);
+        for run in undressed.chunk_by(is_same_wearer) {
+            match self.dressed(run) {
+                Some(quad) => quads.push(quad),
+                None => quads.extend_from_slice(run),
+            }
+        }
+        undressed.clear();
+        self.undressed = undressed;
+    }
+
+    fn dressed(&mut self, run: &[Quad]) -> Option<Quad> {
+        let first = run.first().filter(|_| run.iter().any(|q| q.garment.is_shaped))?;
+        let mut outfit = std::mem::take(&mut self.outfit);
+        let quad = lay_out(run, &mut outfit).map(|Outfit { origin, size, scale }| {
+            let key = ImageKey(signature(size, &ComposeKind::Image, &outfit));
+            let tex = self.request_image(key, size, ComposeKind::Image, &outfit);
+            let quad = Quad::sprite(tex, origin[0], origin[1], false).scaled(size.0 as f32 * scale, size.1 as f32 * scale);
+            quad.clip(first.clip).opacity(first.opacity).filter(first.filter)
+        });
+        self.outfit = outfit;
+        quad
     }
 
     pub fn baked(&self) -> u64 {
@@ -320,6 +392,8 @@ fn pending(slot: usize, (width, height): (u32, u32)) -> TexRect {
 
 #[cfg(test)]
 mod tests {
+    use render::Garment;
+
     use super::*;
 
     fn quad(x: f32) -> Quad {
@@ -468,5 +542,43 @@ mod tests {
         c.bake(&mut renderer, &mut DrawList::default());
         c.bake(&mut renderer, &mut DrawList::default());
         assert!(!c.hold(image));
+    }
+
+    fn worn(x: f32, order: u8, is_shaped: bool) -> Quad {
+        quad(x).garment(Garment { order, is_shaped })
+    }
+
+    fn dressed(volume: AvatarVolume, quads: &[Quad]) -> Vec<Quad> {
+        let mut quads = quads.to_vec();
+        Compositions { avatar_volume: volume, ..Compositions::default() }.dress(&mut quads);
+        quads
+    }
+
+    #[test]
+    fn only_the_quads_of_a_dressed_avatar_become_one_image() {
+        let quads = [quad(0.0), worn(10.0, 1, false), worn(12.0, 2, true), quad(30.0), worn(40.0, 1, false)];
+        assert_eq!(dressed(AvatarVolume::Off, &quads).len(), 5);
+        let shown = dressed(AvatarVolume::On, &quads);
+        let pending: Vec<bool> = shown.iter().map(|q| q.tex.page == PENDING_PAGE).collect();
+        assert_eq!(pending, [false, true, false, false]);
+        assert_eq!((shown[1].origin, shown[1].axis_x, shown[1].axis_y), ([10.0, 0.0], [6.0, 0.0], [0.0, 4.0]));
+    }
+
+    #[test]
+    fn a_dressed_avatar_keeps_its_clip_its_opacity_and_its_size() {
+        let clip = Clip::Rect { x: 8.0, y: 0.0, w: 20.0, h: 20.0 };
+        let looks = |q: Quad| q.scaled(8.0, 8.0).clip(clip).opacity(0.5);
+        let shown = dressed(AvatarVolume::On, &[looks(worn(10.0, 1, false)), looks(worn(14.0, 2, true))]);
+        assert_eq!(shown.len(), 1);
+        assert_eq!((shown[0].tex.w, shown[0].tex.h, shown[0].axis_x), (6, 4, [12.0, 0.0]));
+        assert_eq!((shown[0].clip, shown[0].opacity), (clip, 0.5));
+    }
+
+    #[test]
+    fn two_avatars_in_a_row_are_two_images_and_one_off_the_grid_stays_as_it_is() {
+        let pair = [worn(0.0, 1, false), worn(0.0, 2, true), worn(50.0, 1, false), worn(50.0, 2, true)];
+        assert_eq!(dressed(AvatarVolume::On, &pair).len(), 2);
+        let loose = [worn(0.0, 1, false), worn(0.5, 2, true)];
+        assert_eq!(dressed(AvatarVolume::On, &loose).iter().filter(|q| q.tex.page == PENDING_PAGE).count(), 0);
     }
 }

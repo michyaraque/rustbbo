@@ -24,6 +24,7 @@ const FALLEN_SHIFT: (i32, i32) = (20, 32);
 
 #[derive(Clone, Copy)]
 pub(super) struct Drawn {
+    kind: PartKind,
     library: LibraryId,
     laid: bool,
     frame: AssetFrame,
@@ -247,7 +248,16 @@ impl Composer {
             let ox =
                 if exception { ox + if self.is_halved { 2 * Scale::Small.exception_shift() } else { scale.exception_shift() } } else { ox };
             let laid = apd == "lay";
-            self.drawn.push(Drawn { library, laid, frame: found, reg: (ox, found.reg_y as i32), exception, tint: c.tint, alpha: c.alpha });
+            self.drawn.push(Drawn {
+                kind: c.kind,
+                library,
+                laid,
+                frame: found,
+                reg: (ox, found.reg_y as i32),
+                exception,
+                tint: c.tint,
+                alpha: c.alpha,
+            });
         }
         if self.drawn.is_empty() {
             return;
@@ -275,6 +285,7 @@ impl Composer {
                 (true, false) => -own - w,
             };
             out.push(Placed {
+                kind: d.kind,
                 library: d.library,
                 frame: d.frame,
                 x: room_x + px + x,

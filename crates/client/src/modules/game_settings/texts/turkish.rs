@@ -41,6 +41,7 @@ pub const TEXTS: Texts = Texts {
     room_lights: entry("Odalardaki ışıklar", "Lambalar, mumlar ve neonlar odayı aydınlatır"),
     room_light_modes: ["Kapalı", "Yumuşak", "Gece"],
     light_strength: entry("Işıkların gücü", "Lambaların ne kadar aydınlattığı"),
+    avatar_volume: entry("Hacimli avatarlar", "Tüm avatarlarda yumuşak gölgeler"),
     windowed: "Pencere",
     fullscreen: "Tam ekran",
     monitor: "Monitör",
