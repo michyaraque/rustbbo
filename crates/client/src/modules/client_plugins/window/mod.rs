@@ -522,11 +522,17 @@ impl PluginWindow {
         let popover = self.popover.as_mut().filter(|_| !self.board.has_popup())?;
         let left = Touch { id: popover.id, change: Change::Clicked };
         match *event {
-            Event::Press { x, y } => match popover.path_at(ctx, (x as i32, y as i32)) {
-                Some(path) => return Some(self.board.press(&popover.frame.window, &path, (x as i32, y as i32)).map_or(Step::Nothing, Step::Did)),
-                None if !popover.frame.window.contains(x as i32, y as i32) => self.left = Some(left),
-                None => {}
-            },
+            Event::Press { x, y } => {
+                let at = (x as i32, y as i32);
+                match popover.path_at(ctx, at) {
+                    Some(path) => {
+                        self.board.press_slot(ctx, Some(&path), at);
+                        return Some(self.board.press(&popover.frame.window, &path, at).map_or(Step::Nothing, Step::Did));
+                    }
+                    None if !popover.frame.window.contains(at.0, at.1) => self.left = Some(left),
+                    None => {}
+                }
+            }
             Event::Click { x, y } => {
                 let path = popover.path_at(ctx, (x as i32, y as i32))?;
                 return Some(self.board.click(ctx, &popover.frame.window, &path).map_or(Step::Nothing, Step::Did));
@@ -549,6 +555,11 @@ impl PluginWindow {
     fn path_at(&self, ctx: &Ctx, x: i32, y: i32) -> Option<Vec<String>> {
         let window = &self.frame.window;
         window.accepts(&ctx.state.ui, x, y).then(|| window.hit(x, y)).flatten()
+    }
+
+    fn covers(&self, (x, y): (i32, i32)) -> bool {
+        let popover = self.popover.as_ref().map(|popover| &popover.frame.window);
+        self.frame.window.contains(x, y) || popover.is_some_and(|window| window.contains(x, y))
     }
 
     pub fn searching(&self) -> Option<&str> {
@@ -590,7 +601,7 @@ impl PluginWindow {
                 self.board.hover_slot(ctx, path.as_deref(), at);
                 let window = &self.frame.window;
                 self.board.hover_line(path.as_deref(), at, |name| window.rect_of(name));
-                if self.frame.window.contains(at.0, at.1) { None } else { self.board.pull_out() }
+                if self.covers(at) { None } else { self.board.pull_out() }
             }
             Event::RightClick { x, y } => self.right_click(ctx, x as i32, y as i32),
             Event::Release { x, y } => {

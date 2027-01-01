@@ -129,7 +129,7 @@ impl Goals {
 | `ui.furni_view("…", look)` | a furni as it is in the room, turned, with a state and painted as its `FurniLook` says |
 | `ui.slot(1)` | a square for one thing, which can be clicked, dragged to another and receive what goes with the pointer: `.furni("…")`, `.color(…)`, `.furni_view("…", look)`, `.image(…)`, `.badge("…")`, `.head(&look)`, `.label("1")`, `.count(3)`, `.active(true)`. It answers `touched()` |
 | `ui.canvas(200, 100, \|draw\| …)` | a place where you draw what you want: see [A canvas](#a-canvas) |
-| `ui.popup(&mut is_open, \|ui\| …)` | a small menu that comes out of what is drawn just before it, such as a slot. It closes when the player clicks elsewhere |
+| `ui.popup(&mut is_open, \|ui\| …)` | a small menu that comes out of what is drawn just before it, such as a slot. Its own slots can be dragged to the room too. It closes when the player clicks elsewhere |
 | `ui.tab_behind("…")` | a tab of `Panel::Bottom` that is behind the open one, which is a `ui.group`. It answers `clicked()` |
 | `ui.right_clicked()` | whether what is drawn just before it has just been clicked with the right button, such as a `ui.group` or a row. With a `ui.popup` after it, it is a menu |
 

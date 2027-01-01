@@ -230,6 +230,18 @@ mod tests {
     }
 
     #[test]
+    fn a_slot_of_a_popup_is_dragged_out_and_is_not_clicked() {
+        let mut engine = Engine::new(Settings::default(), |_| {});
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
+        let Board { widgets, .. } = board();
+        let mut board = Board { widgets: vec![Widget::new(30, Kind::Popup(widgets))], ..Board::new() };
+        board.press_slot(&ctx, Some(&over(FULL)), (10, 10));
+        board.hover_slot(&ctx, None, (60, 10));
+        assert_eq!(board.click_slot(&mut ctx, FULL), None, "it was dragged");
+        assert_eq!(change(board.pull_out()), Some((FULL, Change::Slot(SlotTouch::PulledOut))));
+    }
+
+    #[test]
     fn what_the_player_carries_is_left_on_a_slot_but_not_what_the_plugin_took() {
         let mut engine = Engine::new(Settings::default(), |_| {});
         let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: NAME };
