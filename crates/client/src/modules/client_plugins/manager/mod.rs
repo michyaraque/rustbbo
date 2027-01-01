@@ -32,7 +32,7 @@ pub use self::in_bar::InBar;
 pub use self::keys::{Bound, Claim, is_of_the_client, shown};
 pub use self::notices::{announce, tell_lost_keys, tell_stopped, tell_useless};
 pub use self::order::{Order, Shown};
-use self::pages::{Content, Page, Sight, Sort, categories};
+use self::pages::{Content, Helper, Page, Sight, Sort, categories};
 pub use self::question::Answer;
 use self::question::Question;
 use self::shelf::Shelf;
@@ -42,6 +42,7 @@ pub use self::summary::Summary;
 use self::texts::Texts;
 use self::window::{ManagerWindow, Navigation};
 use crate::additions::{Bitmap, touched};
+use crate::assistant::texts as assistant;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::modules::game_chat::translate::engine::Language;
 use crate::windows::{WindowPainter, panel};
@@ -142,6 +143,7 @@ impl Manager {
 
     fn sight<'a>(&'a self, state: &'a State, shown: Shown<'a>) -> Sight<'a> {
         Sight {
+            assistant: Helper { texts: assistant::of(state), accounts: state.assistant.accounts() },
             shelf: shown.shelf,
             shop: shown.shop,
             icons: &self.icons,

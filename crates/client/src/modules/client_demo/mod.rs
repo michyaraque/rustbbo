@@ -75,6 +75,7 @@ mod thumbnails;
 mod variable_fx;
 mod variable_leaderboard;
 mod wired;
+mod wired_classes;
 mod wired_context_menu;
 mod wired_link;
 mod wired_contracts;
@@ -181,6 +182,9 @@ impl Module<Client> for Demo {
         }
         if boot.gamedata.variables.get(crowd::QUIET).is_some_and(|v| v == "true") {
             room = room.quieted(furnidata);
+        }
+        if boot.gamedata.variables.get(crowd::EMPTY).is_some_and(|v| v == "true") {
+            room = room.emptied();
         }
         if boot.gamedata.variables.get(lamps::LAMPS).is_some_and(|v| v == "true") {
             room = room.with_lamps(furnidata, boot.gamedata.variables.get(lamps::DIMMED).as_deref());

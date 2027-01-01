@@ -111,6 +111,7 @@ pub struct State {
     pub leaderboard_edit: Option<crate::modules::game_wired::leaderboard_edit::LeaderboardEdit>,
     pub wired_variables: crate::modules::game_wired::variables::Synchronizer,
     pub wired_values: crate::wired::values::WiredValues,
+    pub wired_setups: crate::wired::setup::WiredSetups,
     pub wired_variable_history: crate::modules::game_wired::varpick::History,
     pub variable_fx_assets: Option<std::rc::Rc<crate::modules::game_wired::variable_fx::assets::FxAssets>>,
     pub avatar_effects: crate::modules::game_avatar::avatar_effects::AvatarEffects,
@@ -121,6 +122,7 @@ pub struct State {
     pub translation: crate::modules::game_chat::translate::engine::Translation,
     pub additions: crate::additions::Additions,
     pub language: Option<&'static str>,
+    pub assistant: crate::assistant::Assistant,
 }
 
 #[derive(Clone)]

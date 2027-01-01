@@ -74,6 +74,8 @@ pub fn source(kind: EventKind) -> Source {
         | EventKind::Wardrobe
         | EventKind::CollectibleLooks
         | EventKind::FeaturedLooks
+        | EventKind::AiReply
+        | EventKind::AiTool
         | EventKind::MyGroups
         | EventKind::Group
         | EventKind::GroupMembers
@@ -85,6 +87,9 @@ pub fn source(kind: EventKind) -> Source {
         | EventKind::PetCare
         | EventKind::PetOrders
         | EventKind::WiredValues
+        | EventKind::WiredBox
+        | EventKind::WiredLoad
+        | EventKind::WiredErrors
         | EventKind::WiredVariables => Player(ASKED),
         EventKind::RoomSearch | EventKind::NavigatorResults => Player("look for a room in the navigator"),
         EventKind::QuestAdvanced | EventKind::QuestCompleted => Player("accept a quest"),

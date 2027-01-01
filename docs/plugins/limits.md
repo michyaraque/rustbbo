@@ -62,6 +62,8 @@ rest.
 - **An event.** `fn chat` needs `chat`.
 - **A timer that acts by itself.** `timer.automate(…)` needs `automation`: see
   [In the name of the player](asking.md#in-the-name-of-the-player).
+- **An AI that acts.** `Ai.automate(…)` needs `automation`, and its tools the permission of what they do: see
+  [An AI in your plugin](ai.md).
 - **What a command receives.** A method with `user: User` and a `#[command]` looks for the user by name, so it needs
   `users`.
 
@@ -76,7 +78,7 @@ playing sounds, and saving files of its own.
 ## What a plugin can never do
 
 - Spend money. It can open the window that asks whether to buy, and only the player can accept it.
-- See the password, the ticket, the email or the cookies of the player.
+- See the password, the ticket, the email or the cookies of the player, nor the key of the AI they have chosen.
 - Read files of the computer, or the settings of other plugins.
 - Do something that needs a permission it does not declare.
 - Ask for pages that are not in its `Cargo.toml`, or of the network at home.
@@ -94,6 +96,7 @@ Nobody who writes a normal plugin gets near them. They are there for the ones th
 | | |
 |---|---|
 | Work in one go | some hundredths of a second. A plugin that goes over it is paused |
+| Work of a tool of the AI | it is done little by little, a few milliseconds in each picture of the screen, up to some seconds in all |
 | Work in two seconds | a bit less than one, and all the plugins together a bit more than one. The one that takes the most is paused |
 | Memory | 32 MB |
 | Messages to the hotel | 10 each second, and 30 in one go after a pause, of 32 KB at most. The rest are dropped |
@@ -104,6 +107,7 @@ Nobody who writes a normal plugin gets near them. They are there for the ones th
 | `#[every]` | the shortest one, a tenth of a second |
 | Files | 200, and 8 MB among all of them |
 | Pages | 4 at the same time, 2 MB each answer |
+| Talks with the AI | 64, and five minutes for each answer. The same request with the same answer five times in a row ends it |
 | A window | 1500 controls, 300 options in a menu, 10,000 letters in a text and 20 views in HTML |
 | The canvases of a window | 10,000 things drawn among all of them, with 50,000 points, 50,000 letters and 500 avatars or furni, and 2000 pixels a side. The rest is left out. With more than some hundreds, use [layers](windows.md#when-it-has-many-things) |
 | Images | PNG, of 2048 pixels a side, and 32 million pixels among all of them |

@@ -55,6 +55,10 @@ impl NumberInput {
         self.precision = precision;
     }
 
+    pub fn range(&self) -> (String, String) {
+        (self.display(self.min), self.display(self.max))
+    }
+
     pub fn allows(&self, c: char) -> bool {
         c.is_ascii_digit()
             || (c == '-' && self.min < 0)

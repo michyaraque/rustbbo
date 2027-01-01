@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 What the calls and the events give you, with its fields and what can be done with it. A thing is a picture of the moment when you asked: it does not change on its own.
 
-[Achievement](#achievement) · [AddedTab](#addedtab) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniSpot](#furnispot) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Scrollbar](#scrollbar) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Side](#side) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Style](#style) · [TabPaint](#tabpaint) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [WallSpot](#wallspot) · [Whole](#whole) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
+[Achievement](#achievement) · [AddedTab](#addedtab) · [AiModel](#aimodel) · [AiProgress](#aiprogress) · [Atmosphere](#atmosphere) · [BannedUser](#banneduser) · [BarPlan](#barplan) · [BarTab](#bartab) · [Body](#body) · [Bot](#bot) · [Carried](#carried) · [CarriedSpot](#carriedspot) · [Collectible](#collectible) · [Collection](#collection) · [CollectorScore](#collectorscore) · [Color](#color) · [CommandInfo](#commandinfo) · [DailyTask](#dailytask) · [Date](#date) · [Day](#day) · [Drawn](#drawn) · [Effect](#effect) · [Figure](#figure) · [FloorPlan](#floorplan) · [FoundList](#foundlist) · [FoundRoom](#foundroom) · [Friend](#friend) · [FriendRequest](#friendrequest) · [Furni](#furni) · [FurniClass](#furniclass) · [FurniId](#furniid) · [FurniLook](#furnilook) · [FurniShape](#furnishape) · [FurniSpot](#furnispot) · [FurniValue](#furnivalue) · [Garment](#garment) · [GarmentChoice](#garmentchoice) · [GarmentColor](#garmentcolor) · [Ghost](#ghost) · [GhostId](#ghostid) · [GroupEntry](#groupentry) · [Guise](#guise) · [HandItem](#handitem) · [Held](#held) · [Icon](#icon) · [InRoom](#inroom) · [Index](#index) · [Light](#light) · [LightId](#lightid) · [Look](#look) · [MarketDay](#marketday) · [MarketOffer](#marketoffer) · [MarketSearch](#marketsearch) · [Method](#method) · [Mood](#mood) · [Myself](#myself) · [Named](#named) · [NotificationPicture](#notificationpicture) · [Offer](#offer) · [OwnEffect](#owneffect) · [OwnTab](#owntab) · [OwnedBadge](#ownedbadge) · [OwnedBot](#ownedbot) · [OwnedFurni](#ownedfurni) · [OwnedKind](#ownedkind) · [OwnedPet](#ownedpet) · [Paint](#paint) · [Painted](#painted) · [PastLine](#pastline) · [Pet](#pet) · [Photo](#photo) · [PlacedTab](#placedtab) · [Point](#point) · [Price](#price) · [Print](#print) · [Quest](#quest) · [Request](#request) · [RewardTrack](#rewardtrack) · [RightsHolder](#rightsholder) · [RoomInfo](#roominfo) · [RoomSettings](#roomsettings) · [Sale](#sale) · [Scrollbar](#scrollbar) · [Shape](#shape) · [ShopPage](#shoppage) · [ShownGroup](#showngroup) · [Side](#side) · [Sight](#sight) · [Sketch](#sketch) · [Slot](#slot) · [SlotTouch](#slottouch) · [SnowWarMatch](#snowwarmatch) · [Song](#song) · [Spot](#spot) · [Style](#style) · [TabPaint](#tabpaint) · [Talk](#talk) · [Target](#target) · [Things](#things) · [Tile](#tile) · [Timer](#timer) · [ToolGroup](#toolgroup) · [ToolInput](#toolinput) · [TradeSide](#tradeside) · [TradeState](#tradestate) · [TradedFurni](#tradedfurni) · [TraxPack](#traxpack) · [TraxState](#traxstate) · [User](#user) · [WallSpot](#wallspot) · [Whole](#whole) · [WiredAnswer](#wiredanswer) · [WiredBox](#wiredbox) · [WiredChange](#wiredchange) · [WiredField](#wiredfield) · [WiredFieldValue](#wiredfieldvalue) · [WiredOwner](#wiredowner) · [WiredValue](#wiredvalue) · [WiredVariable](#wiredvariable)
 
 ## Achievement
 
@@ -36,6 +36,26 @@ A tab of yours, just added.
 | `holding(friends: &[i32]) -> Self` | The friends it holds, by their account numbers: they leave the bar, unless you place them too, and their news are seen on it. |
 | `holding_the_rest() -> Self` | It holds the friends that you place nowhere else and that no other tab holds. |
 | `open(is_open: bool) -> Self` | While it is open, the friends it holds are beside it, all inside one frame. A click does not open it alone: turn a field of yours in `friend_bar_clicked` and give it here. |
+
+## AiModel
+
+A model of a service the player has connected.
+
+| Field | What it is |
+|---|---|
+| `name: String` | Its name, as `Talk::model` takes it. |
+| `service: String` | The name of its service, such as `Anthropic`. |
+
+## AiProgress
+
+What a talk with the AI is doing.
+
+| Field | What it is |
+|---|---|
+| `step: u32` | Which step it is on, from 1. Each time it uses tools and reads their answers is one. |
+| `note: String` | What it said before its last tools, which is what it is about to do. |
+| `tool: String` | The tool that is running, or how far it has got. It is empty while the AI thinks. |
+| `tokens: u32` | The tokens it has used for this question, without those that were reused. |
 
 ## Atmosphere
 
@@ -428,6 +448,7 @@ It also has the methods of [Painted](things.md#painted).
 | `palette() -> Vec<Color>` | The colours it can be painted with. It is empty when it cannot change its colour. |  |
 | `color() -> Option<Color>` | The colour it is painted with, when it is one that can change it. |  |
 | `recolor(color: Color)` | Paints it with a colour of its palette, when you have rights. It does nothing with any other colour. | [furni](permissions.md#furni) |
+| `recolor_alike(alike: Alike, color: Color)` | Paints together all the furni of the room that are like it, also those placed for something else: to paint only some of them, use `recolor` with each one. | [furni](permissions.md#furni) |
 | `set_stack_height(height: f32)` | Gives it its height, from 0 to 80, when it is a stacking or walking tile and you may. What is left on it stays at that height. | [furni](permissions.md#furni) |
 | `is_lent() -> bool` | Whether it is of the Builders Club. |  |
 | `pick_up()` | Picks it up, when it is yours or you can. | [furni](permissions.md#furni) |
@@ -454,7 +475,7 @@ It also has the methods of [Painted](things.md#painted).
 | Method | What it does |
 |---|---|
 | `FurniClass::named(name: impl ToString) -> Option<Self>` | The one with this name or this code, in capitals or not. |
-| `FurniClass::search(words: impl ToString) -> Vec<Self>` | The ones whose name has these words, 100 at most. |
+| `FurniClass::search(words: impl ToString) -> Vec<Self>` | The ones whose name has these words, or whose code begins so, 100 at most. |
 | `is_called(name: &str) -> bool` | Whether this is its name or its code, in capitals or not. |
 | `in_room() -> Vec<Furni>` | The furni of this kind that are in the room. |
 | `shape() -> Option<FurniShape>` | How high it is and where it can look. Nothing when it is not a kind of the hotel. |
@@ -1394,6 +1415,32 @@ How a tab of the friend bar is painted.
 | `color: Option<Color>` | Its colour, or its own. |
 | `frame: Option<Color>` | The colour of the frame round it. The tabs together with the same one share it. |
 
+## Talk
+
+Something to say to the AI: `Talk::new("You decorate rooms.").with(RoomTools).say("Where do I put the sofa?")`.
+
+| Constant | What it is |
+|---|---|
+| `Talk::HABITS` | What the AI is told about its tools when you say nothing else, so that it takes few steps and costs the player less. |
+
+| Field | What it is |
+|---|---|
+| `name: String` | Its name, which tells it from the other talks of the plugin. It is empty when there is only one. |
+| `instructions: String` | Who the AI is and what it has to do. Only those of the first time count, until the talk is forgotten. |
+| `words: String` | What is said to it now. |
+| `model: Option<String>` | The model it asks for, if it asks for one. |
+| `habits: String` | How it works with the tools. It goes after the instructions when the talk has any tool, and it is `Talk::HABITS` until it is changed. |
+
+| Method | What it does |
+|---|---|
+| `Talk::new(instructions: impl ToString) -> Self` | A talk with these instructions: who the AI is, what it has to do and what it must not. |
+| `named(name: impl ToString) -> Self` | Gives it a name, to have more than one. |
+| `with(_: G) -> Self` | Adds a group of tools that is ready to use, such as `RoomTools`. |
+| `model(name: impl ToString) -> Self` | Asks for a model by its name: one that is fast for what is easy, or one that thinks more. It can change each time. If the player has chosen one for this plugin, theirs is used. If no service they have connected has the one you ask for, it is the one they use in general. `reply.model` says which one it was. |
+| `habits(habits: impl ToString) -> Self` | Changes how it works with the tools: `Talk::HABITS` is what it is told until then. With an empty text it is told nothing. |
+| `shows_itself() -> Self` | Your plugin shows what the AI is doing, with `Ai.progress(…)`, so the client does not put its strip at the top of the screen. The player can still stop it in the page of your plugin. |
+| `say(words: impl ToString) -> Self` | What is said to the AI. |
+
 ## Target
 
 What is under the pointer.
@@ -1468,6 +1515,14 @@ Something that is going to run, and can be stopped or paused. As a field of the 
 | `is_stopped() -> bool` | Whether there is nothing to wait for: it has not begun, it was stopped or it is over. A paused one is not stopped. |
 | `left() -> Duration` | The time until it runs, or nothing when it is stopped. A window or an overlay that shows it is drawn again every second. |
 | `progress() -> f32` | How much of its time has passed, from `0.0` to `1.0`: `ui.progress("", self.timer.progress());`. |
+
+## ToolGroup
+
+A group of tools that is ready to use: `Talk::new("…").with(RoomTools)`.
+
+## ToolInput
+
+What a method with `#[tool]` can receive. `#[derive(ToolInput)]` makes one of a struct of the plugin.
 
 ## TradeSide
 
@@ -1594,6 +1649,77 @@ The picture a part is taken from.
 |---|---|
 | `Image(Image)` | One of the plugin. |
 | `ClientImage(String)` | One of the client, by its name. |
+
+## WiredAnswer
+
+What came of reading or setting up a box of the wired.
+
+| Field | What it is |
+|---|---|
+| `furni: FurniId` | Which box. |
+| `found: Option<WiredBox>` | How it is now. Nothing when it is not a box that can be set up. |
+| `warning: Option<String>` | What the window of the box asks the player before saving something like this, such as that it is a lot of work for the room. It is saved all the same. |
+| `problem: Option<String>` | Why it could not be done, in the language of the hotel when the hotel says it. |
+
+## WiredBox
+
+How a box of the wired is set up, with the same fields as its window.
+
+| Field | What it is |
+|---|---|
+| `furni: FurniId` | Which one it is. |
+| `kind: WiredKind` | What it is. |
+| `name: String` | Its name, in the language of the hotel. |
+| `picks_furni: bool` | Whether furni are chosen for it. |
+| `picks_twice: bool` | Whether it has a second list of furni. |
+| `most_furni: u32` | How many furni each list takes. |
+| `picked: Vec<FurniId>` | The furni that are chosen. |
+| `picked_second: Vec<FurniId>` | The ones of its second list. |
+| `fields: Vec<WiredField>` | The rest of its window, in the same order. |
+
+| Method | What it does |
+|---|---|
+| `field(title: &str) -> Option<&WiredField>` | The field with this title, in capitals or not. |
+
+## WiredChange
+
+What changes in a box of the wired: `WiredChange::new().pick(&[lever]).choose(4, 1)`. What is not said stays as it was.
+
+| Method | What it does |
+|---|---|
+| `WiredChange::new() -> Self` | Nothing changes until something is added. |
+| `pick(furni: &[F]) -> Self` | The furni that are chosen, in the place of those it had. |
+| `pick_second(furni: &[F]) -> Self` | The furni of its second list, in the place of those it had. |
+| `choose(field: u32, option: u32) -> Self` | Chooses an option of the field with this number, from 0. |
+| `mark(field: u32, option: u32, is_marked: bool) -> Self` | Marks or unmarks a box of a field, from 0. |
+| `write(field: u32, text: impl ToString) -> Self` | Writes a number, a text or the name of a variable in a field. |
+| `area(field: u32, corners: Option<(Tile, Tile)>) -> Self` | Gives a field its part of the floor, by two opposite corners, or none. |
+| `tiles(field: u32, tiles: &[Tile]) -> Self` | Gives a field its tiles, counted from the furni or the user it looks around. |
+
+## WiredField
+
+Something that is chosen or written in a box of the wired.
+
+| Field | What it is |
+|---|---|
+| `number: u32` | What tells it from the others of the box, to change it. It is always the same in the boxes of a kind. |
+| `title: String` | Its title, in the language of the hotel. |
+| `value: WiredFieldValue` | What it has now and what it takes. |
+
+## WiredFieldValue
+
+What a field of a box of the wired has, and what it takes.
+
+| One of | What it is |
+|---|---|
+| `Choice{ options: Vec<String>, chosen: Option<u32>, }` | One of several options. |
+| `Marks{ options: Vec<(String, bool)>, }` | Boxes that are marked or not. |
+| `Number{ text: String, least: String, most: String, }` | A number, as it is written in the window: seconds can have a half. |
+| `Text{ text: String, longest: u32, }` | A text. |
+| `Variable{ name: String, options: Vec<String>, }` | A variable of the wired, by its name. |
+| `NumberOrVariable{ text: String, options: Vec<String>, }` | A number or the name of a variable. |
+| `Area{ corners: Option<(Tile, Tile)>, }` | A part of the floor of the room. |
+| `Tiles{ tiles: Vec<Tile>, reach: u32, }` | Tiles around something, as it is drawn in the boxes that look around a furni or a user. |
 
 ## WiredOwner
 

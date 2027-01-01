@@ -8,6 +8,7 @@ use crate::message::{Description, Input, Output};
 use crate::overlay::Overlay;
 use crate::packets::PacketName;
 use crate::settings::Saved;
+use crate::tools::{self, Told, ToolGiven, ToolSpec};
 use crate::ui::{Memory, Touch, Ui};
 #[cfg(any(not(target_family = "wasm"), feature = "host"))]
 use crate::wire;
@@ -39,6 +40,8 @@ pub trait Part: Default + 'static {
     fn view(&mut self, action: usize, given: &mut Arguments, ui: &mut Ui) -> Result<(), Missing>;
     fn overlay(&mut self, action: usize, over: &mut Overlay);
     fn offer(&mut self, action: usize, place: usize, given: &mut Arguments) -> Result<Offer, Missing>;
+    fn tools(&self) -> Vec<ToolSpec>;
+    fn use_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told>;
 }
 
 /// The struct with `#[plugin]`.
@@ -79,6 +82,7 @@ pub struct Runtime<P> {
 impl<P: Program> Runtime<P> {
     #[cfg(any(not(target_family = "wasm"), feature = "host"))]
     pub(crate) fn of(plugin: P) -> Self {
+        tools::know(plugin.tools());
         Self { plugin, views: BTreeMap::new(), applied: None }
     }
 
@@ -145,6 +149,7 @@ impl<P: Program> Runtime<P> {
                 Output::Description(Description { heard, packets, actions })
             }
             Input::Start { settings } => {
+                tools::know(plugin.tools());
                 if let Some(settings) = settings {
                     plugin.restore(&Saved::read(&settings));
                 }
@@ -177,8 +182,22 @@ impl<P: Program> Runtime<P> {
                 offer.map_or_else(Output::Missing, Output::Offer)
             }
             Input::Save => Output::Saved(self.settings().write()),
+            Input::Tool { name, given } => Output::Told(use_tool(plugin, &name, &given)),
+            Input::StopTool => {
+                tools::stop_ready();
+                Output::Done
+            }
         }
     }
+}
+
+fn use_tool<P: Program>(plugin: &mut P, name: &str, given: &str) -> Told {
+    let given = match ToolGiven::read(given) {
+        Ok(given) => given,
+        Err(why) => return Told::Wrong(why),
+    };
+    let told = plugin.use_tool(name, &given).or_else(|| tools::run_ready(name, &given));
+    told.unwrap_or_else(|| Told::Wrong(format!("there is no tool called {name}")))
 }
 
 /// Finds out whether a plugin has events and actions: the first trait that fits answers.
@@ -190,6 +209,7 @@ pub mod probe {
     use crate::events::{EventKind, OnlyOneEventsForEachStruct as Listens, Packed};
     use crate::overlay::Overlay;
     use crate::packets::PacketName;
+    use crate::tools::{Told, Tool, ToolGiven, ToolSpec};
     use crate::ui::Ui;
 
     pub struct Probe<P>(PhantomData<P>);
@@ -229,17 +249,26 @@ pub mod probe {
 
     pub trait SomeActions {
         fn actions(&self) -> &'static [Action];
+        fn tools(&self) -> Vec<ToolSpec>;
     }
 
     impl<P: Acts> SomeActions for Probe<P> {
         fn actions(&self) -> &'static [Action] {
             P::ACTIONS
         }
+
+        fn tools(&self) -> Vec<ToolSpec> {
+            P::TOOLS.iter().map(Tool::spec).collect()
+        }
     }
 
     pub trait NoActions {
         fn actions(&self) -> &'static [Action] {
             &[]
+        }
+
+        fn tools(&self) -> Vec<ToolSpec> {
+            Vec::new()
         }
     }
 
@@ -266,6 +295,7 @@ pub mod probe {
         fn view(&mut self, action: usize, given: &mut Arguments, ui: &mut Ui) -> Result<(), Missing>;
         fn overlay(&mut self, action: usize, over: &mut Overlay);
         fn offer(&mut self, action: usize, place: usize, given: &mut Arguments) -> Result<Offer, Missing>;
+        fn use_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told>;
     }
 
     impl<P: Acts> Runs for Handle<'_, P> {
@@ -284,6 +314,10 @@ pub mod probe {
         fn offer(&mut self, action: usize, place: usize, given: &mut Arguments) -> Result<Offer, Missing> {
             Acts::offer(self.0, action, place, given)
         }
+
+        fn use_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told> {
+            Tool::run_one(P::TOOLS, self.0, name, given)
+        }
     }
 
     pub trait IsStill {
@@ -299,6 +333,10 @@ pub mod probe {
 
         fn offer(&mut self, _: usize, _: usize, _: &mut Arguments) -> Result<Offer, Missing> {
             Ok(Offer::default())
+        }
+
+        fn use_tool(&mut self, _: &str, _: &ToolGiven) -> Option<Told> {
+            None
         }
     }
 

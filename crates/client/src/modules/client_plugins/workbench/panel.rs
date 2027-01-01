@@ -47,6 +47,7 @@ fn ink(topic: Topic) -> Color {
         Topic::Log => Color::GREEN,
         Topic::Event | Topic::Action => Color::BLUE,
         Topic::Call => Color::GREY,
+        Topic::Assistant => Color::PURPLE,
         Topic::Trouble => Color::RED,
     }
 }

@@ -210,6 +210,10 @@ impl Plugins {
             }
             Order::StartAgain(id) => self.reload(&id),
             Order::Remove(id) => self.remove(ctx, &id),
+            Order::StopAssistant(id) => {
+                self.stop_assistant(&id);
+            }
+            Order::ForgetTalks(id) => self.forget_talks(&id),
             Order::Discard(path) => self.files.delete(path),
             Order::Rebind { id, slot, shortcut } => {
                 self.shelf.rebind(&id, &slot, shortcut);

@@ -131,6 +131,19 @@ impl MergedSource {
         }
     }
 
+    pub fn options(&self, def: &WiredDefinition) -> (Vec<Caption>, Option<usize>) {
+        let index = self.index(self.target);
+        let name = sources::type_name(self.target);
+        let options = allowed(def, self.target, index);
+        let chosen = match self.target {
+            FURNI => index.and_then(|index| def.furni_sources.get(index)),
+            USERS => index.and_then(|index| def.user_sources.get(index)),
+            _ => None,
+        };
+        let captions = options.iter().map(|source| Caption::params(format!("sources.{name}.{source}"))).collect();
+        (captions, options.iter().position(|option| Some(option) == chosen))
+    }
+
     pub fn step(&self, def: &mut WiredDefinition, forward: bool) {
         let index = self.index(self.target);
         let options = allowed(def, self.target, index).to_vec();

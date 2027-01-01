@@ -200,6 +200,25 @@ impl Hierarchy {
         Caption::Joined(labels)
     }
 
+    pub fn leaves(&self) -> Vec<(Caption, String)> {
+        fn gather(options: &[Choice], before: &[Caption], found: &mut Vec<(Caption, String)>) {
+            for choice in options {
+                let mut labels = before.to_vec();
+                if !labels.is_empty() {
+                    labels.push(Caption::Raw(SEPARATOR.into()));
+                }
+                labels.push(choice.label.clone());
+                match &choice.value {
+                    Some(value) if !choice.branch() => found.push((Caption::Joined(labels), value.clone())),
+                    _ => gather(&choice.children, &labels, found),
+                }
+            }
+        }
+        let mut found = Vec::new();
+        gather(&self.options, &[], &mut found);
+        found
+    }
+
     pub fn is_open(&self) -> bool {
         !self.columns.is_empty()
     }

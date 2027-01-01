@@ -1,16 +1,29 @@
-use plugins::api::{Holder, WiredOwner, WiredValue, WiredVariable};
-use plugins::events::{Event, EventKind, WiredValueChange, WiredValues, WiredVariables};
+use std::time::Duration;
+
+use plugins::api::{
+    Holder, WiredAnswer, WiredBox, WiredField, WiredFieldValue, WiredKind, WiredOwner, WiredValue, WiredVariable,
+};
+use plugins::events::{Event, EventKind, WiredError, WiredErrors, WiredLoad, WiredValueChange, WiredValues, WiredVariables};
+use plugins::objects::Tile;
 use plugins::room::FurniId;
-use proto::messages::{WiredObjectInspection, parse_variable_fx_status, parse_variable_fx_status_removed};
+use proto::messages::WiredKind as BoxKind;
+use proto::messages::{
+    WiredErrorData, WiredObjectInspection, WiredRoomStats, parse_variable_fx_status, parse_variable_fx_status_removed, parse_wired_error_logs,
+};
 use proto::wire::{Reader, WireResult};
 
 use crate::host::State;
+use crate::modules::client_plugins::translate::answers::MINE;
+use crate::scene::area_selection::Area;
 use crate::modules::client_plugins::audience::Audience;
 use crate::modules::client_plugins::records::about;
 use crate::modules::game_wired::variables::{TARGET_CONTEXT, TARGET_FURNI, TARGET_USER, connected_text};
+use crate::wired::setup::{Field, FieldValue, WiredSetup};
 use crate::wired::values::{ValueOwner, is_hidden};
 
 const INSPECTION: &str = "WiredVariablesForObject";
+const LOAD: &str = "WiredRoomStats";
+const ERRORS: &str = "WiredErrorLogs";
 const EFFECTS: &str = "VariableFxStatus";
 const EFFECTS_GONE: &str = "VariableFxStatusRemoved";
 
@@ -55,13 +68,100 @@ pub fn variables_of(state: &State) -> Vec<WiredVariable> {
     told.collect()
 }
 
+fn corners(area: Area) -> (Tile, Tile) {
+    (Tile { x: area.x, y: area.y }, Tile { x: area.x + area.width - 1, y: area.y + area.length - 1 })
+}
+
+fn told(setup: &WiredSetup) -> WiredBox {
+    let furni = |ids: &[i32]| ids.iter().map(|&id| FurniId { number: id.abs(), on_wall: id < 0 }).collect();
+    let field = |field: &Field| {
+        let value = match &field.value {
+            FieldValue::Choice { options, chosen } => {
+                WiredFieldValue::Choice { options: options.clone(), chosen: chosen.map(|chosen| chosen as u32) }
+            }
+            FieldValue::Marks { options } => WiredFieldValue::Marks { options: options.clone() },
+            FieldValue::Number { text, least, most } => {
+                WiredFieldValue::Number { text: text.clone(), least: least.clone(), most: most.clone() }
+            }
+            FieldValue::Text { text, longest } => WiredFieldValue::Text { text: text.clone(), longest: *longest as u32 },
+            FieldValue::Variable { name, options } => WiredFieldValue::Variable { name: name.clone(), options: options.clone() },
+            FieldValue::NumberOrVariable { text, options } => {
+                WiredFieldValue::NumberOrVariable { text: text.clone(), options: options.clone() }
+            }
+            FieldValue::Area(area) => WiredFieldValue::Area { corners: area.map(corners) },
+            FieldValue::Tiles { tiles, reach } => {
+                WiredFieldValue::Tiles { tiles: tiles.iter().map(|&(x, y)| Tile { x, y }).collect(), reach: reach.unsigned_abs() }
+            }
+        };
+        WiredField { number: field.number as u32, title: field.title.clone(), value }
+    };
+    WiredBox {
+        furni: setup.furni.into(),
+        kind: match setup.kind {
+            BoxKind::Trigger => WiredKind::Trigger,
+            BoxKind::Action => WiredKind::Effect,
+            BoxKind::Condition => WiredKind::Condition,
+            BoxKind::Addon => WiredKind::Addon,
+            BoxKind::Selector => WiredKind::Selector,
+            BoxKind::Variable => WiredKind::Variable,
+        },
+        name: setup.name.clone(),
+        picks_furni: setup.picks_furni,
+        picks_twice: setup.picks_twice,
+        most_furni: setup.most_furni as u32,
+        picked: furni(&setup.picked),
+        picked_second: furni(&setup.picked_second),
+        fields: setup.fields.iter().map(field).collect(),
+    }
+}
+
+pub fn box_answer(state: &State, furni: i32) -> Option<WiredAnswer> {
+    let setups = &state.wired_setups;
+    setups.is_settled(furni).then(|| WiredAnswer {
+        furni: furni.into(),
+        found: setups.of(furni).map(told),
+        warning: setups.warning(furni).map(str::to_owned),
+        problem: setups.result(furni).and_then(|result| result.as_ref().err()).cloned(),
+    })
+}
+
 pub fn settled(state: &State) -> Option<Event> {
     state.wired_variables.is_settled().then(|| WiredVariables { variables: variables_of(state) }.into())
 }
 
+fn load(stats: &WiredRoomStats) -> WiredLoad {
+    let count = |count: i32| count.max(0).unsigned_abs();
+    WiredLoad {
+        cost: stats.execution_cost,
+        most_cost: stats.execution_cost_cap,
+        is_heavy: stats.is_heavy,
+        furni: count(stats.floor_item_count),
+        most_furni: count(stats.floor_item_cap),
+        wall_furni: count(stats.wall_item_count),
+        most_wall_furni: count(stats.wall_item_cap),
+        furni_variables: count(stats.permanent_furni_variables),
+        most_furni_variables: count(stats.max_permanent_furni_variables),
+        user_variables: count(stats.permanent_user_variables),
+        most_user_variables: count(stats.max_permanent_user_variables),
+        room_variables: count(stats.permanent_global_variables),
+        most_room_variables: count(stats.max_permanent_global_variables),
+    }
+}
+
+fn error(error: WiredErrorData) -> WiredError {
+    let ago = u64::try_from(error.ms_since_last_occurrence).ok().map(Duration::from_millis);
+    WiredError { name: error.error_name, category: error.category, times: error.throw_count.max(0).unsigned_abs(), ago }
+}
+
 pub fn answer(state: &State, name: &str, body: &[u8]) -> Option<(i32, Event)> {
-    if name != INSPECTION {
-        return None;
+    match name {
+        LOAD => return Some((MINE, load(&WiredRoomStats::parse(&mut Reader::new(body)).ok()?).into())),
+        ERRORS => {
+            let errors = parse_wired_error_logs(&mut Reader::new(body)).ok()?;
+            return Some((MINE, WiredErrors { errors: errors.into_iter().map(error).collect() }.into()));
+        }
+        INSPECTION => {}
+        _ => return None,
     }
     let found = WiredObjectInspection::parse(&mut Reader::new(body)).ok()?;
     let owner = ValueOwner::of(&found);

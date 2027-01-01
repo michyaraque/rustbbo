@@ -69,7 +69,8 @@ pub trait InventoryHost {
     /// Whether the Builders Club lends the furni with this name or class, and you can place it in this room.
     fn is_lent(&mut self, name: &str) -> bool;
 
-    /// The furni of the Builders Club whose name has these words, 100 at most. `is_lent` says whether you can place one here.
+    /// The furni of the Builders Club whose name has these words, or whose code begins so, 100 at most. `is_lent` says whether you can
+    /// place one here.
     fn search_lent(&mut self, words: &str) -> Vec<FurniClass>;
 
     /// Takes a furni of the Builders Club with this name or class with the pointer, to choose where it goes.

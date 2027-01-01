@@ -123,4 +123,6 @@ permissions! {
     Automation = "automation",
     /// Change the floor of the rooms where you may, for everybody, only when you click something in its window.
     Floor = "floor",
+    /// Use the AI you have chosen, which can cost you money, and tell it what the plugin can see.
+    Ai = "ai",
 }

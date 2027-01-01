@@ -96,6 +96,9 @@ if let Some(block) = Furniture.selected() {
 }
 ```
 
+`block.recolor_alike(Alike::KindAndColor, color)` paints together all the ones of the room that are like it, by their colour, their kind or
+both. It also paints those somebody placed for something else, so use `recolor` with each one to paint only some of them.
+
 `Furniture.carry_like(look)` turns and paints what goes with the pointer, and the next ones like it:
 
 ```rust
@@ -344,6 +347,46 @@ if furni.wired_value("@state") == Some(0) {
 ```
 
 What you ask for arrives a moment later, at the event `wired_values`, and only where you may see the wired.
+
+### The boxes
+
+A box of the wired is read and set up without opening its window, with the same fields and limits. Ask how it is, and change it when it arrives:
+
+```rust
+fn wired_box(&mut self, answer: &WiredAnswer) {
+    let (Some(found), Some(lamp)) = (&answer.found, Furniture.named("Lamp").pop()) else { return };
+    if found.picked == [lamp.id] {
+        return;
+    }
+    if let Some(delay) = found.field("Delay (seconds)") {
+        Wired.set_up(found.furni, &WiredChange::new().pick(&[&lamp]).write(delay.number, 0.5));
+    }
+}
+```
+
+`.pick(…)` chooses its furni, `.choose(…)` an option, `.mark(…)` a box, `.write(…)` a number, a text or a variable, `.area(…)` a part of the
+floor and `.tiles(…)` the tiles around something. Ask for as many boxes as you need together, also hundreds: the client sends them one after another
+at a pace the hotel takes.
+
+When something is not kept, or the window of the box would have asked the player if they are sure, `warning` says it. It is saved all the same.
+
+`Wired.ask_box(furni)` asks for it, and the event `wired_box` brings the answer, also after `Wired.set_up`, with `problem` when it could not be
+saved. The titles are in the language of the hotel, so use the `number` of a field, which is always the same in the boxes of a kind.
+`wired_box` arrives again after saving: look first whether it is already as you want, or it never ends. `Wired.set_up` needs the permission `wired`.
+
+### How much they work
+
+A room can only do so much work, and keeps so many variables. `Wired.ask_load()` asks for it, and `wired_load` brings what it is now and the
+most it can be. `Wired.ask_errors()` asks for what has failed, which arrives at `wired_errors`. Look at both before and after making something large:
+
+```rust
+fn wired_load(&mut self, load: &WiredLoad) {
+    if load.is_heavy || load.cost > load.most_cost * 0.7 {
+        Chat.notice("The wired of this room are near their limit");
+    }
+}
+```
+
 
 To put things one over another, `Room.floor_height(tile)` is the height of the floor and `furni.class.shape()` how much each kind
 raises what is on it, and where it can look.

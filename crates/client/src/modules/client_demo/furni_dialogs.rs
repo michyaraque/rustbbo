@@ -257,10 +257,15 @@ impl DemoFurniDialogs {
             }
             "OpenMysteryTrophy" => OpenMysteryTrophy::parse(r).map_or(Ok(()), |open| room.pickup(out, open.furni_id)),
             "RecolorFurniture" => {
-                let Ok(RecolorFurniture { furni_id, color, .. }) = RecolorFurniture::parse(r) else { return Ok(()) };
+                let Ok(RecolorFurniture { furni_id, scope, color }) = RecolorFurniture::parse(r) else { return Ok(()) };
                 let [_, red, green, blue] = color.to_be_bytes().map(i16::from);
+                let painted = room.recolor(furni_id, scope, [red, green, blue]);
                 out.send("FurniRecolorUpdate", |w| {
-                    w.int(1).int(1).int(furni_id).short(red).short(green).short(blue);
+                    w.int(1).int(painted.len() as i32);
+                    painted.iter().for_each(|id| {
+                        w.int(*id);
+                    });
+                    w.short(red).short(green).short(blue);
                 })
             }
             "GetBadgeInfo" => {

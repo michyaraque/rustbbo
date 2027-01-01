@@ -6,6 +6,10 @@ use crate::permission::Permission;
 
 /// The area or the thing, its method and what it needs.
 pub const NEEDS: &[(&str, &str, &[Permission])] = &[
+    ("Ai", "forget", &[Permission::Ai]),
+    ("Ai", "model", &[Permission::Ai]),
+    ("Ai", "models", &[Permission::Ai]),
+    ("Ai", "stop", &[Permission::Ai]),
     ("Avatar", "click", &[Permission::Click]),
     ("Avatar", "give_hand_item", &[Permission::Interact]),
     ("BannedUser", "unban", &[Permission::Moderate]),
@@ -59,6 +63,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Furni", "move_to", &[Permission::Furni]),
     ("Furni", "pick_up", &[Permission::Furni]),
     ("Furni", "recolor", &[Permission::Furni]),
+    ("Furni", "recolor_alike", &[Permission::Furni]),
     ("Furni", "set_stack_height", &[Permission::Furni]),
     ("Furni", "set_wired_value", &[Permission::Wired]),
     ("Furni", "turn", &[Permission::Furni]),
@@ -69,6 +74,7 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Furniture", "move_to", &[Permission::Furni]),
     ("Furniture", "pick_up", &[Permission::Furni]),
     ("Furniture", "recolor", &[Permission::Furni]),
+    ("Furniture", "recolor_alike", &[Permission::Furni]),
     ("Furniture", "set_stack_height", &[Permission::Furni]),
     ("Furniture", "turn", &[Permission::Furni]),
     ("Furniture", "use_it", &[Permission::Furni]),
@@ -229,5 +235,6 @@ pub const NEEDS: &[(&str, &str, &[Permission])] = &[
     ("Web", "request", &[Permission::Web]),
     ("Web", "send", &[Permission::Web]),
     ("Web", "send_json", &[Permission::Web]),
+    ("Wired", "set_up", &[Permission::Wired]),
     ("Wired", "set_value", &[Permission::Wired]),
 ];

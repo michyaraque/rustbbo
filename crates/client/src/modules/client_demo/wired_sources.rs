@@ -24,6 +24,20 @@ fn picked(lists: &[i32]) -> InputSources {
     InputSources { allowed_furni: lists.iter().map(allowed).collect(), default_furni: lists.to_vec(), ..InputSources::default() }
 }
 
+const ABOUT_USERS: [&str; 14] =
+    ["user", "team", "handitem", "teleport_to", "message", "freeze", "effect", "badge", "group", "triggerer", "trggrer", "score", "_dir", "talk_to"];
+
+pub(super) fn usual(kind: WiredKind, class: &str, picks: bool) -> Option<InputSources> {
+    if !matches!(kind, WiredKind::Action | WiredKind::Condition) {
+        return None;
+    }
+    let mut sources = if picks { picked(&[FURNI_SOURCE_FURNI_PICKS_1]) } else { InputSources::default() };
+    if ABOUT_USERS.iter().any(|word| class.contains(word)) {
+        (sources.allowed_users, sources.default_users) = (vec![TRIGGERED.to_vec()], vec![0]);
+    }
+    (!sources.allowed_furni.is_empty() || !sources.allowed_users.is_empty()).then_some(sources)
+}
+
 pub(super) fn advanced(kind: WiredKind, code: i32) -> Option<InputSources> {
     Some(match (kind, code) {
         (WiredKind::Action, MOVE_AND_ROTATE) => picked(&[FURNI_SOURCE_FURNI_PICKS_1]),

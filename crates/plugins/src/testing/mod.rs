@@ -24,6 +24,9 @@
 //! assert!(client.did(|| Chat.notice("Not now")));
 //! ```
 
+mod ai;
+mod boxes;
+mod building;
 mod calendar;
 mod language;
 mod marks;
@@ -252,6 +255,11 @@ impl<P: Program> Client<P> {
             Echo::Open(page) => !self.open_page(page),
             Echo::Close(page) => {
                 self.close_page(page);
+                false
+            }
+            Echo::Box(furni) => {
+                let answer = self.world().box_answer(furni);
+                self.happens(answer);
                 false
             }
             Echo::Draw(plan) => {

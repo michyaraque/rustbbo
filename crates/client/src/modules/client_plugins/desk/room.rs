@@ -3,7 +3,7 @@ use assets::gamedata::base_class;
 use plugins::api::{FurnitureHost, RoomHost, Vote};
 use plugins::objects::Tile;
 use plugins::color::Color;
-use plugins::room::{Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, FurniSpot, Pet, Photo, RoomInfo, WallSpot};
+use plugins::room::{Alike, Bot, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, FurniSpot, Pet, Photo, RoomInfo, WallSpot};
 
 use super::Desk;
 use super::clock::date_of;
@@ -328,7 +328,19 @@ impl FurnitureHost for Desk<'_, '_> {
 
     fn recolor(&mut self, id: FurniId, color: Color) {
         if !id.on_wall {
-            recolor::paint(self.ctx, id.number, color.number());
+            recolor::paint(self.ctx, id.number, recolor::Scope::OnlyThisOne, color.number());
+        }
+    }
+
+    fn recolor_alike(&mut self, id: FurniId, alike: Alike, color: Color) {
+        let scope = match alike {
+            Alike::Color => recolor::Scope::SameColor,
+            Alike::Kind => recolor::Scope::SameKind,
+            Alike::KindAndColor => recolor::Scope::SameKindAndColor,
+            _ => recolor::Scope::OnlyThisOne,
+        };
+        if !id.on_wall {
+            recolor::paint(self.ctx, id.number, scope, color.number());
         }
     }
 

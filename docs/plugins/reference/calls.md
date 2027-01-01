@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every call, by area. An area is a part of the client: write its name, a dot, and the editor lists the rest. A call with `->` answers at once. One without it is an order. `impl ToString` takes a text, a `format!(…)` or a number, and `impl Into<Tile>` a `Tile` or its two numbers: `(4, 7)`.
 
-[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar)
+[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar) · [Ai](#ai)
 
 ## Avatar
 
@@ -145,7 +145,7 @@ The furni of the room.
 | `Furniture.with_id(id: FurniId) -> Option<Furni>` | One of them by its id. |  |
 | `Furniture.of_class(code: impl ToString) -> Vec<Furni>` | The ones with this code. `class.in_room()` does the same. |  |
 | `Furniture.class_named(name: impl ToString) -> Option<FurniClass>` | A kind of furni of the hotel by its name or its code. `FurniClass::named("…")` does the same. |  |
-| `Furniture.search_classes(words: impl ToString) -> Vec<FurniClass>` | The kinds of furni whose name has these words, 100 at most. `FurniClass::search("…")` does the same. |  |
+| `Furniture.search_classes(words: impl ToString) -> Vec<FurniClass>` | The kinds of furni whose name has these words, or whose code begins so, 100 at most. `FurniClass::search("…")` does the same. |  |
 | `Furniture.photo(id: FurniId) -> Option<Photo>` | The photo that one of the wall shows. `furni.photo()` does the same. |  |
 | `Furniture.use_it(id: FurniId)` | Uses one, like a double click. `furni.use_it()` does the same. | [furni](permissions.md#furni) |
 | `Furniture.click(id: FurniId)` | Clicks one. `furni.click()` does the same. | [click](permissions.md#click) |
@@ -165,6 +165,7 @@ The furni of the room.
 | `Furniture.set_stack_height(id: FurniId, height: f32)` | Gives a stacking or walking tile its height, from 0 to 80. What is left on it stays at that height. `furni.set_stack_height(1.5)` does the same. | [furni](permissions.md#furni) |
 | `Furniture.carried_spot() -> Option<CarriedSpot>` | Where the furni that goes with the pointer would be left now, to place it or to move it. Nothing when there is none or it is not shown in the room. |  |
 | `Furniture.spot(id: FurniId) -> Option<FurniSpot>` | Where one is, on the floor or on a wall. `furni.spot()` does the same. |  |
+| `Furniture.recolor_alike(id: FurniId, alike: Alike, color: Color)` | Paints together all the furni of the room that are like one, when you have rights. Be careful: it also paints those that somebody placed for something else. `furni.recolor_alike(Alike::Color, color)` does the same. | [furni](permissions.md#furni) |
 
 ## Groups
 
@@ -222,7 +223,7 @@ What you have. Each part is asked to the hotel the first time you want it: until
 | `Inventory.carried() -> Option<Carried>` | What goes with the pointer now, to be placed in the room. | [inventory](permissions.md#inventory) |
 | `Inventory.place_many(name: impl ToString)` | Takes a furni with this name or class with the pointer. When it is placed the next one like it is taken, until there are no more or the player presses Escape. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.is_lent(name: impl ToString) -> bool` | Whether the Builders Club lends the furni with this name or class, and you can place it in this room. |  |
-| `Inventory.search_lent(words: impl ToString) -> Vec<FurniClass>` | The furni of the Builders Club whose name has these words, 100 at most. `is_lent` says whether you can place one here. |  |
+| `Inventory.search_lent(words: impl ToString) -> Vec<FurniClass>` | The furni of the Builders Club whose name has these words, or whose code begins so, 100 at most. `is_lent` says whether you can place one here. |  |
 | `Inventory.place_lent(name: impl ToString)` | Takes a furni of the Builders Club with this name or class with the pointer, to choose where it goes. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.place_many_lent(name: impl ToString)` | The same as `place_lent`, but when it is placed another one is taken, until the player presses Escape. | [use_inventory](permissions.md#use_inventory) |
 | `Inventory.stop_placing()` | Leaves what goes with the pointer. | [use_inventory](permissions.md#use_inventory) |
@@ -613,6 +614,11 @@ The wired of the room.
 | `Wired.ask_values(owner: WiredOwner)` | Asks the hotel for all the values of the room, a user or a furni, where you may see its wired. They arrive at the event `wired_values`. |  |
 | `Wired.can_edit() -> bool` | Whether you may change the wired of the room. |  |
 | `Wired.set_value(owner: WiredOwner, variable: impl ToString, value: i32)` | Changes what a variable is worth for the room, a user or a furni, where you may change the wired: one of the room, or one of the hotel, such as the altitude of a furni. The variable is said by its name, once the client knows the variables (`Wired.ask_variables()`), or by its number. `user.set_wired_value(…)` and `furni.set_wired_value(…)` do the same. | [wired](permissions.md#wired) |
+| `Wired.ask_box(furni: FurniId)` | Asks the hotel how a box of the wired is set up, without opening its window, where you may change the wired. It arrives at the event `wired_box`. |  |
+| `Wired.set_up(furni: FurniId, change: &WiredChange)` | Sets a box of the wired up, as its window does, and saves it. What came of it arrives at the event `wired_box`. You can ask for hundreds together: the client sends them little by little. | [wired](permissions.md#wired) |
+| `Wired.box_of(furni: FurniId) -> Option<WiredAnswer>` | What came of the last time a box was read or set up. Nothing while the hotel has not answered. |  |
+| `Wired.ask_load()` | Asks the hotel how much work the wired of the room are and what its limits are, where you may see them. It arrives at the event `wired_load`. |  |
+| `Wired.ask_errors()` | Asks the hotel what has failed in the wired of the room, where you may see them. It arrives at the event `wired_errors`. |  |
 
 ## Client
 
@@ -644,3 +650,21 @@ The bar with your friends, at the bottom. Everything goes back to how it was whe
 |---|---|---|
 | `FriendBar.arrange(plan: impl FnOnce(&mut BarPlan))` | Decides which tabs the bar has and in which order: `FriendBar.arrange(\|bar\| { bar.friend(best); bar.rest(); });`. Call it again when something changes. With nothing inside, the bar is as always. No friend is lost: those you do not place and no tab holds go at the end. When two plugins arrange it, the one that did it last is seen, and the other one comes back when it stops. | [friends](permissions.md#friends) |
 | `FriendBar.set_tabs(tabs: &[BarTab])` | What `FriendBar.arrange(…)` does, with the tabs already made. | [friends](permissions.md#friends) |
+
+## Ai
+
+The AI of the services the player has connected. What it can do is what the plugin lets it: its methods with `#[tool]` and the groups of each talk. The plugin never sees a key.
+
+| Call | What it does | Permission |
+|---|---|---|
+| `Ai.ask(talk: &Talk)` | Says something to the AI. What it answers arrives in the event `ai_reply`, and each tool it uses in `ai_tool`. A talk with the same name goes on where it was. Its tools can look at everything the plugin can, but what others notice, such as moving a furni or speaking, is left out: `automate` is for that. |  |
+| `Ai.number(furni: &Furni) -> String` | The short number by which the AI knows a furni, to give it in the answer of a tool of yours. A tool that receives a `Furni` understands it. |  |
+| `Ai.automate(talk: &Talk)` | The same as `ask`, and its tools can also do things in the name of the player, such as moving furni, without a click for each one. Give the player a way to stop it, with `Ai.stop(…)`. |  |
+| `Ai.is_ready() -> bool` | Whether the player has chosen a model that this plugin can use. If not, `Ai.choose()` opens the window for it. |  |
+| `Ai.choose()` | Opens the window where the player connects services and chooses the model of this plugin. |  |
+| `Ai.stop(talk: impl ToString)` | Stops the answer that a talk waits for. What was said stays. | [ai](permissions.md#ai) |
+| `Ai.forget(talk: impl ToString)` | Forgets a talk, so that the next time it begins again. It is also how its instructions and its tools are changed. | [ai](permissions.md#ai) |
+| `Ai.is_thinking(talk: impl ToString) -> bool` | Whether a talk waits for an answer. |  |
+| `Ai.models() -> Vec<AiModel>` | The models of the services the player has connected, to offer them in a menu of yours. `Talk::model` asks for one. | [ai](permissions.md#ai) |
+| `Ai.model() -> Option<AiModel>` | The model this plugin uses when a talk asks for none. | [ai](permissions.md#ai) |
+| `Ai.progress(talk: impl ToString) -> Option<AiProgress>` | What a talk is doing now, to show it your way: `Talk::shows_itself`. Nothing when it waits for no answer. |  |

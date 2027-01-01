@@ -8,7 +8,7 @@ use std::time::Duration;
 use framework::Bus;
 use plugin_host::{About, Machine, Package};
 use plugins::actions::{Action, Argument, Place};
-use plugins::api::{Again, Call, Chat, Clock, FloorEditor, FloorPlan, Notifications, Shop, Sounds, Trade, Volume, Web, Windows};
+use plugins::api::{Again, Ai, Call, Chat, Clock, FloorEditor, FloorPlan, Notifications, Shop, Sounds, Talk, Trade, Volume, Web, Windows};
 use plugins::events::{AlertSource, Click, Event as Heard, EventKind, HotelAlert, KeyPress, ModeratorAlert, UserAway};
 use plugins::guest::native::with_client;
 use plugins::keys::{Key, Shortcut};
@@ -17,6 +17,7 @@ use plugins::objects::{Gender, Look, User};
 use plugins::permission::Permission;
 use plugins::rhythm;
 use plugins::room::{Held, Target};
+use plugins::tools::{Told, ToolSpec};
 use plugins::ui::{CanvasTouch, Change, Gesture, Point, Sight, Touch};
 use plugins::wire;
 use proto::messages::ChangeMotto;
@@ -32,6 +33,7 @@ use super::opened::Opened;
 use super::running::{Cause, Clicked, Running};
 use super::store::Saved;
 use super::{Pace, Plugins};
+use crate::assistant::Assistant as Chosen;
 use crate::engine::Engine;
 use crate::host::{Client, Ctx, Event};
 use crate::modules::game_floor_plan::draft::{Draft, Drawing, Origin};
@@ -573,4 +575,40 @@ fn the_floor_is_only_saved_by_a_click_on_what_the_player_has_seen() {
     assert_eq!(saves(vec![save()], touch(Change::Clicked), Clicked::Nowhere), 0, "the click was somewhere else");
     assert_eq!(saves(vec![save(), save()], touch(Change::Clicked), Clicked::Inside), 1, "once for each click");
     assert_eq!(saves(vec![draw(), save()], touch(Change::Clicked), Clicked::Inside), 0, "the player has not seen it");
+}
+
+fn calls_of(plugin: impl FnOnce()) -> Vec<Call> {
+    let taken = Rc::new(RefCell::new(Vec::new()));
+    let kept = Rc::clone(&taken);
+    let client = move |call| {
+        kept.borrow_mut().push(call);
+        wire::encode(&())
+    };
+    with_client(client, plugin);
+    taken.take()
+}
+
+#[test]
+fn the_ai_of_a_plugin_does_what_others_notice_only_when_it_is_automated() {
+    let tool = ToolSpec { name: "greet".into(), help: "Says hello".into(), schema: "{}".into() };
+    let talk = || {
+        let mut talk = Talk::new("").say("greet");
+        talk.tools.push(tool.clone());
+        talk
+    };
+    let said = |begin: Vec<Call>| {
+        let calls = [begin, vec![call_of(|| Chat.run("hello"))]].concat();
+        let mut bench = Bench::new(&[("evil", Evil { answer: Some(Output::Told(Told::Fine("done".into()))), ..asks(1, calls) })]);
+        bench.engine.state.assistant = Chosen::rehearsing(None);
+        bench.act();
+        let end = std::time::Instant::now() + Duration::from_secs(10);
+        while bench.plugins.running[0].talks().tools_used() == 0 && std::time::Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(1));
+            bench.with(|plugins, ctx| drop(plugins.running[0].errands(ctx, 0.0)));
+        }
+        assert!(bench.plugins.running[0].talks().tools_used() > 0, "the pretend AI uses the tool");
+        lines_said(&bench)
+    };
+    assert_eq!(said(calls_of(|| Ai.ask(&talk()))), 1, "only what the player asked for");
+    assert_eq!(said(calls_of(|| Ai.automate(&talk()))), 2);
 }

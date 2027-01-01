@@ -2,7 +2,7 @@ use proto::messages::{WiredDefinition, WiredKind, WiredVariable, parse_wired_def
 use proto::wire::Reader;
 
 use super::style::StyleKind;
-use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
+use super::editor::{self, Confirmation, Editor, SaveStep};
 use super::form::Caption;
 use super::frame_menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
@@ -56,6 +56,10 @@ impl Wired {
 
     pub(super) fn open(&mut self, ctx: &mut Ctx, kind: WiredKind, r: &mut Reader) {
         let Ok(def) = parse_wired_definition(r, kind) else { return };
+        if self.is_remote(def.id) {
+            let name = super::remote::box_name(ctx, &def);
+            return self.remote_arrived(ctx, def, name);
+        }
         if self.menu.copy_into
             && let Some(editor) = self.editor.as_ref()
         {
@@ -66,8 +70,7 @@ impl Wired {
             }
             return;
         }
-        let name = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.name.to_string()));
-        let name = element_name(name.as_deref(), def.stuff_type_id);
+        let name = super::remote::box_name(ctx, &def);
         let Some(hash) = def.context.room_variables_hash else { return self.edit(ctx, def, name, None) };
         self.pending = None;
         let now = ctx.time() * 1000.0;
@@ -110,13 +113,8 @@ impl Wired {
         self.edit(ctx, def, name, Some(list));
     }
 
-    fn edit(&mut self, ctx: &mut Ctx, def: WiredDefinition, name: String, variables: Option<Vec<WiredVariable>>) {
-        if self.editor.is_some() {
-            self.close(ctx);
-        }
+    pub(super) fn setup_for(&self, ctx: &Ctx, def: &WiredDefinition, variables: Option<Vec<WiredVariable>>) -> editor::Setup {
         let can_write = self.can_write(ctx);
-        let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
-        self.menu = FrameMenu::new(erase);
         let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
         let timezones = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(TIMEZONES)).unwrap_or_default();
         let last_timezone = self.last_timezone.clone();
@@ -132,10 +130,8 @@ impl Wired {
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
         let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style.in_use(platform::clock::unix_millis()));
-        super::restyle::load_layout(ctx.state, style);
         let neighborhood = self.neighborhood_sizes.get(&def.code).copied().unwrap_or_default();
-        self.floor_bitmap.reset();
-        let setup = editor::Setup {
+        editor::Setup {
             variables,
             context_visible,
             can_write,
@@ -148,7 +144,20 @@ impl Wired {
             sound_packs,
             neighborhood,
             style,
-        };
+        }
+    }
+
+    fn edit(&mut self, ctx: &mut Ctx, def: WiredDefinition, name: String, variables: Option<Vec<WiredVariable>>) {
+        if self.editor.is_some() {
+            self.close(ctx);
+        }
+        let can_write = self.can_write(ctx);
+        let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
+        self.menu = FrameMenu::new(erase);
+        let setup = self.setup_for(ctx, &def, variables);
+        let style = setup.style;
+        super::restyle::load_layout(ctx.state, style);
+        self.floor_bitmap.reset();
         self.editor = Editor::open(def, name, can_write, setup);
         self.requests.extend(self.editor.as_ref().map(|e| e.element.opened()));
         self.request_guilds(ctx);

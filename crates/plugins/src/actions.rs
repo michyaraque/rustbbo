@@ -11,6 +11,7 @@ use crate::objects::User;
 use crate::overlay::Overlay;
 use crate::program::Part;
 use crate::room::{Bot, Furni, Pet};
+use crate::tools::Tool;
 use crate::ui::{Image, Ui};
 use crate::windows::Page;
 
@@ -277,6 +278,9 @@ impl Arguments {
 #[doc(hidden)]
 pub trait OnlyOneActionsForEachStruct: Part {
     const ACTIONS: &'static [Action];
+
+    #[doc(hidden)]
+    const TOOLS: &'static [Tool<Self>];
 
     #[doc(hidden)]
     fn run(&mut self, action: usize, given: &mut Arguments) -> Result<(), Halt>;

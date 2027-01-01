@@ -1,0 +1,441 @@
+<ui-window theme="classic" id="assistant_choice" class="absolute skin-3" title="" draggable margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <div id="banner" params="use_parent_graphic_context">
+    <div id="banner_fill" params="use_parent_graphic_context">
+      <img class="pattern" name="pattern_left" src="group_groups_details_header_pattern" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <img class="pattern" name="pattern_right" src="group_groups_details_header_pattern" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    </div>
+    <span id="scope" class="skin-3 weight-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+    <span id="intro" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </div>
+  <ui-border id="services" class="skin-15" params="use_parent_graphic_context">
+    <span id="cloud_title" class="group skin-3 weight-bold" params="use_parent_graphic_context"/>
+    <span id="local_title" class="group skin-3 weight-bold" params="use_parent_graphic_context"/>
+    <ui-region id="service_template" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="service_selected" class="skin-15" params="use_parent_graphic_context"/>
+      <img name="service_logo" src="" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+      <span name="service_name" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+      <ui-shape name="service_on" class="skin-3" radius="4" shape="round_rectangle" stroke_color="0xff2e7d1f" stroke_thickness="1" params="use_parent_graphic_context"/>
+    </ui-region>
+  </ui-border>
+  <ui-border id="page" class="skin-15" params="use_parent_graphic_context">
+    <img id="logo" src="" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+    <span id="title" class="skin-3 weight-bold" params="use_parent_graphic_context"/>
+    <span id="state" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+    <button id="disconnect" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+    <div id="ways" params="use_parent_graphic_context">
+      <ui-region id="with_key" class="way" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="way_back" class="skin-15" params="use_parent_graphic_context"/>
+        <span name="way_name" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="center"/>
+      </ui-region>
+      <ui-region id="with_program" class="way" params="input_event_processor use_parent_graphic_context">
+        <ui-border name="way_back" class="skin-15" params="use_parent_graphic_context"/>
+        <span name="way_name" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="center"/>
+      </ui-region>
+    </div>
+    <div id="connecting" params="use_parent_graphic_context">
+      <span id="program_note" class="skin-3 wrap" params="use_parent_graphic_context"/>
+      <div id="address_row" class="row" params="use_parent_graphic_context">
+        <span id="address_label" class="label skin-3 weight-bold" params="use_parent_graphic_context"/>
+        <ui-border id="address_box" class="box skin-3" params="input_event_processor use_parent_graphic_context">
+          <span id="address_hint" class="hint skin-3" params="use_parent_graphic_context"/>
+          <input id="address" class="field skin-3" max_chars="400" params="input_event_processor use_parent_graphic_context"/>
+        </ui-border>
+      </div>
+      <div id="key_row" class="row" params="use_parent_graphic_context">
+        <span id="key_label" class="label skin-3 weight-bold" params="use_parent_graphic_context"/>
+        <ui-border id="key_box" class="box skin-3" params="input_event_processor use_parent_graphic_context">
+          <span id="key_hint" class="hint skin-3" params="use_parent_graphic_context"/>
+          <input type="password" id="key" class="field skin-3" max_chars="400" params="input_event_processor use_parent_graphic_context"/>
+        </ui-border>
+      </div>
+      <ui-region id="get_key" params="input_event_processor use_parent_graphic_context">
+        <span id="get_key_label" class="skin-3 underline" params="use_parent_graphic_context"/>
+      </ui-region>
+      <button id="connect" class="skin-6 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <div id="choosing" params="use_parent_graphic_context">
+      <ui-border id="search_box" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img id="lens" src="group_groups_search_icon" pivot_point="center" stretched_x="false" stretched_y="false" params="use_parent_graphic_context"/>
+        <span id="search_hint" class="skin-3" params="use_parent_graphic_context"/>
+        <input id="search" class="skin-3" max_chars="100" params="input_event_processor use_parent_graphic_context"/>
+      </ui-border>
+      <ui-border id="models_back" class="skin-3" params="use_parent_graphic_context">
+        <ui-scrollable-itemlist-vertical id="models" class="skin-100" params="use_parent_graphic_context" spacing="1"/>
+        <ui-region id="model_template" params="input_event_processor use_parent_graphic_context">
+          <ui-border name="model_selected" class="skin-15" params="use_parent_graphic_context"/>
+          <span name="model_name" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+        </ui-region>
+      </ui-border>
+    </div>
+    <span id="status" class="skin-3 weight-bold wrap" params="use_parent_graphic_context"/>
+    <span id="cost" class="skin-3 wrap" params="use_parent_graphic_context"/>
+    <button id="use_general" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+    <button id="use_model" class="skin-6 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+  </ui-border>
+</ui-window>
+
+<style>
+#assistant_choice {
+  width: 640px;
+  height: 500px;
+  --color: #418db0ff;
+}
+
+#banner {
+  width: 638px;
+  height: 54px;
+  background-color: #486f81ff;
+}
+
+#banner_fill {
+  left: 2px;
+  top: 2px;
+  width: 634px;
+  height: 50px;
+  background-color: #235061ff;
+  overflow: hidden;
+}
+
+.pattern {
+  top: -14px;
+  height: 78px;
+  opacity: 0.4;
+}
+
+[name=pattern_left] {
+  width: 424px;
+}
+
+[name=pattern_right] {
+  left: 424px;
+  width: 210px;
+}
+
+#scope {
+  left: 16px;
+  top: 6px;
+  width: 606px;
+  height: 24px;
+  font-size: 16px;
+  color: #ffffff;
+}
+
+#intro {
+  left: 16px;
+  top: 28px;
+  width: 606px;
+  height: 18px;
+  font-size: 11px;
+  color: #c3d8df;
+}
+
+#services {
+  left: 10px;
+  top: 64px;
+  width: 178px;
+  height: 390px;
+  --color: #f0f0f000;
+}
+
+.group {
+  left: 12px;
+  width: 158px;
+  height: 17px;
+  font-size: 12px;
+  color: #397a91;
+}
+
+#cloud_title {
+  top: 9px;
+}
+
+#local_title {
+  top: 308px;
+}
+
+#service_template {
+  left: 6px;
+  top: 30px;
+  width: 166px;
+  height: 25px;
+}
+
+[name=service_selected] {
+  width: 166px;
+  height: 25px;
+  --color: #c3d8df00;
+}
+
+[name=service_logo] {
+  left: 5px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+}
+
+[name=service_name] {
+  left: 28px;
+  top: 4px;
+  width: 127px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+[name=service_on] {
+  left: 154px;
+  top: 8px;
+  width: 9px;
+  height: 9px;
+  --color: #4caf3200;
+}
+
+#page {
+  left: 196px;
+  top: 64px;
+  width: 432px;
+  height: 390px;
+  --color: #f0f0f000;
+}
+
+#logo {
+  left: 14px;
+  top: 12px;
+  width: 18px;
+  height: 18px;
+}
+
+#ways {
+  left: 14px;
+  top: 56px;
+  width: 404px;
+  height: 28px;
+}
+
+.way {
+  width: 199px;
+  height: 28px;
+}
+
+#with_program {
+  left: 205px;
+}
+
+[name=way_back] {
+  width: 199px;
+  height: 28px;
+  --color: #ffffff00;
+}
+
+[name=way_name] {
+  top: 5px;
+  width: 199px;
+  height: 18px;
+  font-size: 12px;
+  color: #235061;
+}
+
+#program_note {
+  width: 404px;
+  height: 52px;
+  font-size: 12px;
+  color: #333333;
+}
+
+#title {
+  left: 38px;
+  top: 10px;
+  width: 246px;
+  height: 22px;
+  font-size: 16px;
+  color: #000000;
+}
+
+#state {
+  left: 14px;
+  top: 32px;
+  width: 290px;
+  height: 17px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#disconnect {
+  left: 308px;
+  top: 14px;
+  width: 110px;
+  height: 28px;
+}
+
+#connecting {
+  left: 14px;
+  top: 62px;
+  width: 404px;
+  height: 212px;
+}
+
+.row {
+  width: 404px;
+  height: 52px;
+}
+
+#key_row {
+  top: 58px;
+}
+
+.label {
+  width: 300px;
+  height: 18px;
+  font-size: 12px;
+  color: #397a91;
+}
+
+.box {
+  top: 20px;
+  width: 404px;
+  height: 28px;
+  --color: #ffffff00;
+}
+
+.hint {
+  left: 8px;
+  top: 5px;
+  width: 388px;
+  height: 18px;
+  font-size: 12px;
+  color: #757575;
+}
+
+.field {
+  left: 8px;
+  top: 5px;
+  width: 388px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#get_key {
+  top: 122px;
+  width: 200px;
+  height: 20px;
+}
+
+#get_key_label {
+  width: 200px;
+  height: 18px;
+  font-size: 12px;
+  color: #235061;
+}
+
+#connect {
+  left: 244px;
+  top: 116px;
+  width: 160px;
+  height: 30px;
+}
+
+#choosing {
+  left: 14px;
+  top: 58px;
+  width: 404px;
+  height: 216px;
+}
+
+#search_box {
+  width: 404px;
+  height: 28px;
+  --color: #ffffff00;
+}
+
+#lens {
+  left: 6px;
+  top: 6px;
+  width: 16px;
+  height: 16px;
+}
+
+#search_hint {
+  left: 26px;
+  top: 5px;
+  width: 370px;
+  height: 18px;
+  font-size: 12px;
+  color: #757575;
+}
+
+#search {
+  left: 26px;
+  top: 5px;
+  width: 370px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#models_back {
+  top: 34px;
+  width: 404px;
+  height: 182px;
+  --color: #ffffff00;
+}
+
+#models {
+  left: 5px;
+  top: 5px;
+  width: 394px;
+  height: 172px;
+}
+
+#model_template {
+  width: 372px;
+  height: 22px;
+}
+
+[name=model_selected] {
+  width: 372px;
+  height: 22px;
+  --color: #c3d8df00;
+}
+
+[name=model_name] {
+  left: 7px;
+  top: 2px;
+  width: 358px;
+  height: 18px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#status {
+  left: 14px;
+  top: 282px;
+  width: 404px;
+  height: 32px;
+  font-size: 12px;
+  color: #000000;
+}
+
+#cost {
+  left: 14px;
+  top: 314px;
+  width: 404px;
+  height: 34px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#use_general {
+  left: 84px;
+  top: 350px;
+  width: 160px;
+  height: 30px;
+}
+
+#use_model {
+  left: 258px;
+  top: 350px;
+  width: 160px;
+  height: 30px;
+}
+</style>

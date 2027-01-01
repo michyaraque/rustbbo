@@ -245,6 +245,49 @@ impl Editor {
         changed
     }
 
+    pub fn picked(&self) -> (&[i32], &[i32]) {
+        (&self.picks, &self.picks2)
+    }
+
+    pub fn set_picked(&mut self, first: Option<Vec<i32>>, second: Option<Vec<i32>>) -> Result<(), String> {
+        if !self.selection_mode() {
+            return Err("it does not work with chosen furni".to_owned());
+        }
+        if second.is_some() && !self.dual {
+            return Err("it has only one list of furni".to_owned());
+        }
+        let limit = self.def.furni_limit.max(0) as usize;
+        for picked in [&first, &second].into_iter().flatten() {
+            if picked.len() > limit {
+                return Err(format!("it takes {limit} furni at most"));
+            }
+            if !self.def.allow_wall_furni && picked.iter().any(|id| *id < 0) {
+                return Err("it does not take furni of the walls".to_owned());
+            }
+        }
+        self.picks = first.unwrap_or_else(|| std::mem::take(&mut self.picks));
+        self.picks2 = second.unwrap_or_else(|| std::mem::take(&mut self.picks2));
+        self.refresh_picks();
+        Ok(())
+    }
+
+    pub fn source_options(&self, id: ControlId) -> Option<(Vec<Caption>, Option<usize>)> {
+        self.form.source(id).map(|source| source.source.options(&self.def))
+    }
+
+    pub fn choose_source(&mut self, id: ControlId, at: usize) -> bool {
+        let most = self.source_options(id).map_or(0, |(options, _)| options.len());
+        for _ in 0..most {
+            if self.source_options(id).is_some_and(|(_, chosen)| chosen == Some(at)) {
+                break;
+            }
+            self.step_source(id, true);
+        }
+        let is_chosen = self.source_options(id).is_some_and(|(_, chosen)| chosen == Some(at));
+        self.refresh_sources();
+        is_chosen
+    }
+
     fn refresh_picks(&mut self) {
         let caption = Caption::Params {
             key: PICK_FURNIS_CAPTION.into(),

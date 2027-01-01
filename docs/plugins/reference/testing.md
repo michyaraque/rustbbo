@@ -10,6 +10,15 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 
 | Method | What it does |
 |---|---|
+| `has_no_ai()` | The player has not chosen an AI: `Ai.is_ready()` says so. In a test there is one until this is said. |
+| `has_model(name: &str)` | A service the player has connected has this model. The first one is the one they use in general. |
+| `ai_hears() -> Talk` | What the plugin has said to the AI, while it waits for its answer. |
+| `ai_uses(tool: &str, given: &str) -> Result<String, String>` | The AI uses a tool, with its arguments in JSON, and this is what it is told: `client.ai_uses("count_furni", r#"{"name": "Chair"}"#)`. # Errors When the tool says no, or what it was given is not what it asks for. # Panics When the talk does not have it, or it never finishes. |
+| `ai_says(text: &str)` | The AI answers this, and the event `ai_reply` hears it. |
+| `ai_fails(why: &str)` | The AI cannot answer, and why. |
+| `room_has_box(wired: WiredBox)` | A furni of the room is this box of the wired: `Wired.ask_box(…)` reads it and `Wired.set_up(…)` changes it. |
+| `box_of(furni: impl Into<FurniId>) -> Option<WiredBox>` | How a box of the wired is now. |
+| `room_obeys()` | From now on the room does what is asked of its furni, as the hotel does with somebody who has rights: they are moved, raised with a stacking tile, used, painted when their code has `recolorable`, placed and picked up. Until this is said they stay as they are, and `client.did(…)` says what was asked. |
 | `hotel_speaks(language: &str)` | The hotel is in another language from now on, such as `es`: what the plugin shows is translated with its `texts/es.json`. |
 | `Client::with(plugin: P) -> Self` | Opens the pretend client with a plugin that has these settings. |
 | `plugin() -> &P` | The plugin as it is now: `client.plugin().stand_still`. |
@@ -45,6 +54,7 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `room_is_mine()` | The room is yours from now on. |
 | `change_room(change: impl FnOnce(&mut RoomInfo))` | Changes what is known of the room: `client.change_room(\|room\| room.name = "The cave".into())`. |
 | `change_user(name: &str, change: impl FnOnce(&mut User)) -> User` | Changes what is known of somebody of the room, or of you: `client.change_user("Pip", \|user\| user.is_friend = true)`. |
+| `change_furni(id: impl Into<FurniId>, change: impl FnOnce(&mut Furni))` | Changes how a furni of the room is: `client.change_furni(lamp.id, \|lamp\| lamp.state = 1)`. The plugin is not told, as with what was already so when it began. |
 | `me() -> User` | You, as you are now. |
 | `copies(text: &str)` | The user has copied this text, which a click in a window of the plugin can read with `Clipboard.read()`. |
 | `written() -> String` | What is written in the chat box. |

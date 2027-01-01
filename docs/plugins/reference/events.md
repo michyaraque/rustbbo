@@ -4,6 +4,8 @@ This page is written from the code. Do not change it by hand.
 
 Every method you can write in `#[events] impl Events for …`. With `&mut` it has not happened yet: `cancel()` stops it, and the fields that say so can be changed. With `&` it already happened.
 
+**Ai**: [ai_reply](#ai_reply), [ai_tool](#ai_tool)
+
 **Belongings**: [inventory_loaded](#inventory_loaded), [furni_arrived](#furni_arrived), [furni_gone](#furni_gone), [badge_arrived](#badge_arrived), [pet_arrived](#pet_arrived), [bot_arrived](#bot_arrived), [payment](#payment), [trade_asked](#trade_asked), [trade_opened](#trade_opened), [trade_changed](#trade_changed), [trade_completed](#trade_completed), [trade_closed](#trade_closed)
 
 **Camera**: [zoom](#zoom), [mirror](#mirror), [room_show](#room_show), [wired_click](#wired_click), [snow_war](#snow_war), [photo_taken](#photo_taken)
@@ -52,7 +54,44 @@ Every method you can write in `#[events] impl Events for …`. With `&mut` it ha
 
 **Windows**: [page_opening](#page_opening), [page_opened](#page_opened), [page_closed](#page_closed), [answered](#answered), [floor_plan](#floor_plan)
 
-**Wired**: [wired_value](#wired_value), [wired_values](#wired_values), [wired_variables](#wired_variables)
+**Wired**: [wired_value](#wired_value), [wired_values](#wired_values), [wired_variables](#wired_variables), [wired_box](#wired_box), [wired_load](#wired_load), [wired_errors](#wired_errors)
+
+## Ai events
+
+### ai_reply
+
+```
+fn ai_reply(&mut self, reply: &AiReply)
+```
+
+The AI has answered what you said with `Ai.ask(…)`, or could not. Permission: [ai](permissions.md#ai).
+
+| Field | What it is |
+|---|---|
+| `talk: String` | The name of the talk. |
+| `text: String` | What it says. |
+| `failure: Option<String>` | Why there is no answer, in the language of the player. |
+| `model: String` | The name of the model that answered. |
+| `tokens_read: u32` | How many tokens it has read for the first time for this answer, with its tools. A token is some letters, and it is what the player pays for. |
+| `tokens_reused: u32` | How many it has read again, which the services that remember them charge at a small part of their price. |
+| `tokens_written: u32` | How many tokens it has written for this answer, with its tools. |
+
+### ai_tool
+
+```
+fn ai_tool(&mut self, tool: &AiTool)
+```
+
+The AI has used one of the tools of a talk, and goes on. Permission: [ai](permissions.md#ai).
+
+| Field | What it is |
+|---|---|
+| `talk: String` | The name of the talk. |
+| `tool: String` | The name of the tool, such as `count_furni`. |
+| `note: String` | What the AI said it was going to do, in the language of the player. It can be empty. |
+| `given: String` | What it gave to the tool, as JSON. |
+| `answer: String` | What the tool answered. |
+| `is_fine: bool` | Whether it worked. If not, `answer` says why, and the AI has been told. |
 
 ## Belongings events
 
@@ -1915,6 +1954,52 @@ The variables you asked for with `Wired.ask_variables()` arrived.
 |---|---|
 | `variables: Vec<WiredVariable>` | Each one of them. |
 
+### wired_box
+
+```
+fn wired_box(&mut self, answer: &WiredAnswer)
+```
+
+A box of the wired that you asked for with `Wired.ask_box(…)`, or that you set up with `Wired.set_up(…)`.
+
+It receives a [WiredAnswer](things.md#wiredanswer).
+
+### wired_load
+
+```
+fn wired_load(&mut self, load: &WiredLoad)
+```
+
+The work of the wired of the room that you asked for with `Wired.ask_load()` arrived.
+
+| Field | What it is |
+|---|---|
+| `cost: f64` | The work they are now. |
+| `most_cost: f64` | The work they can be. Over it, the hotel leaves some undone. |
+| `is_heavy: bool` | Whether the hotel says that the room is heavy. |
+| `furni: u32` | The furni on the floor. |
+| `most_furni: u32` | How many there can be. |
+| `wall_furni: u32` | The furni on the walls. |
+| `most_wall_furni: u32` | How many there can be. |
+| `furni_variables: u32` | The variables of furni that are kept when nobody is in the room. |
+| `most_furni_variables: u32` | How many there can be. |
+| `user_variables: u32` | The variables of users that are kept. |
+| `most_user_variables: u32` | How many there can be. |
+| `room_variables: u32` | The variables of the room that are kept. |
+| `most_room_variables: u32` | How many there can be. |
+
+### wired_errors
+
+```
+fn wired_errors(&mut self, errors: &WiredErrors)
+```
+
+What has failed in the wired, that you asked for with `Wired.ask_errors()`, arrived.
+
+| Field | What it is |
+|---|---|
+| `errors: Vec<WiredError>` | Each kind of failure. |
+
 ## Inside the events
 
 ### Answer
@@ -1973,3 +2058,14 @@ A look saved in the wardrobe.
 |---|---|
 | `place: u32` | Its place, from 1 to 10. |
 | `look: Look` | The look. |
+
+### WiredError
+
+Something that has failed in the wired of the room.
+
+| Field | What it is |
+|---|---|
+| `name: String` | What the hotel calls it. |
+| `category: String` | What kind of failure it is. |
+| `times: u32` | How many times. |
+| `ago: Option<Duration>` | How long ago the last one was. Nothing when it has not happened. |

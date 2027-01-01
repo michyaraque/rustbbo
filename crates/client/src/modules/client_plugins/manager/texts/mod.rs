@@ -47,6 +47,7 @@ pub struct Permissions {
     pub furni: &'static str,
     pub travel: &'static str,
     pub automation: &'static str,
+    pub assistant: &'static str,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -288,6 +289,7 @@ impl Texts {
             Permission::Furni => texts.furni,
             Permission::Travel => texts.travel,
             Permission::Automation => texts.automation,
+            Permission::Ai => texts.assistant,
             other => other.description(),
         }
     }

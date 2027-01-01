@@ -21,6 +21,8 @@ pub mod task;
 pub mod trust;
 pub mod update;
 pub mod usage;
+#[cfg_attr(not(any(windows, target_os = "macos")), path = "no_vault.rs")]
+pub mod vault;
 mod vitals;
 pub mod watchdog;
 #[cfg(windows)]

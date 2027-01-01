@@ -23,6 +23,22 @@ struct WiredBox {
     text: &'static str,
 }
 
+const VARIABLE: &str = "var";
+
+fn placed(class: &str) -> Option<(WiredBox, bool)> {
+    let super::wired_classes::PlacedBox { kind, code, picks } = super::wired_classes::placed(class)?;
+    let specifics = match kind {
+        WiredKind::Trigger => Specifics::Trigger,
+        WiredKind::Action => Specifics::Action { delay_in_pulses: 0 },
+        WiredKind::Condition => CONDITION,
+        WiredKind::Addon => Specifics::Addon,
+        WiredKind::Selector => Specifics::Selector { filter: false, invert: false },
+        WiredKind::Variable => Specifics::Variable,
+    };
+    let new = WiredBox { class: "", at: (0, 0), specifics, code, ints: &[], picks, leaderboard: false, variables: &[], text: "" };
+    Some((new, class.contains(VARIABLE)))
+}
+
 const LEADERBOARD_CODE: i32 = 1005;
 const LEADERBOARD_VARIABLES: [(&str, &str); 2] = [("21", "total_points"), ("22", "coins_won")];
 
@@ -398,6 +414,22 @@ impl DemoWired {
     pub fn add(&mut self, index: usize, furni: Furni, definition: WiredDefinition) {
         self.added.push((index, furni));
         self.boxes.push(definition);
+    }
+
+    pub fn arrived(&mut self, id: i32, type_id: i32, class: &str) {
+        let known = BOXES.iter().find(|known| known.class == class).map(|known| definition(id, type_id, known));
+        let new = || {
+            let (new, has_variables) = placed(class)?;
+            let usual = wired_sources::usual(new.specifics.kind(), class, new.picks);
+            let mut new = definition(id, type_id, &new);
+            if let Some(sources) = usual.filter(|_| !new.advanced_mode) {
+                (new.furni_sources, new.user_sources) = (sources.default_furni.clone(), sources.default_users.clone());
+                (new.input_sources, new.advanced_mode) = (sources, true);
+            }
+            new.context.room_variables_hash = new.context.room_variables_hash.or(has_variables.then_some(super::wired_menu::HASH));
+            Some(new)
+        };
+        self.boxes.extend(known.or_else(new));
     }
 
     pub fn added(&self) -> &[(usize, Furni)] {

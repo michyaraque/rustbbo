@@ -8,7 +8,7 @@ use super::running::{Cause, Running};
 use super::{MOST_WISHES, Plugins, SURPRISE, manager, reach};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
 
-const MOST_WAITED: usize = 200;
+const MOST_WAITED: usize = 1000;
 
 impl Plugins {
     pub(super) fn act(&mut self, ctx: &mut Ctx, index: usize, action: usize, given: Argument) {
@@ -79,7 +79,8 @@ impl Plugins {
     }
 
     pub(super) fn grant(&mut self, ctx: &mut Ctx, index: usize, wishes: Vec<Wish>) {
-        for wish in wishes.into_iter().take(MOST_WISHES) {
+        let (waits, others): (Vec<Wish>, Vec<Wish>) = wishes.into_iter().partition(|wish| matches!(wish, Wish::Wait { .. }));
+        for wish in others.into_iter().take(MOST_WISHES).chain(waits) {
             match wish {
                 Wish::Show { .. } | Wish::Close(_) | Wish::Theme(_) | Wish::Confirm { .. } | Wish::Ask { .. } => {
                     self.fulfil(ctx, index, wish)

@@ -10,6 +10,7 @@ use self::place::{Spot, place};
 use crate::given;
 use crate::names::{docs, take};
 use crate::spelling;
+use crate::tool;
 
 const PLACES: [&str; 10] = ["key", "command", "menu", "toolbar", "every", "window", "tab", "settings", "panel", "overlay"];
 const QUESTIONS: [&str; 2] = ["confirm", "ask"];
@@ -18,6 +19,7 @@ const OVERLAY: &str = "overlay";
 const PANEL: &str = "panel";
 const MENU: &str = "menu";
 const WINDOW: &str = "window";
+const TOOL: &str = "tool";
 
 fn question(function: &mut ImplItemFn, name: &str) -> syn::Result<LitStr> {
     let found = take(&mut function.attrs, name);
@@ -110,6 +112,7 @@ struct Written {
     overlays: Vec<TokenStream>,
     offers: Vec<TokenStream>,
     handles: Vec<TokenStream>,
+    tools: Vec<TokenStream>,
 }
 
 impl Written {
@@ -141,7 +144,11 @@ impl Written {
 
     fn add(&mut self, owner: &str, function: &mut ImplItemFn) -> syn::Result<()> {
         refuse_event(owner, function)?;
-        spelling::check(&function.attrs, &[PLACES.as_slice(), &QUESTIONS].concat())?;
+        spelling::check(&function.attrs, &[PLACES.as_slice(), &QUESTIONS, &[TOOL]].concat())?;
+        let is_tool = !take(&mut function.attrs, TOOL).is_empty();
+        if is_tool {
+            self.tools.push(tool::written(function)?);
+        }
         let found: Vec<_> = PLACES.iter().flat_map(|kind| take(&mut function.attrs, kind).into_iter().map(move |a| (*kind, a))).collect();
         if found.is_empty() {
             let question = function.attrs.iter().find(|attribute| QUESTIONS.iter().any(|name| attribute.path().is_ident(name)));
@@ -226,7 +233,7 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
             written.add(&owner, function)?;
         }
     }
-    let Written { actions, runs, views, overlays, offers, handles } = written;
+    let Written { actions, runs, views, overlays, offers, handles, tools } = written;
     let missing = quote!(::core::result::Result<(), ::plugins::actions::Missing>);
     let halted = quote!(::core::result::Result<(), ::plugins::actions::Halt>);
     Ok(quote! {
@@ -238,6 +245,7 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
 
         impl ::plugins::actions::OnlyOneActionsForEachStruct for #plugin {
             const ACTIONS: &'static [::plugins::actions::Action] = &[#(#actions),*];
+            const TOOLS: &'static [::plugins::tools::Tool<Self>] = &[#(#tools),*];
 
             fn run(&mut self, action: usize, given: &mut ::plugins::actions::Arguments) -> #halted {
                 let _ = &given;

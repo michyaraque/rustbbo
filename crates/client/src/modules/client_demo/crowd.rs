@@ -8,6 +8,7 @@ use super::special::Stuff;
 pub const CROWD: &str = "demo.crowd";
 pub const PILE: &str = "demo.pile";
 pub const QUIET: &str = "demo.quiet";
+pub const EMPTY: &str = "demo.empty";
 
 const FIRST_UNIT: i32 = 100;
 const FIRST_ACCOUNT: i32 = 10_000;
@@ -228,6 +229,14 @@ impl DemoRoom {
     pub fn quieted(mut self, furnidata: &Furnidata) -> Self {
         self.quiet = true;
         self.furni = STILL.iter().filter_map(|&(class, (x, y))| Some(Furni::of(furnidata.find_floor(class)?, x, y, 0.0, 2, "0"))).collect();
+        self
+    }
+
+    pub fn emptied(mut self) -> Self {
+        self.quiet = true;
+        self.furni.clear();
+        self.wall.clear();
+        self.wired = Default::default();
         self
     }
 

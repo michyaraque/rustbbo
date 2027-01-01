@@ -7,7 +7,7 @@ use ureq::unversioned::resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver
 use ureq::unversioned::transport::{DefaultConnector, NextTimeout};
 
 use super::trust;
-use crate::exchange::{Call, Method, Reply, RequestError};
+use crate::exchange::{Call, Method, Reply, RequestError, Route};
 
 const MAX_BODY: u64 = 64 << 20;
 const MOST_REPLY_HEADERS: usize = 64;
@@ -81,6 +81,18 @@ impl Resolver for PublicResolver {
     }
 }
 
+#[derive(Debug, Default)]
+struct OwnResolver(DefaultResolver);
+
+impl Resolver for OwnResolver {
+    fn resolve(&self, uri: &Uri, config: &Config, timeout: NextTimeout) -> Result<ResolvedSocketAddrs, ureq::Error> {
+        let found = self.0.resolve(uri, config, timeout)?;
+        let mut own = self.empty();
+        found.iter().filter(|address| address.ip().is_loopback()).for_each(|address| own.push(*address));
+        if own.is_empty() { Err(ureq::Error::HostNotFound) } else { Ok(own) }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Stranger {
     agent: ureq::Agent,
@@ -88,13 +100,19 @@ pub struct Stranger {
 
 impl Default for Stranger {
     fn default() -> Self {
-        let config = trust::agent()
-            .timeout_global(Some(STRANGER_TIMEOUT))
-            .https_only(true)
-            .max_redirects(0)
-            .user_agent("")
-            .build();
-        Self { agent: ureq::Agent::with_parts(config, DefaultConnector::default(), PublicResolver::default()) }
+        Self::patient(Route::Internet, STRANGER_TIMEOUT)
+    }
+}
+
+impl Stranger {
+    pub fn patient(route: Route, patience: Duration) -> Self {
+        let config = trust::agent().timeout_global(Some(patience)).max_redirects(0).user_agent("");
+        let connector = DefaultConnector::default();
+        let agent = match route {
+            Route::Internet => ureq::Agent::with_parts(config.https_only(true).build(), connector, PublicResolver::default()),
+            Route::ThisComputer => ureq::Agent::with_parts(config.proxy(None).build(), connector, OwnResolver::default()),
+        };
+        Self { agent }
     }
 }
 
@@ -245,5 +263,36 @@ mod tests {
         assert!(matches!(&answer, Err(RequestError::Transport(why)) if *why == ureq::Error::HostNotFound.to_string()), "{answer:?}");
         port.set_nonblocking(true).expect("a listener");
         assert!(port.accept().is_err(), "nobody knocked");
+    }
+
+    fn answering_once() -> (u16, std::thread::JoinHandle<()>) {
+        let port = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let number = port.local_addr().expect("its address").port();
+        let answering = std::thread::spawn(move || {
+            let (mut stream, _) = port.accept().expect("a connection");
+            let _ = std::io::Read::read(&mut stream, &mut [0; 1024]);
+            let reply = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
+            std::io::Write::write_all(&mut stream, reply).expect("a reply");
+        });
+        (number, answering)
+    }
+
+    #[test]
+    fn only_the_way_to_this_computer_reaches_it_and_nothing_else() {
+        let own = Stranger::patient(Route::ThisComputer, Duration::from_secs(5));
+        let (port, answering) = answering_once();
+        assert_eq!(pollster::block_on(own.ask(&format!("http://localhost:{port}/"), None, 10)), Ok(b"ok".to_vec()));
+        answering.join().expect("the program answers");
+        for address in ["http://192.0.2.1:80/", "https://8.8.8.8/"] {
+            let answer = pollster::block_on(own.ask(address, None, 10));
+            assert_eq!(answer, Err(RequestError::Transport(ureq::Error::HostNotFound.to_string())), "{address}");
+        }
+    }
+
+    #[test]
+    fn what_goes_to_this_computer_never_goes_through_a_proxy() {
+        let own = Stranger::patient(Route::ThisComputer, Duration::from_secs(5));
+        assert!(own.agent.config().proxy().is_none() && own.agent.config().max_redirects() == 0);
+        assert!(Stranger::default().agent.config().https_only());
     }
 }

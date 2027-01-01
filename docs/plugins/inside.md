@@ -9,6 +9,7 @@ This page is for those who work on the client. You do not need it to write a plu
 | `crates/plugin_host` | reads packages and runs them with a limit of memory and work |
 | `crates/cargo_plugin` | the command `cargo plugin` |
 | `crates/plugins/src/testing` | the pretend client of the tests of a plugin |
+| `crates/assistant` | the conversation with the AI, its tools and the format of each service |
 | `crates/client/src/modules/client_plugins` | the side of the client: loads them, tells them what happens and shows their windows |
 
 ## Calls
@@ -24,6 +25,25 @@ The order matters: see [When the API changes](#when-the-api-changes).
 
 A call with `#[doc(hidden)]` only travels: the author does not see it, and another method is what they use. `furni.move_to(…)` has
 one for the floor and one for the walls, because the format of the first one was already published.
+
+## The AI
+
+The plugin never talks with it. `Ai.ask` gives the client a `Talk` with the specifications of its tools
+(`crates/plugins/src/tools.rs`), and the client sends it back `Input::Tool` for each one the AI uses, which goes through the same
+`Desk` as any other call. `Rhythm::Asked` leaves out what others notice, and `Rhythm::Automated` does not. A tool that answers `Told::Later` is sent again every 50 ms
+with the same, and `Input::StopTool` tells it when nobody waits any more.
+
+`FurniTools` is in `crates/plugins/src/tools/build`: `orders.rs` reads the lines, `work.rs` has what each one needs to become true in the
+room and goes on when it is, and `pad.rs` chooses the stacking tile.
+
+`crates/assistant` has the conversation and the format of each service, without network except in `send.rs` and `native.rs`. The
+history only grows at its end during a question, and what the AI said goes back as it came. The next question begins with what was said
+and without the tools. `session.rs` keeps Claude Code open meanwhile. The one that the player has chosen is in
+`crates/client/src/assistant`, and each plugin has its talks in `client_plugins/kept/talks.rs`.
+
+A tool can need more work than what fits in a picture of the screen. `Machine::begin` runs the plugin until its time is over and leaves it half done,
+and `Machine::go_on` goes on in the next one (`crates/plugin_host/src/machine/turns.rs`). A plugin does one thing at a time: if something else is
+asked meanwhile, the tool is finished first, with the permissions it began with (`client_plugins/running/tooling.rs`).
 
 ## Permissions
 

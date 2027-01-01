@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 use std::time::Duration;
 
+use assistant::{Spent, ToolCall};
 use plugins::actions::{Action, Argument};
 use plugins::api::Call;
 use plugins::events::Event;
@@ -10,9 +11,11 @@ use plugins::message::{Input, Output};
 use plugins::ui::Change;
 
 use crate::modules::client_demo::rehearsal::TERMINAL;
+use crate::modules::client_plugins::kept::Round;
 
 const MOST_ENTRIES: usize = 600;
 const LONGEST: usize = 260;
+const LONGEST_OF_THE_AI: usize = 3000;
 const SECOND: f64 = 1.0;
 const CANCELLED: &str = "cancelled";
 
@@ -22,11 +25,12 @@ pub enum Topic {
     Event,
     Action,
     Call,
+    Assistant,
     Trouble,
 }
 
 impl Topic {
-    pub const ALL: [Self; 5] = [Self::Log, Self::Event, Self::Action, Self::Call, Self::Trouble];
+    pub const ALL: [Self; 6] = [Self::Log, Self::Event, Self::Action, Self::Call, Self::Assistant, Self::Trouble];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -34,8 +38,13 @@ impl Topic {
             Self::Event => "Events",
             Self::Action => "Actions",
             Self::Call => "Calls",
+            Self::Assistant => "AI",
             Self::Trouble => "Errors",
         }
+    }
+
+    fn longest(self) -> usize {
+        if self == Self::Assistant { LONGEST_OF_THE_AI } else { LONGEST }
     }
 }
 
@@ -80,8 +89,8 @@ struct Journal {
     efforts: BTreeMap<String, Effort>,
 }
 
-fn short(text: &str) -> String {
-    match text.char_indices().nth(LONGEST) {
+fn short(text: &str, longest: usize) -> String {
+    match text.char_indices().nth(longest) {
         Some((end, _)) => format!("{}…", &text[..end]),
         None => text.to_owned(),
     }
@@ -163,7 +172,7 @@ fn story(input: &Input, actions: &[Action]) -> Option<(Topic, String)> {
 
 impl Journal {
     fn add(&mut self, plugin: &str, topic: Topic, text: &str, now: f64) -> u64 {
-        let text = short(text);
+        let text = short(text, topic.longest());
         let is_again = |last: &&mut Entry| (last.plugin.as_str(), last.topic, last.text.as_str()) == (plugin, topic, text.as_str());
         if let Some(last) = self.entries.back_mut().filter(is_again) {
             (last.at, last.times) = (now, last.times + 1);
@@ -189,7 +198,7 @@ impl Journal {
 
     fn close(&mut self, number: u64, answer: &str, took: Duration) {
         if let Some(entry) = self.entries.iter_mut().rev().find(|entry| entry.number == number) {
-            (entry.answer, entry.took) = (short(answer), took);
+            (entry.answer, entry.took) = (short(answer, entry.topic.longest()), took);
         }
     }
 }
@@ -241,6 +250,28 @@ impl Diary {
         if journal.is_kept {
             journal.add(plugin, Topic::Trouble, text, now);
         }
+    }
+
+    fn of_the_ai(&self, plugin: &str, (text, answer): (&str, &str), (now, took): (f64, Duration)) {
+        let mut journal = self.0.borrow_mut();
+        if journal.is_kept {
+            log::info!(target: TERMINAL, "{plugin}: AI: {text} {answer}");
+            let number = journal.add(plugin, Topic::Assistant, text, now);
+            journal.close(number, answer, took);
+        }
+    }
+
+    pub fn round(&self, plugin: &str, Round { model, step, note, thought, spent, took }: &Round, now: f64) {
+        let Spent { fresh, reused, written } = spent;
+        let told = format!("step {step} of {model}: {fresh} tokens new, {reused} reused, {written} written");
+        let said = [("thinks: ", thought), ("says: ", note)];
+        let said = said.iter().filter(|(_, words)| !words.is_empty()).map(|(how, words)| format!("{how}{words}"));
+        self.of_the_ai(plugin, (&told, &said.collect::<Vec<_>>().join("\n")), (now, *took));
+    }
+
+    pub fn tool(&self, plugin: &str, call: &ToolCall, (answer, is_fine): (&str, bool), now: f64) {
+        let answer = if is_fine { answer.to_owned() } else { format!("it did not work: {answer}") };
+        self.of_the_ai(plugin, (&format!("uses {} {}", call.name, call.given), &answer), (now, Duration::ZERO));
     }
 
     pub fn begin(&self, plugin: &str, input: &Input, actions: &[Action], now: f64) {

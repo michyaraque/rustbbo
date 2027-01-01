@@ -1,4 +1,5 @@
 pub mod client_alert;
+pub mod client_assistant;
 pub mod client_disconnect;
 pub mod client_exit;
 pub mod client_demo;
@@ -72,6 +73,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_graphics::SlowLights>()
         .register::<client_graphics::NewLights>()
         .register::<client_language::Languages>()
+        .register::<client_assistant::AssistantChoice>()
         .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()
         .register::<client_loading::skeleton::LoadingSkeleton>()

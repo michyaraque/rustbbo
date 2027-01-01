@@ -21,7 +21,14 @@ use crate::windows::dropdown::DropPopup;
 
 const NAME: &str = "game_furni_recolor";
 const RECOLORABLE_LOGIC: &str = "furniture_recolorable";
-const ONLY_THIS_ONE: i32 = 0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    OnlyThisOne = 0,
+    SameColor = 1,
+    SameKind = 2,
+    SameKindAndColor = 3,
+}
 
 struct Open {
     furni_id: i32,
@@ -62,9 +69,9 @@ pub fn palette_of(state: &State, furni_id: i32) -> Vec<u32> {
     palette(&boot.gamedata.variables, &class_of(&boot.gamedata, furni.object.type_id))
 }
 
-pub fn paint(ctx: &mut Ctx, furni_id: i32, color: u32) {
+pub fn paint(ctx: &mut Ctx, furni_id: i32, scope: Scope, color: u32) {
     if has_rights(ctx.state) && palette_of(ctx.state, furni_id).contains(&color) {
-        ctx.post(&RecolorFurniture { furni_id, scope: ONLY_THIS_ONE, color });
+        ctx.post(&RecolorFurniture { furni_id, scope: scope as i32, color });
     }
 }
 

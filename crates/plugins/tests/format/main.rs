@@ -94,7 +94,7 @@ fn read(text: &str) -> Option<Published> {
 }
 
 fn reaches_who_asked(line: &str) -> bool {
-    ["Told EventKind[", "Told PacketName[", "Told Change[5] Slot", "Told Change[6] Canvas", "Told Change[7] Seen", "Told Change[8] Key", "Told Change[9] Moved", "Told Change[10] Submitted", "Told Change[11] Worn"].iter().any(|start| line.starts_with(start))
+    ["Told EventKind[", "Told PacketName[", "Told Change[5] Slot", "Told Change[6] Canvas", "Told Change[7] Seen", "Told Change[8] Key", "Told Change[9] Moved", "Told Change[10] Submitted", "Told Change[11] Worn", "Told Input[9] Tool", "Told Input[10] StopTool"].iter().any(|start| line.starts_with(start))
 }
 
 fn is_addition(line: &str, before: &BTreeSet<String>) -> bool {

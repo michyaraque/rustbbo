@@ -20,7 +20,7 @@ Calls: [`Avatar.click`](calls.md#avatar), [`Furniture.click`](calls.md#furniture
 
 Use, move and pick up the furni of the room in your name.
 
-Calls: [`Furniture.use_it`](calls.md#furniture), [`Furniture.move_to`](calls.md#furniture), [`Furniture.turn`](calls.md#furniture), [`Furniture.pick_up`](calls.md#furniture), [`Furniture.recolor`](calls.md#furniture), [`Furniture.set_stack_height`](calls.md#furniture), [`MoodLight.switch`](calls.md#moodlight), [`MoodLight.ask`](calls.md#moodlight), [`MoodLight.apply`](calls.md#moodlight).
+Calls: [`Furniture.use_it`](calls.md#furniture), [`Furniture.move_to`](calls.md#furniture), [`Furniture.turn`](calls.md#furniture), [`Furniture.pick_up`](calls.md#furniture), [`Furniture.recolor`](calls.md#furniture), [`Furniture.set_stack_height`](calls.md#furniture), [`Furniture.recolor_alike`](calls.md#furniture), [`MoodLight.switch`](calls.md#moodlight), [`MoodLight.ask`](calls.md#moodlight), [`MoodLight.apply`](calls.md#moodlight).
 
 Events: [move_furni](events.md#move_furni), [moods](events.md#moods).
 
@@ -214,7 +214,7 @@ Events: [packet_in](events.md#packet_in), [packet_out](events.md#packet_out).
 
 Change the values of the wired of the rooms where you may. That can also move and turn their furni and users.
 
-Calls: [`Wired.set_value`](calls.md#wired).
+Calls: [`Wired.set_value`](calls.md#wired), [`Wired.set_up`](calls.md#wired).
 
 ## external_variables
 
@@ -233,3 +233,11 @@ Calls: [`Clock.automate`](calls.md#clock).
 Change the floor of the rooms where you may, for everybody, only when you click something in its window.
 
 Calls: [`FloorEditor.save`](calls.md#flooreditor).
+
+## ai
+
+Use the AI you have chosen, which can cost you money, and tell it what the plugin can see.
+
+Calls: [`Ai.stop`](calls.md#ai), [`Ai.forget`](calls.md#ai), [`Ai.models`](calls.md#ai), [`Ai.model`](calls.md#ai).
+
+Events: [ai_reply](events.md#ai_reply), [ai_tool](events.md#ai_tool).

@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "In deinem Namen Möbel benutzen, verschieben und aufheben",
         travel: "Dich in andere Räume bringen",
         automation: "Von selbst Dinge in deinem Namen wiederholen, zum Beispiel sprechen oder Möbel benutzen, auch wenn du weg bist",
+        assistant: "Die KI nutzen, die du gewählt hast, was Geld kosten kann, und ihr sagen, was das Plugin sieht",
     },
 };

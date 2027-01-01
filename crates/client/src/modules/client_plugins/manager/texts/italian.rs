@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "Usare, spostare e raccogliere furni a tuo nome",
         travel: "Portarti in altre stanze",
         automation: "Ripetere da solo azioni a tuo nome, come parlare o usare i furni, anche quando non ci sei",
+        assistant: "Usare l'IA che hai scelto, che può costarti denaro, e dirle quello che il plugin può vedere",
     },
 };

@@ -8,6 +8,7 @@ use crate::prelude::*;
 pub const ENUMS: &[Choices] = &[
     Again::LISTED,
     AlertSource::LISTED,
+    Alike::LISTED,
     BanTime::LISTED,
     Belongings::LISTED,
     Bubble::LISTED,
@@ -62,6 +63,7 @@ pub const ENUMS: &[Choices] = &[
     WallSide::LISTED,
     Weekday::LISTED,
     WhoCan::LISTED,
+    WiredKind::LISTED,
     WordLook::LISTED,
     Zoom::LISTED,
 ];

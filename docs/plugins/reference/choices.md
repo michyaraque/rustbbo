@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every enum. All of them have `ALL`, a list with every choice, and `name()` and `description()`. They can be settings, and `ui.choice` and `ui.radio` show them.
 
-[Again](#again) · [AlertSource](#alertsource) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Cursor](#cursor) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NameTag](#nametag) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [WallSide](#wallside) · [Weekday](#weekday) · [WhoCan](#whocan) · [WordLook](#wordlook) · [Zoom](#zoom)
+[Again](#again) · [AlertSource](#alertsource) · [Alike](#alike) · [BanTime](#bantime) · [Belongings](#belongings) · [Bubble](#bubble) · [ClientSetting](#clientsetting) · [Club](#club) · [Corner](#corner) · [Currency](#currency) · [Cursor](#cursor) · [Dance](#dance) · [Direction](#direction) · [Door](#door) · [Expression](#expression) · [FloorChange](#floorchange) · [Gender](#gender) · [GroupDoor](#groupdoor) · [GroupRole](#grouprole) · [Holder](#holder) · [HotelName](#hotelname) · [Key](#key) · [LookIn](#lookin) · [LookPart](#lookpart) · [MarketOrder](#marketorder) · [Menu](#menu) · [Modifier](#modifier) · [NameTag](#nametag) · [NotificationKind](#notificationkind) · [Page](#page) · [Panel](#panel) · [PetOrder](#petorder) · [Pose](#pose) · [Posture](#posture) · [PrizeSource](#prizesource) · [Relationship](#relationship) · [RoomList](#roomlist) · [RoomPart](#roompart) · [RoomRights](#roomrights) · [RoomShow](#roomshow) · [SaleState](#salestate) · [ScreenPart](#screenpart) · [Sign](#sign) · [SnowWarStage](#snowwarstage) · [Sound](#sound) · [Speaker](#speaker) · [TaskState](#taskstate) · [TextPlace](#textplace) · [Trading](#trading) · [Voice](#voice) · [Volume](#volume) · [Vote](#vote) · [WallSide](#wallside) · [Weekday](#weekday) · [WhoCan](#whocan) · [WiredKind](#wiredkind) · [WordLook](#wordlook) · [Zoom](#zoom)
 
 ## Again
 
@@ -23,6 +23,16 @@ Who sends an alert.
 |---|---|
 | `AlertSource::Hotel` | The hotel, to everybody. |
 | `AlertSource::MessageOfTheDay` | The message of the day. |
+
+## Alike
+
+What makes a furni be like another, to paint them together.
+
+| Choice | What it is |
+|---|---|
+| `Alike::Color` | They are painted with the same colour, whatever they are. |
+| `Alike::Kind` | They are of the same kind, with any colour. |
+| `Alike::KindAndColor` | They are of the same kind and painted with the same colour. |
 
 ## BanTime
 
@@ -973,6 +983,19 @@ Who may do something in a room.
 | `WhoCan::Everybody` | Everybody. |
 | `WhoCan::GroupAdmins` | The administrators of its group. |
 | `WhoCan::GroupAdminsAndRights` | The administrators of its group and those with rights. |
+
+## WiredKind
+
+What a box of the wired is.
+
+| Choice | What it is |
+|---|---|
+| `WiredKind::Trigger` | It says when the wired works. |
+| `WiredKind::Effect` | It does something. |
+| `WiredKind::Condition` | The wired only goes on when it is so. |
+| `WiredKind::Addon` | It changes how the rest of the wired works. |
+| `WiredKind::Selector` | It chooses the furni or the users the wired works with. |
+| `WiredKind::Variable` | It makes a variable. |
 
 ## WordLook
 

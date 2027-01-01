@@ -1,0 +1,20 @@
+[package]
+name = "assistant"
+description = "Talks with the AI the player has chosen: the loop of its tools and the format of each provider"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+log = "0.4.35"
+platform = { path = "../platform" }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+zeroize = "1.9.2"
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+anthropic = { version = "0.5.0", default-features = false }
+
+[dev-dependencies]
+pollster = "1.0.3"

@@ -1,5 +1,6 @@
 mod acting;
 mod answers;
+mod assisting;
 mod audience;
 mod bubbles;
 pub mod catalogue;
@@ -293,6 +294,7 @@ impl Module<Client> for Plugins {
         self.follow_shop(ctx);
         self.tell_variables(ctx);
         self.settle_pace();
+        self.show_assistant(ctx);
         if self.pace == Pace::Resting {
             return;
         }
@@ -302,6 +304,7 @@ impl Module<Client> for Plugins {
         self.show_texts(ctx);
         self.follow_writing(ctx);
         self.answer_variables(ctx);
+        self.answer_boxes(ctx);
         self.ask_collections(ctx);
         for index in 0..self.running.len() {
             let wishes = self.running[index].errands(ctx, now);
@@ -331,6 +334,7 @@ impl Module<Client> for Plugins {
                     browser::open(&address);
                 }
             }
+            Event::StopAssistant(id) => self.stop_assistant(id),
             Event::FileDropped(path) if handed::is_plugin(path) => self.files.take(path.clone(), manager::language(ctx.state).tag()),
             Event::Dismissed(ConfirmAction::VisitPage) | Event::ConfirmWithdrawn(ConfirmAction::VisitPage) => self.visit = None,
             _ => {}

@@ -11,6 +11,7 @@ use super::shelf::Condition;
 use super::texts::Texts;
 use super::{Binding, Extra, Manager, MenuOf, NAME, Order, Origin, SEARCH, Shown, Summary, look, texts};
 use crate::additions::CATALOGUE_LINK;
+use crate::assistant::LINK;
 use crate::host::{Ctx, Event, Focus};
 use crate::windows::{drop_list, dropdown, panel};
 
@@ -137,6 +138,13 @@ impl Manager {
             }
             Click::More(id) => self.open_extras(ctx, shown, id),
             Click::Catalogue => ctx.emit(Event::ClientLink(CATALOGUE_LINK.into())),
+            Click::ChooseAssistant => ctx.emit(Event::ClientLink(LINK.into())),
+            Click::ChooseModel(id) => {
+                let name = self.sight(ctx.state, shown).name(&id).to_owned();
+                ctx.emit(Event::ClientLink(format!("{LINK}/{id}/{name}")));
+            }
+            Click::StopAssistant(id) => return Some(Order::StopAssistant(id)),
+            Click::ForgetTalks(id) => return Some(Order::ForgetTalks(id)),
             Click::OpenFolder => return Some(Order::OpenFolder),
             Click::AddFile => return Some(Order::AddFile),
             Click::LookAgain => return Some(Order::Look),

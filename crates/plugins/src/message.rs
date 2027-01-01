@@ -6,6 +6,7 @@ use crate::actions::{Action, Argument, Missing, Offer, Replies};
 use crate::events::{Event, EventKind, Happening};
 use crate::overlay::Mark;
 use crate::packets::PacketName;
+use crate::tools::Told;
 use crate::ui::{Touch, Widget};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -19,6 +20,8 @@ pub enum Input<E = Event> {
     Offer { action: u32, place: u32, given: Argument },
     Overlay { action: u32 },
     Save,
+    Tool { name: String, given: String },
+    StopTool,
 }
 
 impl<E: Happening> Input<E> {
@@ -37,6 +40,8 @@ impl<E: Happening> Input<E> {
             | Self::Offer { action: index, .. }
             | Self::Overlay { action: index } => action(index),
             Self::Wake { .. } => "what `Clock` runs later".to_owned(),
+            Self::Tool { name, .. } => format!("`{name}`"),
+            Self::StopTool => "a tool that is stopped".to_owned(),
             Self::Describe | Self::Start { .. } | Self::Save => "its settings".to_owned(),
         }
     }
@@ -56,6 +61,7 @@ pub enum Output<E = Event> {
     Offer(Offer),
     Overlay(Vec<Mark>),
     Saved(String),
+    Told(Told),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

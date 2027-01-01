@@ -38,6 +38,18 @@ impl fmt::Display for FurniId {
 }
 
 choices! {
+    /// What makes a furni be like another, to paint them together.
+    Alike {
+        /// They are painted with the same colour, whatever they are.
+        Color,
+        /// They are of the same kind, with any colour.
+        Kind,
+        /// They are of the same kind and painted with the same colour.
+        KindAndColor,
+    }
+}
+
+choices! {
     /// Where something looks. `South` and `East` look to the front of the screen.
     Direction {
         /// To the right and back.
@@ -149,7 +161,7 @@ impl FurniClass {
         Furniture.class_named(name)
     }
 
-    /// The ones whose name has these words, 100 at most.
+    /// The ones whose name has these words, or whose code begins so, 100 at most.
     pub fn search(words: impl ToString) -> Vec<Self> {
         Furniture.search_classes(words)
     }
@@ -280,6 +292,13 @@ impl Furni {
     #[track_caller]
     pub fn recolor(&self, color: Color) {
         Furniture.recolor(self.id, color);
+    }
+
+    /// Paints together all the furni of the room that are like it, also those placed for something else: to paint only some of them, use
+    /// `recolor` with each one.
+    #[track_caller]
+    pub fn recolor_alike(&self, alike: Alike, color: Color) {
+        Furniture.recolor_alike(self.id, alike, color);
     }
 
     /// Gives it its height, from 0 to 80, when it is a stacking or walking tile and you may. What is left on it stays at that height.

@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::objects::Tile;
-use crate::room::{CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, FurniSpot, Photo, WallSpot};
+use crate::room::{Alike, CarriedSpot, Direction, Furni, FurniClass, FurniId, FurniLook, FurniShape, FurniSpot, Photo, WallSpot};
 
 /// The furni of the room.
 #[plugin_macros::calls(Furniture)]
@@ -29,7 +29,7 @@ pub trait FurnitureHost {
     /// A kind of furni of the hotel by its name or its code. `FurniClass::named("…")` does the same.
     fn class_named(&mut self, name: &str) -> Option<FurniClass>;
 
-    /// The kinds of furni whose name has these words, 100 at most. `FurniClass::search("…")` does the same.
+    /// The kinds of furni whose name has these words, or whose code begins so, 100 at most. `FurniClass::search("…")` does the same.
     fn search_classes(&mut self, words: &str) -> Vec<FurniClass>;
 
     /// The photo that one of the wall shows. `furni.photo()` does the same.
@@ -107,4 +107,9 @@ pub trait FurnitureHost {
     #[doc(hidden)]
     #[needs(Furni)]
     fn move_on_wall(&mut self, id: FurniId, spot: WallSpot);
+
+    /// Paints together all the furni of the room that are like one, when you have rights. Be careful: it also paints those that somebody
+    /// placed for something else. `furni.recolor_alike(Alike::Color, color)` does the same.
+    #[needs(Furni)]
+    fn recolor_alike(&mut self, id: FurniId, alike: Alike, color: Color);
 }

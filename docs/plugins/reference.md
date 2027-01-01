@@ -4,13 +4,13 @@ Everything the API has. These pages are written from the code, so they are never
 
 | Page | What it has |
 |---|---|
-| [Calls](reference/calls.md) | 340 calls in 41 areas: what you can ask of the client |
-| [Events](reference/events.md) | 129 events: what you can listen to, change and stop |
+| [Calls](reference/calls.md) | 354 calls in 42 areas: what you can ask of the client |
+| [Events](reference/events.md) | 134 events: what you can listen to, change and stop |
 | [Places and attributes](reference/places.md) | where a method appears and what goes over a struct or a field |
 | [Windows and drawings](reference/interface.md) | the controls of a window and what is drawn over the room |
 | [Things](reference/things.md) | users, furni, rooms, looks…: their fields and what can be done with them |
-| [Choices](reference/choices.md) | 56 enums: sounds, keys, bubbles, windows… |
-| [Permissions](reference/permissions.md) | 32 permissions and what needs each one |
+| [Choices](reference/choices.md) | 58 enums: sounds, keys, bubbles, windows… |
+| [Permissions](reference/permissions.md) | 33 permissions and what needs each one |
 | [Messages](reference/messages.md) | 1246 messages between the client and the hotel |
 | [The pretend client](reference/testing.md) | what the tests of a plugin can do and ask |
 
@@ -59,3 +59,4 @@ Everything the API has. These pages are written from the code, so they are never
 | [Client](reference/calls.md#client) | Client settings and behaviours. Changes the player makes to settings win over plugin overrides. |
 | [FloorEditor](reference/calls.md#flooreditor) | The editor of the floor of the room. `Page::FloorEditor` opens it. |
 | [FriendBar](reference/calls.md#friendbar) | The bar with your friends, at the bottom. Everything goes back to how it was when the plugin stops. |
+| [Ai](reference/calls.md#ai) | The AI of the services the player has connected. What it can do is what the plugin lets it: its methods with `#[tool]` and the groups of each talk. The plugin never sees a key. |

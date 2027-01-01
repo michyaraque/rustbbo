@@ -1,5 +1,6 @@
 //! What a plugin can ask of the client, by area.
 
+mod ai;
 mod avatar;
 mod camera;
 mod chat;
@@ -44,6 +45,7 @@ pub(crate) mod wired;
 
 use serde::{Deserialize, Serialize};
 
+pub use self::ai::{Ai, AiHost, AiModel, AiProgress, Talk};
 pub use self::avatar::{Avatar, AvatarHost};
 pub use self::camera::{Camera, CameraHost, RoomShow, Zoom};
 pub use self::chat::{Chat, ChatHost, CommandInfo, PastLine};
@@ -84,9 +86,12 @@ pub use self::trade::{Trade, TradeHost};
 pub use self::users::{BanTime, Users, UsersHost};
 pub use self::web::{Body, Method, Request, Web, WebHost};
 pub use self::windows::{Windows, WindowsHost};
-pub use self::wired::{FurniValue, Holder, Wired, WiredHost, WiredOwner, WiredValue, WiredVariable};
+pub use self::wired::{
+    FurniValue, Holder, Wired, WiredAnswer, WiredBox, WiredChange, WiredField, WiredFieldChange, WiredFieldValue, WiredHost, WiredKind, WiredOwner,
+    WiredValue, WiredVariable,
+};
 pub(crate) use self::{
-    avatar::AvatarCall, camera::CameraCall, chat::ChatCall, client::ClientCall, clipboard::ClipboardCall, clock::ClockCall,
+    ai::AiCall, avatar::AvatarCall, camera::CameraCall, chat::ChatCall, client::ClientCall, clipboard::ClipboardCall, clock::ClockCall,
     collectibles::CollectiblesCall, console::ConsoleCall, floor_editor::FloorEditorCall, friend_bar::FriendBarCall, friends::FriendsCall,
     furniture::FurnitureCall, groups::GroupsCall, hotel::HotelCall, inventory::InventoryCall, keyboard::KeyboardCall, looks::LooksCall,
     market::MarketCall, me::MeCall, mood_light::MoodLightCall, my_room::MyRoomCall, navigator::NavigatorCall,
@@ -212,4 +217,5 @@ areas! {
     Client(ClientCall, ClientHost),
     FloorEditor(FloorEditorCall, FloorEditorHost),
     FriendBar(FriendBarCall, FriendBarHost),
+    Ai(AiCall, AiHost),
 }

@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "Use, move and pick up furni in your name",
         travel: "Take you to other rooms",
         automation: "Repeat things in your name by itself, such as speaking or using furni, also while you are away",
+        assistant: "Use the AI you have chosen, which can cost you money, and tell it what the plugin can see",
     },
 };

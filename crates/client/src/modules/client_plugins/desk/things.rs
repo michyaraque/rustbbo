@@ -46,15 +46,19 @@ fn begins_a_word(name: &str, words: &str) -> bool {
     name.match_indices(words).any(|(at, _)| !name[..at].ends_with(char::is_alphanumeric))
 }
 
+const CODE_MARK: char = '_';
+
 pub fn kinds_with(gamedata: &Gamedata, words: &str, is_wanted: impl Fn(&FurniType) -> bool) -> Vec<FurniClass> {
     let words = words.to_lowercase();
+    let is_code = words.contains(CODE_MARK);
     let mut found: Vec<_> = gamedata
         .furnidata
         .types()
         .filter(|(kind, _)| is_wanted(kind))
         .filter_map(|(kind, on_wall)| {
             let name = kind.name.to_lowercase();
-            name.contains(&words).then(|| (!begins_a_word(&name, &words), kind, on_wall))
+            let is_called = name.contains(&words) || (is_code && kind.classname.starts_with(&words));
+            is_called.then(|| (!begins_a_word(&name, &words), kind, on_wall))
         })
         .collect();
     found.sort_unstable_by_key(|&(is_inside, kind, on_wall)| (is_inside, &kind.name, kind.id, on_wall));

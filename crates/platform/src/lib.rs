@@ -39,7 +39,7 @@ pub mod handed {
 }
 
 pub mod http {
-    pub use crate::exchange::{Call, Method, Reply, RequestError};
+    pub use crate::exchange::{Call, Method, Reply, RequestError, Route};
     pub use crate::imp::http::{Client, Stranger};
     #[cfg(not(target_family = "wasm"))]
     pub use crate::imp::trust::agent;
@@ -94,7 +94,13 @@ pub mod watchdog {
 }
 
 pub mod program {
-    pub use crate::imp::program::read_ahead;
+    pub use crate::exchange::{Errand, Launch, RunError};
+    pub use crate::imp::program::{CLOSED, Opened, find, open, read_ahead, run};
+}
+
+pub mod vault {
+    pub use crate::exchange::VaultError;
+    pub use crate::imp::vault::{forget, read, save};
 }
 
 pub mod vitals {

@@ -19,6 +19,8 @@ pub enum Order {
     },
     StartAgain(String),
     Remove(String),
+    StopAssistant(String),
+    ForgetTalks(String),
     Discard(PathBuf),
     Rebind {
         id: String,

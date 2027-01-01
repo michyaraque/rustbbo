@@ -115,6 +115,14 @@ impl Plugins {
         !asked.is_empty()
     }
 
+    pub(super) fn answer_boxes(&mut self, ctx: &mut Ctx) {
+        for furni in self.answers.waited(EventKind::WiredBox) {
+            if let Some(answer) = translate::wired::box_answer(ctx.state, furni) {
+                self.answer(ctx, furni, &answer.into());
+            }
+        }
+    }
+
     pub(super) fn answer_variables(&mut self, ctx: &mut Ctx) {
         if self.answers.is_waited(EventKind::WiredVariables)
             && let Some(event) = translate::wired::settled(ctx.state)

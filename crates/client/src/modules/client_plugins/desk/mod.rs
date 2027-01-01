@@ -1,3 +1,4 @@
+mod ai;
 mod avatar;
 mod chat;
 mod client;
@@ -120,8 +121,9 @@ impl<'a, 'c> Desk<'a, 'c> {
 
     fn leaves_out(&mut self, call: &Call) -> bool {
         let is_left_out = self.kept.automation.is_asked() && self.kept.rhythm.is_some_and(|rhythm| !rhythm.allows(call));
-        if is_left_out && self.kept.automation.explains() {
-            self.kept.diary.trouble(&self.package.about.id, &rhythm::explained(call), self.ctx.time());
+        self.kept.has_left_out |= is_left_out;
+        if let Some(rhythm) = self.kept.rhythm.filter(|_| is_left_out && self.kept.automation.explains()) {
+            self.kept.diary.trouble(&self.package.about.id, &rhythm::explained(call, rhythm), self.ctx.time());
         }
         is_left_out
     }

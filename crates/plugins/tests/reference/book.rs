@@ -64,6 +64,7 @@ fn heard(source: &Source) -> Vec<Heard> {
             "RoomSettings" => "my_room",
             "Song" => "notifications",
             "User" => "users",
+            "WiredAnswer" => "wired",
             own => Some(source.thing(own))
                 .filter(|thing| thing.is_event)
                 .map(|thing| thing.file.as_str())

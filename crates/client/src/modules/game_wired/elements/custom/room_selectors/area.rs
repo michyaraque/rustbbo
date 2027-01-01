@@ -51,6 +51,10 @@ impl Logic for InArea {
         if control == self.clear { Request::Area(AreaRequest::Clear) } else { Request::None }
     }
 
+    fn area(&self) -> Option<(ControlId, Area)> {
+        Some((self.select, self.area))
+    }
+
     fn captured(&mut self, form: &mut Form, value: Captured) {
         match value {
             Captured::AreaReady => {

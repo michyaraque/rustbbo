@@ -5,7 +5,7 @@ mod effects;
 pub mod leaderboard;
 mod rules;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 #[cfg(test)]
 pub(super) use tests::def as test_definition;
 
@@ -365,6 +365,13 @@ impl Element {
     pub fn captured(&mut self, form: &mut Form, value: custom::Captured) {
         if let Self::Custom(custom) = self {
             custom.captured(form, value);
+        }
+    }
+
+    pub fn area(&self) -> Option<(ControlId, crate::scene::area_selection::Area)> {
+        match self {
+            Self::Custom(custom) => custom.area(),
+            _ => None,
         }
     }
 

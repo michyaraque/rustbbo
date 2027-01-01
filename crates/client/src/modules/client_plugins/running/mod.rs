@@ -2,6 +2,8 @@ mod effort;
 mod heeded;
 mod places;
 mod saving;
+mod talking;
+mod tooling;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -25,11 +27,12 @@ use ui::skin::Rect;
 
 use self::effort::Effort;
 use self::heeded::heeded;
+use self::tooling::Tooling;
 use super::changes::ChatChanges;
 use super::cover::Cover;
 use super::desk::{Desk, Wish};
 use super::disk::Disk;
-use super::kept::{Activity, Allowance, Automation, Crowd, Errands, Kept, Loans, Storage};
+use super::kept::{Activity, Allowance, Automation, Crowd, Errands, Kept, Loans, Storage, Talks};
 use super::manager::Bound;
 use super::reach::{Commands, Reach};
 use super::records::Records;
@@ -75,6 +78,7 @@ pub struct Running {
     keys: Vec<Bound>,
     since: u64,
     kept: Kept,
+    tooling: Option<Tooling>,
     is_led: bool,
     is_put_away: bool,
     pub chat: ChatChanges,
@@ -131,11 +135,14 @@ impl Running {
             has_drawn_the_floor: false,
             rhythm: None,
             automation: Automation::of(machine.additions()),
+            talks: Talks::default(),
+            has_left_out: false,
             reach: Reach { permissions: machine.permissions().to_vec(), network: package.about.network() },
             commands: shared.commands,
         };
         Ok(Self {
             kept,
+            tooling: None,
             path,
             cover: Cover::new(package, language),
             machine,
@@ -247,6 +254,7 @@ impl Running {
                 wishes.extend(self.hear(ctx, &reply.into()).1);
             }
         }
+        wishes.extend(self.converse(ctx));
         wishes
     }
 
@@ -282,6 +290,10 @@ impl Running {
     }
 
     fn consult<E: Happening>(&mut self, ctx: &mut Ctx, input: &Input<E>) -> (Option<Output>, Vec<Wish>) {
+        let mut wishes = self.finish_tool(ctx);
+        if !self.is_well() {
+            return (None, wishes);
+        }
         let start = Instant::now();
         let mut desk = Desk::new(ctx, self.cover.package(), self.cover.phrases(), &mut self.kept);
         let mut answering = Duration::ZERO;
@@ -291,7 +303,7 @@ impl Running {
             answering += start.elapsed();
             (answering <= LONGEST_ANSWERS).then_some(reply)
         });
-        let wishes = desk.wishes;
+        wishes.extend(desk.wishes);
         self.count(start.elapsed());
         match answer {
             Ok(output) => (Some(output), wishes),

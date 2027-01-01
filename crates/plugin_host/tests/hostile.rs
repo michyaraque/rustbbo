@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use plugin_host::{About, Engine, Fault, Machine, Reason};
+use plugin_host::{About, Engine, Fault, Machine, Reason, Turn};
 use plugins::actions::{Action, Argument, Place, Replies};
 use plugins::api::{Call, Chat};
 use plugins::events::{Event, EventKind};
@@ -341,4 +341,46 @@ fn a_large_program_is_read_in_a_moment() {
     assert!(Machine::open(&Engine::default(), &program).is_err());
     println!("a program of {} KB took {:?}", program.len() >> 10, start.elapsed());
     assert!(start.elapsed() < LONGEST_WAIT);
+}
+
+const COUNT: &str = "(loop $again (global.set $done (i32.add (global.get $done) (i32.const 1)))";
+
+#[test]
+fn a_long_work_is_left_half_done_and_goes_on_later() {
+    let call = wire::encode(&Output::<Event>::Done);
+    let evil = format!("{COUNT} (br_if $again (i32.lt_u (global.get $done) (i32.const 40000000)))) (i64.const {})", place(CALL_AT, call.len()));
+    let program = program_with("", "(global $done (mut i32) (i32.const 0))", &call, &evil);
+    assert!(matches!(open(&program).ask(&INPUT, &mut |_| Vec::new()), Err(Fault::TooSlow(_))), "it is too much for one go");
+    let mut machine = open(&program);
+    let mut turn = machine.begin(&INPUT, &mut |_| Vec::new(), &mut || true).expect("it begins");
+    let mut turns = 1;
+    while turn == Turn::NotYet {
+        assert!(machine.is_paused());
+        turn = machine.go_on(&mut |_| Vec::new(), &mut || true).expect("it goes on");
+        turns += 1;
+    }
+    assert!(turn == Turn::Done(Box::new(Output::Done)) && turns > 60 && !machine.is_paused(), "{turn:?} after {turns}");
+    assert!(machine.go_on(&mut |_| Vec::new(), &mut || true).is_err(), "there is nothing left");
+}
+
+#[test]
+fn what_waits_for_an_answer_gets_it_when_it_goes_on() {
+    let call = say("hola");
+    let imports = r#"(import "client" "speak" (func $speak (param i32 i32) (result i32)))"#;
+    let evil = format!("(drop (call $speak (i32.const {CALL_AT}) (i32.const {}))) (call $reply (i32.const 8192)) (i64.const {})", call.len(), place(8192, 1));
+    let mut machine = open(&program(imports, &call, &evil));
+    let done = wire::encode(&Output::<Event>::Done);
+    assert_eq!(machine.begin(&INPUT, &mut |_| done.clone(), &mut || true), Ok(Turn::NotYet));
+    assert!(machine.ask(&INPUT, &mut |_| Vec::new()).is_err(), "it does one thing at a time");
+    assert_eq!(machine.go_on(&mut |_| panic!("it already asked"), &mut || true), Ok(Turn::Done(Box::new(Output::Done))));
+}
+
+#[test]
+fn a_loop_without_a_way_out_ends_also_in_turns() {
+    let mut machine = open(&program("", &[], "(loop $again (br $again)) (unreachable)"));
+    let mut turn = machine.begin(&INPUT, &mut |_| Vec::new(), &mut || true);
+    while turn == Ok(Turn::NotYet) {
+        turn = machine.go_on(&mut |_| Vec::new(), &mut || true);
+    }
+    assert!(matches!(turn, Err(Fault::TooSlow(_))), "{turn:?}");
 }

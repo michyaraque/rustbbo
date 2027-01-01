@@ -89,6 +89,7 @@ The rules are those of the hotel. Read them there when you are not sure.
 | [Asking and waiting](plugins/asking.md) | How do I ask for something that takes a while? How do I make a timer? |
 | [Images, languages and views](plugins/assets.md) | How do I use my own pictures, translate my texts and draw a window with HTML? |
 | [The web and the clipboard](plugins/web.md) | How do I read a page or send something to one? |
+| [An AI in your plugin](plugins/ai.md) | How do I ask an AI something, and let it use my plugin? |
 | [Messages](plugins/messages.md) | How do I reach what the rest of the API does not? |
 | [Permissions and limits](plugins/limits.md) | What does the player have to accept? How much can a plugin do? |
 | [Trying and testing](plugins/trying.md) | How do I make things happen without waiting for them? How do I test it? |

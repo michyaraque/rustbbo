@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod additions;
+pub mod assistant;
 pub mod chat;
 pub mod collectibles;
 pub mod content;

@@ -19,6 +19,11 @@ impl Sight<'_> {
             let controls = vec![parts::button(&Click::LookAgain, texts.refresh, Push::Other), parts::switch(&daily)];
             content.elements.push(parts::row(Words::titled(texts.daily).note(texts.daily_detail, Mood::Calm), controls));
         }
+        if !platform::RUNS_IN_A_PAGE {
+            let helper = self.assistant;
+            let words = Words::titled(helper.texts.title).note(&helper.general(), Mood::Calm);
+            content.elements.push(parts::row(words, vec![parts::button(&Click::ChooseAssistant, helper.texts.choose, Push::Other)]));
+        }
         let is_for_developers = self.shelf.is_for_developers();
         let mut controls = vec![parts::switch(&Click::Develop)];
         if is_for_developers {

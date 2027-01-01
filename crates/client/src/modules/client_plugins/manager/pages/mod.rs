@@ -21,6 +21,7 @@ use super::shop::{Fit, Offer, Problem, Shop};
 use super::showcase::Feature;
 use super::summary::Summary;
 use super::texts::Texts;
+use crate::assistant::{Accounts, Scope, texts as assistant};
 use crate::content::localization::Params;
 use crate::engine::keybinds::Shortcuts;
 use crate::modules::client_plugins::running::Running;
@@ -53,7 +54,30 @@ impl Content {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct Helper<'a> {
+    pub texts: &'static assistant::Texts,
+    pub accounts: &'a Accounts,
+}
+
+impl Helper<'_> {
+    pub fn general(&self) -> String {
+        let pick = self.accounts.pick(&Scope::General);
+        pick.map_or_else(|| self.texts.nobody.to_owned(), |pick| self.texts.uses.fill_param("model", &pick.model))
+    }
+
+    pub fn of(&self, plugin: &str, last: Option<&str>) -> String {
+        let own = self.accounts.pick(&Scope::Plugin(plugin.to_owned())).map(|pick| pick.model.as_str());
+        match (own.or(last), self.accounts.pick(&Scope::General)) {
+            (Some(model), _) => self.texts.uses.fill_param("model", model),
+            (None, Some(general)) => self.texts.follows.fill_param("model", &general.model),
+            (None, None) => self.texts.nobody.to_owned(),
+        }
+    }
+}
+
 pub struct Sight<'a> {
+    pub assistant: Helper<'a>,
     pub shelf: &'a Shelf,
     pub shop: &'a Shop,
     pub icons: &'a Icons,
@@ -204,7 +228,7 @@ impl<'a> Sight<'a> {
             let is_new = new.permissions.contains(&permission);
             let said = about.why(permission, self.language).map(|why| self.texts.why.fill_param("why", why));
             let mood = match permission {
-                Permission::Automation | Permission::Floor => Mood::Danger,
+                Permission::Automation | Permission::Floor | Permission::Ai => Mood::Danger,
                 _ if is_new => Mood::News,
                 _ => Mood::Calm,
             };
@@ -320,6 +344,7 @@ mod tests {
 
     fn with_shop<T>(shelf: &Shelf, shop: &Shop, search: &str, look: impl FnOnce(&Sight) -> T) -> T {
         look(&Sight {
+            assistant: Helper { texts: assistant::for_language(Language::English), accounts: &Accounts::default() },
             shelf,
             shop,
             icons: &Icons::default(),

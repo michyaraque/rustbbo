@@ -16,6 +16,23 @@ pub enum Stuff {
     HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
 
+const CHANNELS: [&str; 3] = ["r", "g", "b"];
+
+impl Stuff {
+    pub fn channels(&self) -> Option<[&str; 3]> {
+        let Self::Map(values) = self else { return None };
+        let value = |name: &str| values.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str());
+        Some([value(CHANNELS[0])?, value(CHANNELS[1])?, value(CHANNELS[2])?])
+    }
+
+    pub fn paint(&mut self, channels: [i16; 3]) {
+        let Self::Map(values) = self else { return };
+        for (name, channel) in CHANNELS.into_iter().zip(channels) {
+            values.iter_mut().filter(|(key, _)| key == name).for_each(|(_, value)| *value = channel.to_string());
+        }
+    }
+}
+
 pub const TONER: &str = "roombg_color";
 pub const BLUE: [i32; 4] = [1, 140, 200, 90];
 

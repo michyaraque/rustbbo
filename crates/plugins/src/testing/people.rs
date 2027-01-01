@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use super::Client;
+use super::building::class_of;
 use super::world::{Selected, World};
 use crate::actions::Argument;
 use crate::api::{Club, Friend, FriendRequest, RoomRights};
@@ -12,13 +13,9 @@ use crate::events::{
 };
 use crate::objects::{Dance, Tile, User};
 use crate::program::Program;
-use crate::room::{Bot, Direction, Furni, FurniClass, FurniId, Held, Pet, RoomInfo, Target};
+use crate::room::{Bot, Direction, Furni, FurniId, Held, Pet, RoomInfo, Target};
 
 const SPEAKER: &str = "Pip";
-
-fn class_of(code: &str) -> FurniClass {
-    FurniClass { code: code.to_owned(), name: code.to_owned(), width: 1, length: 1, ..FurniClass::default() }
-}
 
 fn line_of(user: User, text: &str, voice: Voice) -> Line {
     let mut line = Line::said(&user.name, text);
@@ -240,6 +237,16 @@ impl<P: Program> Client<P> {
         let mut world = self.world();
         world.users.iter_mut().filter(|other| other.index == user.index).for_each(|other| other.clone_from(&user));
         user
+    }
+
+    /// Changes how a furni of the room is: `client.change_furni(lamp.id, |lamp| lamp.state = 1)`. The plugin is not told, as with what was
+    /// already so when it began.
+    #[track_caller]
+    pub fn change_furni(&mut self, id: impl Into<FurniId>, change: impl FnOnce(&mut Furni)) {
+        let id = id.into();
+        let mut world = self.world();
+        let furni = world.room_furni.iter_mut().find(|furni| furni.id == id);
+        change(furni.unwrap_or_else(|| panic!("the room has no furni {id}: add it with `client.room_has(…)`")));
     }
 
     /// You, as you are now.

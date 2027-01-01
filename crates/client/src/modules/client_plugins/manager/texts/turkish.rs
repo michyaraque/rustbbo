@@ -213,5 +213,6 @@ pub const TEXTS: Texts = Texts {
         furni: "Senin adına mobileri kullanmak, taşımak ve toplamak",
         travel: "Seni başka odalara götürmek",
         automation: "Sen yokken bile konuşmak veya mobi kullanmak gibi şeyleri senin adına kendiliğinden tekrarlamak",
+        assistant: "Seçtiğin yapay zekâyı kullanmak, bu sana paraya mal olabilir, ve ona eklentinin görebildiklerini söylemek",
     },
 };

@@ -18,6 +18,7 @@ use super::super::texts::Texts;
 use super::{Content, Sight};
 use crate::content::dates;
 use crate::content::localization::Params;
+use crate::modules::client_plugins::kept::Talks;
 use crate::modules::client_plugins::roster::running_named;
 use crate::modules::client_plugins::running::Running;
 
@@ -65,7 +66,7 @@ impl Sight<'_> {
     }
 
     fn warning(&self, wants: &Wants) -> Option<Element> {
-        let told = [Permission::Automation, Permission::Floor].into_iter().find(|danger| wants.permissions.contains(danger))?;
+        let told = [Permission::Automation, Permission::Floor, Permission::Ai].into_iter().find(|danger| wants.permissions.contains(danger))?;
         let see = parts::link(&Click::Tab(Tab::Permissions), self.texts.accept);
         Some(parts::warning(self.texts.permission(told), see))
     }
@@ -164,6 +165,9 @@ impl Sight<'_> {
         }
         rows.extend(running.and_then(own_settings));
         rows.extend(self.guide(id, installed, summary));
+        if wants_the_assistant(summary) {
+            rows.extend(self.assistant(id, running));
+        }
         if let Some(running) = running.filter(|_| self.shelf.is_for_developers()) {
             rows.extend(load(texts, running.load()));
             rows.extend(self.activity(about, Some(running)));
@@ -216,6 +220,21 @@ impl Sight<'_> {
         elements
     }
 
+    fn assistant(&self, id: &str, running: Option<&Running>) -> [Element; 2] {
+        let texts = self.assistant.texts;
+        let talks = running.map(Running::talks);
+        let is_busy = talks.is_some_and(Talks::is_busy);
+        let used = self.assistant.of(id, talks.and_then(Talks::last_model));
+        let title = if is_busy { texts.thinking } else { &used };
+        let spent = talks.map(Talks::spent).unwrap_or_default();
+        let words = Words::titled(title).detail(&texts.spent(spent));
+        let stop = is_busy.then(|| parts::button(&Click::StopAssistant(id.into()), texts.stop, Push::Other));
+        let has_memories = !is_busy && talks.is_some_and(Talks::has_memories);
+        let forget = has_memories.then(|| parts::button(&Click::ForgetTalks(id.into()), texts.forget, Push::Other));
+        let choose = parts::button(&Click::ChooseModel(id.into()), texts.choose, Push::Other);
+        [parts::section(texts.title), parts::row(words, stop.into_iter().chain(forget).chain([choose]).collect())]
+    }
+
     fn activity(&self, about: &About, running: Option<&Running>) -> Option<Element> {
         let texts = self.texts;
         let activity = running.filter(|_| !about.hosts().is_empty())?.activity();
@@ -240,6 +259,10 @@ impl Sight<'_> {
         let visit = parts::button(&Click::Visit(about.id.clone()), self.texts.visit, Push::Other);
         vec![parts::section(self.texts.made_by), parts::row(words, vec![visit])]
     }
+}
+
+fn wants_the_assistant(summary: &Summary) -> bool {
+    !platform::RUNS_IN_A_PAGE && summary.wants().permissions.contains(&Permission::Ai)
 }
 
 fn ago(texts: &Texts, seconds: f64) -> String {

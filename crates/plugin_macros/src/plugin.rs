@@ -189,6 +189,23 @@ fn part(mut item: ItemStruct) -> syn::Result<Written> {
             ) -> #offer {
                 #offered
             }
+
+            fn tools(&self) -> ::std::vec::Vec<::plugins::tools::ToolSpec> {
+                use ::plugins::program::probe::*;
+                #[allow(unused_mut)]
+                let mut tools = (&Probe::<Self>::NEW).tools();
+                #(tools.extend(::plugins::program::Part::tools(&self.#parts));)*
+                tools
+            }
+
+            fn use_tool(
+                &mut self,
+                name: &str,
+                given: &::plugins::tools::ToolGiven,
+            ) -> ::core::option::Option<::plugins::tools::Told> {
+                use ::plugins::program::probe::*;
+                (&mut Handle(self)).use_tool(name, given) #(.or_else(|| ::plugins::program::Part::use_tool(&mut self.#parts, name, given)))*
+            }
         }
     };
     Ok(Written { name, code })

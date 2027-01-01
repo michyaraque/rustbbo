@@ -1,6 +1,7 @@
 use plugins::events::EventKind;
 
 pub const PATIENCE: f64 = 30.0;
+const PATIENCE_IN_LINE: f64 = 300.0;
 
 #[derive(Debug, Clone, PartialEq)]
 struct Waiting {
@@ -15,7 +16,8 @@ pub struct Answers(Vec<Waiting>);
 
 impl Answers {
     pub fn wait(&mut self, plugin: &str, kind: EventKind, about: i32, now: f64) {
-        self.wait_until(plugin, kind, about, now, now + PATIENCE);
+        let patience = if kind == EventKind::WiredBox { PATIENCE_IN_LINE } else { PATIENCE };
+        self.wait_until(plugin, kind, about, now, now + patience);
     }
 
     pub fn wait_for_user(&mut self, plugin: &str, kind: EventKind, about: i32, now: f64) {
@@ -29,6 +31,10 @@ impl Answers {
 
     pub fn is_waited(&self, kind: EventKind) -> bool {
         self.0.iter().any(|waiting| waiting.kind == kind)
+    }
+
+    pub fn waited(&self, kind: EventKind) -> Vec<i32> {
+        self.0.iter().filter(|waiting| waiting.kind == kind).map(|waiting| waiting.about).collect()
     }
 
     pub fn is_any_waited(&self) -> bool {

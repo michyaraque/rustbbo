@@ -100,7 +100,7 @@ impl Plugins {
             let answer = answer.or_else(|| self.records.borrow_mut().answer(ctx.state, name, body));
             if let Some((about, event)) = answer
                 && self.answer(ctx, about, &event)
-                && !matches!(event.kind(), EventKind::DailyTasks | EventKind::WiredValues | EventKind::Collections)
+                && !matches!(event.kind(), EventKind::DailyTasks | EventKind::WiredValues | EventKind::WiredLoad | EventKind::WiredErrors | EventKind::Collections)
             {
                 return false;
             }

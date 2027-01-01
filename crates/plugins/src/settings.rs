@@ -9,6 +9,8 @@ use crate::program::Part;
 mod read;
 mod write;
 
+pub(crate) use self::write::to_value;
+
 pub(crate) fn to_json<T: Serialize + ?Sized>(value: &T) -> Result<Vec<u8>, impl std::error::Error> {
     write::to_value(value).map(|value| value.to_string().into_bytes())
 }

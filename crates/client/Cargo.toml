@@ -17,6 +17,7 @@ flate2 = "1.1.11"
 glam = "0.34.3"
 log = "0.4.35"
 assets = { path = "../assets" }
+assistant = { path = "../assistant" }
 framework = { path = "../core" }
 markup = { path = "../markup" }
 platform = { path = "../platform" }

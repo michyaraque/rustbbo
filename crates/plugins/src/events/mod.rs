@@ -1,5 +1,6 @@
 //! What happens in the client. The table of `Events` is the list.
 
+mod ai;
 mod belongings;
 mod camera;
 mod chat;
@@ -28,6 +29,7 @@ mod web;
 mod windows;
 mod wired;
 
+pub use self::ai::{AiReply, AiTool};
 pub use self::belongings::{
     BadgeArrived, BotArrived, FurniArrived, FurniGone, InventoryLoaded, Payment, PetArrived, TradeAsked, TradeChanged, TradeClosed,
     TradeCompleted, TradeOpened,
@@ -66,7 +68,8 @@ pub use self::users::{
 };
 pub use self::web::{Answer, WebPage, WebReply};
 pub use self::windows::{Answered, Closed, FloorChange, FloorPlanChange, Opened, Opening};
-pub use self::wired::{WiredValueChange, WiredValues, WiredVariables};
+pub use crate::api::WiredAnswer;
+pub use self::wired::{WiredError, WiredErrors, WiredLoad, WiredValueChange, WiredValues, WiredVariables};
 use crate::api::{Friend, FriendRequest, RoomSettings, Song};
 use crate::objects::User;
 use crate::packets::PacketName;
@@ -572,4 +575,21 @@ pub trait Events: OnlyOneEventsForEachStruct {
 
     /// The looks that are worn the most arrived, after `Looks.ask_featured()`.
     fn featured_looks(&mut self, featured: &FeaturedLooks) {}
+
+    /// The AI has answered what you said with `Ai.ask(…)`, or could not.
+    #[needs(Ai)]
+    fn ai_reply(&mut self, reply: &AiReply) {}
+
+    /// The AI has used one of the tools of a talk, and goes on.
+    #[needs(Ai)]
+    fn ai_tool(&mut self, tool: &AiTool) {}
+
+    /// A box of the wired that you asked for with `Wired.ask_box(…)`, or that you set up with `Wired.set_up(…)`.
+    fn wired_box(&mut self, answer: &WiredAnswer) {}
+
+    /// The work of the wired of the room that you asked for with `Wired.ask_load()` arrived.
+    fn wired_load(&mut self, load: &WiredLoad) {}
+
+    /// What has failed in the wired, that you asked for with `Wired.ask_errors()`, arrived.
+    fn wired_errors(&mut self, errors: &WiredErrors) {}
 }

@@ -1,12 +1,14 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use super::ai::{self, OpenTalk};
+use super::building::class_of;
 use super::calendar;
 use super::steps::DOOR;
 use crate::api::{
-    Again, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, FloorEditorCall, FloorPlan, Friend, FriendRequest, FriendsCall, FurnitureCall,
+    Again, AiModel, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, FloorEditorCall, FloorPlan, Friend, FriendRequest, FriendsCall, FurnitureCall,
     HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
-    RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredCall,
+    RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredBox, WiredCall,
     WiredOwner, WiredValue,
 };
 use crate::belongings::{Carried, Currency, OwnedBadge, OwnedBot, OwnedFurni, OwnedKind, OwnedPet};
@@ -61,6 +63,7 @@ pub enum Echo {
     Open(Page),
     Close(Page),
     Draw(FloorPlan),
+    Box(FurniId),
 }
 
 /// Who or what is selected in the room.
@@ -133,6 +136,14 @@ pub struct World {
     /// Whether the user has just clicked in a window of the plugin, which is when it can read the clipboard.
     pub is_clicked: bool,
     pub has_drawn_the_floor: bool,
+    pub has_ai: bool,
+    pub obeys: bool,
+    pub boxes: Vec<WiredBox>,
+    pub painted: BTreeMap<i32, Color>,
+    pub arrived: i32,
+    pub models: Vec<AiModel>,
+    pub talks: Vec<OpenTalk>,
+    pub acting: Option<String>,
     /// Those who were in the room and have left, to be the same ones when they come back.
     pub gone: Vec<User>,
     ids: BTreeMap<String, i32>,
@@ -203,6 +214,14 @@ impl Default for World {
             clipboard: None,
             is_clicked: false,
             has_drawn_the_floor: false,
+            has_ai: true,
+            obeys: false,
+            boxes: Vec::new(),
+            painted: BTreeMap::new(),
+            arrived: 0,
+            models: Vec::new(),
+            talks: Vec::new(),
+            acting: None,
             gone: Vec::new(),
             ids: BTreeMap::new(),
             rooms: vec![FIRST_ROOM.to_owned()],
@@ -355,17 +374,18 @@ impl World {
         if let Some(why) = self.page_refusal(&call) {
             return Err(why);
         }
-        if self.rhythm.is_some_and(|rhythm| !rhythm.allows(&call)) {
-            return Err(rhythm::explained(&call));
+        if let Some(rhythm) = self.rhythm.filter(|rhythm| !rhythm.allows(&call)) {
+            return Err(rhythm::explained(&call, rhythm));
         }
         let told = self.told.iter().find(|(question, _)| *question == call).map(|(_, reply)| reply.clone());
-        let reply = told.or_else(|| self.known(&call));
+        let reply = told.or_else(|| self.seen(&call)).or_else(|| self.known(&call));
         if let Some(why) = self.why_not(&call) {
             self.refused.push(format!("{}: {why}", call.written()));
             return Ok(wire::encode(&()));
         }
         if !call.is_read() {
             self.follow(&call);
+            self.obey(&call);
             if !matches!(call, Call::Clock(_)) {
                 let call = self.translated(call);
                 self.done.push(call);
@@ -380,6 +400,7 @@ impl World {
 
     fn known(&mut self, call: &Call) -> Option<Vec<u8>> {
         Some(match call {
+            Call::Ai(_) => return ai::known(self, call),
             Call::Avatar(AvatarCall::Effects {}) => wire::encode(&Vec::<Effect>::new()),
             Call::Avatar(AvatarCall::HandItems {}) => wire::encode(&Vec::<HandItem>::new()),
             Call::Chat(ChatCall::Bubble {}) => wire::encode(&Bubble::Normal),
@@ -429,8 +450,7 @@ impl World {
             Call::Inventory(InventoryCall::IsLent { name }) => wire::encode(&self.lent.contains(name)),
             Call::Inventory(InventoryCall::SearchLent { words }) => {
                 let lent = self.lent.iter().filter(|name| name.contains(&words.to_lowercase()));
-                let class = |name: &String| FurniClass { code: name.clone(), name: name.clone(), ..FurniClass::default() };
-                wire::encode(&lent.map(class).collect::<Vec<_>>())
+                wire::encode(&lent.map(|name| class_of(name)).collect::<Vec<_>>())
             }
             Call::Inventory(InventoryCall::Kinds {}) => wire::encode(&self.kinds()),
             Call::Inventory(InventoryCall::Badges {}) => wire::encode(&self.badges),
@@ -512,6 +532,7 @@ impl World {
             Call::Wired(WiredCall::Values { owner }) => {
                 wire::encode(&self.wired.iter().filter(|(whose, _)| whose == owner).map(|(_, value)| value).collect::<Vec<_>>())
             }
+            Call::Wired(WiredCall::BoxOf { furni }) => wire::encode(&Some(self.box_answer(*furni))),
             Call::Wired(WiredCall::WaitsForClicks {}) => wire::encode(&false),
             _ => return None,
         })
@@ -552,6 +573,8 @@ impl World {
             self.echoes.push((call.clone(), echo));
         }
         match call {
+            Call::Wired(WiredCall::SetUp { furni, change }) => self.set_up(*furni, change),
+            Call::Ai(call) => self.follow_talks(call),
             Call::Chat(ChatCall::Write { text }) => self.written = short(text, LONGEST_SPEECH),
             Call::Chat(ChatCall::ClearHistory {}) => self.history.clear(),
             Call::Clipboard(ClipboardCall::Write { text }) => self.clipboard = Some(text.clone()),
@@ -606,6 +629,7 @@ impl World {
             Call::Chat(ChatCall::Run { line }) => Some(Echo::Run(line.clone())),
             Call::Friends(FriendsCall::Send { id, text }) => Some(Echo::Write { chat: *id, text: text.clone() }),
             Call::Furniture(FurnitureCall::UseIt { id }) => Some(Echo::Use(*id)),
+            Call::Wired(WiredCall::AskBox { furni } | WiredCall::SetUp { furni, .. }) => Some(Echo::Box(*furni)),
             Call::Me(MeCall::Walk { tile }) => Some(Echo::Walk(*tile)),
             Call::Me(MeCall::LookAt { tile }) => Some(Echo::Turn(*tile)),
             Call::Me(MeCall::Wear { look }) => Some(Echo::Wear(look.clone())),

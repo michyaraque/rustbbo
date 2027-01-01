@@ -138,6 +138,10 @@ pub trait Logic: Sized {
 
     fn captured(&mut self, _form: &mut Form, _value: Captured) {}
 
+    fn area(&self) -> Option<(ControlId, crate::scene::area_selection::Area)> {
+        None
+    }
+
     fn merged_type(&self, _form: &Form, _id: usize) -> i32 {
         sources::FURNI
     }
@@ -246,6 +250,10 @@ macro_rules! customs {
 
             pub fn captured(&mut self, form: &mut Form, value: Captured) {
                 match self { $(Self::$name(l) => l.captured(form, value)),* }
+            }
+
+            pub fn area(&self) -> Option<(ControlId, crate::scene::area_selection::Area)> {
+                match self { $(Self::$name(l) => l.area()),* }
             }
 
             pub fn merged_type(&self, form: &Form, id: usize) -> i32 {

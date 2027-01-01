@@ -32,6 +32,7 @@ mod neighborhood;
 mod paint;
 mod palette;
 mod pickers;
+mod remote;
 mod requests;
 mod restyle;
 pub mod rewards;
@@ -143,6 +144,12 @@ pub struct Wired {
     fx_player: fx_preview::Player,
     selection: Option<(ControlId, ui::edit::Selection)>,
     message_preview: message_editor::PreviewBubble,
+    remote: remote::Remote,
+}
+
+#[cfg(test)]
+pub fn knows(kind: WiredKind, code: i32) -> bool {
+    elements::find(kind, code).is_some()
 }
 
 impl ModuleDef<Client> for Wired {
@@ -193,6 +200,9 @@ impl Wired {
         let mut message = text(&error.localization_key).unwrap_or_else(|| error.localization_key.clone());
         for (key, value) in &error.parameters {
             message = message.fill_param(key, value);
+        }
+        if self.remote_saved(ctx, Err(message.clone())) {
+            return;
         }
         let title = text(ERROR_TITLE).unwrap_or_else(|| ERROR_TITLE_FALLBACK.into());
         alert(ctx, title, message);
@@ -251,6 +261,7 @@ impl Module<Client> for Wired {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.serve_requests(ctx);
         self.sync_area(ctx);
+        self.remote_goes_on(ctx);
         if self.dirty
             && let Some(editor) = self.editor.as_mut()
         {
@@ -296,7 +307,11 @@ impl Module<Client> for Wired {
                     w.int(stuff);
                 });
             }
-            "WiredSaveSuccess" => self.saved(ctx),
+            "WiredSaveSuccess" => {
+                if !self.remote_saved(ctx, Ok(())) {
+                    self.saved(ctx);
+                }
+            }
             "WiredValidationError" => self.validation_failed(ctx, r),
             "WiredRewardResult" => {
                 let reason = r.int().unwrap_or(0);
@@ -340,9 +355,14 @@ impl Module<Client> for Wired {
             Event::WiredEditorReset => self.close(ctx),
             ref event if event.ends_room() => {
                 self.pending = None;
+                self.forget_remote(ctx);
                 self.close(ctx);
             }
-            Event::WiredVariablesReady => self.variables_ready(ctx),
+            Event::WiredVariablesReady => {
+                self.variables_ready(ctx);
+                self.remote_variables_ready(ctx);
+            }
+            Event::WiredSetup(ref order) => self.ordered(ctx, order),
             Event::Selected(Some(target)) => {
                 let id = match target {
                     Target::Furni(id) => id,

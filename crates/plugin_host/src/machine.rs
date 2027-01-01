@@ -1,3 +1,5 @@
+mod turns;
+
 use std::fmt;
 
 use plugins::actions::{Action, Place};
@@ -11,6 +13,8 @@ use wasmi::{
     Caller, Config, Extern, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder, TrapCode, TypedFunc, TypedResumableCall, Val,
 };
 
+pub use self::turns::Turn;
+use self::turns::Paused;
 use crate::about::About;
 
 const MEMORY: usize = 32 << 20;
@@ -85,6 +89,7 @@ pub struct Machine {
     permissions: Vec<Permission>,
     description: Description,
     additions: u32,
+    paused: Option<Paused>,
 }
 
 fn not_a_plugin(error: impl fmt::Display) -> Fault {
@@ -195,7 +200,7 @@ impl Machine {
         let reserve = instance.get_typed_func(&store, "reserve").map_err(not_a_plugin)?;
         let dispatch = instance.get_typed_func(&store, "dispatch").map_err(not_a_plugin)?;
         let description = Description { heard: Vec::new(), packets: Vec::new(), actions: Vec::new() };
-        let mut machine = Self { store, memory, reserve, dispatch, permissions, description, additions };
+        let mut machine = Self { store, memory, reserve, dispatch, permissions, description, additions, paused: None };
         match machine.ask(&Input::Describe, &mut |_| Vec::new())? {
             Output::Description(found) => {
                 check_description(&found)?;
@@ -237,14 +242,14 @@ impl Machine {
     }
 
     pub fn ask_while<E: Happening>(&mut self, input: &Input<E>, client: &mut dyn FnMut(Call) -> Option<Vec<u8>>) -> Result<Output, Fault> {
-        let message = wire::encode(input);
+        if self.is_paused() {
+            return Err(not_a_plugin("it was asked for something while it had another thing half done"));
+        }
         let too_slow = |machine: &Self| Fault::TooSlow(input.method(&machine.description.actions));
         let explain = |machine: &Self, error: &wasmi::Error| {
             if error.as_trap_code() == Some(TrapCode::OutOfFuel) { too_slow(machine) } else { machine.explain(error) }
         };
-        self.store.set_fuel(WORK).map_err(not_a_plugin)?;
-        let at = self.reserve.call(&mut self.store, message.len() as u32).map_err(|e| explain(self, &e))?;
-        self.memory.write(&mut self.store, at as usize, &message).map_err(not_a_plugin)?;
+        self.hand_over(input)?;
         let mut call = self.dispatch.call_resumable(&mut self.store, ());
         let (mut calls, mut copied) = (0, 0);
         let answer = loop {
@@ -271,6 +276,16 @@ impl Machine {
         };
         let (at, length) = ((answer >> 32) as usize, answer as u32 as usize);
         wire::decode(self.read(at, length, longest_answer(input))?).ok_or_else(|| not_a_plugin("its answer is not understood"))
+    }
+
+    fn hand_over<E: Happening>(&mut self, input: &Input<E>) -> Result<(), Fault> {
+        let message = wire::encode(input);
+        self.store.set_fuel(WORK).map_err(not_a_plugin)?;
+        let at = self.reserve.call(&mut self.store, message.len() as u32).map_err(|error| match error.as_trap_code() {
+            Some(TrapCode::OutOfFuel) => Fault::TooSlow(input.method(&self.description.actions)),
+            _ => self.explain(&error),
+        })?;
+        self.memory.write(&mut self.store, at as usize, &message).map_err(not_a_plugin)
     }
 
     fn question(&self, asked: Asked) -> Result<Call, Fault> {

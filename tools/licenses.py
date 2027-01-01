@@ -10,6 +10,8 @@ LIST = ROOT / "crates/client/src/modules/client_toolbar/licenses/libraries.json.
 PACKAGES = ["client", "web"]
 FILE_NAMES = ("license", "licence", "copying", "unlicense", "notice", "copyright")
 FONTS = [["Ubuntu Mono", "0.80", "Ubuntu Font Licence 1.0", ROOT / "crates/client/fonts/LICENCE.txt"]]
+LOGOS = ROOT / "crates/client/src/modules/client_assistant/logos/LICENSE.txt"
+PICTURES = [["Lobe Icons", "1.107.0", "MIT", LOGOS]]
 PREFERRED = ("mit", "zlib", "isc", "bsd", "apache", "unicode")
 
 
@@ -53,7 +55,7 @@ def entries():
     packages = json.loads(cargo("metadata", "--locked", "--format-version", "1"))["packages"]
     outside = [package for package in packages if package["source"] and (package["name"], package["version"]) in wanted]
     outside.sort(key=lambda package: (package["name"].lower(), package["version"]))
-    fonts = [[name, version, kind, path.read_text(encoding="utf-8").strip()] for name, version, kind, path in FONTS]
+    fonts = [[name, version, kind, path.read_text(encoding="utf-8").strip()] for name, version, kind, path in FONTS + PICTURES]
     return fonts + [
         [package["name"], package["version"], package["license"] or "see the text", license_text(package).replace("\r\n", "\n")]
         for package in outside

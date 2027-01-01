@@ -249,6 +249,7 @@ mod tests {
 
     fn with_sight<T>(shelf: &Shelf, look: impl FnOnce(&Sight) -> T) -> T {
         look(&Sight {
+            assistant: super::super::pages::Helper { texts: crate::assistant::texts::for_language(Language::English), accounts: &crate::assistant::Accounts::default() },
             shelf,
             shop: &Shop::default(),
             icons: &Default::default(),

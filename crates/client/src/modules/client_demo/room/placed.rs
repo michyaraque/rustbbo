@@ -95,10 +95,33 @@ impl DemoRoom {
     }
 
     pub fn object(w: &mut Writer, i: usize, f: &Furni) {
-        let first = if f.is_lent { FIRST_LENT_ID } else { FIRST_ID };
-        w.int(first + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(f.extra);
+        w.int(Self::id_at(i, f)).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(f.extra);
         f.stuff.write(w, &f.state);
         w.int(-1).int(2).int(1);
+    }
+
+    fn id_at(index: usize, furni: &Furni) -> i32 {
+        index as i32 + if furni.is_lent { FIRST_LENT_ID } else { FIRST_ID }
+    }
+
+    pub fn recolor(&mut self, id: i32, scope: i32, channels: [i16; 3]) -> Vec<i32> {
+        let Some(first) = self.furni.get(Self::index(id)) else { return Vec::new() };
+        let (kind, color) = (first.type_id, first.stuff.channels().map(|color| color.map(str::to_owned)));
+        let mut painted = Vec::new();
+        for (index, furni) in self.furni.iter_mut().enumerate() {
+            let (its_id, its_color) = (Self::id_at(index, furni), furni.stuff.channels().map(|color| color.map(str::to_owned)));
+            let is_alike = match scope {
+                1 => its_color == color,
+                2 => furni.type_id == kind,
+                3 => furni.type_id == kind && its_color == color,
+                _ => its_id == id,
+            };
+            if is_alike && its_color.is_some() {
+                furni.stuff.paint(channels);
+                painted.push(its_id);
+            }
+        }
+        painted
     }
 
     pub(in super::super) fn index(id: i32) -> usize {
@@ -154,6 +177,7 @@ impl DemoRoom {
         }
         self.furni.push(furni);
         let index = self.furni.len() - 1;
+        self.wired.arrived(FIRST_LENT_ID + index as i32, kind.id, &kind.classname);
         let f = &self.furni[index];
         out.send("ObjectAdd", |w| {
             Self::object(w, index, f);

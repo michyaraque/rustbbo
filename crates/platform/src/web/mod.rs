@@ -16,6 +16,7 @@ pub mod storage;
 pub mod task;
 pub mod update;
 pub mod usage;
+pub mod vault;
 mod vitals;
 pub mod watchdog;
 

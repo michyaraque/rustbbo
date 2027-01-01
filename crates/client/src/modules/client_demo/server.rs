@@ -476,6 +476,9 @@ async fn serve(
                         out.send("WiredFurniContextMenu", |w| menu.write(w))?;
                     }
                 }
+                "Open" => {
+                    room.wired.use_furni(&mut out, r.int().unwrap_or(0))?;
+                }
                 "UpdateTrigger" | "UpdateAction" | "UpdateCondition" | "UpdateAddon" | "UpdateSelector" | "UpdateVariable" => {
                     room.wired.update(&mut out, name, &mut r)?;
                 }

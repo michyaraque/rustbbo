@@ -1,4 +1,4 @@
-use plugins::api::{FurniValue, WiredHost, WiredOwner, WiredValue, WiredVariable};
+use plugins::api::{FurniValue, WiredAnswer, WiredChange, WiredFieldChange, WiredHost, WiredOwner, WiredValue, WiredVariable};
 use plugins::events::EventKind;
 use plugins::room::FurniId;
 use proto::messages::{INSPECTION_TYPE_FURNI, INSPECTION_TYPE_GLOBAL, INSPECTION_TYPE_USER, VARIABLE_ACTION_SET_VALUE};
@@ -7,10 +7,12 @@ use super::Desk;
 use crate::host::Event;
 use crate::modules::client_plugins::records::about;
 use crate::modules::client_plugins::translate::answers::MINE;
-use crate::modules::client_plugins::translate::wired::{owner_known, value_of, variables_of};
+use crate::modules::client_plugins::translate::wired::{box_answer, owner_known, value_of, variables_of};
 use crate::modules::game_furni::actions::model_of;
 use crate::modules::game_wired::menu::MenuLink;
 use crate::modules::game_wired::variables::{self, Answer, Listener, TARGET_FURNI, TARGET_GLOBAL, TARGET_USER};
+use crate::scene::area_selection::Area;
+use crate::wired::setup::{FieldChange, SetupChange, SetupOrder};
 use crate::wired::values::ValueOwner;
 
 const MILLISECONDS: f64 = 1000.0;
@@ -90,5 +92,64 @@ impl WiredHost for Desk<'_, '_> {
         self.ctx.send("WiredSetObjectVariableValue", |w| {
             w.int(target).int(id).str(&variable).int(value).int(VARIABLE_ACTION_SET_VALUE);
         });
+    }
+
+    fn ask_box(&mut self, furni: FurniId) {
+        if furni.on_wall || !self.can_edit() {
+            return;
+        }
+        self.ctx.state.wired_setups.ask_again(furni.number, false);
+        self.ctx.emit(Event::WiredSetup(SetupOrder::Read { furni: furni.number }));
+        self.await_answer(EventKind::WiredBox, furni.number);
+    }
+
+    fn set_up(&mut self, furni: FurniId, change: &WiredChange) {
+        if furni.on_wall || !self.can_edit() {
+            return;
+        }
+        let picked = |list: &Option<Vec<FurniId>>| {
+            list.as_ref().map(|list| list.iter().map(|id| if id.on_wall { -id.number } else { id.number }).collect())
+        };
+        let field = |(number, change): &(u32, WiredFieldChange)| {
+            let change = match change {
+                WiredFieldChange::Choose(option) => FieldChange::Choose(*option as usize),
+                WiredFieldChange::Mark(option, is_on) => FieldChange::Mark(*option as usize, *is_on),
+                WiredFieldChange::Write(text) => FieldChange::Write(text.clone()),
+                WiredFieldChange::Area(corners) => FieldChange::Area(corners.map(|(one, other)| Area {
+                    x: one.x.min(other.x),
+                    y: one.y.min(other.y),
+                    width: one.x.abs_diff(other.x) as i32 + 1,
+                    length: one.y.abs_diff(other.y) as i32 + 1,
+                })),
+                WiredFieldChange::Tiles(tiles) => FieldChange::Tiles(tiles.iter().map(|tile| (tile.x, tile.y)).collect()),
+            };
+            (*number as usize, change)
+        };
+        let change = SetupChange {
+            picked: picked(&change.picked),
+            picked_second: picked(&change.picked_second),
+            fields: change.fields.iter().map(field).collect(),
+        };
+        self.ctx.state.wired_setups.ask_again(furni.number, true);
+        self.ctx.emit(Event::WiredSetup(SetupOrder::Change { furni: furni.number, change }));
+        self.await_answer(EventKind::WiredBox, furni.number);
+    }
+
+    fn ask_load(&mut self) {
+        if self.ctx.state.may_inspect_wired() {
+            self.ctx.send("WiredGetRoomStats", |_| {});
+            self.await_answer(EventKind::WiredLoad, MINE);
+        }
+    }
+
+    fn ask_errors(&mut self) {
+        if self.ctx.state.may_inspect_wired() {
+            self.ctx.send("WiredGetErrorLogs", |_| {});
+            self.await_answer(EventKind::WiredErrors, MINE);
+        }
+    }
+
+    fn box_of(&mut self, furni: FurniId) -> Option<WiredAnswer> {
+        box_answer(self.ctx.state, furni.number).filter(|_| !furni.on_wall)
     }
 }

@@ -15,6 +15,7 @@ pub enum Rhythm {
     Repeated,
     /// It goes on by itself, with the permission for it.
     Automated,
+    Asked,
 }
 
 impl Rhythm {
@@ -28,7 +29,7 @@ impl Rhythm {
     }
 
     pub fn allows(self, call: &Call) -> bool {
-        self != Self::Repeated || call.is_read() || is_only_seen(call) || !call.permission().is_some_and(acts)
+        !matches!(self, Self::Repeated | Self::Asked) || call.is_read() || is_only_seen(call) || !call.permission().is_some_and(acts)
     }
 }
 
@@ -64,8 +65,11 @@ fn acts(permission: Permission) -> bool {
 }
 
 /// What an author reads when it is left out.
-pub fn explained(call: &Call) -> String {
+pub fn explained(call: &Call, rhythm: Rhythm) -> String {
     let call = call.written();
+    if rhythm == Rhythm::Asked {
+        return format!("`{call}` is done by the AI alone, and the player has to allow it: use `Ai.automate(…)` in the place of `ask`");
+    }
     format!(
         "`{call}` goes on by itself, and the player has to allow it: begin it with `timer.automate(…)` in the place of `every`, \
          `after` or `#[every]`"

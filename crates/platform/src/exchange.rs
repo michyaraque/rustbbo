@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use zeroize::Zeroize;
@@ -13,6 +13,34 @@ pub enum RequestError {
     Transport(String),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0}")]
+pub struct VaultError(pub String);
+
+#[derive(Debug, Clone, Copy)]
+pub struct Launch<'a> {
+    pub program: &'a Path,
+    pub arguments: &'a [String],
+    pub folder: &'a Path,
+    pub without: &'a [&'a str],
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Errand<'a> {
+    pub launch: Launch<'a>,
+    pub input: &'a [u8],
+    pub patience: Duration,
+    pub largest: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RunError {
+    #[error("it took too long")]
+    TooSlow,
+    #[error("{0}")]
+    Broken(String),
+}
+
 const REQUEST_TIMEOUT: u16 = 408;
 const TOO_EARLY: u16 = 425;
 const TOO_MANY_REQUESTS: u16 = 429;
@@ -25,6 +53,12 @@ impl RequestError {
             Self::Transport(_) => true,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Route {
+    Internet,
+    ThisComputer,
 }
 
 pub struct Call {

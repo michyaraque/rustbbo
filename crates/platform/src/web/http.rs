@@ -4,7 +4,7 @@ use wasm_bindgen_futures::JsFuture;
 use web_sys::{AbortSignal, Headers, ReferrerPolicy, RequestCache, RequestCredentials, RequestInit, RequestRedirect, Response};
 
 use super::local;
-use crate::exchange::{Call, Method, Reply, Request, RequestError};
+use crate::exchange::{Call, Method, Reply, Request, RequestError, Route};
 use crate::update::TransferError;
 
 const TIMEOUT_MS: u32 = 60_000;
@@ -65,10 +65,22 @@ fn headers_of(headers: &Headers) -> Vec<(String, String)> {
     entries.filter_map(Result::ok).filter_map(pair).take(MOST_REPLY_HEADERS).collect()
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct Stranger {}
+#[derive(Debug, Clone)]
+pub struct Stranger {
+    patience_ms: u32,
+}
+
+impl Default for Stranger {
+    fn default() -> Self {
+        Self { patience_ms: TIMEOUT_MS }
+    }
+}
 
 impl Stranger {
+    pub fn patient(_: Route, patience: std::time::Duration) -> Self {
+        Self { patience_ms: u32::try_from(patience.as_millis()).unwrap_or(u32::MAX) }
+    }
+
     pub async fn request(&self, call: &Call, largest: u64) -> Result<Reply, RequestError> {
         let window = web_sys::window().ok_or_else(|| RequestError::Transport("no window".into()))?;
         let headers = Headers::new().map_err(failure)?;
@@ -82,7 +94,7 @@ impl Stranger {
         init.set_redirect(RequestRedirect::Error);
         init.set_referrer_policy(ReferrerPolicy::NoReferrer);
         init.set_cache(RequestCache::NoStore);
-        init.set_signal(Some(&AbortSignal::timeout_with_u32(TIMEOUT_MS)));
+        init.set_signal(Some(&AbortSignal::timeout_with_u32(self.patience_ms)));
         if !call.body.is_empty() {
             init.set_body(&Uint8Array::from(call.body.as_slice()));
         }
