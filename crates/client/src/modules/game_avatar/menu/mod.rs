@@ -18,7 +18,7 @@ mod views;
 mod wired;
 mod wired_buttons;
 
-use ahash::{AHashMap, AHashSet};
+use ahash::AHashMap;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{BotSkill, BotSkillListUpdate, UnitKind, parse_guest_room_result, parse_units};
 use proto::wire::Reader;
@@ -73,7 +73,6 @@ pub struct AvatarMenu {
     name_tag: Option<name::NameTag>,
     friend_names: friends::FriendNames,
     hovered: Option<i32>,
-    hover_targets: AHashSet<Target>,
     pet: Option<pet_menu::PetMenu>,
     pet_armed: bool,
     wired: Option<wired::WiredAvatarMenu>,
@@ -324,7 +323,6 @@ impl Module<Client> for AvatarMenu {
                 self.hide_wired();
                 self.name_tag = None;
                 self.hovered = None;
-                self.hover_targets.clear();
                 if !matches!(event, Event::Selected(_)) {
                     self.friend_names.clear();
                 }
@@ -340,12 +338,17 @@ impl Module<Client> for AvatarMenu {
                     self.mouse_over = w.contains(x as i32, y as i32);
                 }
             }
+            Event::PointerLeft => self.point_at(ctx, None),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Confirmed(ConfirmAction::ReplenishRespect) => replenish::confirmed(ctx),
             Event::Confirmed(ConfirmAction::CompostPlant(pet_id)) => pet_menu::compost(ctx, pet_id),
             Event::PetUpdateRequested { .. } => self.pet_armed = false,
             _ => {}
         }
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, _: f32) {
+        self.follow_hovered(ctx);
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {

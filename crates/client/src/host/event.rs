@@ -28,6 +28,7 @@ pub enum Event {
     DoubleClick { x: f32, y: f32 },
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
+    PointerLeft,
     Wheel { steps: i32, x: f32, y: f32 },
     KeyDown { code: i32 },
     KeyUp { code: i32 },

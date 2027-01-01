@@ -1,4 +1,3 @@
-use ahash::AHashSet;
 use proto::messages::UnitKind;
 use ui::animation::Fading;
 
@@ -44,37 +43,32 @@ pub(super) fn paint(tag: &mut name::NameTag, state: &mut State, frame: &mut Fram
     true
 }
 
+fn unit_under(state: &State, x: f32, y: f32) -> Option<i32> {
+    let masks = state.assets.masks.as_ref().filter(|_| !state.over_ui(x, y) && !state.is_decorating())?;
+    let (px, py) = state.screen.unzoom(x, y);
+    let nearest =
+        state.hits.first(|hit| matches!(hit.target, Target::Unit(_)) && masks.test(hit, px, py) && state.clickable(hit.target))?;
+    if let Target::Unit(index) = nearest.target { Some(index) } else { None }
+}
+
+fn is_around(state: &State, index: i32, x: f32, y: f32) -> bool {
+    let (px, py) = state.screen.unzoom(x, y);
+    !state.over_ui(x, y) && state.hits.first(|hit| hit.target == Target::Unit(index) && hit.surrounds(px, py)).is_some()
+}
+
 impl AvatarMenu {
-    fn hovered_unit(&mut self, state: &State, x: f32, y: f32) -> Option<i32> {
-        let Some(masks) = state.assets.masks.as_ref().filter(|_| !state.over_ui(x, y) && !state.is_decorating()) else {
-            self.hover_targets.clear();
-            return None;
-        };
-        let (px, py) = state.screen.unzoom(x, y);
-        let mut current = AHashSet::new();
-        let mut picked = self.hovered;
-        for hit in state.hits.from_nearest(|h| masks.test(h, px, py) && state.clickable(h.target)) {
-            if !current.insert(hit.target) || self.hover_targets.contains(&hit.target) {
-                continue;
-            }
-            picked = match hit.target {
-                Target::Unit(index) => Some(index),
-                Target::Furni(id) | Target::WallItem(id) => picked.filter(|&index| index == id),
-            };
-        }
-        for &target in self.hover_targets.difference(&current) {
-            let (Target::Unit(id) | Target::Furni(id) | Target::WallItem(id)) = target;
-            if picked == Some(id) {
-                picked = None;
-                break;
-            }
-        }
-        self.hover_targets = current;
-        picked
+    pub(super) fn hover_unit(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
+        self.point_at(ctx, unit_under(ctx.state, x, y));
     }
 
-    pub(super) fn hover_unit(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
-        let picked = self.hovered_unit(ctx.state, x, y);
+    pub(super) fn follow_hovered(&mut self, ctx: &mut Ctx) {
+        let (x, y) = (ctx.state.ui.mouse.0 as f32, ctx.state.ui.mouse.1 as f32);
+        if self.hovered.is_some_and(|index| !is_around(ctx.state, index, x, y)) {
+            self.hover_unit(ctx, x, y);
+        }
+    }
+
+    pub(super) fn point_at(&mut self, ctx: &mut Ctx, picked: Option<i32>) {
         if picked == self.hovered {
             return;
         }
@@ -89,7 +83,7 @@ impl AvatarMenu {
 
     pub(super) fn show_name(&mut self, ctx: &mut Ctx, index: i32) {
         if !ctx.state.is_playing_game() && self.name_tag.as_ref().is_none_or(|t| t.index != index) {
-            self.tag_unit(ctx, index, Fading::Fades);
+            self.tag_unit(ctx, index, Fading::Stays);
         }
     }
 

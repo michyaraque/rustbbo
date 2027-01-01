@@ -479,6 +479,15 @@ These windows open in the centre the first time instead of at a fixed place:
 - **Option**: Settings, Room, click through avatars.
 - **Code**: `State::passes_clicks`.
 
+### The name over the avatar under the pointer
+
+- **Here**: the name stays while the pointer is on the avatar, whatever furni is in front of it or behind. Of several avatars one over another, it
+  is the name of the nearest, and that of the next one when the pointer leaves it.
+- **Reference**: each furni the pointer enters takes the name away, the avatar behind takes it from the one in front, and after 3 seconds it
+  fades although the pointer has not moved. The AIR client did the last two as well; there a furni took the name away only when the
+  pointer left it.
+- **Code**: `game_avatar::menu::tag`.
+
 ### Turning the avatar by its effect
 
 - **Here**: dragging an effect turns the avatar that wears it. Clicks go through the effect to what is behind.

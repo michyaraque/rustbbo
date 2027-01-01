@@ -720,6 +720,7 @@ impl App {
                 }
                 self.cursor = p;
             }
+            WindowEvent::CursorLeft { .. } => self.engine.emit(Event::PointerLeft),
             WindowEvent::MouseInput { state, button, .. } => match (button, state) {
                 (MouseButton::Left, ElementState::Pressed) => {
                     let (x, y) = self.cursor;

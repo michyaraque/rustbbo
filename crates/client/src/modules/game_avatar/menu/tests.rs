@@ -51,17 +51,21 @@ mod hover {
     }
 
     #[test]
-    fn the_last_enter_wins_and_leaving_it_does_not_reenter_the_other_user() {
-        let mut engine = scene(&[(USER, [255; 3]), (Target::Unit(8), [255, 255, 0]), (USER, [255; 3])]);
+    fn the_nearest_user_has_the_name_and_leaving_them_shows_the_one_behind() {
+        let mut engine = scene(&[(USER, [255, 255, 0]), (Target::Unit(8), [255; 3])]);
         let mut menu = AvatarMenu::default();
-        assert_eq!([0.0, 1.0, 2.0].map(|x| hover(&mut engine, &mut menu, x)), [Some(8), Some(8), None]);
+        assert_eq!([0.0, 1.0, 2.0, 1.0].map(|x| hover(&mut engine, &mut menu, x)), [Some(7), Some(7), Some(8), Some(7)]);
     }
 
     #[test]
-    fn entering_a_wall_item_clears_the_name_until_the_user_enters_again() {
-        let mut engine = scene(&[(Target::WallItem(21), [0, 255, 255]), (USER, [255, 255, 0])]);
-        let mut menu = AvatarMenu::default();
-        assert_eq!([0.0, 1.0, 2.0, 1.0].map(|x| hover(&mut engine, &mut menu, x)), [Some(7), None, None, Some(7)]);
+    fn entering_a_furni_in_front_or_behind_keeps_the_name() {
+        for item in [Target::WallItem(21), DOOR] {
+            for layers in [[(item, [0, 255, 255]), (USER, [255, 255, 0])], [(USER, [255, 255, 0]), (item, [0, 255, 255])]] {
+                let mut engine = scene(&layers);
+                let mut menu = AvatarMenu::default();
+                assert_eq!([0.0, 1.0, 2.0, 1.0].map(|x| hover(&mut engine, &mut menu, x)), [Some(7), Some(7), None, Some(7)]);
+            }
+        }
     }
 
     #[test]
@@ -74,10 +78,29 @@ mod hover {
     }
 
     #[test]
-    fn the_name_widget_compares_room_numbers_across_categories() {
-        let mut engine = scene(&[(Target::Furni(7), [0, 255, 0]), (USER, [255; 3])]);
+    fn a_furni_with_the_number_of_a_user_does_not_take_their_name() {
+        let mut engine = scene(&[(Target::Furni(7), [255; 3]), (USER, [255, 0, 0])]);
         let mut menu = AvatarMenu::default();
-        assert_eq!([0.0, 1.0, 2.0].map(|x| hover(&mut engine, &mut menu, x)), [Some(7), Some(7), None]);
+        assert_eq!([0.0, 1.0, 2.0].map(|x| hover(&mut engine, &mut menu, x)), [Some(7), None, None]);
+    }
+
+    #[test]
+    fn the_name_goes_when_the_user_walks_away_or_the_pointer_leaves_the_window() {
+        let mut engine = scene(&[(USER, [255, 0, 255])]);
+        let mut menu = AvatarMenu::default();
+        let bus = |engine: &mut Engine, act: &mut dyn FnMut(&mut Ctx)| {
+            act(&mut Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: "game_avatar_menu" });
+        };
+        assert_eq!(hover(&mut engine, &mut menu, 0.0), Some(7));
+        engine.state.ui.mouse = (1, 0);
+        bus(&mut engine, &mut |ctx| menu.update(ctx, 0.0));
+        assert_eq!(menu.hovered, Some(7), "a gap of the picture is still the user");
+        engine.state.ui.mouse = (9, 0);
+        bus(&mut engine, &mut |ctx| menu.update(ctx, 0.0));
+        assert_eq!(menu.hovered, None);
+        assert_eq!(hover(&mut engine, &mut menu, 0.0), Some(7));
+        bus(&mut engine, &mut |ctx| menu.event(ctx, &Event::PointerLeft));
+        assert_eq!(menu.hovered, None);
     }
 
     #[test]

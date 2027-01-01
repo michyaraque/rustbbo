@@ -28,6 +28,12 @@ pub struct Hit {
     pub substance: Substance,
 }
 
+impl Hit {
+    pub fn surrounds(&self, px: f32, py: f32) -> bool {
+        (self.x..self.x + self.size[0]).contains(&px) && (self.y..self.y + self.size[1]).contains(&py)
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 struct Marked {
     solid: u64,

@@ -354,7 +354,9 @@ fn snapshot(o: Options) -> ExitCode {
                 && let Some((sx, sy, _)) = view.screen(glam::DVec3::new(x as f64, y as f64, view.floor_z(x, y)))
             {
                 let c = engine.state.screen.center();
-                engine.emit(Event::Hover { x: sx as f32 + c[0], y: sy as f32 + c[1] });
+                let (x, y) = (sx as f32 + c[0], sy as f32 + c[1]);
+                engine.state.ui.mouse = (x as i32, y as i32);
+                engine.emit(Event::Hover { x, y });
             }
             if o.select.is_some() {
                 let target = o.select;
