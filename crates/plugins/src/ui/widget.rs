@@ -308,6 +308,13 @@ pub enum Kind {
         look: Look,
         height: u32,
     },
+    /// A list whose height grows to fill the room left in the window, up to the room below its least height.
+    ListFill {
+        height: u32,
+        is_from_bottom: bool,
+        #[serde(deserialize_with = "shallow")]
+        rows: Vec<Widget>,
+    },
 }
 
 /// What an avatar does.
@@ -387,6 +394,7 @@ impl Kind {
             | Self::Grid { cells: inside, .. }
             | Self::List { rows: inside, .. }
             | Self::ListFromBottom { rows: inside, .. }
+            | Self::ListFill { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Header { inside, .. }
             | Self::Box { inside, .. }
@@ -412,6 +420,7 @@ impl Kind {
             | Self::Grid { cells: inside, .. }
             | Self::List { rows: inside, .. }
             | Self::ListFromBottom { rows: inside, .. }
+            | Self::ListFill { rows: inside, .. }
             | Self::Group { inside, .. }
             | Self::Header { inside, .. }
             | Self::Box { inside, .. }

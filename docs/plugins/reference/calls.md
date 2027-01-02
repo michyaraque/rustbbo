@@ -678,3 +678,4 @@ The shop of plugins of the client.
 | Call | What it does | Permission |
 |---|---|---|
 | `Plugins.search(words: impl ToString) -> PluginSearch` | Searches the plugins of the shop by words in their name, description or author. An empty text gives the first ones, 20 at most. |  |
+| `Plugins.installed() -> Vec<PluginOffer>` | The plugins installed in this client, with their name and what they do. Empty until the list of plugins has arrived. |  |

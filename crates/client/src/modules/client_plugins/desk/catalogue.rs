@@ -31,6 +31,16 @@ impl PluginsHost for Desk<'_, '_> {
         }
         PluginSearch { ready: true, offers: search(&shop.offers, words) }
     }
+
+    fn installed(&mut self) -> Vec<PluginOffer> {
+        let shop = &self.ctx.state.plugin_shop;
+        if !shop.ready {
+            return Vec::new();
+        }
+        let mut offers: Vec<PluginOffer> = shop.offers.iter().filter(|offer| offer.installed).cloned().collect();
+        offers.sort_by_cached_key(|offer| (offer.name.to_lowercase(), offer.id.clone()));
+        offers
+    }
 }
 
 #[cfg(test)]

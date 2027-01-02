@@ -61,6 +61,25 @@ fn a_list_can_start_at_the_bottom_with_the_same_rows() {
 }
 
 #[test]
+fn a_stretched_list_keeps_its_rows_and_where_it_starts() {
+    let shown = Ui::draw(&mut Memory::default(), None, |ui| {
+        ui.list(120, |ui| {
+            ui.text("first");
+        })
+        .stretch()
+        .from_bottom();
+        ui.list(80, |ui| {
+            ui.text("older");
+            ui.text("newer");
+        })
+        .from_bottom()
+        .stretch();
+    });
+    assert!(matches!(&shown[0].kind, Kind::ListFill { height: 120, is_from_bottom: true, rows } if rows.len() == 1));
+    assert!(matches!(&shown[1].kind, Kind::ListFill { height: 80, is_from_bottom: true, rows } if rows.len() == 2));
+}
+
+#[test]
 fn a_face_and_a_leaning_text_keep_what_they_show() {
     let look = crate::looks::Look { figure: "hd-180-1".to_owned(), ..Default::default() };
     let shown = Ui::draw(&mut Memory::default(), None, |ui| {

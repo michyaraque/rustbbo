@@ -220,6 +220,7 @@ impl Room {
             | Kind::Grid { .. }
             | Kind::List { .. }
             | Kind::ListFromBottom { .. }
+            | Kind::ListFill { .. }
             | Kind::Popup(_)
             | Kind::Sortable(_)
             | Kind::Submits(_)
@@ -247,7 +248,7 @@ fn trim(widgets: &mut Vec<Widget>, room: &mut Room) {
             }
             Kind::Space(pixels) => *pixels = (*pixels).min(MOST_SPACE),
             Kind::Input { lines, .. } => *lines = (*lines).min(MOST_LINES),
-            Kind::List { height, .. } | Kind::ListFromBottom { height, .. } => *height = (*height).min(TALLEST),
+            Kind::List { height, .. } | Kind::ListFromBottom { height, .. } | Kind::ListFill { height, .. } => *height = (*height).min(TALLEST),
             Kind::Progress { part, .. } => *part = if part.is_finite() { part.clamp(0.0, 1.0) } else { 0.0 },
             _ => {}
         }
