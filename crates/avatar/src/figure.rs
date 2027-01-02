@@ -157,6 +157,19 @@ impl FigureData {
         }
     }
 
+    pub fn append_sets(&mut self, xml: &str) -> Result<(), quick_xml::Error> {
+        for (kind, added) in Self::parse(xml)?.types {
+            if let Some(current) = self.types.get_mut(&kind) {
+                current.order.retain(|id| !added.sets.contains_key(id));
+                current.order.extend(added.order);
+                current.sets.extend(added.sets);
+            } else {
+                self.types.insert(kind, added);
+            }
+        }
+        Ok(())
+    }
+
     pub fn has_palette(&self, palette: u32) -> bool {
         self.palettes.contains_key(&palette)
     }
@@ -285,6 +298,26 @@ impl FigureMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn appended_sets_replace_matches_in_order_and_keep_the_type_rules() {
+        let mut data = FigureData::parse(
+            r#"<figuredata><sets><settype type="ch" paletteid="3" mand_f_1="1">
+                <set id="1" gender="M"/><set id="2" gender="U"/>
+            </settype></sets></figuredata>"#,
+        )
+        .unwrap();
+        let extra = r#"<figuredata><sets><settype type="ch">
+            <set id="3" gender="U"/><set id="1" gender="F"/>
+        </settype></sets></figuredata>"#;
+        data.append_sets(extra).unwrap();
+        data.append_sets(extra).unwrap();
+        let shirts = data.set_type(crate::kind!("ch")).unwrap();
+        assert_eq!(shirts.ordered().map(|(id, _)| id).collect::<Vec<_>>(), [2, 3, 1]);
+        assert_eq!(shirts.default_set(SetGender::Female), Some(1));
+        assert_eq!(shirts.palette, 3);
+        assert!(shirts.is_mandatory(SetGender::Female, 2));
+    }
 
     #[test]
     fn parses_figures_sets_and_maps() {

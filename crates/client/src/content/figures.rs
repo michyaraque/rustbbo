@@ -13,6 +13,11 @@ use super::includes::Include;
 const ACTION_OFFSETS: [&str; 2] = ["lay", "swim"];
 const SNOW_SUITS: &str = include_str!("snow_suits.xml");
 
+fn add_figure_sets(figure: &mut FigureData, built_in: &str) -> Result<(), String> {
+    figure.add_built_in(built_in).map_err(|e| e.to_string())?;
+    figure.append_sets(SNOW_SUITS).map_err(|e| e.to_string())
+}
+
 pub struct AvatarContent {
     pub figure: FigureData,
     pub map: FigureMap,
@@ -47,8 +52,7 @@ impl AvatarContent {
         let map_url = gamedata.figure_map_url().ok_or("no figure map url")?;
         let mut map = FigureMap::parse(&http.get_text(&map_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let lib = Bundle::load(http, root, "avatar-render-lib").await?;
-        figure.add_built_in(&lib.text(http, "HabboAvatarFigure").await?).map_err(|e| e.to_string())?;
-        figure.add_built_in(SNOW_SUITS).map_err(|e| e.to_string())?;
+        add_figure_sets(&mut figure, &lib.text(http, "HabboAvatarFigure").await?)?;
         let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation").await?).map_err(|e| e.to_string())?;
         let geometry = AvatarGeometry::parse(&lib.text(http, "HabboAvatarGeometry").await?).map_err(|e| e.to_string())?;
         let actions_url = gamedata.avatar_actions_url().ok_or("no avatar actions url")?;
@@ -86,5 +90,36 @@ impl AvatarContent {
             effects.len()
         );
         Ok(Self { figure, map, animations, actions, geometry, effects, effect_map, render_lib: lib })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use avatar::figure::{SetGender, parse_figure};
+    use avatar::kind;
+
+    use super::*;
+
+    #[test]
+    fn snow_suits_supply_a_missing_required_shirt() {
+        let mut data = FigureData::parse(
+            r#"<figuredata><sets><settype type="ch" paletteid="3" mand_f_1="1">
+                <set id="215" gender="M" club="0"/>
+                <set id="884" gender="F" club="0"/>
+            </settype></sets></figuredata>"#,
+        )
+        .unwrap();
+        add_figure_sets(&mut data, "<figuredata/>").unwrap();
+        let completed = |look, gender| {
+            let mut figure = parse_figure(look);
+            data.complete(&mut figure, gender);
+            figure
+        };
+        assert_eq!(completed("lg-270-61", SetGender::Female), parse_figure("lg-270-61.ch-20001-0"));
+        assert_eq!(completed("ch-999999-61", SetGender::Female), parse_figure("ch-20001-0"));
+        assert_eq!(completed("ch-215-61", SetGender::Female), parse_figure("ch-215-61"));
+        assert_eq!(completed("ch-20000-1", SetGender::Female), parse_figure("ch-20000-1"));
+        assert!(completed("", SetGender::Male).is_empty());
+        assert!(!data.set(kind!("ch"), 20001).unwrap().1.selectable);
     }
 }
