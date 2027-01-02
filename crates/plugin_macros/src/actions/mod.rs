@@ -21,6 +21,21 @@ const MENU: &str = "menu";
 const WINDOW: &str = "window";
 const TOOL: &str = "tool";
 
+fn shared_tool(attribute: &syn::Attribute) -> syn::Result<bool> {
+    let syn::Meta::List(list) = &attribute.meta else {
+        return Ok(false);
+    };
+    if list.tokens.is_empty() {
+        return Ok(false);
+    }
+    let flag =
+        syn::parse2::<Ident>(list.tokens.clone()).map_err(|_| syn::Error::new_spanned(list, "write `#[tool]` or `#[tool(shared)]`"))?;
+    if flag != "shared" {
+        return Err(syn::Error::new_spanned(flag, "write `#[tool]` or `#[tool(shared)]`"));
+    }
+    Ok(true)
+}
+
 fn question(function: &mut ImplItemFn, name: &str) -> syn::Result<LitStr> {
     let found = take(&mut function.attrs, name);
     found
@@ -113,6 +128,7 @@ struct Written {
     offers: Vec<TokenStream>,
     handles: Vec<TokenStream>,
     tools: Vec<TokenStream>,
+    shared: Vec<TokenStream>,
 }
 
 impl Written {
@@ -145,9 +161,15 @@ impl Written {
     fn add(&mut self, owner: &str, function: &mut ImplItemFn) -> syn::Result<()> {
         refuse_event(owner, function)?;
         spelling::check(&function.attrs, &[PLACES.as_slice(), &QUESTIONS, &[TOOL]].concat())?;
-        let is_tool = !take(&mut function.attrs, TOOL).is_empty();
+        let tool_attrs = take(&mut function.attrs, TOOL);
+        let is_tool = !tool_attrs.is_empty();
+        let is_shared = tool_attrs.iter().try_fold(false, |_, attribute| shared_tool(attribute))?;
         if is_tool {
-            self.tools.push(tool::written(function)?);
+            let written = tool::written(function)?;
+            self.tools.push(written.clone());
+            if is_shared {
+                self.shared.push(written);
+            }
         }
         let found: Vec<_> = PLACES.iter().flat_map(|kind| take(&mut function.attrs, kind).into_iter().map(move |a| (*kind, a))).collect();
         if found.is_empty() {
@@ -233,7 +255,7 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
             written.add(&owner, function)?;
         }
     }
-    let Written { actions, runs, views, overlays, offers, handles, tools } = written;
+    let Written { actions, runs, views, overlays, offers, handles, tools, shared } = written;
     let missing = quote!(::core::result::Result<(), ::plugins::actions::Missing>);
     let halted = quote!(::core::result::Result<(), ::plugins::actions::Halt>);
     Ok(quote! {
@@ -246,6 +268,7 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
         impl ::plugins::actions::OnlyOneActionsForEachStruct for #plugin {
             const ACTIONS: &'static [::plugins::actions::Action] = &[#(#actions),*];
             const TOOLS: &'static [::plugins::tools::Tool<Self>] = &[#(#tools),*];
+            const SHARED_TOOLS: &'static [::plugins::tools::Tool<Self>] = &[#(#shared),*];
 
             fn run(&mut self, action: usize, given: &mut ::plugins::actions::Arguments) -> #halted {
                 let _ = &given;
@@ -288,4 +311,19 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
             }
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shared_tool;
+
+    #[test]
+    fn a_tool_is_shared_only_when_it_says_shared() {
+        let shared: syn::Attribute = syn::parse_quote!(#[tool(shared)]);
+        let private: syn::Attribute = syn::parse_quote!(#[tool]);
+        let wrong: syn::Attribute = syn::parse_quote!(#[tool(shred)]);
+        assert!(shared_tool(&shared).expect("shared is accepted"));
+        assert!(!shared_tool(&private).expect("a plain tool is accepted"));
+        assert!(shared_tool(&wrong).is_err(), "a wrong word is not taken for shared");
+    }
 }

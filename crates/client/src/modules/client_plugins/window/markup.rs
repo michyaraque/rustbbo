@@ -374,6 +374,11 @@ impl Measures<'_> {
                 let inside = self.all(rows, width - self.bar_room());
                 self.list(Name::Rows(id).to_string(), (width, *height as i32), inside)
             }
+            Kind::ListFill { height, rows, .. } => {
+                let inside = self.all(rows, width - self.bar_room());
+                let height = *height as i32 + self.take_room_below();
+                self.list(Name::Rows(id).to_string(), (width, height), inside)
+            }
             Kind::Header { title, inside, .. } => {
                 let title = (!title.is_empty()).then(|| section(title));
                 element("div", "tight").holding(title.into_iter().chain(self.all(inside, width)))

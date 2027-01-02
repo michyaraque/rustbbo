@@ -250,6 +250,7 @@ impl Plugins {
             Order::Workbench => self.workbench.toggle(ctx),
         }
         self.shelf.store(self.files.disk());
+        self.publish_catalogue(ctx);
         self.manager.outdate();
     }
 
@@ -371,6 +372,7 @@ impl Plugins {
                     if !self.manager.is_open() {
                         manager::announce(ctx, &self.shelf, &self.shop);
                     }
+                    self.publish_catalogue(ctx);
                 }
                 News::Arrived(fetched) => self.install(fetched),
                 News::Lost { id, problem } => self.manager.tell_problem(&id, Some(problem)),

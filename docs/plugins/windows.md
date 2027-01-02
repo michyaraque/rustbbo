@@ -576,6 +576,20 @@ ui.list(300, |ui| {
 .from_bottom();
 ```
 
+A list in a window with a height or that can be resized grows to fill the room left in the window with `.stretch()`.
+The height given to `ui.list` is then the least it has:
+
+```rust
+let lines = ["Pip enters", "Pip: hello", "Ann: hi Pip"];
+ui.list(300, |ui| {
+    for line in lines {
+        ui.text(line);
+    }
+})
+.from_bottom()
+.stretch();
+```
+
 To load older rows as the player scrolls up, ask `.reached_top()`. It is true once when they get to the top. Draw the older
 rows above the ones there were: the row they were reading stays where it was, so the list seems to go on forever. Each row
 in `ui.id` keeps that place, as for any list that changes.

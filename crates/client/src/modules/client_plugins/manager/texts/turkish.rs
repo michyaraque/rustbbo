@@ -143,6 +143,8 @@ pub const TEXTS: Texts = Texts {
     visit: "Sayfayı aç",
     ask_leave: "Bu bağlantı açılsın mı?",
     leaving: "%name% onu tarayıcında açacak. Yalnızca güveniyorsan kabul et.",
+    ask_share: "Araçlar paylaşılsın mı?",
+    sharing: "%from%, %to% eklentisinin diğer eklentilerle paylaştığı araçları kullanmak istiyor. İzin verilsin mi?",
     leave: "Bağlantıyı aç",
     stopped: "%name% durdu. İstemci çalışmaya devam ediyor.",
     categories_title: "Kategoriler",

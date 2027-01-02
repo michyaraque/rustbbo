@@ -64,6 +64,7 @@ pub struct Accounts {
     connected: Vec<Account>,
     general: Option<Pick>,
     of_plugins: BTreeMap<String, Pick>,
+    shares: Vec<(String, String)>,
 }
 
 impl Accounts {
@@ -116,6 +117,16 @@ impl Accounts {
         self.connected.retain(|account| account.service != service);
         self.general.take_if(|pick| pick.service == service);
         self.of_plugins.retain(|_, pick| pick.service != service);
+    }
+
+    pub fn allows_share(&self, from: &str, to: &str) -> bool {
+        self.shares.iter().any(|(known_from, known_to)| known_from == from && known_to == to)
+    }
+
+    pub fn allow_share(&mut self, from: &str, to: &str) {
+        if !self.allows_share(from, to) {
+            self.shares.push((from.to_owned(), to.to_owned()));
+        }
     }
 
     pub fn choose(&mut self, scope: &Scope, pick: Option<Pick>) {
@@ -181,6 +192,18 @@ mod tests {
         assert_eq!(used(&read, "helper", None), None);
         read.sign(Service::Groq, Key::new("secret"));
         assert_eq!(used(&read, "helper", None), Some((Service::Groq, "m")));
+    }
+
+    #[test]
+    fn a_shared_tool_pair_is_remembered_once_accepted() {
+        let mut accounts = Accounts::default();
+        assert!(!accounts.allows_share("agent", "easy-build"));
+        accounts.allow_share("agent", "easy-build");
+        accounts.allow_share("agent", "easy-build");
+        assert!(accounts.allows_share("agent", "easy-build"));
+        assert!(!accounts.allows_share("easy-build", "agent"));
+        let saved: Accounts = serde_json::from_str(&serde_json::to_string(&accounts).expect("saved")).expect("read");
+        assert!(saved.allows_share("agent", "easy-build"));
     }
 
     #[test]

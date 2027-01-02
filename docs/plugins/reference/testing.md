@@ -20,6 +20,8 @@ A pretend client with a plugin in it. You are in a room, alone and with nothing.
 | `box_of(furni: impl Into<FurniId>) -> Option<WiredBox>` | How a box of the wired is now. |
 | `room_obeys()` | From now on the room does what is asked of its furni, as the hotel does with somebody who has rights: they are moved, raised with a stacking tile, used, painted when their code has `recolorable`, placed and picked up. Until this is said they stay as they are, and `client.did(…)` says what was asked. |
 | `hotel_speaks(language: &str)` | The hotel is in another language from now on, such as `es`: what the plugin shows is translated with its `texts/es.json`. |
+| `shop_has(offer: crate::api::PluginOffer)` | A plugin in the shop of plugins of the pretend client: `client.shop_has(PluginOffer { … })`. |
+| `shop_not_ready()` | The shop of plugins is still loading: `client.shop_not_ready()`. |
 | `Client::with(plugin: P) -> Self` | Opens the pretend client with a plugin that has these settings. |
 | `plugin() -> &P` | The plugin as it is now: `client.plugin().stand_still`. |
 | `happens(what: E) -> E` | Tells the plugin that something happens, and gives it back as the plugin leaves it. `walk`, `says`, `enters` and others are shorter for what is usual. |

@@ -121,6 +121,7 @@ fn thing_of(widget: &Widget) -> Option<Thing> {
     let hint = match &widget.kind {
         Kind::Input { placeholder, .. } => placeholder.clone(),
         Kind::Number { .. } => widget.tip.clone(),
+        Kind::Button { .. } | Kind::DressedButton { .. } if label.is_empty() => widget.tip.clone(),
         _ => String::new(),
     };
     let thing = thing(widget.id, widget.is_enabled, does);

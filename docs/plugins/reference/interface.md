@@ -188,6 +188,7 @@ Only for `list`:
 | Method | What it does |
 |---|---|
 | `from_bottom() -> Self` | Opens it at its end, and keeps it there as rows arrive, until the player scrolls up: for a chat or a log, with the newest at the bottom. |
+| `stretch() -> Self` | Makes it as high as there is room left in the window, when the window has a height or can be resized. The height it was given is the least it has. |
 | `reached_top() -> bool` | The player has just scrolled a list that starts at the bottom up to its top: the moment to put older rows above, which appear without moving what the player reads. |
 
 Only for `avatar`:

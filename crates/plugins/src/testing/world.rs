@@ -7,7 +7,7 @@ use super::calendar;
 use super::steps::DOOR;
 use crate::api::{
     Again, AiModel, AvatarCall, Call, ChatCall, ClientCall, ClientSetting, ClipboardCall, ClockCall, Club, ConsoleCall, FloorEditorCall, FloorPlan, Friend, FriendRequest, FriendsCall, FurnitureCall,
-    HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PointerCall, PurseCall,
+    HotelCall, HotelName, InventoryCall, KeyboardCall, MeCall, MoodLightCall, Myself, NotificationsCall, PastLine, PluginOffer, PluginSearch, PluginsCall, PointerCall, PurseCall,
     RandomCall, RoomCall, RoomRights, SceneryCall, SnowWarCall, SnowWarMatch, SoundsCall, StorageCall, UsersCall, WebCall, WindowsCall, WiredBox, WiredCall,
     WiredOwner, WiredValue,
 };
@@ -142,6 +142,8 @@ pub struct World {
     pub painted: BTreeMap<i32, Color>,
     pub arrived: i32,
     pub models: Vec<AiModel>,
+    pub shop_plugins: Vec<PluginOffer>,
+    pub shop_ready: bool,
     pub talks: Vec<OpenTalk>,
     pub acting: Option<String>,
     /// Those who were in the room and have left, to be the same ones when they come back.
@@ -220,6 +222,8 @@ impl Default for World {
             painted: BTreeMap::new(),
             arrived: 0,
             models: Vec::new(),
+            shop_plugins: Vec::new(),
+            shop_ready: true,
             talks: Vec::new(),
             acting: None,
             gone: Vec::new(),
@@ -237,6 +241,18 @@ impl Default for World {
 
 fn short(text: &str, most: usize) -> String {
     text.chars().take(most).collect()
+}
+
+fn matching_offers(offers: &[PluginOffer], words: &str) -> Vec<PluginOffer> {
+    let words = words.trim().to_lowercase();
+    let matches = |offer: &PluginOffer| {
+        words.is_empty()
+            || offer.name.to_lowercase().contains(&words)
+            || offer.id.to_lowercase().contains(&words)
+            || offer.description.to_lowercase().contains(&words)
+            || offer.authors.iter().any(|author| author.to_lowercase().contains(&words))
+    };
+    offers.iter().filter(|offer| matches(offer)).take(20).cloned().collect()
 }
 
 fn is_called(name: &str, wanted: &str) -> bool {
@@ -468,6 +484,18 @@ impl World {
             }
             Call::Me(MeCall::User {}) => wire::encode(&Some(&*self.me())),
             Call::Me(MeCall::About {}) => wire::encode(&Some(self.myself())),
+            Call::Plugins(PluginsCall::Search { words }) => wire::encode(&PluginSearch {
+                ready: self.shop_ready,
+                offers: if self.shop_ready { matching_offers(&self.shop_plugins, words) } else { Vec::new() },
+            }),
+            Call::Plugins(PluginsCall::Installed {}) => {
+                let offers: Vec<PluginOffer> = if self.shop_ready {
+                    self.shop_plugins.iter().filter(|offer| offer.installed).cloned().collect()
+                } else {
+                    Vec::new()
+                };
+                wire::encode(&offers)
+            }
             Call::Pointer(PointerCall::Target {}) => wire::encode(&Target::Nothing),
             Call::Pointer(PointerCall::Tile {}) => wire::encode(&None::<Tile>),
             Call::Pointer(PointerCall::Held {}) => wire::encode(&self.held),

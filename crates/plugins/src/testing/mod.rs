@@ -106,6 +106,16 @@ pub struct Client<P: Program> {
 }
 
 impl<P: Program> Client<P> {
+    /// A plugin in the shop of plugins of the pretend client: `client.shop_has(PluginOffer { … })`.
+    pub fn shop_has(&mut self, offer: crate::api::PluginOffer) {
+        self.world().shop_plugins.push(offer);
+    }
+
+    /// The shop of plugins is still loading: `client.shop_not_ready()`.
+    pub fn shop_not_ready(&mut self) {
+        self.world().shop_ready = false;
+    }
+
     /// Opens the pretend client with a plugin that has these settings.
     #[track_caller]
     pub fn with(plugin: P) -> Self {

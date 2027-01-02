@@ -87,4 +87,5 @@ pub enum ConfirmAction {
     OpenLootBox(i32),
     VisitPage,
     Reconnect,
+    ShareTools(u32),
 }

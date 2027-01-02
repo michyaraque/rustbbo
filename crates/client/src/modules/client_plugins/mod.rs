@@ -37,6 +37,8 @@ mod roster;
 mod routes;
 mod running;
 mod scenery;
+pub(crate) mod shared;
+mod sharing;
 mod sight;
 mod signals;
 mod store;
@@ -132,6 +134,8 @@ pub struct Plugins {
     records: Rc<RefCell<Records>>,
     commands: Commands,
     visit: Option<(String, f64)>,
+    shares: Vec<self::sharing::ShareAsk>,
+    share_ids: u32,
     workbench: Workbench,
     pace: Pace,
     tip_owner: Option<WindowId>,
@@ -315,6 +319,7 @@ impl Module<Client> for Plugins {
                 self.act_by(ctx, index, action, Argument::Nothing, Cause::Clock);
             }
         }
+        self.advance_shared(ctx, now);
         self.follow_room(ctx, now);
         self.share_time(ctx);
         self.close_next_page(ctx);
@@ -337,6 +342,8 @@ impl Module<Client> for Plugins {
             Event::StopAssistant(id) => self.stop_assistant(id),
             Event::FileDropped(path) if handed::is_plugin(path) => self.files.take(path.clone(), manager::language(ctx.state).tag()),
             Event::Dismissed(ConfirmAction::VisitPage) | Event::ConfirmWithdrawn(ConfirmAction::VisitPage) => self.visit = None,
+            Event::Confirmed(ConfirmAction::ShareTools(id)) => self.answer_share(ctx, *id, true),
+            Event::Dismissed(ConfirmAction::ShareTools(id)) | Event::ConfirmWithdrawn(ConfirmAction::ShareTools(id)) => self.answer_share(ctx, *id, false),
             _ => {}
         }
         self.follow_interface(ctx, event);

@@ -13,8 +13,8 @@ use wasmi::{
     Caller, Config, Extern, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder, TrapCode, TypedFunc, TypedResumableCall, Val,
 };
 
-pub use self::turns::Turn;
 use self::turns::Paused;
+pub use self::turns::Turn;
 use crate::about::About;
 
 const MEMORY: usize = 32 << 20;
@@ -88,6 +88,7 @@ pub struct Machine {
     dispatch: TypedFunc<(), u64>,
     permissions: Vec<Permission>,
     description: Description,
+    shared_tools: Vec<plugins::tools::ToolSpec>,
     additions: u32,
     paused: Option<Paused>,
 }
@@ -200,7 +201,8 @@ impl Machine {
         let reserve = instance.get_typed_func(&store, "reserve").map_err(not_a_plugin)?;
         let dispatch = instance.get_typed_func(&store, "dispatch").map_err(not_a_plugin)?;
         let description = Description { heard: Vec::new(), packets: Vec::new(), actions: Vec::new() };
-        let mut machine = Self { store, memory, reserve, dispatch, permissions, description, additions, paused: None };
+        let mut machine =
+            Self { store, memory, reserve, dispatch, permissions, description, shared_tools: Vec::new(), additions, paused: None };
         match machine.ask(&Input::Describe, &mut |_| Vec::new())? {
             Output::Description(found) => {
                 check_description(&found)?;
@@ -212,12 +214,27 @@ impl Machine {
                 machine.description = found;
                 Ok(machine)
             }
+            Output::Tools(found, tools) => {
+                check_description(&found)?;
+                for permission in found.heard.iter().filter_map(|kind| kind.permission()) {
+                    if !machine.permissions.contains(&permission) {
+                        machine.permissions.push(permission);
+                    }
+                }
+                machine.description = found;
+                machine.shared_tools = tools;
+                Ok(machine)
+            }
             _ => Err(not_a_plugin("it does not say what it does")),
         }
     }
 
     pub fn description(&self) -> &Description {
         &self.description
+    }
+
+    pub fn shared_tools(&self) -> &[plugins::tools::ToolSpec] {
+        &self.shared_tools
     }
 
     pub fn permissions(&self) -> &[Permission] {

@@ -172,6 +172,10 @@ here `furni`. Always give a way to stop it.
 How much it does alone is your choice. You can let it work in front of the player, or have a tool that only draws
 [ghosts](room.md) and a button that builds them. What cannot be undone is better shown first.
 
+## Sharing tools
+
+Mark a tool with `#[tool(shared)]` to offer it to the other plugins. Its own plugin keeps using it as usual. In another plugin's talk the tool appears as `owner__tool`, with dashes of the plugin id written as underscores, and its help mentions the owner. The player accepts each pair of plugins the first time; the decision is kept in their assistant settings. The tool runs inside the owner plugin with the owner's permissions and automation, not as the player and not with the caller's permissions. A shared tool does not pass shared tools on to its own talks. `Plugins.installed()` lists the plugins installed in this client, with their names and what they do.
+
 ## How it works with the tools
 
 After your instructions, and only when the talk has tools, the AI is told `Talk::HABITS`: to use few steps, to say in a line what it is

@@ -42,6 +42,13 @@ pub trait Part: Default + 'static {
     fn offer(&mut self, action: usize, place: usize, given: &mut Arguments) -> Result<Offer, Missing>;
     fn tools(&self) -> Vec<ToolSpec>;
     fn use_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told>;
+    fn shared_tools(&self) -> Vec<ToolSpec> {
+        Vec::new()
+    }
+    fn use_shared_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told> {
+        let _ = (name, given);
+        None
+    }
 }
 
 /// The struct with `#[plugin]`.
@@ -146,7 +153,9 @@ impl<P: Program> Runtime<P> {
         match input {
             Input::Describe => {
                 let (heard, packets, actions) = (plugin.heard(), plugin.packets(), plugin.actions());
-                Output::Description(Description { heard, packets, actions })
+                let shared_tools = plugin.shared_tools();
+                let description = Description { heard, packets, actions };
+                if shared_tools.is_empty() { Output::Description(description) } else { Output::Tools(description, shared_tools) }
             }
             Input::Start { settings } => {
                 tools::know(plugin.tools());
@@ -250,6 +259,7 @@ pub mod probe {
     pub trait SomeActions {
         fn actions(&self) -> &'static [Action];
         fn tools(&self) -> Vec<ToolSpec>;
+        fn shared_tools(&self) -> Vec<ToolSpec>;
     }
 
     impl<P: Acts> SomeActions for Probe<P> {
@@ -260,6 +270,10 @@ pub mod probe {
         fn tools(&self) -> Vec<ToolSpec> {
             P::TOOLS.iter().map(Tool::spec).collect()
         }
+
+        fn shared_tools(&self) -> Vec<ToolSpec> {
+            P::SHARED_TOOLS.iter().map(Tool::spec).collect()
+        }
     }
 
     pub trait NoActions {
@@ -268,6 +282,10 @@ pub mod probe {
         }
 
         fn tools(&self) -> Vec<ToolSpec> {
+            Vec::new()
+        }
+
+        fn shared_tools(&self) -> Vec<ToolSpec> {
             Vec::new()
         }
     }
@@ -296,6 +314,7 @@ pub mod probe {
         fn overlay(&mut self, action: usize, over: &mut Overlay);
         fn offer(&mut self, action: usize, place: usize, given: &mut Arguments) -> Result<Offer, Missing>;
         fn use_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told>;
+        fn use_shared_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told>;
     }
 
     impl<P: Acts> Runs for Handle<'_, P> {
@@ -318,6 +337,10 @@ pub mod probe {
         fn use_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told> {
             Tool::run_one(P::TOOLS, self.0, name, given)
         }
+
+        fn use_shared_tool(&mut self, name: &str, given: &ToolGiven) -> Option<Told> {
+            Tool::run_one(P::SHARED_TOOLS, self.0, name, given)
+        }
     }
 
     pub trait IsStill {
@@ -336,6 +359,10 @@ pub mod probe {
         }
 
         fn use_tool(&mut self, _: &str, _: &ToolGiven) -> Option<Told> {
+            None
+        }
+
+        fn use_shared_tool(&mut self, _: &str, _: &ToolGiven) -> Option<Told> {
             None
         }
     }

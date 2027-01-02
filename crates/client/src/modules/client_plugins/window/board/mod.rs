@@ -298,7 +298,10 @@ impl Board {
 
     fn can_stretch(&self) -> bool {
         let mut can_stretch = self.pages.iter().any(|(_, page)| page.shape().is_high);
-        visit(&self.widgets, &mut |widget| can_stretch |= matches!(&widget.kind, Kind::Canvas(look) if look.is_stretched));
+        visit(&self.widgets, &mut |widget| {
+            can_stretch |= matches!(&widget.kind, Kind::Canvas(look) if look.is_stretched)
+                || matches!(&widget.kind, Kind::ListFill { .. });
+        });
         can_stretch
     }
 
@@ -529,6 +532,8 @@ impl Board {
                 names.push(Name::Rows(widget.id).to_string());
             }
             Kind::ListFromBottom { .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
+            Kind::ListFill { is_from_bottom: true, .. } => from_bottom.push(Name::Rows(widget.id).to_string()),
+            Kind::ListFill { is_from_bottom: false, .. } => names.push(Name::Rows(widget.id).to_string()),
             _ => {}
         });
         for name in names {
@@ -549,7 +554,7 @@ impl Board {
     fn lists_from_bottom(&self) -> Vec<u32> {
         let mut found = Vec::new();
         visit(&self.widgets, &mut |widget| {
-            if matches!(widget.kind, Kind::ListFromBottom { .. }) {
+            if matches!(widget.kind, Kind::ListFromBottom { .. } | Kind::ListFill { is_from_bottom: true, .. }) {
                 found.push(widget.id);
             }
         });

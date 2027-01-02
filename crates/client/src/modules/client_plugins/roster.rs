@@ -10,7 +10,8 @@ use super::renewal::name_of;
 use super::routes::Routes;
 use super::running::{Running, Shared};
 use super::store::Saved;
-use super::{Plugins, changes};
+use super::manager::shop::{Fit, List};
+use super::{Plugins, changes, manager};
 use crate::host::Ctx;
 use crate::modules::client_demo::rehearsal::TERMINAL;
 use crate::modules::game_chat::commands::Added;
@@ -87,6 +88,45 @@ impl Plugins {
             plugin.commands().map(move |(name, help)| Added { name: name.into(), description: help, owner: owner.clone() })
         });
         ctx.state.added_commands = commands.collect();
+        let language = manager::language(ctx.state).tag();
+        let mut shared_tools = Vec::new();
+        for plugin in self.running.iter().filter(|plugin| plugin.is_well()) {
+            let owner = plugin.about().id.clone();
+            let name = plugin.about().name_in(language).to_owned();
+            for tool in plugin.shared_tools() {
+                shared_tools.push(crate::modules::client_plugins::shared::SharedTool::of(&owner, &name, tool));
+            }
+        }
+        ctx.state.shared_tools = shared_tools;
+        self.publish_catalogue(ctx);
+    }
+
+    pub(super) fn publish_catalogue(&mut self, ctx: &mut Ctx) {
+        let ready = matches!(self.shop.list(), List::Ready(_));
+        if !ready {
+            ctx.state.plugin_shop = plugins::api::PluginSearch::default();
+            return;
+        }
+        let language = manager::language(ctx.state).tag();
+        let offers = self
+            .shop
+            .offers()
+            .iter()
+            .filter(|offer| offer.fit == Fit::Fits)
+            .map(|offer| {
+                let about = &offer.about;
+                plugins::api::PluginOffer {
+                    id: about.id.clone(),
+                    name: about.name_in(language).to_owned(),
+                    description: plugin_host::told(&about.description, language).to_owned(),
+                    authors: about.authors.clone(),
+                    version: about.version.clone(),
+                    category: about.category.map(|category| category.name().to_owned()),
+                    installed: self.shelf.find(&about.id).is_some(),
+                }
+            })
+            .collect();
+        ctx.state.plugin_shop = plugins::api::PluginSearch { ready: true, offers };
     }
 
     pub(super) fn settle(&self, ctx: &mut Ctx) {

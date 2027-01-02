@@ -17,8 +17,24 @@ impl AiHost for Desk<'_, '_> {
     }
 
     fn say(&mut self, talk: &Talk) {
+        let plugin = self.package.about.id.clone();
+        let nested = self.kept.shared_depth > 0;
+        let pending = !nested
+            && crate::modules::client_plugins::shared::owners(&self.ctx.state.shared_tools, &plugin)
+                .into_iter()
+                .any(|owner| !self.ctx.state.assistant.allows_share(&plugin, &owner));
+        if pending {
+            self.wishes.push(crate::modules::client_plugins::desk::Wish::Share { talk: Box::new(talk.clone()) });
+            return;
+        }
+        let mut talk = talk.clone();
+        if !nested {
+            crate::modules::client_plugins::shared::attach(&mut talk, &plugin, &self.ctx.state.shared_tools, |owner| {
+                self.ctx.state.assistant.allows_share(&plugin, owner)
+            });
+        }
         let now = self.ctx.time();
-        self.kept.talks.say(talk, self.ctx.state.assistant.chosen(&self.package.about.id, talk.model.as_deref()), now);
+        self.kept.talks.say(&talk, self.ctx.state.assistant.chosen(&plugin, talk.model.as_deref()), now);
     }
 
     fn let_act(&mut self, talk: &str) {

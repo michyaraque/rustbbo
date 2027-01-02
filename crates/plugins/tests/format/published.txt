@@ -1,4 +1,4 @@
-1.8.0 1 14
+1.8.0 1 17
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -194,6 +194,7 @@ Asked Call[39] FloorEditor(FloorEditorCall)
 Asked Call[3] Clipboard(ClipboardCall)
 Asked Call[40] FriendBar(FriendBarCall)
 Asked Call[41] Ai(AiCall)
+Asked Call[42] Plugins(PluginsCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
 Asked Call[6] Console(ConsoleCall)
@@ -1347,6 +1348,7 @@ Asked Kind[54] Styled { style: Style, inside: [Widget] }
 Asked Kind[55] TabStyle(Style)
 Asked Kind[56] Garments { part: LookPart, look: Look, height: u32 }
 Asked Kind[57] GarmentColors { part: LookPart, look: Look, height: u32 }
+Asked Kind[58] ListFill { height: u32, is_from_bottom: bool, rows: [Widget] }
 Asked Kind[5] Link(text)
 Asked Kind[6] Toggle { label: text, is_on: bool }
 Asked Kind[7] Input { label: text, value: text, placeholder: text, longest: u32, lines: u32, is_secret: bool }
@@ -2067,6 +2069,7 @@ Asked Outgoing[99] DeleteRoom
 Asked Outgoing[9] AddNftToTrade
 Asked Output[0] Description(Description)
 Asked Output[10] Told(Told)
+Asked Output[11] Tools(Description, [ToolSpec])
 Asked Output[1] Done
 Asked Output[2] Heard(Packed)
 Asked Output[3] Missing(Missing)
@@ -2194,6 +2197,8 @@ Asked Place[6] Tab { at: Page, label: text }
 Asked Place[7] Settings
 Asked Place[8] Panel { at: Panel, label: text }
 Asked Place[9] Overlay
+Asked PluginsCall[0] Search { words: text }
+Asked PluginsCall[1] Installed {  }
 Asked Point { x: i32, y: i32 }
 Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
@@ -3887,6 +3892,10 @@ Told Pets.ask_orders -> ()
 Told Pets.order -> ()
 Told Pets.scratch -> ()
 Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
+Told PluginOffer { id: text, name: text, description: text, authors: [text], version: text, category: ?text, installed: bool }
+Told PluginSearch { ready: bool, offers: [PluginOffer] }
+Told Plugins.installed -> [PluginOffer]
+Told Plugins.search -> PluginSearch
 Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
 Told Pointer.held -> Held

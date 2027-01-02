@@ -26,6 +26,7 @@ mod navigator;
 mod notifications;
 mod packets;
 mod pets;
+mod plugins;
 mod pointer;
 mod progress;
 mod purse;
@@ -71,6 +72,7 @@ pub use self::navigator::{Navigator, NavigatorHost};
 pub use self::notifications::{NotificationKind, NotificationPicture, Notifications, NotificationsHost};
 pub use self::packets::{Packets, PacketsHost};
 pub use self::pets::{PetOrder, Pets, PetsHost};
+pub use self::plugins::{PluginOffer, PluginSearch, Plugins, PluginsHost};
 pub use self::pointer::{Pointer, PointerHost};
 pub use self::progress::{Progress, ProgressHost};
 pub use self::purse::{Purse, PurseHost};
@@ -95,7 +97,7 @@ pub(crate) use self::{
     collectibles::CollectiblesCall, console::ConsoleCall, floor_editor::FloorEditorCall, friend_bar::FriendBarCall, friends::FriendsCall,
     furniture::FurnitureCall, groups::GroupsCall, hotel::HotelCall, inventory::InventoryCall, keyboard::KeyboardCall, looks::LooksCall,
     market::MarketCall, me::MeCall, mood_light::MoodLightCall, my_room::MyRoomCall, navigator::NavigatorCall,
-    notifications::NotificationsCall, packets::PacketsCall, pets::PetsCall, pointer::PointerCall, progress::ProgressCall, purse::PurseCall,
+    notifications::NotificationsCall, packets::PacketsCall, pets::PetsCall, plugins::PluginsCall, pointer::PointerCall, progress::ProgressCall, purse::PurseCall,
     random::RandomCall, room::RoomCall, scenery::SceneryCall, shop::ShopCall, snow_war::SnowWarCall, sounds::SoundsCall,
     storage::StorageCall, theme::ThemeCall, trade::TradeCall, users::UsersCall, web::WebCall, windows::WindowsCall, wired::WiredCall,
 };
@@ -218,4 +220,5 @@ areas! {
     FloorEditor(FloorEditorCall, FloorEditorHost),
     FriendBar(FriendBarCall, FriendBarHost),
     Ai(AiCall, AiHost),
+    Plugins(PluginsCall, PluginsHost),
 }

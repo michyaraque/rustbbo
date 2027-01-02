@@ -143,6 +143,8 @@ pub const TEXTS: Texts = Texts {
     visit: "Apri pagina",
     ask_leave: "Aprire questo link?",
     leaving: "%name% lo aprirà nel tuo browser. Accetta solo se ti fidi.",
+    ask_share: "Condividere strumenti?",
+    sharing: "%from% vuole usare gli strumenti che %to% condivide con altri plugin. Permetterlo?",
     leave: "Apri link",
     stopped: "%name% si è fermato. Il client continua a funzionare.",
     categories_title: "Categorie",

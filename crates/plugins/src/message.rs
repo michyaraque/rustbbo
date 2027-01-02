@@ -62,6 +62,7 @@ pub enum Output<E = Event> {
     Overlay(Vec<Mark>),
     Saved(String),
     Told(Told),
+    Tools(Description, Vec<crate::tools::ToolSpec>),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

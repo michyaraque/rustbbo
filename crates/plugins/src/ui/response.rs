@@ -273,9 +273,25 @@ impl Response<'_, about::List> {
     /// Opens it at its end, and keeps it there as rows arrive, until the player scrolls up: for a chat or a log, with the newest
     /// at the bottom.
     pub fn from_bottom(self) -> Self {
-        if let Kind::List { height, rows } = &mut self.widget.kind {
-            self.widget.kind = Kind::ListFromBottom { height: *height, rows: std::mem::take(rows) };
+        match &mut self.widget.kind {
+            Kind::List { height, rows } => {
+                self.widget.kind = Kind::ListFromBottom { height: *height, rows: std::mem::take(rows) };
+            }
+            Kind::ListFill { is_from_bottom, .. } => *is_from_bottom = true,
+            _ => {}
         }
+        self
+    }
+
+    /// Makes it as high as there is room left in the window, when the window has a height or can be resized. The height it was
+    /// given is the least it has.
+    pub fn stretch(self) -> Self {
+        let taken = std::mem::replace(&mut self.widget.kind, Kind::Separator);
+        self.widget.kind = match taken {
+            Kind::List { height, rows } => Kind::ListFill { height, is_from_bottom: false, rows },
+            Kind::ListFromBottom { height, rows } => Kind::ListFill { height, is_from_bottom: true, rows },
+            other => other,
+        };
         self
     }
 
