@@ -132,6 +132,10 @@ impl Errands {
         (self.on_their_way >= MOST_AT_ONCE).then(|| format!("{MOST_AT_ONCE} pages are already on their way: wait for one"))
     }
 
+    pub fn pending_count(&self) -> usize {
+        self.on_their_way + self.timers.iter().filter(|timer| timer.period.is_none()).count()
+    }
+
     pub fn activity(&self) -> &Activity {
         &self.activity
     }

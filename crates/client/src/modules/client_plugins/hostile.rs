@@ -132,13 +132,26 @@ fn call_of(plugin: impl FnOnce()) -> Call {
     call.expect("a call")
 }
 
-struct Bench {
-    engine: Engine,
-    bus: Bus<Client>,
-    plugins: Plugins,
+pub(super) struct Bench {
+    pub(super) engine: Engine,
+    pub(super) bus: Bus<Client>,
+    pub(super) plugins: Plugins,
 }
 
 impl Bench {
+    pub(super) fn machines(entries: &[(&str, Vec<u8>)]) -> Self {
+        let mut bench = Self { engine: Engine::new(Default::default(), |_| {}), bus: Bus::default(), plugins: Plugins::default() };
+        for (id, program) in entries {
+            let about = About { id: (*id).into(), version: "1.0.0".into(), name: [("en".into(), (*id).into())].into(), ..About::default() };
+            let machine = Machine::open(&plugin_host::Engine::default(), program).expect("it describes itself");
+            let saved = Saved { settings: Some(String::new()), windows: BTreeMap::new(), files: BTreeMap::new() };
+            let plugin = Running::start(machine, format!("{id}.plugin").into(), Package::empty(about), "en", bench.plugins.shared(), (saved, Default::default())).expect("it starts");
+            bench.plugins.running.push(plugin);
+        }
+        bench.with(|plugins, ctx| plugins.listen(ctx));
+        bench
+    }
+
     fn new(evils: &[(&str, Evil)]) -> Self {
         let mut bench = Self { engine: Engine::new(Default::default(), |_| {}), bus: Bus::default(), plugins: Plugins::default() };
         for (id, evil) in evils {
@@ -154,7 +167,7 @@ impl Bench {
         bench
     }
 
-    fn with<R>(&mut self, act: impl FnOnce(&mut Plugins, &mut Ctx) -> R) -> R {
+    pub(super) fn with<R>(&mut self, act: impl FnOnce(&mut Plugins, &mut Ctx) -> R) -> R {
         act(&mut self.plugins, &mut Ctx { state: &mut self.engine.state, bus: &mut self.bus, module: "test" })
     }
 

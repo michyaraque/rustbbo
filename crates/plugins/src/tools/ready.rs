@@ -1,5 +1,5 @@
 use super::area::Area;
-use super::{Outcome, TellsResult, TellsValue, Tool, ToolField, ToolGroup, ToolInput, boxes, build, floor, listing, people, wired};
+use super::{Outcome, TellsResult, TellsValue, Tool, ToolField, ToolGroup, ToolInput, boxes, build, floor, listing, people, plugins, wired};
 
 macro_rules! group {
     ($(#[doc = $about:literal])+ $group:ident $(stops with $stop:path)? {
@@ -124,5 +124,19 @@ group! {
         /// The player does this, one order in each line: `walk 4,5`, `look E` or `look 4,5`, `dance Normal`, `effect 4`, `express Wave`,
         /// `rest Sit`, `drop` leaves what they hold, `stop` ends the dance and the effect. Only the player: not the others.
         act_as_player = people::act, (orders: String = "");
+    }
+}
+
+group! {
+    /// The other plugins installed in this client: find what they can do, run their commands and menus, and read or touch their windows and panels. It needs the permission `plugins`.
+    PluginTools {
+        /// Finds what installed plugins can do, from their commands, menus, windows and panels, and the plugins of the shop that are not installed.
+        search = plugins::search, (words: String = "what you look for, such as a price or a furni");
+        /// Runs a command or a menu entry of another installed plugin with its parameters, and gives what it shows or notifies.
+        run = plugins::run, (plugin: String = "id of the plugin", action: String = "name of its action, command or menu entry", words: Option<String> = "its parameters, such as a furni or a user");
+        /// Gives a window or a panel of another installed plugin as text, with a number for each control.
+        read = plugins::read, (plugin: String = "id of the plugin", action: String = "name of its window, panel or action", given: Option<String> = "its parameters, such as a furni or a user");
+        /// Presses, writes or chooses in a control of a window or a panel of another installed plugin, and gives it again as text.
+        touch = plugins::touch, (plugin: String = "id of the plugin", action: String = "name of its window, panel or action", given: Option<String> = "its parameters, such as a furni or a user", control: u32 = "number of the control from read", change: String = "click, write <text>, pick <number>, slide <number> or color <name>");
     }
 }

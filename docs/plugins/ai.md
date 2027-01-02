@@ -172,9 +172,16 @@ here `furni`. Always give a way to stop it.
 How much it does alone is your choice. You can let it work in front of the player, or have a tool that only draws
 [ghosts](room.md) and a button that builds them. What cannot be undone is better shown first.
 
-## Sharing tools
+## Other plugins
 
-Mark a tool with `#[tool(shared)]` to offer it to the other plugins. Its own plugin keeps using it as usual. In another plugin's talk the tool appears as `owner__tool`, with dashes of the plugin id written as underscores, and its help mentions the owner. The player accepts each pair of plugins the first time; the decision is kept in their assistant settings. The tool runs inside the owner plugin with the owner's permissions and automation, not as the player and not with the caller's permissions. A shared tool does not pass shared tools on to its own talks. `Plugins.installed()` lists the plugins installed in this client, with their names and what they do.
+A talk with `PluginTools` can use the other plugins the player has installed. The permission `plugins` is declared by the plugin whose talk uses them; the other plugins do not declare anything special. `Ai.ask` can search and read them; `Ai.automate` can also run commands and menu entries and touch their windows and panels. They run in their own plugin with their permissions, as `Rhythm::Once`, and do not count as made by the player: what still needs a click, such as buying or saving the floor, still needs it.
+
+- `search`: finds what installed plugins can do, from their commands, menus, windows and panels, with help and parameters, and the plugins of the shop that are not installed.
+- `run`: runs a command or a menu entry of another installed plugin with its parameters.
+- `read`: gives one of its windows or panels as text, with a number for each control, including what is written in a canvas.
+- `touch`: presses, writes or chooses in one of those controls, and gives the window or panel again.
+
+A plugin can use one that uses a third; the chain cannot go back to a plugin that is already in it. If what the other plugin shows or notifies arrives later, as a price does, the tool waits with `Told::Later`. `Plugins.search` searches the plugins of the shop by words.
 
 ## How it works with the tools
 
@@ -240,6 +247,7 @@ They are optional. Each one is made with the same API you have, so you can write
 | `FloorTools` | `draw_floor`: draws the plan of the room in the editor of the floor, where the player saves it | none |
 | `WiredTools` | `look_boxes` and `set_boxes`: how each box of the wired is set up. `look_wired` and `set_wired`: the variables and what they are worth | `users`, `wired` and `automation` |
 | `UserTools` | `look_users`: who is there and where. `find_looks`: the numbers of the effects and hand items. `act_as_player`: walk, look, dance, effects | `users`, `walk`, `look` and `automation` |
+| `PluginTools` | `search`: what installed plugins can do and the plugins of the shop. `run`: a command or menu entry. `read`: a window or panel as text with numbered controls. `touch`: press, write or choose in a control | `plugins`, and `automation` to run and touch |
 
 They count by themselves, because an AI is wrong when it counts a long list. Only `UserTools` and `WiredTools` say who is in
 the room, and none who owns a furni or what is written in one. They answer in as few letters as possible, because each one is paid for.

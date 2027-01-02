@@ -32,7 +32,7 @@ use super::changes::ChatChanges;
 use super::cover::Cover;
 use super::desk::{Desk, Wish};
 use super::disk::Disk;
-use super::kept::{Activity, Allowance, Automation, Crowd, Errands, Kept, Loans, SharedCall, Storage, Talks};
+use super::kept::{Activity, Allowance, Automation, Crowd, Errands, Kept, Loans, Storage, Talks};
 use super::manager::Bound;
 use super::reach::{Commands, Reach};
 use super::records::Records;
@@ -79,7 +79,6 @@ pub struct Running {
     since: u64,
     kept: Kept,
     tooling: Option<Tooling>,
-    shared_tooling: Option<Tooling>,
     is_led: bool,
     is_put_away: bool,
     pub chat: ChatChanges,
@@ -137,8 +136,6 @@ impl Running {
             rhythm: None,
             automation: Automation::of(machine.additions()),
             talks: Talks::default(),
-            shared: Vec::new(),
-            shared_depth: 0,
             has_left_out: false,
             reach: Reach { permissions: machine.permissions().to_vec(), network: package.about.network() },
             commands: shared.commands,
@@ -146,7 +143,6 @@ impl Running {
         Ok(Self {
             kept,
             tooling: None,
-            shared_tooling: None,
             path,
             cover: Cover::new(package, language),
             machine,
@@ -239,18 +235,6 @@ impl Running {
 
     pub fn blocked(&self) -> impl Iterator<Item = PacketName> + '_ {
         self.kept.blocked.iter().copied().filter(|_| self.is_well())
-    }
-
-    pub fn shared_tools(&self) -> &[plugins::tools::ToolSpec] {
-        if self.is_well() { self.machine.shared_tools() } else { &[] }
-    }
-
-    pub fn take_shared(&mut self) -> Option<SharedCall> {
-        (!self.kept.shared.is_empty()).then(|| self.kept.shared.remove(0))
-    }
-
-    pub fn keep_shared(&mut self, call: SharedCall) {
-        self.kept.shared.insert(0, call);
     }
 
     pub fn errands(&mut self, ctx: &mut Ctx, now: f64) -> Vec<Wish> {
@@ -468,6 +452,49 @@ impl Running {
         self.cover.phrases().translate(&mut widgets);
         self.count(start.elapsed());
         (Some(widgets), wishes)
+    }
+
+    pub fn act_for_tool(&mut self, ctx: &mut Ctx, action: usize, given: Argument) -> (Option<Output>, Vec<Wish>) {
+        if !self.is_well() {
+            return (None, Vec::new());
+        }
+        self.follow(Cause::Clock);
+        (self.kept.is_clicked, self.kept.has_left_out) = (false, false);
+        let input = Input::Act { action: action as u32, given, replies: Replies::default() };
+        let (output, wishes) = self.ask_in(ctx, &input, Some(Rhythm::Once));
+        self.touched(ctx);
+        (output, wishes)
+    }
+
+    pub fn view_for_tool(
+        &mut self,
+        ctx: &mut Ctx,
+        action: usize,
+        given: Argument,
+        touch: Option<Touch>,
+    ) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        if !self.is_well() {
+            return (None, Vec::new());
+        }
+        if touch.is_some() {
+            self.touched(ctx);
+        }
+        self.follow(Cause::Clock);
+        (self.kept.is_clicked, self.kept.has_drawn_the_floor) = (false, false);
+        let (output, wishes) = self.ask_in(ctx, &Input::View { action: action as u32, given, touch }, Some(Rhythm::Once));
+        let Some(Output::View(mut widgets)) = output else { return (None, wishes) };
+        let start = Instant::now();
+        tidy(&mut widgets);
+        if self.machine.additions() < TOLD_PICTURES {
+            touch_pictures(&mut widgets);
+        }
+        self.cover.phrases().translate(&mut widgets);
+        self.count(start.elapsed());
+        (Some(widgets), wishes)
+    }
+
+    pub fn pending_work(&self) -> usize {
+        self.kept.errands.pending_count()
     }
 
     pub fn offer(&mut self, ctx: &mut Ctx, action: usize, place: usize, given: Argument) -> Offer {

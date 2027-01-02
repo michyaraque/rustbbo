@@ -486,15 +486,11 @@ impl World {
             Call::Me(MeCall::About {}) => wire::encode(&Some(self.myself())),
             Call::Plugins(PluginsCall::Search { words }) => wire::encode(&PluginSearch {
                 ready: self.shop_ready,
+                actions: Vec::new(),
                 offers: if self.shop_ready { matching_offers(&self.shop_plugins, words) } else { Vec::new() },
             }),
-            Call::Plugins(PluginsCall::Installed {}) => {
-                let offers: Vec<PluginOffer> = if self.shop_ready {
-                    self.shop_plugins.iter().filter(|offer| offer.installed).cloned().collect()
-                } else {
-                    Vec::new()
-                };
-                wire::encode(&offers)
+            Call::Plugins(PluginsCall::Run { .. } | PluginsCall::Read { .. } | PluginsCall::Touch { .. }) => {
+                wire::encode(&plugins::api::PluginAnswer::Wrong("no other plugin is available here".to_owned()))
             }
             Call::Pointer(PointerCall::Target {}) => wire::encode(&Target::Nothing),
             Call::Pointer(PointerCall::Tile {}) => wire::encode(&None::<Tile>),

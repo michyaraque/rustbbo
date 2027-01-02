@@ -61,7 +61,7 @@ pub fn events(_: TokenStream, item: TokenStream) -> TokenStream {
 /// Marks the `impl` whose methods appear in the client: `#[key]`, `#[command]`, `#[menu]`, `#[toolbar]`, `#[every]`,
 /// `#[window]`, `#[tab]`, `#[settings]`, `#[panel]` and `#[overlay]`.
 ///
-/// `#[tool]` lets the AI the player has chosen run a method, in a talk of `Ai.ask(…)`. With `#[tool(shared)]` the method is also offered to other plugins.
+/// `#[tool]` lets the AI the player has chosen run a method, in a talk of `Ai.ask(…)`. 
 ///
 /// `#[confirm("Sure?")]` over a method asks the player first, and `#[ask("Who?")]` asks them to write what it receives when
 /// nothing was given.

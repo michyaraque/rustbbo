@@ -7,7 +7,7 @@ use super::{Cause, Running};
 use crate::assistant::texts;
 use crate::host::Ctx;
 use crate::modules::client_plugins::desk::Wish;
-use crate::modules::client_plugins::kept::{Ended, Finished, SharedCall, Talks, Wanted};
+use crate::modules::client_plugins::kept::{Ended, Finished, Talks, Wanted};
 
 const BROKEN: &str = "the plugin stopped because of an error";
 const LEFT_OUT: &str = "the plugin is only allowed to look: nothing was done. Tell the player that it cannot do it";
@@ -25,18 +25,9 @@ impl Running {
         self.kept.talks.forget_all();
     }
 
-    pub(crate) fn forget_talk(&mut self, talk: &str) {
-        self.kept.talks.forget(talk);
-    }
-
     pub fn say_talk(&mut self, ctx: &mut Ctx, talk: &plugins::api::Talk) {
         let now = ctx.time();
         self.kept.talks.say(talk, ctx.state.assistant.chosen(&self.cover.about().id, talk.model.as_deref()), now);
-    }
-
-    pub(crate) fn finish_shared(&mut self, ctx: &mut Ctx, wanted: Wanted, output: Option<Box<Output>>, now: f64) -> Vec<Wish> {
-        self.follow(Cause::Clock);
-        self.complete_tool(ctx, wanted, output, now)
     }
 
     pub(super) fn converse(&mut self, ctx: &mut Ctx) -> Vec<Wish> {
@@ -50,16 +41,6 @@ impl Running {
         }
         for wanted in self.kept.talks.calls(now) {
             self.follow(Cause::Clock);
-            let shared = ctx
-                .state
-                .shared_tools
-                .iter()
-                .find(|shared| shared.exposed == wanted.call.name && shared.owner != self.cover.about().id)
-                .cloned();
-            if let Some(shared) = shared {
-                self.kept.shared.push(SharedCall { wanted, owner: shared.owner, tool: shared.tool.name });
-                continue;
-            }
             let (used, wished) = self.use_tool(ctx, &wanted);
             wishes.extend(wished);
             self.touched(ctx);

@@ -143,8 +143,6 @@ pub const TEXTS: Texts = Texts {
     visit: "Ouvrir la page",
     ask_leave: "Ouvrir ce lien ?",
     leaving: "%name% l'ouvrira dans ton navigateur. Accepte seulement si tu lui fais confiance.",
-    ask_share: "Partager des outils ?",
-    sharing: "%from% veut utiliser les outils que %to% partage avec d'autres plugins. L'autoriser ?",
     leave: "Ouvrir le lien",
     stopped: "%name% s'est arrêté. Le client continue de fonctionner.",
     categories_title: "Catégories",
@@ -216,5 +214,6 @@ pub const TEXTS: Texts = Texts {
         travel: "T'emmener dans d'autres apparts",
         automation: "Répéter tout seul des actions en ton nom, comme parler ou utiliser des mobis, même en ton absence",
         assistant: "Utiliser l'IA que tu as choisie, ce qui peut te coûter de l'argent, et lui dire ce que le plugin peut voir",
+        plugins: "Utiliser tes autres plugins : leurs commandes, menus, fenêtres et panneaux",
     },
 };

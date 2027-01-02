@@ -66,7 +66,7 @@ impl Sight<'_> {
     }
 
     fn warning(&self, wants: &Wants) -> Option<Element> {
-        let told = [Permission::Automation, Permission::Floor, Permission::Ai].into_iter().find(|danger| wants.permissions.contains(danger))?;
+        let told = [Permission::Automation, Permission::Floor, Permission::Ai, Permission::Plugins].into_iter().find(|danger| wants.permissions.contains(danger))?;
         let see = parts::link(&Click::Tab(Tab::Permissions), self.texts.accept);
         Some(parts::warning(self.texts.permission(told), see))
     }

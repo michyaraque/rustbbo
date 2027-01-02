@@ -125,4 +125,6 @@ permissions! {
     Floor = "floor",
     /// Use the AI you have chosen, which can cost you money, and tell it what the plugin can see.
     Ai = "ai",
+    /// Use your other plugins: their commands, menus, windows and panels, and what they show.
+    Plugins = "plugins",
 }

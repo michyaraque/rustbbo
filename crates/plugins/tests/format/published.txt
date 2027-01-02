@@ -1,4 +1,4 @@
-1.8.0 1 17
+1.8.0 1 15
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -2069,7 +2069,6 @@ Asked Outgoing[99] DeleteRoom
 Asked Outgoing[9] AddNftToTrade
 Asked Output[0] Description(Description)
 Asked Output[10] Told(Told)
-Asked Output[11] Tools(Description, [ToolSpec])
 Asked Output[1] Done
 Asked Output[2] Heard(Packed)
 Asked Output[3] Missing(Missing)
@@ -2198,7 +2197,9 @@ Asked Place[7] Settings
 Asked Place[8] Panel { at: Panel, label: text }
 Asked Place[9] Overlay
 Asked PluginsCall[0] Search { words: text }
-Asked PluginsCall[1] Installed {  }
+Asked PluginsCall[1] Run { plugin: text, action: text, words: text }
+Asked PluginsCall[2] Read { plugin: text, action: text, given: text }
+Asked PluginsCall[3] Touch { plugin: text, action: text, given: text, control: u32, change: text }
 Asked Point { x: i32, y: i32 }
 Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
@@ -2523,6 +2524,7 @@ Asked permission moderate
 Asked permission moderator_alerts
 Asked permission navigator
 Asked permission packets
+Asked permission plugins
 Asked permission progress
 Asked permission purse
 Asked permission quests
@@ -3892,10 +3894,18 @@ Told Pets.ask_orders -> ()
 Told Pets.order -> ()
 Told Pets.scratch -> ()
 Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
+Told PluginAction { plugin: text, plugin_name: text, action: text, help: text, places: [PluginPlace], parameters: [PluginParameter] }
+Told PluginAnswer[0] Waiting(text)
+Told PluginAnswer[1] Done(text)
+Told PluginAnswer[2] Wrong(text)
 Told PluginOffer { id: text, name: text, description: text, authors: [text], version: text, category: ?text, installed: bool }
-Told PluginSearch { ready: bool, offers: [PluginOffer] }
-Told Plugins.installed -> [PluginOffer]
+Told PluginParameter { name: text, kind: text, is_optional: bool }
+Told PluginPlace { kind: text, name: text, target: ?text }
+Told PluginSearch { ready: bool, actions: [PluginAction], offers: [PluginOffer] }
+Told Plugins.read -> PluginAnswer
+Told Plugins.run -> PluginAnswer
 Told Plugins.search -> PluginSearch
+Told Plugins.touch -> PluginAnswer
 Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
 Told Pointer.held -> Held

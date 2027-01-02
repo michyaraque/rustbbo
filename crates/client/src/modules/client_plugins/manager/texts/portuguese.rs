@@ -143,8 +143,6 @@ pub const TEXTS: Texts = Texts {
     visit: "Abrir página",
     ask_leave: "Abrir este link?",
     leaving: "%name% vai abri-lo no seu navegador. Aceite só se você confiar nele.",
-    ask_share: "Compartilhar ferramentas?",
-    sharing: "%from% quer usar as ferramentas que %to% compartilha com outros plugins. Permitir?",
     leave: "Abrir link",
     stopped: "%name% parou. O cliente continua funcionando.",
     categories_title: "Categorias",
@@ -216,5 +214,6 @@ pub const TEXTS: Texts = Texts {
         travel: "Levar você a outros quartos",
         automation: "Repetir sozinho ações em seu nome, como falar ou usar mobis, mesmo quando você não está",
         assistant: "Usar a IA que você escolheu, o que pode custar dinheiro, e contar a ela o que o plugin pode ver",
+        plugins: "Usar os teus outros plugins: os seus comandos, menus, janelas e painéis",
     },
 };

@@ -48,6 +48,7 @@ pub struct Permissions {
     pub travel: &'static str,
     pub automation: &'static str,
     pub assistant: &'static str,
+    pub plugins: &'static str,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -208,8 +209,6 @@ pub struct Texts {
     pub visit: &'static str,
     pub ask_leave: &'static str,
     pub leaving: &'static str,
-    pub ask_share: &'static str,
-    pub sharing: &'static str,
     pub leave: &'static str,
     pub stopped: &'static str,
     pub categories_title: &'static str,
@@ -292,6 +291,7 @@ impl Texts {
             Permission::Travel => texts.travel,
             Permission::Automation => texts.automation,
             Permission::Ai => texts.assistant,
+            Permission::Plugins => texts.plugins,
             other => other.description(),
         }
     }
@@ -366,8 +366,6 @@ mod tests {
                 (texts.panel_page, "%name%"),
                 (texts.new_in, "%version%"),
                 (texts.leaving, "%name%"),
-                (texts.sharing, "%from%"),
-                (texts.sharing, "%to%"),
                 (texts.stopped, "%name%"),
                 (texts.also_plugin, "%name%"),
                 (texts.lost_to_plugin, "%name%"),

@@ -241,3 +241,9 @@ Use the AI you have chosen, which can cost you money, and tell it what the plugi
 Calls: [`Ai.stop`](calls.md#ai), [`Ai.forget`](calls.md#ai), [`Ai.models`](calls.md#ai), [`Ai.model`](calls.md#ai).
 
 Events: [ai_reply](events.md#ai_reply), [ai_tool](events.md#ai_tool).
+
+## plugins
+
+Use your other plugins: their commands, menus, windows and panels, and what they show.
+
+Calls: [`Plugins.search`](calls.md#plugins), [`Plugins.run`](calls.md#plugins), [`Plugins.read`](calls.md#plugins), [`Plugins.touch`](calls.md#plugins).

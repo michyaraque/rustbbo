@@ -143,8 +143,6 @@ pub const TEXTS: Texts = Texts {
     visit: "Sayfayı aç",
     ask_leave: "Bu bağlantı açılsın mı?",
     leaving: "%name% onu tarayıcında açacak. Yalnızca güveniyorsan kabul et.",
-    ask_share: "Araçlar paylaşılsın mı?",
-    sharing: "%from%, %to% eklentisinin diğer eklentilerle paylaştığı araçları kullanmak istiyor. İzin verilsin mi?",
     leave: "Bağlantıyı aç",
     stopped: "%name% durdu. İstemci çalışmaya devam ediyor.",
     categories_title: "Kategoriler",
@@ -216,5 +214,6 @@ pub const TEXTS: Texts = Texts {
         travel: "Seni başka odalara götürmek",
         automation: "Sen yokken bile konuşmak veya mobi kullanmak gibi şeyleri senin adına kendiliğinden tekrarlamak",
         assistant: "Seçtiğin yapay zekâyı kullanmak, bu sana paraya mal olabilir, ve ona eklentinin görebildiklerini söylemek",
+        plugins: "Diğer eklentilerini kullan: komutları, menüleri, pencereleri ve panelleri",
     },
 };

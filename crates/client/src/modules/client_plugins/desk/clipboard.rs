@@ -17,6 +17,7 @@ impl ClipboardHost for Desk<'_, '_> {
 
     fn read(&mut self) -> Option<String> {
         if !self.kept.is_clicked {
+            self.record_blocked("the player has to click in its window to read the clipboard");
             return None;
         }
         let mut clipboard = Clipboard::default();

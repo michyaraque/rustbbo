@@ -21,13 +21,6 @@ pub use self::errands::{Activity, Errands, Sending};
 pub use self::loans::Loans;
 pub use self::storage::Storage;
 pub use self::talks::{Ended, Finished, Round, Talks, Wanted};
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SharedCall {
-    pub wanted: Wanted,
-    pub owner: String,
-    pub tool: String,
-}
 use super::reach::{Commands, Reach};
 use super::records::Records;
 use super::scenery::Decor;
@@ -48,8 +41,6 @@ pub struct Kept {
     pub rhythm: Option<Rhythm>,
     pub automation: Automation,
     pub talks: Talks,
-    pub shared: Vec<SharedCall>,
-    pub shared_depth: u8,
     pub has_left_out: bool,
     pub reach: Reach,
     pub commands: Commands,

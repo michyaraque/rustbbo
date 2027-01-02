@@ -283,9 +283,6 @@ pub trait OnlyOneActionsForEachStruct: Part {
     const TOOLS: &'static [Tool<Self>];
 
     #[doc(hidden)]
-    const SHARED_TOOLS: &'static [Tool<Self>];
-
-    #[doc(hidden)]
     fn run(&mut self, action: usize, given: &mut Arguments) -> Result<(), Halt>;
 
     #[doc(hidden)]

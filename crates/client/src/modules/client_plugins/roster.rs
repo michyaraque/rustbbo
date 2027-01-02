@@ -88,21 +88,12 @@ impl Plugins {
             plugin.commands().map(move |(name, help)| Added { name: name.into(), description: help, owner: owner.clone() })
         });
         ctx.state.added_commands = commands.collect();
-        let language = manager::language(ctx.state).tag();
-        let mut shared_tools = Vec::new();
-        for plugin in self.running.iter().filter(|plugin| plugin.is_well()) {
-            let owner = plugin.about().id.clone();
-            let name = plugin.about().name_in(language).to_owned();
-            for tool in plugin.shared_tools() {
-                shared_tools.push(crate::modules::client_plugins::shared::SharedTool::of(&owner, &name, tool));
-            }
-        }
-        ctx.state.shared_tools = shared_tools;
         self.publish_catalogue(ctx);
+        self.publish_actions(ctx);
     }
 
     pub(super) fn publish_catalogue(&mut self, ctx: &mut Ctx) {
-        let ready = matches!(self.shop.list(), List::Ready(_));
+        let ready = matches!(self.shop.list(), List::Ready(_) | List::Closed);
         if !ready {
             ctx.state.plugin_shop = plugins::api::PluginSearch::default();
             return;
@@ -126,7 +117,19 @@ impl Plugins {
                 }
             })
             .collect();
-        ctx.state.plugin_shop = plugins::api::PluginSearch { ready: true, offers };
+        ctx.state.plugin_shop = plugins::api::PluginSearch { ready: true, actions: Vec::new(), offers };
+    }
+
+    pub(super) fn publish_actions(&mut self, ctx: &mut Ctx) {
+        let mut actions = Vec::new();
+        for plugin in self.running.iter().filter(|plugin| plugin.is_well()) {
+            for action in plugin.actions() {
+                if let Some(described) = crate::modules::client_plugins::plugin_tools::describe_action(plugin, action) {
+                    actions.push(described);
+                }
+            }
+        }
+        ctx.state.plugin_tools.actions = actions;
     }
 
     pub(super) fn settle(&self, ctx: &mut Ctx) {

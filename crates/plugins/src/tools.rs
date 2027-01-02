@@ -18,12 +18,13 @@ mod input;
 mod listing;
 mod numbers;
 mod people;
+mod plugins;
 mod ready;
 mod wired;
 mod words;
 
 pub use self::input::ToolInput;
-pub use self::ready::{CatalogueTools, FloorTools, FurniTools, InventoryTools, RoomTools, UserTools, WiredTools};
+pub use self::ready::{CatalogueTools, FloorTools, FurniTools, InventoryTools, PluginTools, RoomTools, UserTools, WiredTools};
 
 #[doc(hidden)]
 pub type Schema = Value;

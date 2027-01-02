@@ -143,8 +143,6 @@ pub const TEXTS: Texts = Texts {
     visit: "Avaa sivu",
     ask_leave: "Avataanko tämä linkki?",
     leaving: "%name% avaa sen selaimessasi. Hyväksy vain, jos luotat siihen.",
-    ask_share: "Jaetaanko työkalut?",
-    sharing: "%from% haluaa käyttää työkaluja, jotka %to% jakaa muiden liitännäisten kanssa. Sallitaanko?",
     leave: "Avaa linkki",
     stopped: "%name% pysähtyi. Ohjelma toimii edelleen.",
     categories_title: "Luokat",
@@ -216,5 +214,6 @@ pub const TEXTS: Texts = Texts {
         travel: "Viedä sinut muihin huoneisiin",
         automation: "Toistaa itsestään asioita nimissäsi, kuten puhua tai käyttää huonekaluja, myös kun olet poissa",
         assistant: "Käyttää valitsemaasi tekoälyä, mikä voi maksaa, ja kertoa sille, mitä lisäosa näkee",
+        plugins: "Käytä muita liitännäisiäsi: niiden komentoja, valikoita, ikkunoita ja paneeleja",
     },
 };

@@ -15,6 +15,7 @@ impl Desk<'_, '_> {
     fn notify(&mut self, text: &str, icon: NotificationIcon) {
         self.wishes.push(Wish::Untold(EventKind::Notification));
         let text = short(&self.phrases.say(text), LONGEST_NOTIFICATION);
+        self.record_output(&text);
         self.ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Info).icon(icon).renews()));
     }
 }
@@ -40,6 +41,7 @@ impl NotificationsHost for Desk<'_, '_> {
         let title = short(&self.phrases.say(title), LONGEST_TITLE);
         let title = if title.is_empty() || title == name { name } else { format!("{name}: {title}") };
         let summary = short(&self.phrases.say(text), LONGEST_ALERT);
+        self.record_output(&format!("{title}\n{summary}"));
         self.ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title, summary }));
     }
 }

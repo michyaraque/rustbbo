@@ -123,8 +123,8 @@ pub struct State {
     pub additions: crate::additions::Additions,
     pub language: Option<&'static str>,
     pub assistant: crate::assistant::Assistant,
-    pub shared_tools: Vec<crate::modules::client_plugins::shared::SharedTool>,
     pub plugin_shop: plugins::api::PluginSearch,
+    pub plugin_tools: crate::modules::client_plugins::plugin_tools::ToolBox,
 }
 
 #[derive(Clone)]

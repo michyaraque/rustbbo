@@ -1,6 +1,6 @@
 mod ai;
 mod avatar;
-mod catalogue;
+mod tool_api;
 mod chat;
 mod classes;
 mod client;
@@ -43,7 +43,7 @@ mod wired;
 
 use platform::clock::Instant;
 use plugin_host::Package;
-use plugins::api::{BarTab, Call, Talk};
+use plugins::api::{BarTab, Call};
 use plugins::events::EventKind;
 use plugins::phrases::Phrases;
 use plugins::rhythm;
@@ -92,9 +92,6 @@ pub enum Wish {
     Visit {
         address: String,
     },
-    Share {
-        talk: Box<Talk>,
-    },
 }
 
 pub struct Desk<'a, 'c> {
@@ -131,6 +128,14 @@ impl<'a, 'c> Desk<'a, 'c> {
             self.kept.diary.trouble(&self.package.about.id, &rhythm::explained(call, rhythm), self.ctx.time());
         }
         is_left_out
+    }
+
+    pub fn record_output(&mut self, text: &str) {
+        self.ctx.state.plugin_tools.record_output(&self.package.about.id, text);
+    }
+
+    pub fn record_blocked(&mut self, why: &str) {
+        self.ctx.state.plugin_tools.record_blocked(&self.package.about.id, why);
     }
 
     pub fn answer(&mut self, call: Call) -> Vec<u8> {

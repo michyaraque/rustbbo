@@ -40,6 +40,7 @@ Nobody should have to write again how a room is read. Each group is added with o
 | `FloorTools` | draw the floor and the door in the editor, which the player saves | built |
 | `WiredTools` | how each box is set up and setting it up, the variables and what they are worth, also those of the hotel that move furni and users | built |
 | `UserTools` | who is there, and the avatar of the player | built |
+| `PluginTools` | what other installed plugins can do, run their commands and menus, read their windows and panels as text and touch their controls, with the shop plugins not installed | built |
 
 Each group needs the permissions of the calls it uses, and they are found in the program as always. They count in the client and
 not in the model, which is wrong when it counts.
@@ -207,8 +208,13 @@ Of phase 1:
    inventory. Built.
 2. **Build.** `FurniTools` and `FloorTools`, built. `Plan`, which shows the furni before, is pending.
 3. **Wired.** Its calls and its group, built. An example that explains a setup and makes another is pending.
-4. **Together.** A plugin offers its tools to others: `#[tool(shared)]`. The player accepts each pair, and the tool runs with the
-   permissions of its owner. Built.
+4. **Together.** A talk with `PluginTools` uses the other installed plugins through their commands, menus,
+   windows and panels: it searches what they can do, runs a command or menu entry, reads a window or panel as text
+   with numbered controls and touches them. Only the plugin with the talk declares the permission `plugins`; the
+   other plugins run with their own permissions and without being asked for `automation`. Searches and reads work
+   with `Ai.ask`; running and touching need `Ai.automate`. A chain of plugins cannot go back to one already in it. If
+   what a plugin shows arrives later, the tool waits with `Told::Later`. The shop list is downloaded when a search
+   needs it. Built.
 5. **MCP.** A program such as Claude Code uses the tools of the plugins. It opens a port, so it is off until the player turns it on,
    listens only on `127.0.0.1`, asks for a token and refuses what comes from a page. That other program keeps its own tools: how to
    close them has to be proved first, and the conditions of each subscription read.

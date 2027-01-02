@@ -52,6 +52,8 @@ impl FloorEditorHost for Desk<'_, '_> {
         let is_seen = !self.kept.has_drawn_the_floor;
         if std::mem::take(&mut self.kept.is_clicked) && is_seen && self.can_save() {
             self.ctx.emit(Event::SaveFloor);
+        } else {
+            self.record_blocked("the player has to save the floor with a click");
         }
     }
 

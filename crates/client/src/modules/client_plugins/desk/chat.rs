@@ -33,6 +33,7 @@ impl Desk<'_, '_> {
     pub fn tell(&mut self, text: &str, bubble: Bubble) {
         let Some(index) = own_unit(self.ctx.state) else { return };
         let text = short(text, LONGEST_NOTICE);
+        self.record_output(&text);
         self.ctx.emit(Event::LocalChat(Chat { index, text, style: style(bubble), ..Chat::default() }));
     }
 

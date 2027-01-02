@@ -673,9 +673,11 @@ The AI of the services the player has connected. What it can do is what the plug
 
 ## Plugins
 
-The shop of plugins of the client.
+The other plugins of the client.
 
 | Call | What it does | Permission |
 |---|---|---|
-| `Plugins.search(words: impl ToString) -> PluginSearch` | Searches the plugins of the shop by words in their name, description or author. An empty text gives the first ones, 20 at most. |  |
-| `Plugins.installed() -> Vec<PluginOffer>` | The plugins installed in this client, with their name and what they do. Empty until the list of plugins has arrived. |  |
+| `Plugins.search(words: impl ToString) -> PluginSearch` | Finds what installed plugins can do, from their commands, menus, windows and panels, and the plugins of the shop that match. An empty text gives the first ones. | [plugins](permissions.md#plugins) |
+| `Plugins.run(plugin: impl ToString, action: impl ToString, words: impl ToString) -> PluginAnswer` | Runs a command or a menu entry of another installed plugin with its parameters, and gives what it shows or notifies. It needs `Ai.automate`. | [plugins](permissions.md#plugins) |
+| `Plugins.read(plugin: impl ToString, action: impl ToString, given: impl ToString) -> PluginAnswer` | Reads a window or a panel of another installed plugin as text, with a number for each control. It needs the permission `plugins`. | [plugins](permissions.md#plugins) |
+| `Plugins.touch(plugin: impl ToString, action: impl ToString, given: impl ToString, control: u32, change: impl ToString) -> PluginAnswer` | Presses, writes or chooses in one of the controls of a window or a panel of another installed plugin, and gives it again as text. It needs `Ai.automate`. | [plugins](permissions.md#plugins) |

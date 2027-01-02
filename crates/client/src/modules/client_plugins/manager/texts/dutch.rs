@@ -143,8 +143,6 @@ pub const TEXTS: Texts = Texts {
     visit: "Pagina openen",
     ask_leave: "Deze link openen?",
     leaving: "%name% opent hem in je browser. Ga alleen akkoord als je hem vertrouwt.",
-    ask_share: "Tools delen?",
-    sharing: "%from% wil de tools gebruiken die %to% met andere plugins deelt. Toestaan?",
     leave: "Link openen",
     stopped: "%name% is gestopt. De client werkt gewoon door.",
     categories_title: "Categorieën",
@@ -216,5 +214,6 @@ pub const TEXTS: Texts = Texts {
         travel: "Je naar andere kamers brengen",
         automation: "Uit zichzelf dingen in jouw naam herhalen, zoals praten of meubi's gebruiken, ook als je weg bent",
         assistant: "De AI gebruiken die je hebt gekozen, wat geld kan kosten, en die vertellen wat de plugin kan zien",
+        plugins: "Je andere plugins gebruiken: hun commando's, menu's, vensters en panelen",
     },
 };
