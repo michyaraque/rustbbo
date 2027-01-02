@@ -47,9 +47,10 @@ impl Plugins {
             self.skip_share(ctx, pos, false);
             return;
         };
-        let title = crate::assistant::texts::of(ctx.state).title.to_owned();
-        let summary = format!("{from} wants to use the tools that {to} shares with other plugins. Allow it?");
-        ctx.emit(Event::Alert(Alert { kind: AlertKind::ConfirmThen(ConfirmAction::ShareTools(id)), title, summary }));
+        let texts = manager::texts(ctx.state);
+        let summary = texts.sharing.replace("%from%", &from).replace("%to%", &to);
+        let kind = AlertKind::ConfirmThen(ConfirmAction::ShareTools(id));
+        ctx.emit(Event::Alert(Alert { kind, title: texts.ask_share.into(), summary }));
     }
 
     fn skip_share(&mut self, ctx: &mut Ctx, pos: usize, drop_all: bool) {

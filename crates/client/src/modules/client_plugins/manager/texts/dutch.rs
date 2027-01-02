@@ -143,6 +143,8 @@ pub const TEXTS: Texts = Texts {
     visit: "Pagina openen",
     ask_leave: "Deze link openen?",
     leaving: "%name% opent hem in je browser. Ga alleen akkoord als je hem vertrouwt.",
+    ask_share: "Tools delen?",
+    sharing: "%from% wil de tools gebruiken die %to% met andere plugins deelt. Toestaan?",
     leave: "Link openen",
     stopped: "%name% is gestopt. De client werkt gewoon door.",
     categories_title: "Categorieën",

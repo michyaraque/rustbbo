@@ -143,6 +143,8 @@ pub const TEXTS: Texts = Texts {
     visit: "Avaa sivu",
     ask_leave: "Avataanko tämä linkki?",
     leaving: "%name% avaa sen selaimessasi. Hyväksy vain, jos luotat siihen.",
+    ask_share: "Jaetaanko työkalut?",
+    sharing: "%from% haluaa käyttää työkaluja, jotka %to% jakaa muiden liitännäisten kanssa. Sallitaanko?",
     leave: "Avaa linkki",
     stopped: "%name% pysähtyi. Ohjelma toimii edelleen.",
     categories_title: "Luokat",
