@@ -26,6 +26,7 @@ pub struct Net {
     pub login_actions: proto::messages::LoginActions,
     pub latency_ms: Option<u32>,
     pub hotel: Option<String>,
+    pub hotel_at_login: Option<String>,
     pub is_outdated: bool,
     pub remarks: Vec<String>,
 }

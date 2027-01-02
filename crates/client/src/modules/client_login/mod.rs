@@ -15,6 +15,10 @@ use proto::session::Credentials;
 use self::release::Fit;
 use crate::host::{Boot, Client, Ctx, Event, NetCommand, Settings};
 
+pub const TICKET_VARIABLE: &str = "OC_TICKET";
+pub const FINGERPRINT_VARIABLE: &str = "OC_FINGERPRINT";
+pub const HOTEL_ARGUMENT: &str = "--hotel";
+
 const CLIENT_URL: &str = "flash.client.url";
 const INIT_STEPS: usize = 4;
 const CONNECTING: &str = "Connecting to game";
@@ -24,6 +28,7 @@ pub struct Login {
     pending: Option<boot::Booting>,
     hotel: String,
     ticket: String,
+    is_at_the_door: bool,
 }
 
 impl ModuleDef<Client> for Login {
@@ -55,6 +60,17 @@ impl Login {
             },
         ));
         ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
+    }
+
+    fn knock(&mut self, ctx: &mut Ctx) {
+        if !self.is_at_the_door {
+            return;
+        }
+        let state = &mut *ctx.state;
+        if !plays_on_the_hotel(&state.settings, &self.ticket) || state.updates.admits_login(&self.hotel, &self.ticket) {
+            self.is_at_the_door = false;
+            self.connect(ctx);
+        }
     }
 
     fn connect(&self, ctx: &mut Ctx) {
@@ -115,6 +131,7 @@ impl Module<Client> for Login {
                 }
             }
         }
+        self.knock(ctx);
         let Some(Ok(result)) = self.pending.as_ref().map(|b| b.result.try_recv()) else {
             return;
         };
@@ -134,7 +151,8 @@ impl Module<Client> for Login {
                 ctx.state.net.is_outdated = booted.fit == Fit::Older;
                 let (addresses, gamedata, content) = (booted.addresses, booted.gamedata, booted.content);
                 ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), addresses, gamedata, content });
-                self.connect(ctx);
+                self.is_at_the_door = true;
+                self.knock(ctx);
             }
             Err(e) => failed(Failure::Loading, &format!("boot failed: {e}")),
         }

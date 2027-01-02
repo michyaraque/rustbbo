@@ -332,8 +332,14 @@ impl Installation {
         Ok(())
     }
 
-    pub fn start(&self) -> io::Result<()> {
-        self.system().command(&self.executable).spawn().map(drop)
+    pub fn start(&self, arguments: &[&str], secrets: &[(&str, &str)]) -> io::Result<()> {
+        self.opening(arguments, secrets).spawn().map(drop)
+    }
+
+    fn opening(&self, arguments: &[&str], secrets: &[(&str, &str)]) -> Command {
+        let mut command = self.system().command(&self.executable);
+        command.args(arguments).envs(secrets.iter().copied());
+        command
     }
 }
 
@@ -574,5 +580,14 @@ mod tests {
         let system = System { private: &[] };
         assert!(matches!(system.version_of(&folder.0.join("missing.exe")), Err(Silence::Blocked(_))));
         assert!(system.version_of(&folder.installation().executable).is_err());
+    }
+
+    #[test]
+    fn a_secret_is_handed_in_the_environment_and_never_in_the_arguments() {
+        let installation = Installation::of(Path::new("app.exe"), &["SECRET", "OTHER"]).expect("a file name");
+        let command = installation.opening(&["--hotel", "es"], &[("SECRET", "invented")]);
+        assert_eq!(command.get_args().collect::<Vec<_>>(), ["--hotel", "es"]);
+        let variables: Vec<_> = command.get_envs().map(|(name, value)| (name.to_str(), value.and_then(|value| value.to_str()))).collect();
+        assert_eq!(variables, [(Some("OTHER"), None), (Some("SECRET"), Some("invented"))]);
     }
 }

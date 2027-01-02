@@ -52,6 +52,12 @@ replace the secrets. Clients that skip that release have to download the next on
 | install | always asks | there is no other option |
 | keep the previous version | yes, no | yes |
 
+The client looks as soon as it opens, before the login. On the login screen the notice appears over the card, and it goes
+away if the player logs in without answering it. When the client opens with a login link or a ticket, the hotel loads
+meanwhile, but the client does not connect until it knows whether there is a new version (four seconds at most, counted
+from the start) and the player has answered. The login code is not used while it waits: if the player updates then, the
+new version receives it, in the environment of its process and never in its arguments, and logs in by itself.
+
 Requests go only to `api.github.com`, `github.com` and GitHub's file hosts, over HTTPS, with the User-Agent
 `client-updater` and nothing about the user. The certificates of the system are trusted besides the known ones, as in the rest of the client. "Never" makes no request, stops what is under way and deletes what was
 downloaded. For tests, `--var client.update.url=http://127.0.0.1:<port>/latest` reads a local server, with the packages
@@ -69,5 +75,5 @@ Files, all beside the executable or in the cache folder:
 Installing checks the signature again, writes the new executable beside the current one, asks it for its version, moves
 the current one aside and puts the new one in its place. An antivirus may hold a new executable, so it has 60 seconds to
 answer; when it does not, or when the system does not open it, the window says so and offers the web page. A failure at any point puts the current one back. If the
-first start of the new version does not last eight seconds or end normally, the next start asks whether to go back. If
+first start of the new version does not last eight seconds with the hotel loaded or end normally, the next start asks whether to go back. If
 the new version does not open at all, opening `<name>.previous.exe` asks the same.

@@ -75,7 +75,7 @@ impl Installation {
         match *self {}
     }
 
-    pub fn start(&self) -> std::io::Result<()> {
+    pub fn start(&self, _arguments: &[&str], _secrets: &[(&str, &str)]) -> std::io::Result<()> {
         match *self {}
     }
 }

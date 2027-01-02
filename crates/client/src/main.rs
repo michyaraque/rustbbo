@@ -11,7 +11,7 @@ use client::engine::keybinds;
 use client::engine::options::GraphicsApi;
 use client::host::{Event, Exit, News, Settings, Stage};
 use client::modules;
-use client::modules::client_login::deeplink;
+use client::modules::client_login::{FINGERPRINT_VARIABLE, HOTEL_ARGUMENT, TICKET_VARIABLE, deeplink};
 use client::modules::client_plugins::{self, manager::handed};
 use client::shell::{self, Entrance};
 use render::{Magnification, Redraw};
@@ -108,8 +108,8 @@ fn options() -> Result<Options, String> {
         client_assets: client::content::DEFAULT_CLIENT_ASSETS.into(),
         cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(client::shell::folders::cache())),
         plugins_dir: Some(client::shell::folders::plugins()),
-        ticket: std::env::var("OC_TICKET").ok(),
-        fingerprint: std::env::var("OC_FINGERPRINT").ok(),
+        ticket: std::env::var(TICKET_VARIABLE).ok(),
+        fingerprint: std::env::var(FINGERPRINT_VARIABLE).ok(),
         ..Default::default()
     };
     let mut o = Options {
@@ -145,7 +145,7 @@ fn options() -> Result<Options, String> {
                 o.deeplink = args.next();
                 break;
             }
-            "--hotel" => settings.hotel = args.next(),
+            HOTEL_ARGUMENT => settings.hotel = args.next(),
             "--fingerprint" => settings.fingerprint = args.next(),
             "--var" => settings.variables.extend(args.next()),
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),

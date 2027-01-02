@@ -263,9 +263,10 @@ These windows open in the centre the first time instead of at a fixed place:
 
 ### Updates
 
-- **Here**: the client looks for a newer version when it starts and shows a notice that can be ignored. It asks before
-  downloading, always asks before installing, and checks the signature of the package. If the first start of the new
-  version ends badly, it offers to go back. It sends nothing about the user.
+- **Here**: the client looks for a newer version when it starts and shows a notice that can be ignored, already on the
+  login screen. With a login link it waits for the answer before connecting, so the login code is not used up and the new
+  version logs in with it. It asks before downloading, always asks before installing, and checks the signature of the
+  package. If the first start of the new version ends badly, it offers to go back. It sends nothing about the user.
 - **Reference**: a web page does not need it.
 - **Option**: Settings, Updates.
 - **Code**: `client_update`, `docs/updates.md`.

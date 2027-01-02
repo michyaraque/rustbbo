@@ -1,10 +1,11 @@
-const INTERFACE: [&str; 29] = [
+const INTERFACE: [&str; 30] = [
     "client_graphics_new_lights",
     "client_hints",
     "client_hud",
     "client_stats",
     "client_toolbar",
     "client_update",
+    "client_update_entrance",
     "game_campaign",
     "game_club_gift_notification",
     "game_club_promotions",

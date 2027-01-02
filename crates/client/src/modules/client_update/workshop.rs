@@ -7,9 +7,10 @@ use super::downloads::{Download, Downloads};
 use super::machine::Problem;
 use super::release::{self, Release};
 use super::source::{self, Source};
+use crate::modules::client_login::{FINGERPRINT_VARIABLE, HOTEL_ARGUMENT, TICKET_VARIABLE};
 use crate::releases::{self, signature};
 
-const PRIVATE_VARIABLES: &[&str] = &["OC_TICKET", "OC_FINGERPRINT"];
+const PRIVATE_VARIABLES: &[&str] = &[TICKET_VARIABLE, FINGERPRINT_VARIABLE];
 const WHOLE: usize = 100;
 
 #[derive(Debug, Clone)]
@@ -25,6 +26,12 @@ pub struct Workshop {
 pub struct Found {
     pub kept: Option<Version>,
     pub record: Option<Record>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Entry {
+    pub hotel: String,
+    pub ticket: String,
 }
 
 fn noted<E: Display>(problem: impl FnOnce(E) -> Problem) -> impl FnOnce(E) -> Problem {
@@ -131,12 +138,15 @@ impl Workshop {
         }
     }
 
-    pub fn start(&self) {
+    pub fn start(&self, entry: Option<&Entry>) {
         let Some(installation) = &self.installation else { return };
-        let Err(error) = installation.start() else { return };
+        let arguments = entry.map(|entry| [HOTEL_ARGUMENT, &entry.hotel]);
+        let secrets = entry.map(|entry| (TICKET_VARIABLE, entry.ticket.as_str()));
+        let open = || installation.start(arguments.as_ref().map_or(&[], |arguments| arguments), secrets.as_slice());
+        let Err(error) = open() else { return };
         log::error!("the new version did not start: {error}");
         if self.restore().is_ok()
-            && let Err(error) = installation.start()
+            && let Err(error) = open()
         {
             log::error!("the previous version did not start: {error}");
         }

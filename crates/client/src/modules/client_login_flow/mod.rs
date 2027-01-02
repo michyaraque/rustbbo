@@ -19,9 +19,11 @@ use self::localization::Localization;
 use crate::engine::assets::Decoded;
 use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::modules::client_login::deeplink::Interceptor;
+use crate::modules::client_login::hotel::hotel_for_environment;
 
 const NAME: &str = "client_login_flow";
 const FIELD: &str = "token";
+const OFF_SCREEN: (f32, f32) = (-1.0, -1.0);
 
 #[derive(Default)]
 pub struct LoginFlow {
@@ -102,6 +104,7 @@ impl LoginFlow {
             ctx.state.assets.adopt(key, Decoded::Image(image));
         }
         let current = environment::first(ctx.state.settings.cache_dir.as_deref(), &loaded.configuration, platform::language::preferred());
+        ctx.state.net.hotel_at_login = Some(hotel_for_environment(&current));
         self.screen = Some(Screen::new(loaded, &current));
         ctx.state.focus = Some(Focus::new(NAME, FIELD, ""));
     }
@@ -126,6 +129,7 @@ impl LoginFlow {
         }
         let id = screen.environments.selected().map(|environment| environment.id.clone()).unwrap_or_default();
         screen.localization.load(&id);
+        ctx.state.net.hotel_at_login = Some(hotel_for_environment(&id));
         if action == environment_view::Action::UseTicket {
             screen.environments.remember(ctx.state.settings.cache_dir.as_deref(), &id);
             screen.shown = Shown::Token;
@@ -171,33 +175,38 @@ impl Module<Client> for LoginFlow {
             return;
         }
         let Some(screen) = self.screen.as_mut() else { return };
+        let state = &*ctx.state;
+        let reached = |x: f32, y: f32| if state.ui.under_window(x as i32, y as i32) { OFF_SCREEN } else { (x, y) };
         match event {
             Event::Hover { x, y } => {
+                let point = reached(*x, *y);
                 match screen.shown {
-                    Shown::Token => screen.view.hover((*x, *y)),
-                    Shown::Environments => screen.environment_view.hover((*x, *y)),
+                    Shown::Token => screen.view.hover(point),
+                    Shown::Environments => screen.environment_view.hover(point),
                 }
-                self.default_client.hover((*x, *y));
+                self.default_client.hover(point);
             }
             Event::Press { x, y } => {
+                let point = reached(*x, *y);
                 match screen.shown {
-                    Shown::Token => screen.view.press((*x, *y)),
-                    Shown::Environments => screen.environment_view.press((*x, *y)),
+                    Shown::Token => screen.view.press(point),
+                    Shown::Environments => screen.environment_view.press(point),
                 }
-                self.default_client.press((*x, *y));
+                self.default_client.press(point);
             }
             Event::Release { x, y } => {
+                let point = reached(*x, *y);
                 if let Some(interceptor) = self.interceptor.as_mut()
-                    && self.default_client.release((*x, *y))
+                    && self.default_client.release(point)
                 {
                     interceptor.toggle();
                 }
                 match screen.shown {
-                    Shown::Token => self.release_token(ctx, (*x, *y)),
-                    Shown::Environments => self.release_environment(ctx, (*x, *y)),
+                    Shown::Token => self.release_token(ctx, point),
+                    Shown::Environments => self.release_environment(ctx, point),
                 }
             }
-            Event::Click { x, y } if screen.shown == Shown::Token && screen.view.input_contains((*x, *y)) => {
+            Event::Click { x, y } if screen.shown == Shown::Token && screen.view.input_contains(reached(*x, *y)) => {
                 ctx.state.focus = Some(Focus::new(NAME, FIELD, screen.view.text()));
             }
             Event::Submit { focus } if focus.is(NAME, FIELD) => {

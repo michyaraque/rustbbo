@@ -149,7 +149,7 @@ pub struct FurniFilters {
 
 impl State {
     pub fn language_hotel(&self) -> Option<&str> {
-        self.language.or(self.net.hotel.as_deref())
+        self.language.or(self.net.hotel.as_deref()).or(self.net.hotel_at_login.as_deref())
     }
 
     fn draws_with_processor(&self) -> bool {

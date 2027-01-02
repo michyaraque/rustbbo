@@ -66,7 +66,7 @@ pub enum Prompt {
 }
 
 impl Prompt {
-    fn is_a_notice(&self) -> bool {
+    pub fn is_a_notice(&self) -> bool {
         matches!(self, Self::Available(_) | Self::Ready(_))
     }
 }
@@ -185,6 +185,10 @@ impl Machine {
             Offer::OnClose(version) => Some(version),
             _ => None,
         }
+    }
+
+    pub fn is_looking_at_start(&self) -> bool {
+        self.looking == Some(Asked::AtStart)
     }
 
     pub fn is_on_trial(&self) -> bool {
