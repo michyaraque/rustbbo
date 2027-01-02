@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use plugin_host::Fault;
 use plugins::actions::Argument;
 use plugins::keys::Shortcut;
 
@@ -42,22 +43,15 @@ impl Plugins {
         if condition != Condition::On {
             return;
         }
-        match Running::start(
+        let plugin = Running::start(
             machine,
             path.into(),
             package,
             manager::language(ctx.state).tag(),
             self.shared(),
             (saved, self.files.disk().clone()),
-        ) {
-            Ok(plugin) => {
-                self.join(ctx, self.running.len(), plugin);
-            }
-            Err(why) => {
-                self.workbench.fail(&name_of(path), &why.to_string(), ctx.time());
-                self.shelf.pause(&id, Some(Trouble::from(&why)));
-            }
-        }
+        );
+        self.join(ctx, self.running.len(), plugin);
     }
 
     pub(super) fn leave(&mut self, ctx: &mut Ctx, path: &Path) -> Option<Saved> {
@@ -380,9 +374,27 @@ impl Plugins {
         }
     }
 
+    fn revive_once(&mut self) {
+        if self.shelf.is_for_developers() {
+            return;
+        }
+        for index in 0..self.running.len() {
+            let plugin = &mut self.running[index];
+            if !matches!(plugin.fault(), Some(Fault::TooSlow(_))) || plugin.is_reviving() || self.revived.contains(&plugin.about().id) {
+                continue;
+            }
+            plugin.revive();
+            let id = plugin.about().id.clone();
+            log::warn!("plugin {id} does not end: it is started again, once");
+            self.reload(&id);
+            self.revived.insert(id);
+        }
+    }
+
     pub(super) fn measure(&mut self, ctx: &mut Ctx, now: f64) {
         self.frames += 1;
-        for plugin in &self.running {
+        self.revive_once();
+        for plugin in self.running.iter().filter(|plugin| !plugin.is_reviving()) {
             if let Some(fault) = plugin.fault()
                 && self.shelf.find(&plugin.about().id).is_some_and(|installed| installed.trouble.is_none())
             {

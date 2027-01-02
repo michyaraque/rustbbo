@@ -5,13 +5,10 @@ use std::fmt;
 use plugins::actions::{Action, Place};
 use plugins::api::Call;
 use plugins::events::{EventKind, Happening};
-use plugins::limits::MOST_CALLS;
 use plugins::message::{Description, Input, Output};
 use plugins::permission::{FREE, Permission, REPLY};
 use plugins::wire;
-use wasmi::{
-    Caller, Config, Extern, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder, TrapCode, TypedFunc, TypedResumableCall, Val,
-};
+use wasmi::{Caller, Config, Extern, Linker, Memory, Module, Store, StoreLimits, StoreLimitsBuilder, TrapCode, TypedFunc};
 
 pub use self::turns::Turn;
 use self::turns::Paused;
@@ -117,13 +114,6 @@ fn made_for(module: &Module) -> Option<[u32; 2]> {
     let section = sections.find(|section| section.name() == plugins::API_SECTION)?;
     let (numbers, []) = section.data().as_chunks::<4>() else { return None };
     <[_; 2]>::try_from(numbers).ok().map(|numbers| numbers.map(u32::from_le_bytes))
-}
-
-fn longest_answer<E>(input: &Input<E>) -> usize {
-    match input {
-        Input::Hear(_) | Input::Save => LONGEST_MESSAGE,
-        _ => LONGEST_DRAWING,
-    }
 }
 
 fn words_of(place: &Place) -> usize {
@@ -238,44 +228,10 @@ impl Machine {
     }
 
     pub fn ask(&mut self, input: &Input, client: &mut dyn FnMut(Call) -> Vec<u8>) -> Result<Output, Fault> {
-        self.ask_while(input, &mut |call| Some(client(call)))
-    }
-
-    pub fn ask_while<E: Happening>(&mut self, input: &Input<E>, client: &mut dyn FnMut(Call) -> Option<Vec<u8>>) -> Result<Output, Fault> {
-        if self.is_paused() {
-            return Err(not_a_plugin("it was asked for something while it had another thing half done"));
+        match self.start(input, WORK, client, &mut || false)? {
+            Turn::Done(output) => Ok(*output),
+            Turn::NotYet => Err(not_a_plugin("it was left half done")),
         }
-        let too_slow = |machine: &Self| Fault::TooSlow(input.method(&machine.description.actions));
-        let explain = |machine: &Self, error: &wasmi::Error| {
-            if error.as_trap_code() == Some(TrapCode::OutOfFuel) { too_slow(machine) } else { machine.explain(error) }
-        };
-        self.hand_over(input)?;
-        let mut call = self.dispatch.call_resumable(&mut self.store, ());
-        let (mut calls, mut copied) = (0, 0);
-        let answer = loop {
-            match call.map_err(|e| explain(self, &e))? {
-                TypedResumableCall::Finished(answer) => break answer,
-                TypedResumableCall::OutOfFuel(_) => return Err(too_slow(self)),
-                TypedResumableCall::HostTrap(waiting) => {
-                    let Some(&asked) = waiting.host_error().downcast_ref::<Asked>() else {
-                        return Err(explain(self, waiting.host_error()));
-                    };
-                    calls += 1;
-                    let question = self.question(asked)?;
-                    copied += asked.length as usize;
-                    if calls > MOST_CALLS || copied > MOST_COPIED {
-                        return Err(too_slow(self));
-                    }
-                    let reply = client(question).ok_or_else(|| too_slow(self))?;
-                    copied += reply.len();
-                    let length = reply.len() as i32;
-                    self.store.data_mut().reply = reply;
-                    call = waiting.resume(&mut self.store, &[Val::I32(length)]);
-                }
-            }
-        };
-        let (at, length) = ((answer >> 32) as usize, answer as u32 as usize);
-        wire::decode(self.read(at, length, longest_answer(input))?).ok_or_else(|| not_a_plugin("its answer is not understood"))
     }
 
     fn hand_over<E: Happening>(&mut self, input: &Input<E>) -> Result<(), Fault> {

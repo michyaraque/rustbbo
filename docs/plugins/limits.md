@@ -95,9 +95,10 @@ Nobody who writes a normal plugin gets near them. They are there for the ones th
 
 | | |
 |---|---|
-| Work in one go | some hundredths of a second. A plugin that goes over it is paused |
-| Work of a tool of the AI | it is done little by little, a few milliseconds in each picture of the screen, up to some seconds in all |
-| Work in two seconds | a bit less than one, and all the plugins together a bit more than one. The one that takes the most is paused |
+| Work in each picture of the screen | 4 milliseconds at most among all the plugins. What does not fit goes on in the next one |
+| Work of one method | up to some seconds in all. One that does not end is stopped |
+| An answer the client waits for, such as whether a line of the chat is hidden | 30 milliseconds. After that the client goes on without it |
+| Work in two seconds | a bit less than one, and all the plugins together a bit more than one. The windows of the one that takes the most are drawn less often until it takes less |
 | Memory | 32 MB |
 | Messages to the hotel | 10 each second, and 30 in one go after a pause, of 32 KB at most. The rest are dropped |
 | Orders to the client, such as sounds and notices | 100 each second, and 300 in one go |
@@ -116,7 +117,12 @@ Nobody who writes a normal plugin gets near them. They are there for the ones th
 | Ghosts | 5000 |
 | What the plugin weighs | 32 MB and 2000 files |
 
-Each call to a method has its own time: one event, one click, one drawing. If you have a lot to do, do a bit of it each
-time with [a timer](asking.md#timers).
+A long method does not stop the client, but the plugin does one thing at a time: the clicks, events and timers that come
+meanwhile wait for it, in order, and its windows stay as they were. If you have a lot to do, do a bit of it each time with
+[a timer](asking.md#timers), so that it answers sooner.
 
-A paused plugin does nothing more until the player starts it again. The client and the other plugins go on.
+The room can change between two pictures. After a long calculation, ask again for what you are going to use.
+
+A plugin that does not end is started again once, with its settings. If it happens again, it is paused and does nothing
+more until the player starts it. With Developer mode it is paused the first time, so that you see why. The client and the
+other plugins go on.

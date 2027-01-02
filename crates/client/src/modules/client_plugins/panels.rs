@@ -150,7 +150,7 @@ impl Plugins {
             }
         }
         for Wanted { spot: Spot { plugin, action, .. }, home, title, given } in wanted {
-            let (widgets, wishes) = self.running[plugin].view(ctx, action, given.clone(), None);
+            let (widgets, wishes) = self.running[plugin].panel_view(ctx, action, given.clone());
             let card =
                 widgets.and_then(|widgets| PluginWindow::card(ctx, self.running[plugin].cover(), action, (title, home), given, widgets));
             let strip = self.running[plugin].window_place(action).filter(|_| home == Home::Bottom).map(StripPlace::read);

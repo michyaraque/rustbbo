@@ -3,6 +3,8 @@ mod answers;
 mod assisting;
 mod audience;
 mod bubbles;
+mod budget;
+mod carrying_on;
 pub mod catalogue;
 mod changes;
 mod cover;
@@ -56,6 +58,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use ahash::AHashSet;
 use framework::{Manifest, Module, ModuleDef};
 use platform::clock::Instant;
 use plugins::actions::{Argument, Place};
@@ -65,6 +68,7 @@ use ui::window::WindowId;
 
 use self::answers::Answers;
 use self::audience::Audience;
+use self::budget::Budget;
 use self::disk::Files;
 use self::entrance::Entrance;
 use self::fixtures::OpenMenu;
@@ -134,6 +138,9 @@ pub struct Plugins {
     visit: Option<(String, f64)>,
     workbench: Workbench,
     pace: Pace,
+    budget: Budget,
+    turn: usize,
+    revived: AHashSet<String>,
     tip_owner: Option<WindowId>,
     are_variables_new: bool,
 }
@@ -276,7 +283,7 @@ impl Module<Client> for Plugins {
         self.files.finish();
     }
 
-    fn update(&mut self, ctx: &mut Ctx, _: f32) {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.chat_dress.line = LineDress::default();
         ctx.state.additions.plugins_title = Some(manager::title(ctx.state));
         let now = ctx.time();
@@ -299,6 +306,7 @@ impl Module<Client> for Plugins {
             return;
         }
         self.measure(ctx, now);
+        self.go_on(ctx, dt);
         self.manager.update(ctx, Shown { shelf: &self.shelf, shop: &self.shop, running: &self.running });
         self.tell_happened(ctx);
         self.show_texts(ctx);

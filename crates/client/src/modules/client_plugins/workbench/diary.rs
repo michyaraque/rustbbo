@@ -85,7 +85,7 @@ struct Journal {
     is_quiet: bool,
     entries: VecDeque<Entry>,
     last: u64,
-    hearing: Option<(u64, Option<Event>)>,
+    hearing: BTreeMap<String, (u64, Option<Event>)>,
     efforts: BTreeMap<String, Effort>,
 }
 
@@ -281,10 +281,19 @@ impl Diary {
         }
         let told = story(input, actions);
         journal.is_quiet = told.is_none();
-        journal.hearing = told.map(|(topic, text)| {
+        journal.hearing.remove(plugin);
+        if let Some((topic, text)) = told {
             let event = if let Input::Hear(event) = input { Some(event.clone()) } else { None };
-            (journal.add(plugin, topic, &text, now), event)
-        });
+            let number = journal.add(plugin, topic, &text, now);
+            journal.hearing.insert(plugin.to_owned(), (number, event));
+        }
+    }
+
+    pub fn goes_on(&self, plugin: &str) {
+        let mut journal = self.0.borrow_mut();
+        if journal.is_read {
+            journal.is_quiet = !journal.hearing.contains_key(plugin);
+        }
     }
 
     pub fn end(&self, plugin: &str, output: Option<&Output>, took: Duration, now: f64) {
@@ -293,7 +302,7 @@ impl Diary {
             return;
         }
         journal.efforts.entry(plugin.to_owned()).or_default().add(now, took);
-        let Some((number, before)) = journal.hearing.take() else { return };
+        let Some((number, before)) = journal.hearing.remove(plugin) else { return };
         let answer = match (output, before) {
             (Some(Output::Heard(after)), _) if after.is_cancelled() => CANCELLED.to_owned(),
             (Some(Output::Heard(after)), Some(before)) if *after != before => differences(&before, after),

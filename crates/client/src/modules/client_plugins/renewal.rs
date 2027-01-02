@@ -10,7 +10,7 @@ use super::desk::Wish;
 use super::manager;
 use super::manager::Summary;
 use super::opened::{Opened, Unopened};
-use super::running::Running;
+use super::running::{AT_ONCE, Running};
 use super::window::PluginWindow;
 use crate::host::Ctx;
 
@@ -66,11 +66,15 @@ impl Plugins {
         self.running[before].save(ctx);
         let (path, saved) = (self.running[before].path().to_owned(), self.running[before].saved());
         let disk = self.files.disk().clone();
-        let mut plugin = Running::start(machine, path, package, language, self.shared(), (saved, disk)).map_err(|e| e.to_string())?;
+        let mut plugin = Running::start(machine, path, package, language, self.shared(), (saved, disk));
+        plugin.work_off(ctx, AT_ONCE);
+        if let Some(fault) = plugin.fault() {
+            return Err(fault.to_string());
+        }
         let mut windows = Vec::new();
         for Reopened { name, at, given } in self.reopened(before) {
             let Some(action) = plugin.window_named(&name) else { continue };
-            let (widgets, wishes) = plugin.view(ctx, action, given.clone(), None);
+            let (widgets, wishes) = plugin.view_at_once(ctx, action, given.clone());
             if let Some(fault) = plugin.fault() {
                 return Err(fault.to_string());
             }

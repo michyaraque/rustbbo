@@ -27,9 +27,7 @@ impl Plugins {
         if let Some((question, purpose)) = question {
             self.ask(ctx, index, question, String::new(), purpose);
         }
-        if cause == Cause::Player && self.chooses_words(index) {
-            ctx.state.text.words.renew();
-        }
+        self.renew_words(ctx, index, cause);
         self.grant(ctx, index, wishes);
     }
 

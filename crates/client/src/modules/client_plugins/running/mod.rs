@@ -4,6 +4,7 @@ mod places;
 mod saving;
 mod talking;
 mod tooling;
+mod work;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -15,7 +16,7 @@ use platform::clock::{Duration, Instant};
 use plugin_host::{About, Fault, Machine, Package};
 use plugins::actions::{Argument, Missing, Offer, Place, Replies};
 use plugins::bubbles::Bubble;
-use plugins::events::{Event, EventKind, Happening, Packed, SettingsChanged, Started, UserMoved};
+use plugins::events::{Event, EventKind, Packed, SettingsChanged, Started, UserMoved};
 use plugins::limits::SHORTEST_PERIOD;
 use plugins::message::{Input, Output};
 use plugins::overlay::Mark;
@@ -25,9 +26,12 @@ use plugins::rhythm::Rhythm;
 use plugins::ui::{Touch, Widget};
 use ui::skin::Rect;
 
-use self::effort::Effort;
+pub use self::effort::Effort;
 use self::heeded::heeded;
 use self::tooling::Tooling;
+pub use self::work::{Asked, Finished, Job, is_about_the_same};
+use self::work::{Haste, URGENT, Work};
+use super::budget::Budget;
 use super::changes::ChatChanges;
 use super::cover::Cover;
 use super::desk::{Desk, Wish};
@@ -49,11 +53,11 @@ pub struct Shared {
     pub records: Rc<RefCell<Records>>,
     pub diary: Diary,
     pub commands: Commands,
+    pub budget: Budget,
 }
 
 const TOLD_PICTURES: u32 = 8;
-const TOGETHER: &str = "all its methods together";
-const LONGEST_ANSWERS: Duration = Duration::from_millis(250);
+pub const AT_ONCE: Duration = Duration::from_millis(800);
 const MOST_STEPS: usize = 50;
 
 struct Timer {
@@ -74,6 +78,9 @@ pub struct Running {
     unsaved_since: Option<f64>,
     spent: Duration,
     effort: Effort,
+    budget: Budget,
+    work: Work,
+    is_reviving: bool,
     load: Option<Duration>,
     keys: Vec<Bound>,
     since: u64,
@@ -105,15 +112,14 @@ pub enum Cause {
 
 impl Running {
     pub fn start(
-        mut machine: Machine,
+        machine: Machine,
         path: PathBuf,
         package: Package,
         language: &'static str,
         shared: Shared,
         (saved, disk): (Saved, Disk),
-    ) -> Result<Self, Fault> {
+    ) -> Self {
         let Saved { settings, windows, files } = saved;
-        machine.ask(&Input::Start { settings: settings.clone() }, &mut |_| Vec::new())?;
         let timers = machine.description().actions.iter().enumerate().flat_map(|(action, places)| {
             places.places.iter().filter_map(move |place| match place {
                 Place::Every(period) => Some(Timer { action, period: (*period).max(SHORTEST_PERIOD).as_secs_f64(), next: 0.0 }),
@@ -140,7 +146,9 @@ impl Running {
             reach: Reach { permissions: machine.permissions().to_vec(), network: package.about.network() },
             commands: shared.commands,
         };
-        Ok(Self {
+        let mut work = Work::default();
+        work.queue(Job::new(Input::Start { settings: settings.clone() }, Cause::Clock));
+        Self {
             kept,
             tooling: None,
             path,
@@ -154,6 +162,9 @@ impl Running {
             unsaved_since: None,
             spent: Duration::ZERO,
             effort: Effort::default(),
+            budget: shared.budget,
+            work,
+            is_reviving: false,
             load: None,
             keys: Vec::new(),
             since: u64::MAX,
@@ -161,11 +172,12 @@ impl Running {
             is_put_away: false,
             chat: ChatChanges::default(),
             variables: Values::new(),
-        })
+        }
     }
 
     pub fn begin(&mut self, ctx: &mut Ctx) -> Vec<Wish> {
         let is_first = self.saved.is_none();
+        self.work_off(ctx, URGENT);
         let mut wishes = Vec::new();
         if self.hears(EventKind::Started) {
             wishes = self.hear(ctx, &Started { is_first }.into()).1;
@@ -241,8 +253,8 @@ impl Running {
         let mut wishes = Vec::new();
         self.follow(Cause::Clock);
         for (number, rhythm) in self.kept.errands.due(now) {
-            wishes.extend(self.ask_in(ctx, &Input::Wake { number }, Some(rhythm)).1);
-            self.touched(ctx);
+            let job = Job::new(Input::Wake { number }, Cause::Clock).in_rhythm(Some(rhythm));
+            wishes.extend(self.attempt(ctx, job, Haste::Later).1);
         }
         for page in self.kept.errands.pages() {
             if self.hears(EventKind::WebPage) {
@@ -270,76 +282,39 @@ impl Running {
         self.is_well() && self.machine.description().heard.contains(&kind)
     }
 
-    fn ask(&mut self, ctx: &mut Ctx, input: &Input) -> (Option<Output>, Vec<Wish>) {
-        if !self.is_well() {
-            return (None, Vec::new());
-        }
-        let (diary, now) = (self.kept.diary.clone(), ctx.time());
-        diary.begin(&self.cover.about().id, input, &self.machine.description().actions, now);
-        let before = self.spent;
-        let (output, wishes) = self.consult(ctx, input);
-        diary.end(&self.cover.about().id, output.as_ref(), self.spent - before, now);
-        (output, wishes)
-    }
-
-    fn ask_in(&mut self, ctx: &mut Ctx, input: &Input, rhythm: Option<Rhythm>) -> (Option<Output>, Vec<Wish>) {
-        self.kept.rhythm = rhythm;
-        let answer = self.ask(ctx, input);
-        self.kept.rhythm = None;
-        answer
-    }
-
-    fn consult<E: Happening>(&mut self, ctx: &mut Ctx, input: &Input<E>) -> (Option<Output>, Vec<Wish>) {
-        let mut wishes = self.finish_tool(ctx);
-        if !self.is_well() {
-            return (None, wishes);
-        }
-        let start = Instant::now();
-        let mut desk = Desk::new(ctx, self.cover.package(), self.cover.phrases(), &mut self.kept);
-        let mut answering = Duration::ZERO;
-        let answer = self.machine.ask_while(input, &mut |call| {
-            let start = Instant::now();
-            let reply = desk.answer(call);
-            answering += start.elapsed();
-            (answering <= LONGEST_ANSWERS).then_some(reply)
-        });
-        wishes.extend(desk.wishes);
-        self.count(start.elapsed());
-        match answer {
-            Ok(output) => (Some(output), wishes),
-            Err(fault) => {
-                self.fault = Some(fault);
-                (None, wishes)
-            }
-        }
-    }
-
     pub fn count(&mut self, took: Duration) {
         self.spent += took;
+        self.budget.spend(took);
         self.effort.add(took);
-        if self.effort.is_too_much() {
-            self.tire();
-        }
     }
 
     pub fn leaves(&mut self) -> bool {
         !self.is_well() && !std::mem::replace(&mut self.is_put_away, true)
     }
 
-    pub fn tire(&mut self) {
-        self.fault.get_or_insert_with(|| Fault::TooSlow(TOGETHER.to_owned()));
+    #[cfg(test)]
+    pub fn fail(&mut self) {
+        self.fault = Some(Fault::TooSlow("`evil`".to_owned()));
     }
 
-    pub fn effort(&self) -> Duration {
-        self.effort.lately()
+    pub fn revive(&mut self) {
+        self.is_reviving = true;
+    }
+
+    pub fn is_reviving(&self) -> bool {
+        self.is_reviving
+    }
+
+    pub fn effort(&self) -> &Effort {
+        &self.effort
+    }
+
+    pub fn effort_mut(&mut self) -> &mut Effort {
+        &mut self.effort
     }
 
     pub fn reach(&self) -> &Reach {
         &self.kept.reach
-    }
-
-    fn touched(&mut self, ctx: &Ctx) {
-        self.unsaved_since.get_or_insert(ctx.time());
     }
 
     pub fn hear(&mut self, ctx: &mut Ctx, event: &Event) -> (Option<Event>, Vec<Wish>) {
@@ -348,8 +323,8 @@ impl Running {
 
     pub fn hear_by(&mut self, ctx: &mut Ctx, event: &Event, cause: Cause) -> (Option<Event>, Vec<Wish>) {
         self.follow(cause);
-        let (output, wishes) = self.ask(ctx, &Input::Hear(event.clone()));
-        self.touched(ctx);
+        let haste = if event.kind().can_be_changed() { Haste::Now } else { Haste::Later };
+        let (output, wishes) = self.attempt(ctx, Job::new(Input::Hear(event.clone()), cause), haste);
         let Some(Output::Heard(answer)) = output else { return (None, wishes) };
         let is_admitted = match (event, &answer) {
             (Event::Speak(before), Event::Speak(after)) => {
@@ -370,10 +345,9 @@ impl Running {
         for moves in moves.chunks(MOST_STEPS) {
             if self.is_well() {
                 let steps = Packed::steps(&self.kept.crowd.tell(moves));
-                wishes.extend(self.consult(ctx, &Input::Hear(steps)).1);
+                wishes.extend(self.attempt(ctx, Job::steps(steps), Haste::Later).1);
             }
         }
-        self.touched(ctx);
         wishes
     }
 
@@ -397,19 +371,28 @@ impl Running {
     ) -> (Option<(String, Purpose)>, Vec<Wish>) {
         self.follow(cause);
         let input = Input::Act { action: action as u32, given: given.clone(), replies: replies.clone() };
-        let (output, wishes) = self.ask_in(ctx, &input, (cause == Cause::Clock).then_some(Rhythm::Repeated));
-        self.touched(ctx);
-        let Some(known) = self.machine.description().actions.get(action) else { return (None, wishes) };
-        let question = match output {
-            Some(Output::Unanswered) => Some((known.ask.to_string(), Purpose::Write { action, given })),
-            Some(Output::Unconfirmed) => Some((known.confirm.to_string(), Purpose::Agree { action, given, text: replies.text })),
-            Some(Output::Missing(missing)) => {
-                self.explain(ctx, action, &missing, &given);
+        let job = Job::new(input, cause).in_rhythm((cause == Cause::Clock).then_some(Rhythm::Repeated));
+        let (output, wishes) = self.attempt(ctx, job, Haste::Later);
+        (output.and_then(|output| self.question(ctx, action, (given, replies), &output)), wishes)
+    }
+
+    pub fn question(
+        &mut self,
+        ctx: &mut Ctx,
+        action: usize,
+        (given, replies): (Argument, Replies),
+        output: &Output,
+    ) -> Option<(String, Purpose)> {
+        let known = self.machine.description().actions.get(action)?;
+        match output {
+            Output::Unanswered => Some((known.ask.to_string(), Purpose::Write { action, given })),
+            Output::Unconfirmed => Some((known.confirm.to_string(), Purpose::Agree { action, given, text: replies.text })),
+            Output::Missing(missing) => {
+                self.explain(ctx, action, missing, &given);
                 None
             }
             _ => None,
-        };
-        (question, wishes)
+        }
     }
 
     fn explain(&mut self, ctx: &mut Ctx, action: usize, missing: &Missing, given: &Argument) {
@@ -424,9 +407,26 @@ impl Running {
         }
     }
 
-    pub fn view(&mut self, ctx: &mut Ctx, action: usize, given: Argument, touch: Option<Touch>) -> (Option<Vec<Widget>>, Vec<Wish>) {
-        let clicked = Clicked::by(touch.as_ref());
-        self.view_after(ctx, action, given, (touch, clicked))
+    fn first_view(&mut self, ctx: &mut Ctx, job: Job, haste: Haste) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        self.follow(Cause::Clock);
+        if let Some(Input::View { action, given, .. }) = job.plain()
+            && let Some(widgets) = self.work.take_ready(*action as usize, given)
+        {
+            return (Some(widgets), Vec::new());
+        }
+        self.see(ctx, job, haste)
+    }
+
+    pub fn opening_view(&mut self, ctx: &mut Ctx, action: usize, given: Argument) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        self.first_view(ctx, Job { opens: true, ..Job::view(action, given, None) }, Haste::Later)
+    }
+
+    pub fn panel_view(&mut self, ctx: &mut Ctx, action: usize, given: Argument) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        self.first_view(ctx, Job::view(action, given, None), Haste::Later)
+    }
+
+    pub fn view_at_once(&mut self, ctx: &mut Ctx, action: usize, given: Argument) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        self.first_view(ctx, Job::view(action, given, None), Haste::Within(AT_ONCE))
     }
 
     pub fn view_after(
@@ -436,14 +436,18 @@ impl Running {
         given: Argument,
         (touch, clicked): (Option<Touch>, Clicked),
     ) -> (Option<Vec<Widget>>, Vec<Wish>) {
-        if touch.is_some() {
-            self.touched(ctx);
-        }
-        self.follow(if touch.as_ref().is_some_and(Touch::is_on_purpose) { Cause::Player } else { Cause::Clock });
-        (self.kept.is_clicked, self.kept.has_drawn_the_floor) = (clicked == Clicked::Inside, false);
-        let (output, wishes) = self.ask(ctx, &Input::View { action: action as u32, given, touch });
-        self.kept.is_clicked = false;
-        let Some(Output::View(mut widgets)) = output else { return (None, wishes) };
+        let cause = if touch.as_ref().is_some_and(Touch::is_on_purpose) { Cause::Player } else { Cause::Clock };
+        self.follow(cause);
+        self.see(ctx, Job { cause, clicked, ..Job::view(action, given, touch) }, Haste::Later)
+    }
+
+    fn see(&mut self, ctx: &mut Ctx, job: Job, haste: Haste) -> (Option<Vec<Widget>>, Vec<Wish>) {
+        let (output, wishes) = self.attempt(ctx, job, haste);
+        let Some(Output::View(widgets)) = output else { return (None, wishes) };
+        (Some(self.polished(widgets)), wishes)
+    }
+
+    pub fn polished(&mut self, mut widgets: Vec<Widget>) -> Vec<Widget> {
         let start = Instant::now();
         tidy(&mut widgets);
         if self.machine.additions() < TOLD_PICTURES {
@@ -451,23 +455,50 @@ impl Running {
         }
         self.cover.phrases().translate(&mut widgets);
         self.count(start.elapsed());
-        (Some(widgets), wishes)
+        widgets
     }
 
     pub fn offer(&mut self, ctx: &mut Ctx, action: usize, place: usize, given: Argument) -> Offer {
         if !self.action(action).is_some_and(|action| action.asked.contains(&(place as u32))) {
             return Offer::default();
         }
-        let given_place = self.action(action).and_then(|action| action.places.get(place)).cloned();
-        match self.ask(ctx, &Input::Offer { action: action as u32, place: place as u32, given }).0 {
-            Some(Output::Offer(offer)) => offer,
-            Some(Output::Missing(_)) if matches!(given_place, Some(Place::Command(_))) => Offer::default(),
+        if !self.is_well() {
+            return Offer { is_shown: false, ..Offer::default() };
+        }
+        if !self.is_busy() && !self.effort.rests() {
+            let input = Input::Offer { action: action as u32, place: place as u32, given: given.clone() };
+            if let Some(output) = self.attempt(ctx, Job::new(input, Cause::Clock), Haste::Now).0 {
+                let offer = self.offer_in(action, place, output);
+                self.work.keep_offer(action, place, given, offer);
+                return offer;
+            }
+        }
+        self.work.offered(action, place, &given).unwrap_or_else(|| {
+            let place = self.action(action).and_then(|action| action.places.get(place));
+            let waits = matches!(place, Some(Place::Toolbar { .. } | Place::Tab { .. } | Place::Panel { .. } | Place::Overlay));
+            Offer { is_shown: self.is_well() && !waits, ..Offer::default() }
+        })
+    }
+
+    fn offer_in(&self, action: usize, place: usize, output: Output) -> Offer {
+        let place = self.action(action).and_then(|action| action.places.get(place));
+        match output {
+            Output::Offer(offer) => offer,
+            Output::Missing(_) if matches!(place, Some(Place::Command(_))) => Offer::default(),
             _ => Offer { is_shown: false, ..Offer::default() },
         }
     }
 
-    pub fn overlay(&mut self, ctx: &mut Ctx, action: usize) -> Vec<Mark> {
-        let Some(Output::Overlay(mut marks)) = self.ask(ctx, &Input::Overlay { action: action as u32 }).0 else { return Vec::new() };
+    pub fn overlay(&mut self, ctx: &mut Ctx, action: usize) -> Option<Vec<Mark>> {
+        let job = Job::new(Input::Overlay { action: action as u32 }, Cause::Clock);
+        match self.attempt(ctx, job, Haste::Later).0 {
+            Some(Output::Overlay(marks)) => Some(self.translated(marks)),
+            Some(_) => Some(Vec::new()),
+            None => None,
+        }
+    }
+
+    pub fn translated(&self, mut marks: Vec<Mark>) -> Vec<Mark> {
         self.cover.phrases().translate_marks(&mut marks);
         marks
     }

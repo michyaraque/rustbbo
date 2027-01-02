@@ -118,8 +118,18 @@ shop and the mistakes of a build are in `crates/plugin_host`, and the limits a t
 
 ## Limits
 
-A plugin has 32 MB and 60 million steps for each message, about 40 ms. When it breaks or goes over it, it is paused
-alone, the reason goes to the log and the client goes on.
+A plugin has 32 MB. Each message is a job (`running/work.rs`) that runs in slices of a million steps, about 1 ms, and can
+be left half done. `budget.rs` has the time all the plugins share in a frame: a quarter of it, between 1 and 4 ms.
+What does not fit waits in the queue of its plugin, in order, and `carrying_on.rs` goes on with it in the next frame,
+beginning each time with another plugin, and uses what it answers.
+
+An event the plugin can change or stop needs its answer at once. It has 30 ms, and then the client goes on as if the
+plugin had said nothing. While a plugin has something half done, its menus and icons are as it last said.
+
+A job that takes 2400 million steps does not end: the plugin is stopped alone, the reason goes to the log and it is
+started again once in each session. Steps are counted, and not time, so a pause of the computer stops nobody. Time is
+only used to slow down: `running/effort.rs` draws the windows of a heavy plugin each 0.5, 1 and 2 seconds instead of each
+0.25, and gives it less time for what cannot wait.
 
 ## Loading it again
 

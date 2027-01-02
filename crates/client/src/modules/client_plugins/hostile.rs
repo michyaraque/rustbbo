@@ -42,6 +42,7 @@ use crate::modules::game_sound::{SoundRequest, VolumeKind};
 const ANSWER_AT: usize = 1024;
 const CALL_AT: usize = 40_000;
 const EVENT_AT: usize = 50_000;
+const FRAME: f32 = 1.0 / 60.0;
 const NOTHING: Held = Held { ctrl: false, alt: false, shift: false };
 
 fn written(bytes: &[u8]) -> String {
@@ -147,7 +148,7 @@ impl Bench {
             let saved = Saved { settings: Some(String::new()), windows: BTreeMap::new(), files: BTreeMap::new() };
             let path = format!("{id}.plugin").into();
             let kept = (saved, Default::default());
-            let plugin = Running::start(machine, path, Package::empty(about), "en", bench.plugins.shared(), kept).expect("it starts");
+            let plugin = Running::start(machine, path, Package::empty(about), "en", bench.plugins.shared(), kept);
             bench.plugins.running.push(plugin);
         }
         bench.with(|plugins, ctx| plugins.listen(ctx));
@@ -155,7 +156,13 @@ impl Bench {
     }
 
     fn with<R>(&mut self, act: impl FnOnce(&mut Plugins, &mut Ctx) -> R) -> R {
-        act(&mut self.plugins, &mut Ctx { state: &mut self.engine.state, bus: &mut self.bus, module: "test" })
+        let ctx = &mut Ctx { state: &mut self.engine.state, bus: &mut self.bus, module: "test" };
+        self.plugins.go_on(ctx, FRAME);
+        act(&mut self.plugins, ctx)
+    }
+
+    fn frames_until_it_rests(&mut self) -> usize {
+        (0..10_000).take_while(|_| self.with(|plugins, _| plugins.running.iter().any(Running::is_busy))).count()
     }
 
     fn act(&mut self) {
@@ -282,7 +289,7 @@ fn a_plugin_that_only_says_that_it_uses_the_web_reaches_nothing() {
     let package = Package::from_bytes(&packed(&Evil::default(), &about)).expect("a package");
     let machine = Machine::open(&plugin_host::Engine::default(), &package.program).expect("it describes itself");
     let kept = (Saved { settings: Some(String::new()), windows: BTreeMap::new(), files: BTreeMap::new() }, Default::default());
-    let plugin = Running::start(machine, "evil.plugin".into(), package, "en", bench.plugins.shared(), kept).expect("it starts");
+    let plugin = Running::start(machine, "evil.plugin".into(), package, "en", bench.plugins.shared(), kept);
     assert_eq!((plugin.reach().permissions.len(), plugin.needs(Permission::Trade)), (0, false));
     bench.plugins.running.push(plugin);
     bench.act();
@@ -292,21 +299,67 @@ fn asks(times: u32, calls: Vec<Call>) -> Evil {
     Evil { places: vec![Place::Overlay], calls, times, ..Evil::default() }
 }
 
-#[test]
-fn a_plugin_that_shares_out_its_work_is_paused_too() {
-    let mut bench = Bench::new(&[("evil", Evil { places: vec![Place::Overlay], waste: 1_000, ..Evil::default() })]);
-    bench.act();
-    let plugin = &mut bench.plugins.running[0];
-    assert!(plugin.is_well() && !plugin.effort().is_zero(), "what it runs counts");
-    let turns = (0..500).take_while(|_| {
-        plugin.count(Duration::from_millis(3));
-        plugin.is_well()
-    });
-    assert!((200..400).contains(&turns.count()), "no turn is long");
+const LONG: u32 = 20_000_000;
+const ENDLESS: u32 = u32::MAX;
+
+fn cancelled_key() -> Heard {
+    let mut key = KeyPress::new(Key::F6, NOTHING);
+    key.cancel();
+    key.into()
 }
 
 #[test]
-fn several_plugins_together_leave_time_for_the_client() {
+fn a_long_work_is_shared_out_among_many_frames_and_ends() {
+    let evil = Evil { places: vec![Place::Overlay], waste: LONG, ..Evil::default() };
+    let mut bench = Bench::new(&[("evil", evil)]);
+    bench.with(|_, _| {});
+    bench.act();
+    assert!(bench.plugins.running[0].is_busy());
+    let frames = bench.frames_until_it_rests();
+    assert!(frames > 5 && bench.plugins.running[0].is_well(), "{frames} frames");
+}
+
+#[test]
+fn what_comes_while_it_works_waits_and_is_done_in_order() {
+    let calls = vec![call_of(|| Chat.run("hello"))];
+    let mut bench = Bench::new(&[("evil", Evil { waste: LONG, ..asks(1, calls) })]);
+    (0..3).for_each(|_| bench.act());
+    assert_eq!(lines_said(&bench), 1, "the other two wait");
+    bench.frames_until_it_rests();
+    assert_eq!(lines_said(&bench), 3);
+}
+
+#[test]
+fn the_client_does_not_wait_for_an_answer_that_takes_too_long() {
+    let heard = |waste: u32| {
+        let evil = Evil { heard: vec![EventKind::KeyPressed], waste, answer: Some(Output::Heard(cancelled_key())), ..Evil::default() };
+        let mut bench = Bench::new(&[("evil", evil)]);
+        let key: Heard = KeyPress::new(Key::F6, NOTHING).into();
+        let heard = bench.with(|plugins, ctx| plugins.tell(ctx, key));
+        bench.frames_until_it_rests();
+        (heard.is_cancelled(), bench.plugins.running[0].is_well())
+    };
+    assert_eq!(heard(0), (true, true));
+    assert_eq!(heard(5 * LONG), (false, true), "the game goes on and the plugin too");
+}
+
+#[test]
+fn a_loop_without_a_way_out_is_started_again_once_and_then_it_stays_stopped() {
+    let mut bench = Bench::new(&[("evil", Evil { places: vec![Place::Overlay], waste: ENDLESS, ..Evil::default() })]);
+    bench.act();
+    bench.with(|plugins, ctx| plugins.running[0].work_off(ctx, Duration::from_secs(60)));
+    assert!(matches!(bench.plugins.running[0].fault(), Some(plugin_host::Fault::TooSlow(_))));
+    bench.with(|plugins, ctx| plugins.measure(ctx, 0.0));
+    assert!(bench.plugins.running[0].is_reviving());
+    let mut bench_again = Bench::new(&[("evil", Evil::default())]);
+    bench_again.plugins.revived.insert("evil".into());
+    bench_again.plugins.running[0].fail();
+    bench_again.with(|plugins, ctx| plugins.measure(ctx, 0.0));
+    assert!(!bench_again.plugins.running[0].is_reviving());
+}
+
+#[test]
+fn several_heavy_plugins_are_all_slowed_down_and_none_is_stopped() {
     let evil = || Evil { places: vec![Place::Overlay], ..Evil::default() };
     let mut bench = Bench::new(&[("a", evil()), ("b", evil()), ("c", evil()), ("d", evil())]);
     let mut share = |effort: [u64; 4]| {
@@ -314,10 +367,39 @@ fn several_plugins_together_leave_time_for_the_client() {
             plugin.count(Duration::from_millis(millis));
         }
         bench.with(|plugins, ctx| plugins.share_time(ctx));
-        bench.plugins.running.iter().map(Running::is_well).collect::<Vec<_>>()
+        let running = &mut bench.plugins.running;
+        assert!(running.iter().all(Running::is_well));
+        let second = Duration::from_secs(1);
+        running.iter().map(|plugin| plugin.effort().shortened(second) < second).collect::<Vec<_>>()
     };
-    assert_eq!(share([300; 4]), [true; 4]);
-    assert_eq!(share([10, 90, 10, 10]), [true, false, true, true], "the one that takes the most");
+    assert_eq!(share([300; 4]), [false; 4]);
+    assert_eq!(share([10, 90, 10, 10]), [false, true, false, false], "the one that takes the most");
+}
+
+#[test]
+fn a_view_that_waits_is_drawn_once_as_it_is_asked_last() {
+    let mut bench = Bench::new(&[("evil", Evil { places: vec![Place::Overlay], waste: LONG, ..Evil::default() })]);
+    bench.act();
+    let pip = |motto: &str| Argument::User(User { motto: motto.into(), ..user("Pip") });
+    for motto in ["a", "b", "c"] {
+        bench.with(|plugins, ctx| drop(plugins.running[0].panel_view(ctx, 0, pip(motto))));
+    }
+    bench.with(|plugins, ctx| drop(plugins.running[0].panel_view(ctx, 0, Argument::Nothing)));
+    assert_eq!(bench.plugins.running[0].waiting(), 2);
+}
+
+#[test]
+fn the_plugins_share_the_time_of_a_frame() {
+    let evil = || Evil { places: vec![Place::Overlay], waste: 10 * LONG, ..Evil::default() };
+    let mut bench = Bench::new(&[("a", evil()), ("b", evil()), ("c", evil())]);
+    for index in 0..3 {
+        bench.with(|plugins, ctx| plugins.act(ctx, index, 0, Argument::Nothing));
+    }
+    let before: Vec<Duration> = bench.plugins.running.iter().map(|plugin| plugin.effort().lately()).collect();
+    (0..30).for_each(|_| bench.with(|_, _| {}));
+    for (plugin, before) in bench.plugins.running.iter().zip(before) {
+        assert!(plugin.effort().lately() > before + Duration::from_millis(10), "each one has its turn");
+    }
 }
 
 #[test]
@@ -535,7 +617,7 @@ fn what_a_plugin_put_in_the_place_of_a_choice_goes_with_it() {
     let gone: [fn(&mut Plugins, &mut Ctx); 2] = [
         |plugins, ctx| drop(plugins.forget(ctx, Path::new("evil.plugin"))),
         |plugins, ctx| {
-            plugins.running[0].tire();
+            plugins.running[0].fail();
             plugins.share_time(ctx);
         },
     ];

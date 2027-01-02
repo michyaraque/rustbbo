@@ -1,26 +1,39 @@
 use plugins::actions::Action;
-use plugins::message::{Input, Output};
+use platform::clock::Duration;
+use plugins::message::Input;
 use ui::skin::Rect;
 
-use super::Running;
+use super::work::{Finished, Haste, Job};
+use super::{Cause, Running};
 use crate::host::Ctx;
 use crate::modules::client_plugins::store::{self, Saved};
 
 const SAVE_AFTER: f64 = 1.0;
+const GOODBYE: Duration = Duration::from_millis(250);
 
 impl Running {
     pub fn save_later(&mut self, ctx: &mut Ctx, now: f64) {
         if self.unsaved_since.is_some_and(|since| now - since >= SAVE_AFTER) {
-            self.save(ctx);
+            self.keep_settings(ctx, Haste::Later);
         }
     }
 
     pub fn save(&mut self, ctx: &mut Ctx) {
+        self.work_off(ctx, GOODBYE);
+        self.keep_settings(ctx, Haste::Within(GOODBYE));
+    }
+
+    fn keep_settings(&mut self, ctx: &mut Ctx, haste: Haste) {
         self.kept.storage.save();
         if self.unsaved_since.take().is_none() {
             return;
         }
-        let (Some(Output::Saved(text)), _) = self.ask(ctx, &Input::Save) else { return };
+        if let (Some(output), _) = self.attempt(ctx, Job::new(Input::Save, Cause::Clock), haste) {
+            self.conclude(Finished { job: Job::new(Input::Save, Cause::Clock), output });
+        }
+    }
+
+    pub(super) fn write(&mut self, text: String) {
         if self.saved.as_ref() == Some(&text) {
             return;
         }

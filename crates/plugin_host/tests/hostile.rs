@@ -291,16 +291,17 @@ fn it_cannot_make_the_client_answer_without_end() {
 }
 
 #[test]
-fn the_client_can_say_that_it_has_no_more_time() {
+fn the_client_can_leave_for_later_what_asks_too_much() {
     let call = say("hola");
     let imports = r#"(import "client" "speak" (func $speak (param i32 i32) (result i32)))"#;
     let evil = format!("(loop $again (drop (call $speak (i32.const {CALL_AT}) (i32.const {}))) (br $again)) (unreachable)", call.len());
-    let mut calls = 0;
-    let answer = open(&program(imports, &call, &evil)).ask_while(&INPUT, &mut |_| {
-        calls += 1;
-        (calls < 3).then(Vec::new)
-    });
-    assert!(matches!(answer, Err(Fault::TooSlow(_))) && calls == 3, "{answer:?} after {calls}");
+    let (calls, mut machine) = (std::cell::Cell::new(0), open(&program(imports, &call, &evil)));
+    let mut client = |_| {
+        calls.set(calls.get() + 1);
+        Vec::new()
+    };
+    assert_eq!(machine.begin(&INPUT, &mut client, &mut || calls.get() == 3), Ok(Turn::NotYet));
+    assert!(calls.get() == 3 && machine.is_paused());
 }
 
 #[test]

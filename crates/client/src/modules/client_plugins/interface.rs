@@ -13,7 +13,7 @@ use super::cover::Cover;
 use super::desk::Wish;
 use super::pages::{self, Turned};
 use super::roster::running_named;
-use super::running::{Cause, Clicked};
+use super::running::{Cause, Clicked, is_about_the_same};
 use super::sight::Sight;
 use super::window::{Answer, Asker, Embedded, Outcome, PluginWindow, Purpose, Step, Writes, keep_searching};
 use super::{NAME, Plugins};
@@ -65,7 +65,7 @@ impl Interface {
         }
     }
 
-    fn show(&mut self, ctx: &mut Ctx, view: View, plugin: &Cover, widgets: Vec<Widget>) {
+    pub fn show(&mut self, ctx: &mut Ctx, view: View, plugin: &Cover, widgets: Vec<Widget>) {
         match view {
             View::Window(window) => self.windows[window].show(ctx, plugin, widgets),
             View::Inside(seat) => {
@@ -147,7 +147,7 @@ impl Plugins {
         if let Some(window) = self.interface.position(&self.running[index].about().id, action) {
             return self.interface.windows[window].raise(ctx);
         }
-        let (widgets, wishes) = self.running[index].view(ctx, action, given.clone(), None);
+        let (widgets, wishes) = self.running[index].opening_view(ctx, action, given.clone());
         let plugin = &self.running[index];
         let place = plugin.window_place(action);
         if let Some(window) = widgets.and_then(|widgets| PluginWindow::open(ctx, plugin, action, widgets, place)) {
@@ -259,7 +259,8 @@ impl Plugins {
             Purpose::Write { .. } | Purpose::Agree { .. } | Purpose::Tell { .. } => {}
             Purpose::Run { action, given, replies } => self.run(ctx, index, action, (given, replies), Cause::Player),
             Purpose::Touch { action, given, touch } => {
-                let (_, wishes) = self.running[index].view(ctx, action, given, Some(touch));
+                let clicked = Clicked::by(Some(&touch));
+                let (_, wishes) = self.running[index].view_after(ctx, action, given, (Some(touch), clicked));
                 self.grant(ctx, index, wishes);
             }
         }
@@ -268,7 +269,7 @@ impl Plugins {
     pub fn tab_of(&mut self, ctx: &mut Ctx, window: usize, wanted: &str) -> Result<Touch, Vec<String>> {
         let Some((plugin, action, given)) = self.interface.drawn_by(View::Window(window)) else { return Err(Vec::new()) };
         let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return Err(Vec::new()) };
-        let widgets = self.running[index].view(ctx, action, given, None).0.unwrap_or_default();
+        let widgets = self.running[index].view_at_once(ctx, action, given).0.unwrap_or_default();
         let read = self.running[index].cover().phrases().say(wanted);
         let mut known = Vec::new();
         let mut inside: VecDeque<&Widget> = widgets.iter().collect();
@@ -289,6 +290,22 @@ impl Plugins {
         self.touch_after(ctx, view, (touch, clicked));
     }
 
+    pub(super) fn redraw(&mut self, ctx: &mut Ctx, view: View) {
+        let plugin = self.interface.drawn_by(view).and_then(|(plugin, ..)| self.index_of(plugin));
+        if plugin.is_some_and(|plugin| !self.running[plugin].effort().rests()) {
+            self.touch(ctx, view, None);
+        }
+    }
+
+    pub(super) fn view_of(&self, index: usize, action: usize, given: &Argument) -> Option<View> {
+        let id = self.running[index].about().id.as_str();
+        let views = SEATS.into_iter().map(View::Inside).chain((0..self.interface.windows.len()).map(View::Window));
+        views.into_iter().find(|&view| {
+            let drawn = self.interface.drawn_by(view);
+            drawn.is_some_and(|(plugin, shown, about)| (plugin, shown) == (id, action) && is_about_the_same(about, given))
+        })
+    }
+
     fn touch_after(&mut self, ctx: &mut Ctx, view: View, (touch, clicked): (Option<Touch>, Clicked)) {
         let Some((plugin, action, given)) = self.interface.drawn_by(view) else { return };
         let (Some(index), given) = (self.index_of(plugin), given.clone()) else { return };
@@ -299,8 +316,8 @@ impl Plugins {
             self.interface.show(ctx, view, self.running[index].cover(), widgets);
             self.running[index].count(start.elapsed());
         }
-        if is_touched && self.chooses_words(index) {
-            ctx.state.text.words.renew();
+        if is_touched {
+            self.renew_words(ctx, index, Cause::Player);
         }
         if is_touched || !wishes.is_empty() {
             self.grant(ctx, index, wishes);
@@ -399,13 +416,14 @@ impl Plugins {
         let is_time = has_changed_hands || has_selected || now - self.interface.redrawn >= REDRAW.as_secs_f64();
         if is_time {
             self.interface.redrawn = now;
+            self.running.iter_mut().for_each(|plugin| plugin.effort_mut().begin_drawing(now));
             self.settle_fixtures(ctx);
             self.settle_own_settings(ctx);
             if !ctx.state.ui.down {
                 self.remember_places();
             }
             for window in (0..self.interface.windows.len()).rev() {
-                self.touch(ctx, View::Window(window), None);
+                self.redraw(ctx, View::Window(window));
             }
         } else if self.draws_over() && self.interface.sight.has_changed(ctx.state) {
             self.follow_sight(ctx);

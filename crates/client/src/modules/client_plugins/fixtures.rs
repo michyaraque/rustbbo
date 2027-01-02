@@ -165,7 +165,7 @@ impl Plugins {
             self.interface.tab =
                 wanted.map(|(plugin, action)| Embedded::new(self.running[plugin].cover(), action, Argument::Nothing, TAB_WIDTH));
         }
-        self.touch(ctx, View::Inside(Seat::SettingsTab), None);
+        self.redraw(ctx, View::Inside(Seat::SettingsTab));
     }
 
     pub(super) fn draws_over(&self) -> bool {
@@ -177,19 +177,21 @@ impl Plugins {
     }
 
     pub(super) fn follow_sight(&mut self, ctx: &mut Ctx) {
-        self.draw_over(ctx, |plugin| plugin.effort() < MOST_FOLLOWING);
+        self.draw_over(ctx, |plugin| plugin.effort().lately() < MOST_FOLLOWING);
     }
 
     fn draw_over(&mut self, ctx: &mut Ctx, is_drawn: impl Fn(&Running) -> bool) {
         for spot in self.spots(|place| matches!(place, Place::Overlay)) {
-            if !is_drawn(&self.running[spot.plugin]) {
+            let is_in_a_room = ctx.state.room.is_some();
+            if is_in_a_room && (!is_drawn(&self.running[spot.plugin]) || self.running[spot.plugin].effort().rests()) {
                 continue;
             }
             let plugin = &mut self.running[spot.plugin];
-            let is_shown = ctx.state.room.is_some() && plugin.offer(ctx, spot.action, spot.place, Argument::Nothing).is_shown;
-            let marks = if is_shown { plugin.overlay(ctx, spot.action) } else { Vec::new() };
-            let id = self.running[spot.plugin].about().id.clone();
-            self.overlays.set(&id, spot.action, marks);
+            let is_shown = is_in_a_room && plugin.offer(ctx, spot.action, spot.place, Argument::Nothing).is_shown;
+            let marks = if is_shown { plugin.overlay(ctx, spot.action) } else { Some(Vec::new()) };
+            if let Some(marks) = marks {
+                self.overlays.set(&self.running[spot.plugin].about().id, spot.action, marks);
+            }
         }
         self.overlays.paint_floor(&mut ctx.state.dressing.painted_floor);
     }

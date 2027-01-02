@@ -83,8 +83,13 @@ code where it broke. The usual reasons:
 
 - `[0]` or `[index]` on an empty list. Use `.first()` or `.get(index)`.
 - `.unwrap()` on something that is not always there, such as `Me.tile()` out of a room. Use `if let Some(tile) = …`.
-- "`clock` took too long": in that method there is a loop that does not end, or too much work
-  [in one go](limits.md#limits).
+- "`clock` took too long": in that method there is a loop that does not end, or [too much work](limits.md#limits).
+
+## It answers late
+
+A click takes a while, or its window does not change: one of its methods takes long, and the rest waits for it. Keep what
+does not change instead of calculating it in each drawing, and do long work a bit at a time with
+[a timer](asking.md#timers). The log says "it takes too much time" when its windows are drawn less often.
 
 ## It runs, but does nothing
 

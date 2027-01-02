@@ -3,6 +3,7 @@ use plugins::message::{Input, Output};
 use plugins::tools::Told;
 
 use super::tooling::Used;
+use super::work::{Haste, Job};
 use super::{Cause, Running};
 use crate::assistant::texts;
 use crate::host::Ctx;
@@ -32,13 +33,12 @@ impl Running {
             diary.round(&self.cover.about().id, &round, now);
         }
         if let Some(rhythm) = self.kept.talks.left() {
-            wishes.extend(self.ask_in(ctx, &Input::StopTool, Some(rhythm)).1);
+            wishes.extend(self.attempt(ctx, Job::new(Input::StopTool, Cause::Clock).in_rhythm(Some(rhythm)), Haste::Later).1);
         }
         for wanted in self.kept.talks.calls(now) {
             self.follow(Cause::Clock);
             let (used, wished) = self.use_tool(ctx, &wanted);
             wishes.extend(wished);
-            self.touched(ctx);
             let Used::Done(output) = used else {
                 self.kept.talks.works_on(wanted, now);
                 continue;

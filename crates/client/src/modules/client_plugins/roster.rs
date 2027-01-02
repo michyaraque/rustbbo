@@ -16,6 +16,7 @@ use crate::modules::client_demo::rehearsal::TERMINAL;
 use crate::modules::game_chat::commands::Added;
 
 const MOST_TOGETHER: Duration = Duration::from_millis(1_300);
+const SLOWED: &str = "it takes too much time: its windows are drawn less often until it takes less";
 
 pub fn running_named<'r>(running: &'r [Running], plugin: &str) -> Option<&'r Running> {
     running.iter().find(|running| running.about().id == plugin)
@@ -27,7 +28,7 @@ impl Plugins {
     }
 
     pub(super) fn shared(&self) -> Shared {
-        Shared { records: Rc::clone(&self.records), diary: self.workbench.diary().clone(), commands: self.commands.clone() }
+        Shared { records: Rc::clone(&self.records), diary: self.workbench.diary().clone(), commands: self.commands.clone(), budget: self.budget.clone() }
     }
 
     pub(super) fn join(&mut self, ctx: &mut Ctx, index: usize, mut plugin: Running) {
@@ -109,16 +110,19 @@ impl Plugins {
     pub(super) fn share_time(&mut self, ctx: &mut Ctx) {
         for index in 0..self.running.len() {
             self.put_away(ctx, index);
+            if self.running[index].effort_mut().has_begun_to_brake() {
+                let id = &self.running[index].about().id;
+                self.workbench.diary().trouble(id, SLOWED, ctx.time());
+            }
         }
-        let together: Duration = self.running.iter().map(Running::effort).sum();
+        let together: Duration = self.running.iter().map(|plugin| plugin.effort().lately()).sum();
         if together <= MOST_TOGETHER {
             return;
         }
         let heaviest =
-            (0..self.running.len()).filter(|&index| self.running[index].is_well()).max_by_key(|&index| self.running[index].effort());
+            (0..self.running.len()).filter(|&index| self.running[index].is_well()).max_by_key(|&index| self.running[index].effort().lately());
         if let Some(index) = heaviest {
-            self.running[index].tire();
-            self.put_away(ctx, index);
+            self.running[index].effort_mut().brake();
         }
     }
 }

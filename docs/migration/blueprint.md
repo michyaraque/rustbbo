@@ -446,6 +446,7 @@ Phase F, reported on the live hotel (2026-12-17)
 Asked by the user. Guide for authors in `docs/plugins.md`; how it is built in `docs/plugins/inside.md`.
 
 - [x] plugins in Rust compiled to WebAssembly, isolated, with limits of memory, work and messages (crates `plugins`, `plugin_macros`, `plugin_host`; module `client_plugins`)
+- [x] the work of the plugins is shared out among frames: a long method goes on in the next one while the rest waits in order, a heavy plugin is drawn less often instead of being stopped, and one that does not end is started again once (`running/work.rs`, `budget.rs`)
 - [x] API over every area of the client: events, calls, places (keys, commands, menus, windows, bars, overlays), room drawing, packets, web
 - [x] permissions read from the program itself, accepted by the player before it runs
 - [x] permissions declared by the author in Cargo.toml (a list, or a section with the reason by language and the hosts of web), compared with what the program uses: cargo plugin check, pack and index refuse what is missing or not used, the client refuses a plugin that does more than it says, and the question and the page show the reason as the words of the author under ours
