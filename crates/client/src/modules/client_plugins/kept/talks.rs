@@ -42,7 +42,7 @@ struct Arrived {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Wanted {
     pub talk: String,
-    asked: u64,
+    pub asked: u64,
     pub call: ToolCall,
     pub rhythm: Rhythm,
     pub note: String,

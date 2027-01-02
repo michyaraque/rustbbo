@@ -1,4 +1,4 @@
-1.8.0 1 14
+1.8.0 1 15
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -2067,6 +2067,7 @@ Asked Outgoing[99] DeleteRoom
 Asked Outgoing[9] AddNftToTrade
 Asked Output[0] Description(Description)
 Asked Output[10] Told(Told)
+Asked Output[11] Tools(Description, [ToolSpec])
 Asked Output[1] Done
 Asked Output[2] Heard(Packed)
 Asked Output[3] Missing(Missing)

@@ -113,6 +113,7 @@ struct Written {
     offers: Vec<TokenStream>,
     handles: Vec<TokenStream>,
     tools: Vec<TokenStream>,
+    shared: Vec<TokenStream>,
 }
 
 impl Written {
@@ -145,9 +146,15 @@ impl Written {
     fn add(&mut self, owner: &str, function: &mut ImplItemFn) -> syn::Result<()> {
         refuse_event(owner, function)?;
         spelling::check(&function.attrs, &[PLACES.as_slice(), &QUESTIONS, &[TOOL]].concat())?;
-        let is_tool = !take(&mut function.attrs, TOOL).is_empty();
+        let tool_attrs = take(&mut function.attrs, TOOL);
+        let is_tool = !tool_attrs.is_empty();
+        let is_shared = tool_attrs.iter().any(|attribute| matches!(&attribute.meta, syn::Meta::List(list) if !list.tokens.is_empty()));
         if is_tool {
-            self.tools.push(tool::written(function)?);
+            let written = tool::written(function)?;
+            self.tools.push(written.clone());
+            if is_shared {
+                self.shared.push(written);
+            }
         }
         let found: Vec<_> = PLACES.iter().flat_map(|kind| take(&mut function.attrs, kind).into_iter().map(move |a| (*kind, a))).collect();
         if found.is_empty() {
@@ -233,7 +240,7 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
             written.add(&owner, function)?;
         }
     }
-    let Written { actions, runs, views, overlays, offers, handles, tools } = written;
+    let Written { actions, runs, views, overlays, offers, handles, tools, shared } = written;
     let missing = quote!(::core::result::Result<(), ::plugins::actions::Missing>);
     let halted = quote!(::core::result::Result<(), ::plugins::actions::Halt>);
     Ok(quote! {
@@ -246,6 +253,7 @@ pub fn expand(mut item: ItemImpl) -> syn::Result<TokenStream> {
         impl ::plugins::actions::OnlyOneActionsForEachStruct for #plugin {
             const ACTIONS: &'static [::plugins::actions::Action] = &[#(#actions),*];
             const TOOLS: &'static [::plugins::tools::Tool<Self>] = &[#(#tools),*];
+            const SHARED_TOOLS: &'static [::plugins::tools::Tool<Self>] = &[#(#shared),*];
 
             fn run(&mut self, action: usize, given: &mut ::plugins::actions::Arguments) -> #halted {
                 let _ = &given;

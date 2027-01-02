@@ -1,6 +1,6 @@
 # AI for plugins
 
-Status: phase 1 and the first part of phase 2 are built, except for what [Left for later](#left-for-later) says. The guide for authors is
+Status: phases 1 to 4 are built, except for what [Left for later](#left-for-later) says. The guide for authors is
 [An AI in your plugin](plugins/ai.md), and how it is made inside is in [inside.md](plugins/inside.md#the-ai). This page is the
 design and what is pending.
 
@@ -208,7 +208,7 @@ Of phase 1:
 2. **Build.** `FurniTools` and `FloorTools`, built. `Plan`, which shows the furni before, is pending.
 3. **Wired.** Its calls and its group, built. An example that explains a setup and makes another is pending.
 4. **Together.** A plugin offers its tools to others: `#[tool(shared)]`. The player accepts each pair, and the tool runs with the
-   permissions of its owner.
+   permissions of its owner. Built.
 5. **MCP.** A program such as Claude Code uses the tools of the plugins. It opens a port, so it is off until the player turns it on,
    listens only on `127.0.0.1`, asks for a token and refuses what comes from a page. That other program keeps its own tools: how to
    close them has to be proved first, and the conditions of each subscription read.

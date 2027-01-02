@@ -10,7 +10,7 @@ use super::renewal::name_of;
 use super::routes::Routes;
 use super::running::{Running, Shared};
 use super::store::Saved;
-use super::{Plugins, changes};
+use super::{Plugins, changes, manager};
 use crate::host::Ctx;
 use crate::modules::client_demo::rehearsal::TERMINAL;
 use crate::modules::game_chat::commands::Added;
@@ -87,6 +87,16 @@ impl Plugins {
             plugin.commands().map(move |(name, help)| Added { name: name.into(), description: help, owner: owner.clone() })
         });
         ctx.state.added_commands = commands.collect();
+        let language = manager::language(ctx.state).tag();
+        let mut shared_tools = Vec::new();
+        for plugin in self.running.iter().filter(|plugin| plugin.is_well()) {
+            let owner = plugin.about().id.clone();
+            let name = plugin.about().name_in(language).to_owned();
+            for tool in plugin.shared_tools() {
+                shared_tools.push(crate::modules::client_plugins::shared::SharedTool::of(&owner, &name, tool));
+            }
+        }
+        ctx.state.shared_tools = shared_tools;
     }
 
     pub(super) fn settle(&self, ctx: &mut Ctx) {

@@ -42,7 +42,7 @@ mod wired;
 
 use platform::clock::Instant;
 use plugin_host::Package;
-use plugins::api::{BarTab, Call};
+use plugins::api::{BarTab, Call, Talk};
 use plugins::events::EventKind;
 use plugins::phrases::Phrases;
 use plugins::rhythm;
@@ -90,6 +90,9 @@ pub enum Wish {
     Listen,
     Visit {
         address: String,
+    },
+    Share {
+        talk: Box<Talk>,
     },
 }
 

@@ -198,6 +198,14 @@ fn part(mut item: ItemStruct) -> syn::Result<Written> {
                 tools
             }
 
+            fn shared_tools(&self) -> ::std::vec::Vec<::plugins::tools::ToolSpec> {
+                use ::plugins::program::probe::*;
+                #[allow(unused_mut)]
+                let mut tools = (&Probe::<Self>::NEW).shared_tools();
+                #(tools.extend(::plugins::program::Part::shared_tools(&self.#parts));)*
+                tools
+            }
+
             fn use_tool(
                 &mut self,
                 name: &str,
@@ -205,6 +213,15 @@ fn part(mut item: ItemStruct) -> syn::Result<Written> {
             ) -> ::core::option::Option<::plugins::tools::Told> {
                 use ::plugins::program::probe::*;
                 (&mut Handle(self)).use_tool(name, given) #(.or_else(|| ::plugins::program::Part::use_tool(&mut self.#parts, name, given)))*
+            }
+
+            fn use_shared_tool(
+                &mut self,
+                name: &str,
+                given: &::plugins::tools::ToolGiven,
+            ) -> ::core::option::Option<::plugins::tools::Told> {
+                use ::plugins::program::probe::*;
+                (&mut Handle(self)).use_shared_tool(name, given) #(.or_else(|| ::plugins::program::Part::use_shared_tool(&mut self.#parts, name, given)))*
             }
         }
     };

@@ -90,6 +90,7 @@ impl Plugins {
                     let who = manager::name_of(ctx.state, self.running[index].about());
                     self.visit(ctx, &who, address);
                 }
+                Wish::Share { talk } => self.share_talk(ctx, index, *talk),
                 Wish::Chat(change) => {
                     self.running[index].chat.apply(change);
                     self.settle(ctx);

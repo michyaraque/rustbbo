@@ -193,6 +193,15 @@ impl Assistant {
         self.accounts.choose(scope, pick);
         self.keep();
     }
+
+    pub fn allows_share(&self, from: &str, to: &str) -> bool {
+        self.accounts.allows_share(from, to)
+    }
+
+    pub fn allow_share(&mut self, from: &str, to: &str) {
+        self.accounts.allow_share(from, to);
+        self.keep();
+    }
 }
 
 #[cfg(test)]

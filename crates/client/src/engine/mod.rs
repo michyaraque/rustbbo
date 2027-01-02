@@ -75,6 +75,7 @@ impl Engine {
             binding: None,
             settings,
             assistant: Default::default(),
+            shared_tools: Vec::new(),
             net: Net::default(),
             screen: Screen::default(),
             boot: None,
