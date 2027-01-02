@@ -1,4 +1,4 @@
-1.8.0 1 16
+1.8.0 1 17
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -1348,6 +1348,7 @@ Asked Kind[54] Styled { style: Style, inside: [Widget] }
 Asked Kind[55] TabStyle(Style)
 Asked Kind[56] Garments { part: LookPart, look: Look, height: u32 }
 Asked Kind[57] GarmentColors { part: LookPart, look: Look, height: u32 }
+Asked Kind[58] ListFill { height: u32, is_from_bottom: bool, rows: [Widget] }
 Asked Kind[5] Link(text)
 Asked Kind[6] Toggle { label: text, is_on: bool }
 Asked Kind[7] Input { label: text, value: text, placeholder: text, longest: u32, lines: u32, is_secret: bool }
@@ -2197,6 +2198,7 @@ Asked Place[7] Settings
 Asked Place[8] Panel { at: Panel, label: text }
 Asked Place[9] Overlay
 Asked PluginsCall[0] Search { words: text }
+Asked PluginsCall[1] Installed {  }
 Asked Point { x: i32, y: i32 }
 Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
@@ -3892,6 +3894,7 @@ Told Pets.scratch -> ()
 Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
 Told PluginOffer { id: text, name: text, description: text, authors: [text], version: text, category: ?text, installed: bool }
 Told PluginSearch { ready: bool, offers: [PluginOffer] }
+Told Plugins.installed -> [PluginOffer]
 Told Plugins.search -> PluginSearch
 Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
