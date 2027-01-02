@@ -4,7 +4,7 @@ This page is written from the code. Do not change it by hand.
 
 Every call, by area. An area is a part of the client: write its name, a dot, and the editor lists the rest. A call with `->` answers at once. One without it is an order. `impl ToString` takes a text, a `format!(…)` or a number, and `impl Into<Tile>` a `Tile` or its two numbers: `(4, 7)`.
 
-[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar) · [Ai](#ai)
+[Avatar](#avatar) · [Camera](#camera) · [Chat](#chat) · [Clipboard](#clipboard) · [Clock](#clock) · [Collectibles](#collectibles) · [Console](#console) · [Friends](#friends) · [Furniture](#furniture) · [Groups](#groups) · [Hotel](#hotel) · [Inventory](#inventory) · [Keyboard](#keyboard) · [Looks](#looks) · [Market](#market) · [Me](#me) · [MoodLight](#moodlight) · [MyRoom](#myroom) · [Navigator](#navigator) · [Notifications](#notifications) · [Packets](#packets) · [Pets](#pets) · [Pointer](#pointer) · [Progress](#progress) · [Purse](#purse) · [Random](#random) · [Room](#room) · [Scenery](#scenery) · [Shop](#shop) · [SnowWar](#snowwar) · [Sounds](#sounds) · [Storage](#storage) · [Theme](#theme) · [Trade](#trade) · [Users](#users) · [Web](#web) · [Windows](#windows) · [Wired](#wired) · [Client](#client) · [FloorEditor](#flooreditor) · [FriendBar](#friendbar) · [Ai](#ai) · [Plugins](#plugins)
 
 ## Avatar
 
@@ -670,3 +670,11 @@ The AI of the services the player has connected. What it can do is what the plug
 | `Ai.models() -> Vec<AiModel>` | The models of the services the player has connected, to offer them in a menu of yours. `Talk::model` asks for one. | [ai](permissions.md#ai) |
 | `Ai.model() -> Option<AiModel>` | The model this plugin uses when a talk asks for none. | [ai](permissions.md#ai) |
 | `Ai.progress(talk: impl ToString) -> Option<AiProgress>` | What a talk is doing now, to show it your way: `Talk::shows_itself`. Nothing when it waits for no answer. |  |
+
+## Plugins
+
+The shop of plugins of the client.
+
+| Call | What it does | Permission |
+|---|---|---|
+| `Plugins.search(words: impl ToString) -> PluginSearch` | Searches the plugins of the shop by words in their name, description or author. An empty text gives the first ones, 20 at most. |  |

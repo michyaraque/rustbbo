@@ -1,5 +1,6 @@
 mod ai;
 mod avatar;
+mod catalogue;
 mod chat;
 mod classes;
 mod client;

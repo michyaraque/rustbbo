@@ -4,7 +4,7 @@ Everything the API has. These pages are written from the code, so they are never
 
 | Page | What it has |
 |---|---|
-| [Calls](reference/calls.md) | 356 calls in 42 areas: what you can ask of the client |
+| [Calls](reference/calls.md) | 357 calls in 43 areas: what you can ask of the client |
 | [Events](reference/events.md) | 134 events: what you can listen to, change and stop |
 | [Places and attributes](reference/places.md) | where a method appears and what goes over a struct or a field |
 | [Windows and drawings](reference/interface.md) | the controls of a window and what is drawn over the room |
@@ -60,3 +60,4 @@ Everything the API has. These pages are written from the code, so they are never
 | [FloorEditor](reference/calls.md#flooreditor) | The editor of the floor of the room. `Page::FloorEditor` opens it. |
 | [FriendBar](reference/calls.md#friendbar) | The bar with your friends, at the bottom. Everything goes back to how it was when the plugin stops. |
 | [Ai](reference/calls.md#ai) | The AI of the services the player has connected. What it can do is what the plugin lets it: its methods with `#[tool]` and the groups of each talk. The plugin never sees a key. |
+| [Plugins](reference/calls.md#plugins) | The shop of plugins of the client. |

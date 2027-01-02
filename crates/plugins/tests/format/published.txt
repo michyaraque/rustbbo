@@ -1,4 +1,4 @@
-1.8.0 1 15
+1.8.0 1 16
 Asked Action { owner: text, name: text, help: text, confirm: text, ask: text, places: [Place], asked: [u32], parameters: [Parameter] }
 Asked Again[0] Once
 Asked Again[1] Always
@@ -194,6 +194,7 @@ Asked Call[39] FloorEditor(FloorEditorCall)
 Asked Call[3] Clipboard(ClipboardCall)
 Asked Call[40] FriendBar(FriendBarCall)
 Asked Call[41] Ai(AiCall)
+Asked Call[42] Plugins(PluginsCall)
 Asked Call[4] Clock(ClockCall)
 Asked Call[5] Collectibles(CollectiblesCall)
 Asked Call[6] Console(ConsoleCall)
@@ -2195,6 +2196,7 @@ Asked Place[6] Tab { at: Page, label: text }
 Asked Place[7] Settings
 Asked Place[8] Panel { at: Panel, label: text }
 Asked Place[9] Overlay
+Asked PluginsCall[0] Search { words: text }
 Asked Point { x: i32, y: i32 }
 Asked PointerCall[0] Target {  }
 Asked PointerCall[1] Tile {  }
@@ -3888,6 +3890,9 @@ Told Pets.ask_orders -> ()
 Told Pets.order -> ()
 Told Pets.scratch -> ()
 Told Photo { author: text, author_id: i32, taken: ?Date, text: text, address: ?text }
+Told PluginOffer { id: text, name: text, description: text, authors: [text], version: text, category: ?text, installed: bool }
+Told PluginSearch { ready: bool, offers: [PluginOffer] }
+Told Plugins.search -> PluginSearch
 Told Point { x: i32, y: i32 }
 Told Pointer.click_tile -> ()
 Told Pointer.held -> Held

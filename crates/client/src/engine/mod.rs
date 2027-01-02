@@ -76,6 +76,7 @@ impl Engine {
             settings,
             assistant: Default::default(),
             shared_tools: Vec::new(),
+            plugin_shop: Default::default(),
             net: Net::default(),
             screen: Screen::default(),
             boot: None,
