@@ -16,7 +16,7 @@ fn field(name: &Ident, kind: &Type, help: &str) -> TokenStream {
     })
 }
 
-fn built(function: &ImplItemFn) -> syn::Result<TokenStream> {
+pub fn written(function: &ImplItemFn) -> syn::Result<TokenStream> {
     let method = &function.sig.ident;
     let help = docs(&function.attrs);
     if help.is_empty() {
@@ -54,9 +54,6 @@ fn built(function: &ImplItemFn) -> syn::Result<TokenStream> {
     }))
 }
 
-pub fn written(function: &ImplItemFn) -> syn::Result<TokenStream> {
-    built(function)
-}
 pub fn expand_input(item: &DeriveInput) -> syn::Result<TokenStream> {
     let name = &item.ident;
     let Data::Struct(data) = &item.data else {
